@@ -189,3 +189,7 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 - Betrieb: Funktionen neu bereitstellen, Cron/Webhook mit Service-Schlüssel (README).
 - **Gefunden durch `deno check`:** `lieferschein-lesen` deklarierte `text` zweimal im selben Block – ein Syntaxfehler, die Funktion konnte gar nicht starten (KI-Auslesen von Lieferscheinen, Diktat, Check-in-Fotos, HU-Sammelrechnungen). Behoben. `datensicherung`: JSDoc-Typen ergänzt. Alle Edge Functions sind jetzt typgeprüft (`DENO_NO_PACKAGE_JSON=1 deno check supabase/functions/*/index.ts`), Zugriffsprüfung lokal mit `deno run` gegengetestet (ohne Token/anon → 401, Service-Schlüssel nur bei Cron-/Webhook-Funktionen).
 - **Warnung bei offener Registrierung:** Alle Rechte hängen an `authenticated`. Die App liest jetzt nach dem Login `/auth/v1/settings` und zeigt oben eine rote Warnung, wenn Selbstregistrierung oder anonyme Anmeldung eingeschaltet ist (`src/lib/sicherheitscheck.js`, getestet; Anzeige gegen simuliertes Supabase geprüft). Nicht erreichbar → keine Warnung, aber auch keine Entwarnung.
+
+## Stand 420 – Offline-Wiederholung der Zeiterfassung
+- Geprüft: Offline-Aktionen Foto, Notiz, Status und Check-in sind gegen erneutes Senden gesichert (feste IDs bzw. Vorher-Prüfung).
+- **Behoben (Migration 051):** Gingen die Antworten auf `zeit_start`/`zeit_stopp` verloren, legte die Wiederholung einen zweiten Zeitblock mit gleicher Startzeit an → Arbeitszeit doppelt. Start mit identischer Gerätezeit gilt jetzt als derselbe Block. `test_051.sql` deckt den Fall ab (vorher rot, jetzt grün).
