@@ -210,3 +210,9 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 ## Stand 423 – Datensicherung: Schlüsselprüfung
 - `datensicherung` vergleicht `x-sicherung-key` jetzt in konstanter Zeit (`pruefeSchluessel` in `_shared/zugriff.js`), nimmt nur POST an und verlangt ein Secret mit mindestens 32 Zeichen (sonst 503 statt schwach geschütztem Zugang). Lokal mit Deno geprüft: GET 405, falscher/fehlender Schlüssel 401, zu kurzes Secret 503, richtiger Schlüssel passiert.
 - **Achtung bei bestehender Installation:** Ist `SICHERUNG_KEY` kürzer als 32 Zeichen, läuft die nächtliche Sicherung nach dem Neu-Deploy nicht mehr – Schlüssel verlängern und im Cron-Job ersetzen.
+
+## Stand 424 – Belegablage serverseitig begrenzt
+- **Migration 053:** Bucket `belege` nur noch PDF/JPEG/PNG/WebP bis 20 MB (setzt die Supabase-Storage-API durch), Hochladen nur in `rechnungen/` und `wareneingang/` (keine `..`-Pfade, max. 200 Zeichen), `belege` und `sicherung` werden auf privat gesetzt. Vorher prüfte nur der Browser.
+- `test_053.sql` prüft Bucket-Grenzen und Pfadregeln als Rolle `authenticated`; Gegenprobe ohne 053 rot. Der Storage-Nachbau der Test-DB hat jetzt die Spalten und Rechte wie Supabase.
+- Fehler behoben: Lieferschein-Fotos wurden mit Endung `.pdf` abgelegt, jetzt `.jpg/.png/.webp` je nach Typ.
+- Offen (Entscheidung nötig): Die Datenbank unterscheidet keine Benutzer – jedes Konto darf alles. Schutz ist allein die abgeschaltete Selbstregistrierung (Warnbanner seit Stand 420).

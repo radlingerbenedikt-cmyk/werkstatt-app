@@ -170,7 +170,8 @@ export function WareneingangDetail() {
     // Beleg ablegen (nur mit Supabase Storage möglich)
     try {
       const hash = await sha256Hex(bytes)
-      const pfad = `wareneingang/${id}-${hash.slice(0, 12)}.pdf`
+      const endung = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[datei.type] || 'pdf'
+      const pfad = `wareneingang/${id}-${hash.slice(0, 12)}.${endung}`
       const { error } = await supabase.storage.from('belege').upload(pfad, datei, { contentType: datei.type, upsert: false })
       if (!error) await q(supabase.from('wareneingang').update({ beleg_pfad: pfad, beleg_sha256: hash }).eq('id', id))
     } catch { /* Storage nicht verfügbar – Auslesen trotzdem fortsetzen */ }
