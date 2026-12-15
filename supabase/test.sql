@@ -143,12 +143,33 @@ select kette_nr, rechnungsnr, typ, summe_brutto, left(hash_vorher, 10) as vorher
 
 select '--- Hash-Kette prüfen (leer = OK) ---' as schritt;
 select * from pruefe_hashkette();
+do $$
+declare n int; lueckenlos boolean;
+begin
+  if exists (select 1 from pruefe_hashkette()) then
+    raise exception 'TEST FEHLGESCHLAGEN – Hash-Kette meldet Probleme ohne Manipulation';
+  end if;
+  select count(*), bool_and(kette_nr = rn) into n, lueckenlos
+    from (select kette_nr, row_number() over (order by kette_nr) as rn
+            from rechnung where status = 'festgeschrieben') x;
+  -- Ölwechsel, Partner-Sammelrechnung, Storno, Neuausstellung; die zurückgerollte zählt nicht
+  if n <> 4 then raise exception 'TEST FEHLGESCHLAGEN – % festgeschriebene Rechnungen statt 4', n; end if;
+  if not lueckenlos then raise exception 'TEST FEHLGESCHLAGEN – Kettennummern nicht lückenlos ab 1'; end if;
+  if (select count(distinct rechnungsnr) from rechnung where status = 'festgeschrieben') <> 4 then
+    raise exception 'TEST FEHLGESCHLAGEN – Rechnungsnummer doppelt vergeben';
+  end if;
+end $$;
 
 select '--- Admin manipuliert an den Triggern vorbei ---' as schritt;
 alter table rechnung disable trigger user;
 update rechnung set summe_brutto = 1.00 where kette_nr = 2;
 alter table rechnung enable trigger user;
 select * from pruefe_hashkette();
+do $$ begin
+  if not exists (select 1 from pruefe_hashkette() where kette_nr = 2 and problem like 'Inhalt verändert%') then
+    raise exception 'TEST FEHLGESCHLAGEN – Manipulation an Rechnung 2 wurde nicht erkannt';
+  end if;
+end $$;
 
 select '--- Dashboard ---' as schritt;
 select * from v_umsatz_monat;
