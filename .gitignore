@@ -5,3 +5,4 @@ dist
 dist-demo/
 .env.*.local
 *.dump
+.claude/

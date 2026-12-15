@@ -190,19 +190,30 @@ export async function leseERechnungDatei(datei) {
     const text = new TextDecoder('utf-8').decode(bytes)
     return { ...parseERechnung(text), xml: text, quelle: name }
   }
-  const pdfjs = await import('pdfjs-dist/build/pdf')
-  const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.js?url')
+  const pdfjs = await import('pdfjs-dist')
+  const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
   const doc = await pdfjs.getDocument({ data: bytes }).promise
-  const anh = (await doc.getAttachments()) || {}
-  const liste = Object.values(anh)
+  const liste = anhaengeAlsListe(await doc.getAttachments())
   const bevorzugt = ['factur-x.xml', 'zugferd-invoice.xml', 'xrechnung.xml', 'zugferd_invoice.xml']
   const treffer = liste.find((a) => bevorzugt.includes(a.filename?.toLowerCase())) || liste.find((a) => a.filename?.toLowerCase().endsWith('.xml'))
   if (!treffer) {
     throw new Error('Dieses PDF enthält keine eingebettete E-Rechnung (kein ZUGFeRD/Factur-X). Normale PDF-Lieferscheine bitte über „PDF auslesen“ im Wareneingang erfassen.')
   }
-  const text = new TextDecoder('utf-8').decode(treffer.content)
+  const inhalt = treffer.content || (await doc.getAttachmentContent(treffer.id))
+  if (!inhalt) throw new Error(`Der Anhang ${treffer.filename} im PDF ist leer.`)
+  const text = new TextDecoder('utf-8').decode(inhalt)
   return { ...parseERechnung(text), xml: text, quelle: `${name} → ${treffer.filename}` }
+}
+
+/**
+ * pdf.js liefert Anhänge je nach Version als Objekt (bis v5) oder als Map (ab v6),
+ * der Inhalt kann ab v6 auch erst über getAttachmentContent(id) kommen.
+ */
+export function anhaengeAlsListe(anh) {
+  if (!anh) return []
+  const eintraege = anh instanceof Map ? [...anh.entries()] : Object.entries(anh)
+  return eintraege.map(([id, a]) => ({ ...a, id }))
 }
 
 /**

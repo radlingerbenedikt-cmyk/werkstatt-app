@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import * as pdfjs from 'pdfjs-dist/build/pdf'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url'
+import * as pdfjs from 'pdfjs-dist'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { Btn, Modal } from './ui'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -23,7 +23,7 @@ export default function PdfViewer({ bytes, titel, onClose, onSave }) {
         c.height = vp.height
         c.className = 'pdf-seite'
         ziel.appendChild(c)
-        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise
+        await page.render({ canvas: c, viewport: vp }).promise
         if (abbruch) return
       }
     })().catch((e) => { if (ziel) ziel.textContent = 'Vorschau nicht möglich: ' + e.message })
