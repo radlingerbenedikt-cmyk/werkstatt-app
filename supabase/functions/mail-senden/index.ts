@@ -1,5 +1,6 @@
 // Supabase Edge Function: verschickt Rechnungen per E-Mail (PDF + E-Rechnung als Anhang).
-// Nur angemeldete Benutzer der App dürfen sie aufrufen (Supabase prüft das Login-Token).
+// Nur angemeldete Benutzer der App dürfen sie aufrufen (eigene Prüfung, siehe _shared/zugriff.js –
+// der öffentliche anon-Schlüssel allein reicht NICHT).
 //
 // Einrichten – Variante A: Gmail (oder anderes Postfach) über Port 465
 //   supabase secrets set SMTP_HOST=smtp.gmail.com SMTP_PORT=465 \
@@ -14,6 +15,7 @@
 
 import nodemailer from 'npm:nodemailer@10.6.0'
 import { pruefe, sende } from './versand.js'
+import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -24,6 +26,8 @@ const json = (status: number, body: unknown) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const verboten = await nurAngemeldet(req)
+  if (verboten) return verboten
   try {
     const cfg = {
       resendKey: Deno.env.get('RESEND_API_KEY'),

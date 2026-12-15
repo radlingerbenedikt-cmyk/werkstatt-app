@@ -215,8 +215,10 @@ Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei 
 1. Eigene Adresse anlegen, z. B. `rechnung@deine-firma.de` (bei Gmail: App-Passwort erzeugen; IONOS: `imap.ionos.de`, Strato: `imap.strato.de`).
 2. Im Terminal: `supabase secrets set IMAP_HOST=imap.gmail.com IMAP_PORT=993 IMAP_USER=rechnung@deine-firma.de IMAP_PASS=app-passwort IMAP_ZIELORDNER=Importiert`
 3. `supabase functions deploy postfach-abrufen`
-4. Automatisch alle 30 Minuten: Supabase → Integrations → Cron → neuer Job → Typ „Supabase Edge Function“ → `postfach-abrufen`, Zeitplan `*/30 * * * *`. Sonst einfach im Posteingang auf „Postfach abrufen“ drücken.
+4. Automatisch alle 30 Minuten: Supabase → Integrations → Cron → neuer Job → Typ „Supabase Edge Function“ → `postfach-abrufen`, Zeitplan `*/30 * * * *`, **Header `Authorization: Bearer <service_role-Schlüssel>`** (Project Settings → API). Ohne diesen Header wird der Aufruf abgewiesen – der öffentliche anon-Schlüssel reicht bewusst nicht. Sonst einfach im Posteingang auf „Postfach abrufen“ drücken.
 5. Lieferanten die neue Adresse für Rechnungen mitteilen.
+
+**Sicherheit der Edge Functions (ab Stand 419):** `mail-senden`, `lieferschein-lesen`, `postfach-abrufen` und `push-senden` prüfen selbst, ob ein echter Benutzer angemeldet ist (Cron/Webhook: Service-Schlüssel). Vorher genügte der öffentliche anon-Schlüssel aus dem Frontend – damit hätte jeder Mails über das Firmenpostfach verschicken können. **Bestehende Installationen: alle Funktionen neu bereitstellen** (`supabase functions deploy mail-senden lieferschein-lesen postfach-abrufen push-senden`) und Cron/Webhook wie oben mit Service-Schlüssel versehen.
 
 **KI-Assistent einrichten:** braucht nur den Claude-Schlüssel, der für das Lieferschein-Auslesen ohnehin gesetzt ist (`ANTHROPIC_API_KEY`). Dann `supabase functions deploy assistent` – fertig.
 
@@ -225,7 +227,7 @@ Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei 
 2. `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:info@deine-firma.de`
 3. Den **öffentlichen** Schlüssel in `.env.local` eintragen: `VITE_VAPID_PUBLIC_KEY=…` und die App neu bauen/hochladen.
 4. `supabase functions deploy push-senden`
-5. Supabase → Database → Webhooks → neuer Webhook: Tabelle `meldung`, Ereignis INSERT, Typ „Supabase Edge Function“ → `push-senden`.
+5. Supabase → Database → Webhooks → neuer Webhook: Tabelle `meldung`, Ereignis INSERT, Typ „Supabase Edge Function“ → `push-senden`, dabei **„Add auth header with service key“** wählen (sonst wird der Aufruf abgewiesen).
 6. Am Handy: App installieren (iPhone: Teilen → „Zum Home-Bildschirm“, ab iOS 16.4), dann Einstellungen → „Auf diesem Gerät aktivieren“ → „Test-Nachricht“.
 
 **Scanner am Handy:** Android/Chrome scannt live mit der Kamera. Auf dem iPhone läuft es auch, notfalls über „📷 Foto statt Kamera“. Ein USB- oder Bluetooth-Handscanner funktioniert überall, wo ein Suchfeld oder das Code-Feld ist.

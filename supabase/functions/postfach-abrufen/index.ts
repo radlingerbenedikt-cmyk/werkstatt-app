@@ -12,6 +12,7 @@ import { ImapFlow } from 'npm:imapflow@2.12.2'
 import { simpleParser } from 'npm:mailparser@3.15.2'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { abrufen, base64, sha256Hex } from './abruf.js'
+import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -22,6 +23,8 @@ const json = (status: number, body: unknown) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const verboten = await nurAngemeldet(req, { service: true })
+  if (verboten) return verboten
   try {
     const cfg = {
       host: Deno.env.get('IMAP_HOST'), port: Deno.env.get('IMAP_PORT') || '993',

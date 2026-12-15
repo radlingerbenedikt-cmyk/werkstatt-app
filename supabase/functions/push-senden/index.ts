@@ -11,12 +11,15 @@
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { anAlle, nachrichtAus } from './senden.js'
+import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } })
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const verboten = await nurAngemeldet(req, { service: true })
+  if (verboten) return verboten
   try {
     const vapid = { publicKey: Deno.env.get('VAPID_PUBLIC_KEY'), privateKey: Deno.env.get('VAPID_PRIVATE_KEY'), subject: Deno.env.get('VAPID_SUBJECT') || 'mailto:info@example.com' }
     if (!vapid.publicKey || !vapid.privateKey) return json(400, { error: 'VAPID-Schlüssel fehlen (siehe Anleitung „Push-Nachrichten“).' })

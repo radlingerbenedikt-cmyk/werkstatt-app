@@ -181,3 +181,9 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 - `test.sql` prüft Hash-Kette, lückenlose Kettennummern und eindeutige Rechnungsnummern jetzt als echte Assertions (Gegenprobe: Manipulation wird erkannt).
 - GitHub Actions auf aktuelle Versionen (checkout/setup-node/setup-java v5, upload-artifact v7).
 - Offen: ZUGFeRD/Factur-X-PDF (PDF/A-3 mit eingebetteter XML) wird nicht erzeugt, nur reine XRechnung-XML; Supabase-Abnahme (Auth, PostgREST, Storage, Edge Functions) weiterhin auf echtem Testprojekt nötig.
+
+## Stand 419 – Edge Functions abgesichert
+- **Kritisch, behoben:** Supabase lässt mit `verify_jwt` auch den öffentlichen anon-Schlüssel (steht im Frontend) durch. `mail-senden` war dadurch ein offenes Mail-Relais über das Firmenpostfach (beliebige Empfänger, Texte und Anhänge); `lieferschein-lesen` erlaubte Fremdnutzung des Anthropic-Guthabens; `push-senden` und `postfach-abrufen` waren ebenfalls offen.
+- Neu: `supabase/functions/_shared/zugriff.js` (getestet) + `zugriff-deno.ts`. Erlaubt nur echte Benutzer-Tokens (`auth.getUser`), bei `postfach-abrufen`/`push-senden` zusätzlich den Service-Schlüssel (Cron/Webhook), Vergleich in konstanter Zeit.
+- CI: `deno check` für alle Edge Functions (vorher nie typgeprüft).
+- Betrieb: Funktionen neu bereitstellen, Cron/Webhook mit Service-Schlüssel (README).

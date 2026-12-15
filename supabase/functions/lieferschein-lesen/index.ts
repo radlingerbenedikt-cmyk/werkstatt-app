@@ -8,6 +8,7 @@
 //   supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 //   supabase functions deploy lieferschein-lesen
 
+import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -95,6 +96,8 @@ const PROMPTS: Record<string, string> = { hu: PROMPT_HU, kennzeichen: PROMPT_KEN
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const verboten = await nurAngemeldet(req)
+  if (verboten) return verboten
   try {
     const key = Deno.env.get('ANTHROPIC_API_KEY')
     if (!key) throw new Error('ANTHROPIC_API_KEY ist nicht gesetzt')
