@@ -1,0 +1,44 @@
+import { offlineScope, setOfflineScope } from './lib/offline'
+import { createClient } from '@supabase/supabase-js'
+
+/** Demo-Modus: Datenbank läuft im Browser (siehe src/demo) */
+export const demoMode = import.meta.env.VITE_DEMO === '1'
+
+export const url = demoMode ? 'https://demo.local' : import.meta.env.VITE_SUPABASE_URL
+const key = demoMode ? 'demo' : import.meta.env.VITE_SUPABASE_ANON_KEY
+
+// Lokale Tests: fester Token statt Login. Demo: kein Login.
+export const devJwt = demoMode ? 'demo' : import.meta.env.VITE_DEV_JWT
+
+if (devJwt) setOfflineScope(offlineScope(url, demoMode ? 'demo' : 'dev'))
+
+let demoFetch
+if (demoMode) demoFetch = (...a) => import('./demo/pgrest.js').then((m) => m.demoFetch(...a))
+
+// Offline testen: window.__werkstattOffline = true lässt jede Anfrage wie ohne Netz scheitern
+const netz = (basis) => (...a) => {
+  if (typeof window !== 'undefined' && window.__werkstattOffline) return Promise.reject(new TypeError('Failed to fetch'))
+  return basis(...a)
+}
+const basisFetch = demoFetch || ((...a) => fetch(...a))
+
+export const supabase = createClient(
+  url,
+  key,
+  devJwt
+    ? {
+        global: { headers: { Authorization: `Bearer ${devJwt}` }, fetch: netz(basisFetch) },
+        auth: { persistSession: false, autoRefreshToken: false },
+      }
+    : { global: { fetch: netz(basisFetch) } },
+)
+
+/** Führt eine Supabase-Abfrage aus und wirft bei Fehler eine lesbare Meldung. */
+export async function q(query) {
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  return data
+}
+
+/** Aufruf einer Datenbankfunktion */
+export const rpc = (name, args) => q(supabase.rpc(name, args))

@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { supabase, q, rpc } from './supabase'
+import { useFirma } from './App'
+import { Badge, Btn, Card, useAction, useLoad } from './ui'
+import { datum, eur, num } from './lib/format'
+import { NachrichtModal, anredeKurz } from './Annahme'
+import { signatur } from './MailVersand'
+
+const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
+
+/** Günstigstes passendes Reifenangebot inkl. Montage für einen Satz (4 Stück) */
+async function angebot(e) {
+  const [reifen, montage] = await Promise.all([
+    q(supabase.from('artikel').select('id, bezeichnung, hersteller, ust_satz').eq('aktiv', true).eq('reifen_dimension', e.dimension)),
+    q(supabase.from('artikel').select('id, bezeichnung, ust_satz').eq('aktiv', true).ilike('bezeichnung', '%montage%').limit(1)),
+  ])
+  const preise = await Promise.all(reifen.map(async (a) => ({ ...a, vk: Number(await rpc('vk_preis', { p_artikel: a.id, p_kunde: e.kunde_id })) })))
+  const m = montage[0] ? Number(await rpc('vk_preis', { p_artikel: montage[0].id, p_kunde: e.kunde_id })) : 0
+  return preise.sort((a, b) => a.vk - b.vk).map((a) => ({ ...a, satzBrutto: Math.round(4 * (a.vk + m) * (1 + Number(a.ust_satz) / 100) * 100) / 100, mitMontage: m > 0 }))
+}
+
+export function angebotText(e, liste, firma) {
+  const zeilen = liste.slice(0, 3).map((a) => `• ${a.bezeichnung}${a.hersteller ? ` (${a.hersteller})` : ''}: ${eur(a.satzBrutto)} für 4 Stück${a.mitMontage ? ' inkl. Montage und Wuchten' : ''}`)
+  return `${anredeKurz({ anrede: e.anrede, vorname: e.vorname, nachname: e.nachname, firmenname: e.firmenname })}\n\nbei Ihren bei uns eingelagerten ${e.saison === 'winter' ? 'Winter' : e.saison === 'sommer' ? 'Sommer' : ''}reifen (${e.dimension}${e.kennzeichen ? `, ${e.kennzeichen}` : ''}) ist uns aufgefallen: ${e.grund}.\n${Number(e.profil_min) < (e.saison === 'sommer' ? 3 : 4) ? 'Bei dieser Profiltiefe lassen Bremsweg und Haftung bei Nässe deutlich nach.\n' : ''}${Number(e.dot_jahre) >= 6 ? 'Mit zunehmendem Alter härtet das Gummi aus – auch bei gutem Profil.\n' : ''}\nWir empfehlen, die Reifen beim nächsten Wechsel zu erneuern.${zeilen.length ? `\n\nUnser Angebot:\n${zeilen.join('\n')}` : ''}\n\nSagen Sie einfach kurz Bescheid, dann bestellen wir die Reifen rechtzeitig zum Wechseltermin.\n\n${signatur(firma)}`
+}
+
+export default function ReifenAngebote({ kompakt }) {
+  const { firma } = useFirma()
+  const [run] = useAction()
+  const [alle, setAlle] = useState(false)
+  const [mail, setMail] = useState(null)
+  const state = useLoad(() => q(supabase.from('v_reifen_angebot').select('*').order('dringend', { ascending: false }).order('profil_min')), [])
+  const liste = (state.data || []).filter((e) => alle || !e.angebot_am)
+
+  const vorbereiten = (e, weg) => run(async () => {
+    const [k, a] = await Promise.all([q(supabase.from('kunde').select('anrede, vorname, nachname, firmenname').eq('id', e.kunde_id).single()), angebot(e)])
+    const voll = { ...e, ...k }
+    const text = angebotText(voll, a, firma)
+    if (weg === 'whatsapp') {
+      window.open(`https://wa.me/${waNr(e.telefon)}?text=${encodeURIComponent(text)}`, '_blank')
+      await erledigt(e)
+    } else setMail({ e, text })
+  })
+  const erledigt = async (e) => {
+    await q(supabase.from('reifeneinlagerung').update({ angebot_am: new Date().toISOString() }).eq('id', e.id))
+    state.reload()
+  }
+
+  if (kompakt && !liste.length) return null
+  return (
+    <Card title={`Neue Reifen anbieten (${liste.length})`} actions={!kompakt && <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(x) => setAlle(x.target.checked)} /><span>auch schon angeboten</span></label>}>
+      {!liste.length && <p className="muted" style={{ margin: 0 }}>Alle eingelagerten Reifen sind in Ordnung.</p>}
+      {liste.slice(0, kompakt ? 5 : 100).map((e) => (
+        <div key={e.id} className="freigabe-zeile">
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <b>{e.kunde}</b>{e.kennzeichen && ` · ${e.kennzeichen}`} · {e.dimension} {e.saison && <Badge color={e.saison === 'winter' ? 'blau' : 'orange'}>{e.saison}</Badge>}
+            <div className="muted" style={{ fontSize: '.85rem' }}>
+              {e.grund}{e.profil_min != null && !e.grund.includes('Profil') ? ` · Profil ${num(e.profil_min)} mm` : ''} · Platz {e.lagerplatz}
+              {e.passende_artikel > 0 ? ` · ${e.passende_artikel} passende Reifen im Sortiment` : ' · kein passender Artikel angelegt'}
+              {e.angebot_am && ` · angeboten am ${datum(e.angebot_am)}`}
+            </div>
+          </div>
+          {e.dringend && <Badge color="rot">dringend</Badge>}
+          <div className="actions">
+            <Btn className="small" onClick={() => vorbereiten(e, 'mail')}>✉ Angebot</Btn>
+            {e.telefon && <Btn className="small" onClick={() => vorbereiten(e, 'whatsapp')}>💬 WhatsApp</Btn>}
+            {!e.angebot_am && <Btn className="small" onClick={() => run(() => erledigt(e))}>erledigt</Btn>}
+          </div>
+        </div>
+      ))}
+      {mail && <NachrichtModal titel="Reifenangebot senden" art="reifenangebot" an={mail.e.email || ''} onClose={() => setMail(null)}
+        betreff={`Ihre ${mail.e.saison === 'winter' ? 'Winter' : mail.e.saison === 'sommer' ? 'Sommer' : ''}reifen ${mail.e.dimension}: Zeit für neue?`}
+        text={mail.text} onSent={() => erledigt(mail.e)} />}
+    </Card>
+  )
+}

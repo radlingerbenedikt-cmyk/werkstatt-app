@@ -1,0 +1,403 @@
+import { useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { supabase, q, rpc } from '../supabase'
+import { useFirma } from '../App'
+import { Badge, Btn, Field, useAction, useLoad } from '../ui'
+import { datum, download, eur, isoDatum, num } from '../lib/format'
+import { pruefeSchein } from '../lib/fahrzeugschein'
+import { kiLesen } from '../lib/bild'
+import { annahmePdf, TANK } from '../lib/annahme-pdf'
+import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
+import '../lib/offline-jobs'
+import { Chips, Diktat, FotoKnopf, KONTAKT, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, anredeKurz } from '../Annahme'
+import { signatur } from '../MailVersand'
+import PdfViewer from '../PdfViewer'
+
+const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
+const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
+const SCHRITTE = ['Fahrzeug', 'Zustand', 'Auftrag', 'Unterschrift']
+const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
+
+export default function CheckIn() {
+  const nav = useNavigate()
+  const [params] = useSearchParams()
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const [schritt, setSchritt] = useState(0)
+  const [schein, setSchein] = useState(null)
+  const [suche, setSuche] = useState('')
+  const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
+  const [neu, setNeu] = useState(null)            // Formular für Neukunde
+  const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
+  const [z, setZ] = useState({ km: '', tank: null, warn: [], fotos: {}, tacho: null, schaeden: [], fach: '', felgenschloss: null, serviceheft: null, wertsachen: '' })
+  const [auf, setAuf] = useState({ wunsch: '', grenze: '', abholung: '', kontakt: 'telefon', pakete: [] })
+  const [sig, setSig] = useState(null)
+  const [sigName, setSigName] = useState('')
+  const [ok, setOk] = useState(false)
+  const [fertig, setFertig] = useState(null)      // { auftrag, K, FZ, fotos }
+  const [pdf, setPdf] = useState(null)
+  const [mail, setMail] = useState(false)
+  const [pakete, setPakete] = useState([])
+
+  const alle = useLoad(async () => {
+    const basis = await mitCache('checkin-basis', async () => ({
+      liste: await q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
+      pakete: await q(supabase.from('paket').select('id, name, festpreis_netto, ust_satz').eq('aktiv', true).order('sort').order('name')).catch(() => []),
+    }))
+    const liste = basis.liste
+    setPakete(basis.pakete)
+    const id = params.get('auftrag')
+    if (id) {
+      const a = await q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single())
+      setTermin(a)
+      if (a.fahrzeug) await waehlen(a.fahrzeug.id)
+      setAuf((x) => ({ ...x, wunsch: a.kundenwunsch || '' }))
+    }
+    return liste
+  }, [])
+
+  const treffer = useMemo(() => {
+    const t = normKz(suche)
+    if (t.length < 2) return []
+    return (alle.data || []).filter((f) => normKz(f.kennzeichen).includes(t) || (f.fin || '').includes(t) || (f.kunde?.anzeigename || '').toUpperCase().includes(suche.trim().toUpperCase())).slice(0, 8)
+  }, [suche, alle.data])
+
+  /** Fahrzeug wählen und Hinweise laden */
+  const waehlen = async (id) => {
+    let f
+    try { f = await q(supabase.from('fahrzeug').select('*, kunde(*)').eq('id', id).single()) } catch (e) {
+      if (!istOfflineFehler(e)) throw e
+      f = (alle.data || []).find((x) => x.id === id)     // offline: Daten aus dem Zwischenspeicher, ohne Hinweise
+      setFz({ ...f, hinweise: { reifen: [], op: [], offen: [], reifenAlt: [], offline: true } })
+      setNeu(null)
+      setSigName([f.kunde?.vorname, f.kunde?.nachname].filter(Boolean).join(' ') || f.kunde?.anzeigename || '')
+      return
+    }
+    const [reifen, rechnungen, offen, reifenAlt] = await Promise.all([
+      q(supabase.from('reifeneinlagerung').select('einlagerungsnr, lagerplatz, saison, dimension').eq('kunde_id', f.kunde_id).eq('status', 'eingelagert')),
+      q(supabase.from('rechnung').select('id').eq('kunde_id', f.kunde_id).eq('status', 'festgeschrieben')),
+      q(supabase.from('auftrag').select('id, auftragsnr, status, termin, unterschrieben_am, kundenwunsch').eq('fahrzeug_id', f.id).in('status', ['angenommen', 'in_arbeit', 'fertig'])),
+      q(supabase.from('v_reifen_angebot').select('einlagerungsnr, grund').eq('kunde_id', f.kunde_id)).catch(() => []),
+    ])
+    const op = rechnungen.length ? await q(supabase.from('v_offene_posten').select('rechnungsnr, offen, tage_ueberfaellig').in('id', rechnungen.map((r) => r.id))) : []
+    setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt } })
+    setNeu(null)
+    setSigName([f.kunde.vorname, f.kunde.nachname].filter(Boolean).join(' ') || f.kunde.anzeigename)
+  }
+
+  const kennzeichenFoto = (bild) => run(async () => {
+    const r = await kiLesen('kennzeichen', bild)
+    if (!r.kennzeichen) throw new Error('Kennzeichen nicht lesbar – bitte eintippen')
+    setSuche(r.kennzeichen)
+    const f = (alle.data || []).find((x) => normKz(x.kennzeichen) === normKz(r.kennzeichen))
+    if (f) await waehlen(f.id)
+    else setNeu((n) => ({ ...(n || {}), kennzeichen: r.kennzeichen }))
+  })
+
+  const scheinFoto = (bild) => run(async () => {
+    const r = await kiLesen('fahrzeugschein', bild)
+    setSchein(pruefeSchein(r, alle.data || []))
+  }, 'Fahrzeugschein ausgelesen – bitte prüfen')
+
+  const tachoFoto = (bild) => {
+    setZ((x) => ({ ...x, tacho: bild }))
+    run(async () => {
+      const r = await kiLesen('tacho', bild)
+      setZ((x) => ({ ...x, km: r.km ? String(r.km) : x.km, tank: r.tank_achtel ?? x.tank, warn: r.warnleuchten?.length ? r.warnleuchten : x.warn }))
+    }).catch(() => {})
+  }
+
+  const kmAlt = fz?.km_stand
+  const kmZahl = z.km ? Number(String(z.km).replace(/\D/g, '')) : null
+  const kmWarnung = kmZahl != null && kmAlt && kmZahl < kmAlt
+  const name = neu ? (neu.firmenname || [neu.vorname, neu.nachname].filter(Boolean).join(' ')) : fz?.kunde?.anzeigename
+
+  const weiter = () => {
+    if (schritt === 0) {
+      if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
+      if (!fz && !neu) return run(async () => { throw new Error('Fahrzeug suchen oder neuen Kunden anlegen') })
+      if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
+      if (neu && !sigName) setSigName(name)
+    }
+    if (schritt === 2 && !auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
+    setSchritt(schritt + 1)
+    window.scrollTo(0, 0)
+  }
+
+  const abschliessen = () => run(async () => {
+    if (!sig) throw new Error('Bitte unterschreiben lassen')
+    if (!sigName.trim()) throw new Error('Name des Unterschreibenden fehlt')
+    if (!ok) throw new Error('Bitte die Bestätigung ankreuzen')
+    const fotos = [
+      ...SEITEN.filter(([k]) => z.fotos[k]).map(([k, l]) => ({ id: crypto.randomUUID(), art: 'annahme', bild: z.fotos[k], notiz: l })),
+      ...(z.tacho ? [{ id: crypto.randomUUID(), art: 'tacho', bild: z.tacho, notiz: kmZahl ? `${num(kmZahl)} km` : null }] : []),
+      ...z.schaeden.filter((x) => x.bild).map((x) => ({ id: crypto.randomUUID(), art: 'schaden', bild: x.bild, x: x.x, y: x.y, notiz: x.notiz || null })),
+    ]
+    const ohne = z.schaeden.map((x, i) => (x.bild ? null : `${i + 1}. ${x.notiz || 'markiert'}`)).filter(Boolean)
+    const payload = {
+      ids: { kunde: crypto.randomUUID(), fahrzeug: crypto.randomUUID(), auftrag: crypto.randomUUID() },
+      neu, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand }, terminId: termin?.id || null,
+      felder: {
+        km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
+        felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
+        kostengrenze: auf.grenze ? Number(String(auf.grenze).replace(',', '.')) : null,
+        abholung: auf.abholung ? new Date(auf.abholung).toISOString() : null, kontakt_weg: auf.kontakt,
+      },
+      fotos, ohneBildText: ohne.length ? 'Vorschäden ohne Foto: ' + ohne.join('; ') : null,
+      pakete: auf.pakete, sig, sigName: sigName.trim(), kmZahl, zeit: new Date().toISOString(),
+    }
+    const r = await versuche('checkin', payload, `Check-in ${fz?.kennzeichen || neu?.kennzeichen || ''}`)
+    const pdfFotos = [...fotos, ...ohne.map((t) => ({ art: 'schaden', notiz: t.replace(/^\d+\. /, '') }))]
+    if (r.offline) setFertig({ offline: true, K: fz?.kunde || { anzeigename: name }, FZ: fz || { kennzeichen: neu?.kennzeichen }, fotos: pdfFotos })
+    else setFertig({ ...r.wert, fotos: pdfFotos })
+    window.scrollTo(0, 0)
+  })
+
+  const pdfBytes = () => annahmePdf({ F: firma, a: fertig.auftrag, K: fertig.K, FZ: fertig.FZ, fotos: fertig.fotos })
+
+  /* ---------- Abschluss ---------- */
+  if (fertig?.offline) {
+    return (
+      <div className="halle">
+        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><b>Check-in gespeichert</b><span /></div>
+        <div className="halle-karte erfolg">
+          <div style={{ fontSize: '2.4rem' }}>📶</div>
+          <h2 style={{ margin: '4px 0' }}>{fertig.FZ?.kennzeichen} angenommen – offline</h2>
+          <div className="muted">Kein Netz: Check-in, Fotos und Unterschrift sind auf dem Handy gespeichert und werden automatisch übertragen, sobald wieder Verbindung da ist. Das Protokoll kannst du danach im Auftrag mailen.</div>
+        </div>
+        <div className="halle-knoepfe"><Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Nächster Check-in</Btn><Btn className="gross" onClick={() => nav('/halle')}>Zur Halle</Btn></div>
+      </div>
+    )
+  }
+  if (fertig) {
+    const { auftrag: a, K, FZ } = fertig
+    return (
+      <div className="halle">
+        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><b>Check-in fertig</b><span /></div>
+        <div className="halle-karte erfolg">
+          <div style={{ fontSize: '2.4rem' }}>✔</div>
+          <h2 style={{ margin: '4px 0' }}>{FZ.kennzeichen} angenommen</h2>
+          <div className="muted">Auftrag {a.auftragsnr} · {K.anzeigename}{a.schluessel_fach ? ` · Schlüssel Fach ${a.schluessel_fach}` : ''}</div>
+        </div>
+        <div className="halle-knoepfe">
+          <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}>📄 Annahmeprotokoll ansehen</Btn>
+          <Btn className="gross" onClick={() => setMail(true)}>✉ Protokoll an Kunden mailen</Btn>
+          <Btn className="gross" onClick={() => nav(`/halle/${a.id}`)}>🔧 Zum Auftrag</Btn>
+          <Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Nächster Check-in</Btn>
+        </div>
+        {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
+        {mail && <NachrichtModal titel="Annahmeprotokoll senden" art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
+          betreff={`Auftragsbestätigung ${a.auftragsnr} – ${FZ.kennzeichen || ''}`}
+          text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${new Date(a.abholung).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
+          anhaenge={async () => [{ dateiname: `Annahme_${a.auftragsnr}.pdf`, base64: b64(await pdfBytes()), typ: 'application/pdf' }]} />}
+      </div>
+    )
+  }
+
+  const H = fz?.hinweise
+  const huBald = fz?.naechste_hu && new Date(fz.naechste_hu) < new Date(Date.now() + 60 * 86400000)
+
+  return (
+    <div className="halle">
+      <div className="halle-kopf">
+        <button className="link" onClick={() => (schritt ? setSchritt(schritt - 1) : nav('/halle'))}>← {schritt ? 'Zurück' : 'Halle'}</button>
+        <b>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</b>
+        <span className="muted">{schritt + 1}/4</span>
+      </div>
+      <div className="schritte">{SCHRITTE.map((s, i) => <span key={s} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{s}</span>)}</div>
+
+      {schritt === 0 && (
+        <>
+          <div className="halle-karte">
+            <Field label="Kennzeichen oder Name">
+              <input className="gross" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />
+            </Field>
+            <div className="halle-knoepfe zwei">
+              <FotoKnopf onFoto={kennzeichenFoto} className="gross">📷 Kennzeichen</FotoKnopf>
+              <p className="muted">Fahrzeugschein-Foto wird zur Erkennung an den konfigurierten externen KI-Dienst übertragen.</p><FotoKnopf onFoto={scheinFoto} className="gross">📄 Fahrzeugschein</FotoKnopf>
+            </div>
+            {busy && <div className="laden">Lese Foto …</div>}
+            {schein && <div className="halle-karte">
+              <b>Erkannte Daten – vor Übernahme prüfen</b>
+              {schein.warnungen.map(w => <div key={w} className="hw gelb">{w}</div>)}
+              {Object.entries(schein.felder).map(([k,v]) => <Field key={k} label={k}><input value={v} readOnly/></Field>)}
+              {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { await waehlen(f.id); setSchein(null) })}>Bestandsfahrzeug: {f.kennzeichen} · {f.fin}</Btn>)}
+              {!termin && !schein.treffer.length && <Btn onClick={() => { setFz(null); setNeu({...schein.felder}); setSchein(null) }}>Als neuen Entwurf übernehmen</Btn>}
+              <Btn onClick={() => setSchein(null)}>Verwerfen</Btn>
+            </div>}
+
+            {treffer.length > 0 && !fz && (
+              <div className="trefferliste">
+                {treffer.map((f) => (
+                  <button key={f.id} onClick={() => run(() => waehlen(f.id))}>
+                    <b>{f.kennzeichen || f.fin}</b> <span>{[f.marke, f.modell].filter(Boolean).join(' ')}</span>
+                    <span className="muted">{f.kunde?.anzeigename}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!fz && !neu && <Btn className="gross" onClick={() => setNeu({ kennzeichen: /\d/.test(suche) ? suche.toUpperCase() : '', nachname: /\d/.test(suche) ? '' : suche })}>+ Neuer Kunde mit Fahrzeug</Btn>}
+          </div>
+
+          {fz && (
+            <div className="halle-karte">
+              <div className="zeile-zwischen">
+                <div>
+                  <div className="kz">{fz.kennzeichen}</div>
+                  <div>{[fz.marke, fz.modell].filter(Boolean).join(' ')}</div>
+                  <div><b>{fz.kunde.anzeigename}</b> · {fz.kunde.mobil || fz.kunde.telefon || 'keine Telefonnr.'}</div>
+                </div>
+                {!termin && <button className="link" onClick={() => { setFz(null); setSuche('') }}>ändern</button>}
+              </div>
+              <div className="hinweise">
+                {huBald && <div className="hw rot">HU fällig {datum(fz.naechste_hu)} – gleich anbieten</div>}
+                {H.reifen.map((r) => <div key={r.einlagerungsnr} className="hw blau">{r.saison === 'winter' ? 'Winter' : r.saison === 'sommer' ? 'Sommer' : ''}reifen eingelagert · Platz {r.lagerplatz}{r.dimension ? ` · ${r.dimension}` : ''}</div>)}
+                {H.reifenAlt.map((r) => <div key={r.einlagerungsnr} className="hw rot">🛞 Eingelagerte Reifen: {r.grund} – neue Reifen anbieten</div>)}
+                {H.op.length > 0 && <div className="hw gelb">Offene Rechnung: {eur(H.op.reduce((s, o) => s + Number(o.offen), 0))} ({H.op.map((o) => o.rechnungsnr).join(', ')})</div>}
+                {!termin && H.offen.map((o) => (
+                  <div key={o.id} className="hw gelb">Offener Auftrag {o.auftragsnr}{o.kundenwunsch ? `: ${o.kundenwunsch.slice(0, 40)}` : ''}
+                    {!o.unterschrieben_am && <> · <button className="link" onClick={() => run(async () => { const a = await q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', o.id).single()); setTermin(a); setAuf((x) => ({ ...x, wunsch: a.kundenwunsch || x.wunsch })) })}>diesen einchecken</button></>}
+                  </div>
+                ))}
+                {H.offline && <div className="hw gelb">📶 Offline – Hinweise (HU, Reifen, offene Rechnungen) gerade nicht verfügbar</div>}
+                {fz.km_stand && <div className="hw">Letzter km-Stand: {num(fz.km_stand)} km ({datum(fz.km_datum)})</div>}
+              </div>
+            </div>
+          )}
+
+          {neu && (
+            <div className="halle-karte">
+              <div className="zeile-zwischen"><b>Neuer Kunde</b><button className="link" onClick={() => setNeu(null)}>abbrechen</button></div>
+              <div className="form">
+                {[['vorname', 'Vorname'], ['nachname', 'Nachname'], ['firmenname', 'Firma (falls Gewerbe)'], ['mobil', 'Handy', 'tel'], ['email', 'E-Mail', 'email'],
+                  ['strasse', 'Straße'], ['plz', 'PLZ', 'numeric'], ['ort', 'Ort'], ['kennzeichen', 'Kennzeichen'], ['marke', 'Marke'], ['modell', 'Modell'], ['fin', 'FIN'],
+                  ['hsn', 'HSN'], ['tsn', 'TSN'], ['kraftstoff', 'Kraftstoff'], ['erstzulassung', 'Erstzulassung', 'date'], ['naechste_hu', 'Nächste HU', 'date']].map(([k, l, t]) => (
+                  <Field key={k} label={l}><input value={neu[k] || ''} type={t === 'date' || t === 'email' || t === 'tel' ? t : 'text'} inputMode={t === 'numeric' ? 'numeric' : undefined}
+                    onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {schritt === 1 && (
+        <>
+          <div className="halle-karte">
+            <h3>Tacho</h3>
+            <div className="foto-zeile">
+              {z.tacho ? <img src={z.tacho} alt="Tacho" className="vorschau" /> : null}
+              <FotoKnopf onFoto={async (b) => tachoFoto(b)} className="gross">📷 Tacho fotografieren</FotoKnopf>
+            </div>
+            <Field label="km-Stand" hint={kmAlt ? `zuletzt ${num(kmAlt)} km` : ''}>
+              <input className="gross" inputMode="numeric" value={z.km} onChange={(e) => setZ({ ...z, km: e.target.value })} />
+            </Field>
+            {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
+            <div className="label">Tank</div>
+            <Chips werte={TANK.map((t, i) => [i, t])} aktiv={(w) => z.tank === w} onToggle={(w) => setZ({ ...z, tank: w })} />
+            <div className="label">Warnleuchten</div>
+            <Chips werte={WARNLEUCHTEN.map((w) => [w, w])} aktiv={(w) => z.warn.includes(w)}
+              onToggle={(w) => setZ({ ...z, warn: z.warn.includes(w) ? z.warn.filter((x) => x !== w) : [...z.warn, w] })} />
+          </div>
+
+          <div className="halle-karte">
+            <h3>Rundgang – 4 Fotos</h3>
+            <div className="rundum">
+              {SEITEN.map(([k, l]) => (
+                <div key={k} className="rundum-feld">
+                  {z.fotos[k] ? <img src={z.fotos[k]} alt={l} /> : <div className="leer">{l}</div>}
+                  <FotoKnopf onFoto={async (b) => setZ((x) => ({ ...x, fotos: { ...x.fotos, [k]: b } }))} aria-label={`Foto ${l}`}>📷 {l}</FotoKnopf>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="halle-karte">
+            <h3>Vorschäden</h3>
+            <p className="muted" style={{ marginTop: 0 }}>Auf die Stelle tippen, dann Foto und kurze Beschreibung.</p>
+            <Skizze punkte={z.schaeden} onTap={(p) => setZ((x) => ({ ...x, schaeden: [...x.schaeden, { ...p, notiz: '', bild: null }] }))} />
+            {z.schaeden.map((s, i) => (
+              <div key={i} className="schaden-zeile">
+                <span className="schaden-nr">{i + 1}</span>
+                <input placeholder="z. B. Kratzer Stoßstange" value={s.notiz} aria-label={`Schaden ${i + 1}`}
+                  onChange={(e) => setZ((x) => ({ ...x, schaeden: x.schaeden.map((y, j) => (j === i ? { ...y, notiz: e.target.value } : y)) }))} />
+                {s.bild ? <img src={s.bild} alt="" className="mini" /> :
+                  <FotoKnopf onFoto={async (b) => setZ((x) => ({ ...x, schaeden: x.schaeden.map((y, j) => (j === i ? { ...y, bild: b } : y)) }))}>📷</FotoKnopf>}
+                <button className="link" aria-label="entfernen" onClick={() => setZ((x) => ({ ...x, schaeden: x.schaeden.filter((_, j) => j !== i) }))}>✕</button>
+              </div>
+            ))}
+          </div>
+
+          <div className="halle-karte">
+            <h3>Schlüssel & Sonstiges</h3>
+            <div className="form">
+              <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>
+              <Field label="Wertsachen im Auto"><input value={z.wertsachen} onChange={(e) => setZ({ ...z, wertsachen: e.target.value })} placeholder="keine" /></Field>
+            </div>
+            <div className="label">Felgenschloss-Schlüssel</div>
+            <Chips werte={[[true, 'dabei'], [false, 'nicht dabei']]} aktiv={(w) => z.felgenschloss === w} onToggle={(w) => setZ({ ...z, felgenschloss: w })} />
+            <div className="label">Serviceheft</div>
+            <Chips werte={[[true, 'dabei'], [false, 'nicht dabei']]} aktiv={(w) => z.serviceheft === w} onToggle={(w) => setZ({ ...z, serviceheft: w })} />
+          </div>
+        </>
+      )}
+
+      {schritt === 2 && (
+        <div className="halle-karte">
+          <h3>Was soll gemacht werden?</h3>
+          <textarea className="gross" rows={5} value={auf.wunsch} onChange={(e) => setAuf({ ...auf, wunsch: e.target.value })} aria-label="Kundenwunsch"
+            placeholder="z. B. Inspektion, Bremsen vorne quietschen, Winterreifen montieren" />
+          <div style={{ marginTop: 8 }}><Diktat onText={(t) => setAuf((x) => ({ ...x, wunsch: [x.wunsch, t].filter(Boolean).join(' ') }))} /></div>
+          <div className="form" style={{ marginTop: 12 }}>
+            <Field label="Kostengrenze netto (€)" hint="Bis zu diesem Betrag ohne Rückfrage">
+              <input className="gross" inputMode="decimal" value={auf.grenze} onChange={(e) => setAuf({ ...auf, grenze: e.target.value })} placeholder="keine" />
+            </Field>
+            <Field label="Abholung geplant"><input type="datetime-local" value={auf.abholung} onChange={(e) => setAuf({ ...auf, abholung: e.target.value })} /></Field>
+          </div>
+          {pakete.length > 0 && <>
+            <div className="label">Pakete (kommen gleich in den Auftrag)</div>
+            <Chips werte={pakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(p.festpreis_netto * (1 + p.ust_satz / 100))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
+              onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
+          </>}
+          <div className="label">Kunde erreichen per</div>
+          <Chips werte={KONTAKT} aktiv={(w) => auf.kontakt === w} onToggle={(w) => setAuf({ ...auf, kontakt: w })} />
+        </div>
+      )}
+
+      {schritt === 3 && (
+        <>
+          <div className="halle-karte">
+            <h3>Zusammenfassung</h3>
+            <dl className="kv">
+              <dt>Kunde</dt><dd>{name}</dd>
+              <dt>Fahrzeug</dt><dd>{fz?.kennzeichen || neu?.kennzeichen} {[fz?.marke || neu?.marke, fz?.modell || neu?.modell].filter(Boolean).join(' ')}</dd>
+              <dt>km</dt><dd>{kmZahl ? num(kmZahl) : '–'}</dd>
+              <dt>Tank</dt><dd>{z.tank != null ? TANK[z.tank] : '–'}</dd>
+              <dt>Warnleuchten</dt><dd>{z.warn.join(', ') || 'keine'}</dd>
+              <dt>Vorschäden</dt><dd>{z.schaeden.length ? z.schaeden.map((s, i) => `${i + 1}. ${s.notiz || 'markiert'}`).join(' · ') : 'keine'}</dd>
+              <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length}</dd>
+              <dt>Auftrag</dt><dd>{auf.wunsch}{auf.pakete.length > 0 && <div className="muted">Pakete: {auf.pakete.map((id) => pakete.find((p) => p.id === id)?.name).join(', ')}</div>}</dd>
+              <dt>Kostengrenze</dt><dd>{auf.grenze ? `${eur(Number(String(auf.grenze).replace(',', '.')))} netto` : 'Rücksprache bei Mehrkosten'}</dd>
+            </dl>
+          </div>
+          <div className="halle-karte">
+            <h3>Unterschrift Kunde</h3>
+            <Field label="Name"><input className="gross" value={sigName} onChange={(e) => setSigName(e.target.value)} /></Field>
+            <Unterschrift onChange={setSig} />
+            <label className="field check" style={{ padding: '10px 0 0' }}>
+              <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+              <span>Ich erteile den Auftrag und bestätige den Zustand inkl. Vorschäden. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
+            </label>
+          </div>
+        </>
+      )}
+
+      <div className="halle-fuss">
+        {schritt < 3
+          ? <Btn className="gross primary" onClick={weiter} disabled={busy}>Weiter →</Btn>
+          : <Btn className="gross primary" onClick={abschliessen} disabled={busy}>{busy ? 'Speichert …' : '✔ Annehmen & speichern'}</Btn>}
+      </div>
+      {termin && <Badge>Termin vom {datum(termin.termin || termin.annahme_am)}</Badge>}
+    </div>
+  )
+}

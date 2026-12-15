@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {performance,capacityScenario,reworkScenario,toolScenario} from '../src/lib/performancepro.js';
+const base={lifts:2,staff:1,hours:8,days:5,util:85,load:40,recorded:25};
+test('capacity bottleneck and gap',()=>{const p=capacityScenario(base);assert.equal(p.effective,34);assert.equal(p.gap,6);assert.equal(p.bottleneck,'Personal');assert.equal(p.required,2)});
+test('zero capacity',()=>{const p=capacityScenario({...base,staff:0});assert.equal(p.loadRatio,null);assert.equal(p.gap,40)});
+test('invalid capacity',()=>{assert.equal(capacityScenario({...base,util:101}),null);assert.equal(capacityScenario({...base,staff:''}),null)});
+test('unrecorded and excess separate',()=>{assert.equal(capacityScenario(base).unrecorded,15);assert.equal(capacityScenario({...base,recorded:45}).overRecorded,5)});
+test('order ranking and missing plans',()=>{const p=performance([{id:'a',status:'angenommen',soll:0,ist:0},{id:'b',status:'in_arbeit',soll:30,ist:40,laeuft:true},{id:'c',status:'fertig',soll:20,ist:0}],[{auftraege:['b']}]);assert.deepEqual(p.rows.map(a=>a.id),['a','b']);assert.equal(p.unknown,1);assert.equal(p.over,1)});
+test('rework costs',()=>{assert.equal(reworkScenario({hours:2,rate:35,parts:20}).total,90)});
+test('tool payback',()=>{assert.ok(Math.abs(toolScenario({price:1000,annual:100,uses:100,minutes:10,rate:60}).payback-1000/900)<1e-10)});
+test('no payback when benefit negative',()=>{assert.equal(toolScenario({price:1000,annual:100,uses:0,minutes:10,rate:60}).payback,null)});

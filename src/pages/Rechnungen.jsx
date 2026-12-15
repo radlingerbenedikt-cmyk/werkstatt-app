@@ -1,0 +1,404 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { supabase, q, rpc, demoMode } from '../supabase'
+import { useFirma } from '../App'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import PdfViewer from '../PdfViewer'
+import MailModal from '../MailVersand'
+import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
+import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import { rechnungsDaten } from '../lib/rechnungsdaten'
+import { archivOriginal, archivStatus } from '../lib/pdf-archiv'
+import { rechnungPdf } from '../lib/pdf'
+import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
+import Positionen from '../Positionen'
+import { pruefeRechnung } from '../lib/plausi'
+import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
+
+function zahlstatus(r, storniert) {
+  if (r.status === 'entwurf') return { label: 'Entwurf', color: 'gelb', key: 'entwurf' }
+  if (r.typ === 'storno') return { label: 'Storno', color: 'rot', key: 'storno' }
+  if (storniert) return { label: 'Storniert', color: 'grau', key: 'storniert' }
+  const bezahlt = (r.zahlung || []).reduce((s, z) => s + Number(z.betrag), 0)
+  const offen = Math.round((Number(r.summe_brutto) - bezahlt) * 100) / 100
+  if (offen <= 0) return { label: 'Bezahlt', color: 'gruen', key: 'bezahlt', offen: 0 }
+  if (r.zahlungsziel && r.zahlungsziel < isoDatum()) return { label: 'Überfällig', color: 'rot', key: 'ueberfaellig', offen }
+  return { label: bezahlt > 0 ? 'Teilbezahlt' : 'Offen', color: 'blau', key: 'offen', offen }
+}
+
+export default function Rechnungen() {
+  const nav = useNavigate()
+  const [neu, setNeu] = useState(false)
+  const [filter, setFilter] = useState('alle')
+  const [monat, setMonat] = useState('')
+  const [term, setTerm] = useState('')
+  const state = useLoad(async () => {
+    let s = supabase.from('rechnung')
+      .select('id, rechnungsnr, typ, status, rechnungsdatum, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), zahlung(betrag)')
+      .order('kette_nr', { ascending: false, nullsFirst: true }).limit(500)
+    const versandP = q(supabase.from('v_rechnung_versand_letzter').select('rechnung_id, gesendet_am')).catch(() => [])
+    if (monat) {
+      const [y, m] = monat.split('-').map(Number)
+      const bis = isoDatum(new Date(y, m, 0))
+      s = s.gte('rechnungsdatum', `${monat}-01`).lte('rechnungsdatum', bis)
+    }
+    const [liste, versand] = await Promise.all([q(s), versandP])
+    const v = Object.fromEntries(versand.map((x) => [x.rechnung_id, x.gesendet_am]))
+    return liste.map((r) => ({ ...r, versendet_am: v[r.id] || null }))
+  }, [monat])
+
+  const storniert = new Set((state.data || []).filter((r) => r.storno_von_id).map((r) => r.storno_von_id))
+  const t = term.toLowerCase()
+  const rows = (state.data || []).map((r) => ({ ...r, zs: zahlstatus(r, storniert.has(r.id)) }))
+    .filter((r) => filter === 'alle' || r.zs.key === filter || (filter === 'offen' && r.zs.key === 'ueberfaellig'))
+    .filter((r) => !t || [r.rechnungsnr, r.kunde?.anzeigename, r.kunde?.kundennr].some((x) => x?.toLowerCase().includes(t)))
+
+  const offenSumme = rows.reduce((s, r) => s + (r.zs.offen || 0), 0)
+
+  return (
+    <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
+      <div className="toolbar">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>
+          <option value="alle">Alle</option>
+          <option value="entwurf">Entwürfe</option>
+          <option value="offen">Offen</option>
+          <option value="ueberfaellig">Überfällig</option>
+          <option value="bezahlt">Bezahlt</option>
+          <option value="storno">Stornos</option>
+        </select>
+        <input type="month" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ minWidth: 0 }} />
+        <input placeholder="Nr., Kunde …" value={term} onChange={(e) => setTerm(e.target.value)} />
+        {offenSumme > 0 && <span className="muted">Offen in Auswahl: <b>{eur(offenSumme)}</b></span>}
+      </div>
+      <Card>
+        <Loading state={state} />
+        <Table rows={state.data ? rows : null} onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
+          { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr ? <b className="mono">{r.rechnungsnr}</b> : <span className="muted">—</span> },
+          { key: 'datum', label: 'Datum', render: (r) => datum(r.rechnungsdatum || r.erstellt_am) },
+          { key: 'kunde', label: 'Kunde', render: (r) => r.kunde?.anzeigename },
+          { key: 'status', label: 'Status', render: (r) => <><Badge color={r.zs.color}>{r.zs.label}</Badge>{r.versendet_am && <span title={`per E-Mail versendet am ${datumZeit(r.versendet_am)}`}> ✉️</span>}</> },
+          { key: 'ziel', label: 'Fällig', render: (r) => r.status === 'festgeschrieben' && r.typ === 'rechnung' ? datum(r.zahlungsziel) : '' },
+          { key: 'netto', label: 'Netto', align: 'r', render: (r) => eur(r.summe_netto) },
+          { key: 'brutto', label: 'Brutto', align: 'r', render: (r) => <b>{eur(r.summe_brutto)}</b> },
+        ]} />
+      </Card>
+      {neu && <NeueRechnung onClose={() => setNeu(false)} onSaved={(r) => nav(`/rechnungen/${r.id}`)} />}
+    </Page>
+  )
+}
+
+function NeueRechnung({ onClose, onSaved }) {
+  const [kunde, setKunde] = useState(null)
+  const [f, set] = useForm({ leistungsdatum: isoDatum(), fahrzeug_id: '' })
+  const [run, busy] = useAction()
+  const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id)) : Promise.resolve([]), [kunde?.id])
+  const anlegen = () => run(async () => {
+    if (!kunde) throw new Error('Kunde wählen')
+    const r = await q(supabase.from('rechnung').insert({
+      kunde_id: kunde.id, fahrzeug_id: f.fahrzeug_id || null,
+      leistungsdatum: f.leistungsdatum || null, leistungszeitraum_bis: f.leistungszeitraum_bis || null,
+    }).select().single())
+    onSaved(r)
+  })
+  return (
+    <Modal title="Neue Rechnung (ohne Auftrag)" onClose={onClose}
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Entwurf anlegen</Btn></>}>
+      <p className="muted" style={{ marginTop: 0 }}>Für Werkstattarbeiten besser über einen Auftrag gehen. Direkt: z. B. Teileverkauf, Sammelrechnung.</p>
+      <div className="form">
+        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} autoFocus />
+        <Field label="Fahrzeug">
+          <select value={f.fahrzeug_id} onChange={set('fahrzeug_id')} disabled={!kunde}>
+            <option value="">—</option>
+            {(fahrzeuge.data || []).map((x) => <option key={x.id} value={x.id}>{fahrzeugText(x)}</option>)}
+          </select>
+        </Field>
+        <In f={f} set={set} k="leistungsdatum" label="Leistungsdatum (von)" type="date" />
+        <In f={f} set={set} k="leistungszeitraum_bis" label="Leistungszeitraum bis" type="date" hint="Nur bei Zeitraum" />
+      </div>
+    </Modal>
+  )
+}
+
+/** PDF erzeugen; bei festgeschriebenen Rechnungen einmalig unveränderbar ablegen */
+async function ladeArchivOriginal(r) {
+  return archivOriginal(r, async pfad => {
+    const { data, error } = await supabase.storage.from('belege').download(pfad)
+    if (error || !data) throw new Error('PDF-Archiv: Original nicht abrufbar.')
+    return new Uint8Array(await data.arrayBuffer())
+  }, sha256Hex)
+}
+
+export async function pdfBytes(r, daten) {
+  const original = await ladeArchivOriginal(r)
+  if (original) return original
+  const bytes = await rechnungPdf(daten)
+  if (r.status === 'festgeschrieben' && !demoMode) {
+    const hash = await sha256Hex(bytes)
+    const pfad = `rechnungen/${r.rechnungsdatum.slice(0, 4)}/${r.rechnungsnr}.pdf`
+    const { error } = await supabase.storage.from('belege').upload(pfad, new Blob([bytes], { type: 'application/pdf' }), { upsert: false })
+    if (error) throw new Error('PDF-Archiv: Ablage fehlgeschlagen. Archivbestand prüfen.')
+    await q(supabase.from('rechnung').update({ pdf_pfad: pfad, pdf_sha256: hash }).eq('id', r.id))
+  }
+  return bytes
+}
+
+export function RechnungDetail() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const [zahlung, setZahlung] = useState(false)
+  const [vorschau, setVorschau] = useState(null)
+  const [xmlText, setXmlText] = useState(null)
+  const [mail, setMail] = useState(null)
+  const dialog = useDialog()
+  const state = useLoad(async () => {
+    const r = await q(supabase.from('rechnung').select('*, kunde(*), fahrzeug(*), auftrag(auftragsnr)').eq('id', id).single())
+    const [pos, zahlungen, storno, original, versand] = await Promise.all([
+      q(supabase.from('rechnungsposition').select('*, artikel(artikelnr, kategorie)').eq('rechnung_id', id).order('pos')),
+      q(supabase.from('zahlung').select('*').eq('rechnung_id', id).order('id')),
+      q(supabase.from('rechnung').select('id, rechnungsnr').eq('storno_von_id', id).maybeSingle()),
+      r.storno_von_id ? q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum').eq('id', r.storno_von_id).single()) : null,
+      q(supabase.from('rechnung_versand').select('*').eq('rechnung_id', id).order('gesendet_am', { ascending: false })).catch(() => []),
+    ])
+    const zeit = r.auftrag_id && r.status !== 'festgeschrieben'
+      ? (await q(supabase.from('v_auftrag_zeit').select('minuten').eq('auftrag_id', r.auftrag_id)).catch(() => []))[0]?.minuten || 0 : 0
+    return { r, pos, zahlungen, storno, original, versand, zeit }
+  }, [id])
+
+  if (!state.data) return <Page title="Rechnung"><Loading state={state} /></Page>
+  const { r, pos, zahlungen, storno, original, versand, zeit } = state.data
+  const fest = r.status === 'festgeschrieben'
+  const daten = rechnungsDaten(r, pos.map((p) => ({ ...p, artikelnr: p.artikel?.artikelnr })),
+    { firma, kunde: r.kunde, fahrzeug: r.fahrzeug, original })
+  const bezahlt = zahlungen.reduce((s, z) => s + Number(z.betrag), 0)
+  const offen = Math.round((daten.brutto - bezahlt) * 100) / 100
+  const titel = r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'
+  const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
+
+  const feld = (k, v) => run(async () => {
+    await q(supabase.from('rechnung').update({ [k]: v === '' ? null : v }).eq('id', id))
+    state.reload()
+  })
+
+  const plausi = fest ? [] : pruefeRechnung({ pos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })
+  const warnungen = plausi.filter((h) => h.stufe === 'warn')
+
+  const festschreiben = async () => {
+    if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
+    const plausiText = warnungen.length ? `⚠ Plausi-Wächter: ${warnungen.length} ${warnungen.length === 1 ? 'Auffälligkeit' : 'Auffälligkeiten'}\n${warnungen.map((h) => '• ' + h.text).join('\n')}\n\n` : ''
+    if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben' })) return
+    run(async () => {
+      const neu = await rpc('rechnung_festschreiben', { p_id: id })
+      // PDF sofort archivieren
+      const fresh = await q(supabase.from('rechnung').select('*').eq('id', id).single())
+      const posNeu = await q(supabase.from('rechnungsposition').select('*').eq('rechnung_id', id))
+      try { await pdfBytes(fresh, rechnungsDaten(fresh, posNeu, { original })) }
+      catch (e) { throw new Error('Rechnung bereits festgeschrieben; PDF-Archivierung fehlgeschlagen: ' + e.message) }
+      finally { state.reload() }
+      return neu
+    }, 'Rechnung festgeschrieben')
+  }
+
+  const pdf = (anzeigen) => run(async () => {
+    const bytes = await pdfBytes(r, daten)
+    const blob = new Blob([bytes], { type: 'application/pdf' })
+    if (anzeigen) setVorschau(bytes)
+    else await download(blob, `${dateiname}.pdf`)
+    if (fest && !r.pdf_sha256) state.reload()
+  })
+
+  const xml = () => run(async () => setXmlText(xrechnungXml(daten)))
+
+  const stornieren = async () => {
+    const grund = await dialog.prompt(`Rechnung ${r.rechnungsnr} stornieren.\nEs wird eine Stornorechnung mit negativen Beträgen erzeugt.`, { label: 'Stornogrund', title: 'Stornieren' })
+    if (!grund) return
+    run(async () => {
+      const s = await rpc('rechnung_stornieren', { p_id: id, p_grund: grund })
+      nav(`/rechnungen/${s.id}`)
+    }, 'Stornorechnung erstellt')
+  }
+
+  const loeschen = async () => {
+    if (!(await dialog.confirm('Entwurf löschen?', { ok: 'Löschen', danger: true }))) return
+    run(async () => { await q(supabase.from('rechnung').delete().eq('id', id)); nav('/rechnungen') }, 'Entwurf gelöscht')
+  }
+
+  const xmlFehlt = fest ? xrechnungFehlend(daten) : []
+
+  return (
+    <Page back="/rechnungen"
+      title={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf`}
+      sub={fest
+        ? <>{datum(r.rechnungsdatum)} · {r.kunde.anzeigename} · festgeschrieben {datumZeit(r.festgeschrieben_am)} von {r.festgeschrieben_von}</>
+        : <>{r.kunde.anzeigename}{r.auftrag && ` · aus Auftrag ${r.auftrag.auftragsnr}`}</>}
+      actions={<>
+        <Btn onClick={() => pdf(true)} disabled={busy}>{fest ? 'PDF ansehen' : 'Vorschau'}</Btn>
+        {fest && <Btn onClick={() => pdf(false)} disabled={busy}>PDF speichern</Btn>}
+        {fest && <Btn onClick={() => setMail(r.typ === 'storno' ? 'storno' : 'rechnung')} disabled={busy}>✉️ Per E-Mail senden</Btn>}
+        {fest && r.typ === 'rechnung' && !storno && offen > 0 && r.zahlungsziel < isoDatum() && <Btn onClick={() => setMail('erinnerung')} disabled={busy}>Zahlungserinnerung</Btn>}
+        {fest && <Btn onClick={xml} disabled={busy || xmlFehlt.length > 0} title={xmlFehlt.length ? 'Fehlt: ' + xmlFehlt.join(', ') : ''}>E-Rechnung (XML)</Btn>}
+        {fest && r.typ === 'rechnung' && !storno && <Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn>}
+        {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn variant="primary" onClick={() => setZahlung(true)}>Zahlung erfassen</Btn>}
+        {!fest && <Btn variant="danger" onClick={loeschen} disabled={busy}>Entwurf löschen</Btn>}
+        {!fest && <Btn variant="primary" onClick={festschreiben} disabled={busy || !pos.length}>Festschreiben</Btn>}
+      </>}>
+
+      {storno && <div className="hinweis">Diese Rechnung wurde storniert durch <a href={`#/rechnungen/${storno.id}`}>{storno.rechnungsnr}</a>.</div>}
+      {original && <div className="info">Storno zu <a href={`#/rechnungen/${original.id}`}>{original.rechnungsnr}</a> · Grund: {r.storno_grund}</div>}
+      {fest && xmlFehlt.length > 0 && r.kunde.typ === 'gewerbe' && (
+        <div className="hinweis">Für eine E-Rechnung (B2B, Pflicht ab 2028) fehlt: {xmlFehlt.join(', ')}. Das kannst du in den Stammdaten nachtragen – die PDF-Rechnung ist davon nicht betroffen.</div>
+      )}
+
+      {fest && (
+        <div className="stats">
+          <Stat label={r.typ === 'storno' ? 'Gutschrift' : 'Rechnungsbetrag'} value={eur(daten.brutto)} sub={`netto ${eur(daten.netto)}`} />
+          {r.typ === 'rechnung' && !storno && <Stat label="Bezahlt" value={eur(bezahlt)} color={offen <= 0 ? 'gut' : ''} />}
+          {r.typ === 'rechnung' && !storno && <Stat label="Offen" value={eur(offen)} sub={`fällig ${datum(r.zahlungsziel)}`}
+            color={offen > 0 && r.zahlungsziel < isoDatum() ? 'warn' : ''} />}
+        </div>
+      )}
+
+      {!fest && plausi.length > 0 && (
+        <Card title={`Plausi-Wächter · ${plausi.length} ${plausi.length === 1 ? 'Hinweis' : 'Hinweise'}`}>
+          <ul className="plausi">
+            {plausi.map((h, i) => <li key={i} className={h.stufe}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text}</li>)}
+          </ul>
+        </Card>
+      )}
+      {!fest && pos.length > 0 && plausi.length === 0 && <div className="info">✔ Plausi-Wächter: keine Auffälligkeiten.</div>}
+      {fest && r.typ === 'rechnung' && !storno && offen > 0 && <GiroCodeKarte daten={daten} offen={offen} />}
+
+      <div className="grid2">
+        <Card title="Rechnungsempfänger">
+          <dl className="kv">
+            <dt>Kunde</dt><dd><a href={`#/kunden/${r.kunde_id}`}>{daten.K.anzeigename}</a> ({daten.K.kundennr})</dd>
+            <dt>Adresse</dt><dd>{[daten.K.strasse, [daten.K.plz, daten.K.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || <span style={{ color: 'var(--rot)' }}>fehlt</span>}</dd>
+            {daten.K.ust_id && <><dt>USt-IdNr.</dt><dd>{daten.K.ust_id}</dd></>}
+            {daten.FZ && <><dt>Fahrzeug</dt><dd>{fahrzeugText(daten.FZ)}</dd></>}
+          </dl>
+          {fest && <p className="muted" style={{ marginBottom: 0, fontSize: '.8rem' }}>Daten zum Zeitpunkt des Festschreibens eingefroren.</p>}
+        </Card>
+        <Card title="Rechnungsdaten">
+          {fest ? (
+            <dl className="kv">
+              <dt>{r.leistungszeitraum_bis ? 'Leistungszeitraum' : 'Leistungsdatum'}</dt>
+              <dd>{datum(r.leistungsdatum)}{r.leistungszeitraum_bis && ` – ${datum(r.leistungszeitraum_bis)}`}</dd>
+              {r.km_stand && <><dt>km-Stand</dt><dd>{r.km_stand}</dd></>}
+              {r.kopftext && <><dt>Kopftext</dt><dd>{r.kopftext}</dd></>}
+              {r.fusstext && <><dt>Fußtext</dt><dd>{r.fusstext}</dd></>}
+              <dt>PDF-Archiv</dt><dd>{archivStatus(r)} {r.pdf_pfad && <span className="mono">{r.pdf_pfad}</span>} <Btn disabled={busy || archivStatus(r) !== 'Metadaten vorhanden – ungeprüft'} onClick={() => run(async () => { if (!await ladeArchivOriginal(r)) throw new Error('Kein Archivoriginal') }, 'Archivoriginal: SHA-256 stimmt überein')}>Original prüfen</Btn></dd>
+              <dt>Hash</dt><dd className="mono" title={r.hash}>{r.hash?.slice(0, 24)}…</dd>
+            </dl>
+          ) : (
+            <div className="form">
+              <Field label="Leistungsdatum *"><input type="date" defaultValue={r.leistungsdatum || ''} onBlur={(e) => e.target.value !== (r.leistungsdatum || '') && feld('leistungsdatum', e.target.value)} /></Field>
+              <Field label="Zeitraum bis"><input type="date" defaultValue={r.leistungszeitraum_bis || ''} onBlur={(e) => e.target.value !== (r.leistungszeitraum_bis || '') && feld('leistungszeitraum_bis', e.target.value)} /></Field>
+              <Field label="km-Stand"><input defaultValue={r.km_stand ?? ''} onBlur={(e) => e.target.value !== String(r.km_stand ?? '') && feld('km_stand', e.target.value)} /></Field>
+              <Field label="Kopftext" wide><textarea rows={2} defaultValue={r.kopftext || ''} placeholder="Standard: Für die erbrachten Leistungen berechnen wir Ihnen:" onBlur={(e) => e.target.value !== (r.kopftext || '') && feld('kopftext', e.target.value)} /></Field>
+              <Field label="Fußtext" wide><textarea rows={2} defaultValue={r.fusstext || ''} placeholder="z. B. Vielen Dank für Ihren Auftrag!" onBlur={(e) => e.target.value !== (r.fusstext || '') && feld('fusstext', e.target.value)} /></Field>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Positionen table="rechnungsposition" fk="rechnung_id" parentId={id} kundeId={r.kunde_id} rows={pos} locked={fest} onChange={state.reload} />
+
+      {fest && r.typ === 'rechnung' && (
+        <Card title="Zahlungen">
+          <Table rows={zahlungen} empty="Noch keine Zahlung" cols={[
+            { key: 'datum', label: 'Datum', render: (z) => datum(z.datum) },
+            { key: 'art', label: 'Art', render: (z) => ({ bar: 'Bar', karte: 'Karte', ueberweisung: 'Überweisung', verrechnung: 'Verrechnung' }[z.art]) },
+            { key: 'bemerkung', label: 'Bemerkung' },
+            { key: 'erstellt_von', label: 'Erfasst von' },
+            { key: 'betrag', label: 'Betrag', align: 'r', render: (z) => <b style={{ color: z.betrag < 0 ? 'var(--rot)' : '' }}>{eur(z.betrag)}</b> },
+          ]} />
+          {zahlungen.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>Falsch erfasst? Gegenbuchung mit negativem Betrag.</p>}
+        </Card>
+      )}
+
+      {fest && versand.length > 0 && (
+        <Card title="E-Mail-Versand">
+          <Table rows={versand} cols={[
+            { key: 'gesendet_am', label: 'Zeit', render: (v) => datumZeit(v.gesendet_am) },
+            { key: 'art', label: 'Art', render: (v) => ({ rechnung: 'Rechnung', storno: 'Stornorechnung', erinnerung: 'Zahlungserinnerung' }[v.art] || v.art) },
+            { key: 'empfaenger', label: 'An', render: (v) => <>{v.empfaenger}{v.cc && <span className="muted"> (Kopie: {v.cc})</span>}</> },
+            { key: 'anhaenge', label: 'Anhänge', render: (v) => <span className="muted">{(v.anhaenge || []).join(', ')}</span> },
+            { key: 'status', label: 'Status', render: (v) => v.status === 'gesendet' ? <Badge color="gruen">gesendet</Badge> : <span title={v.fehler}><Badge color="rot">Fehler</Badge> <span className="muted" style={{ fontSize: '.8rem' }}>{v.fehler?.slice(0, 80)}</span></span> },
+            { key: 'gesendet_von', label: 'Von' },
+          ]} />
+        </Card>
+      )}
+      {mail && <MailModal art={mail} rechnung={r} daten={daten} offen={offen} pdfBytes={() => pdfBytes(r, daten)}
+        onClose={() => setMail(null)} onSent={state.reload} />}
+      {vorschau && <PdfViewer bytes={vorschau} titel={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf (Vorschau)`}
+        onClose={() => setVorschau(null)} onSave={fest ? () => pdf(false) : null} />}
+      {xmlText && <XmlModal xml={xmlText} dateiname={`${dateiname}_xrechnung.xml`} onClose={() => setXmlText(null)} />}
+      {zahlung && <ZahlungModal rechnungId={id} offen={offen} onClose={() => setZahlung(false)} onSaved={state.reload} />}
+    </Page>
+  )
+}
+
+/** QR zum Überweisen – Kunde scannt direkt vom Bildschirm oder Tablet am Tresen */
+export function GiroCodeKarte({ daten, offen }) {
+  const text = girocodeFuerRechnung(daten, offen)
+  const [bild, setBild] = useState(null)
+  useEffect(() => { let weg = false; if (text) qrDataUrl(text).then((u) => !weg && setBild(u)); return () => { weg = true } }, [text])
+  if (!text) return daten.F?.iban ? null : <div className="hinweis">Für den GiroCode (QR zum Überweisen) fehlt die IBAN in den Einstellungen.</div>
+  return (
+    <Card title="GiroCode – bezahlen per Banking-App">
+      <div className="girocode">
+        {bild ? <img src={bild} alt={`GiroCode über ${eur(offen)}`} width="180" height="180" /> : <div style={{ width: 180, height: 180 }} />}
+        <div>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{eur(offen)}</div>
+          <div className="muted">an {daten.F.name} · Verwendungszweck {daten.nr}</div>
+          <p className="muted" style={{ marginBottom: 0 }}>Kunde scannt den Code mit seiner Banking-App – alles ist ausgefüllt. Steht auch auf der PDF-Rechnung.</p>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function XmlModal({ xml, dateiname, onClose }) {
+  const [run, busy] = useAction()
+  const kopieren = () => run(async () => { await navigator.clipboard.writeText(xml) }, 'XML kopiert')
+  const speichern = () => run(async () => { await download(xml, dateiname, 'application/xml') })
+  return (
+    <Modal title="E-Rechnung (XRechnung 3.0)" onClose={onClose} wide
+      footer={<><Btn onClick={onClose}>Schließen</Btn><Btn onClick={kopieren} disabled={busy}>Kopieren</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Datei speichern</Btn></>}>
+      <p className="muted" style={{ marginTop: 0 }}>Diese XML-Datei ist die eigentliche E-Rechnung. Du schickst sie an Geschäftskunden mit, z. B. zusammen mit dem PDF per E-Mail. Sie wird vom offiziellen KoSIT-Prüfprogramm akzeptiert.</p>
+      <pre className="mono" style={{ maxHeight: 380, overflow: 'auto', background: 'var(--surface-2)', color: 'var(--text)', padding: 12, borderRadius: 6, fontSize: '.75rem' }}>{xml}</pre>
+    </Modal>
+  )
+}
+
+function ZahlungModal({ rechnungId, offen, onClose, onSaved }) {
+  const [f, set] = useForm({ betrag: String(offen).replace('.', ','), art: 'ueberweisung', datum: isoDatum() })
+  const [run, busy] = useAction()
+  const speichern = () => run(async () => {
+    const betrag = Number(String(f.betrag).replace(',', '.'))
+    if (!betrag) throw new Error('Betrag angeben')
+    await q(supabase.from('zahlung').insert({ rechnung_id: rechnungId, betrag, art: f.art, datum: f.datum, bemerkung: f.bemerkung || null }))
+    onSaved()
+    onClose()
+  }, 'Zahlung erfasst')
+  return (
+    <Modal title="Zahlung erfassen" onClose={onClose}
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      <div className="form">
+        <In f={f} set={set} k="betrag" label="Betrag (€)" inputMode="decimal" autoFocus />
+        <Field label="Art">
+          <select value={f.art} onChange={set('art')}>
+            <option value="ueberweisung">Überweisung</option>
+            <option value="karte">Karte (EC/Kreditkarte)</option>
+            <option value="bar">Bar</option>
+            <option value="verrechnung">Verrechnung</option>
+          </select>
+        </Field>
+        <In f={f} set={set} k="datum" label="Datum" type="date" />
+        <In f={f} set={set} k="bemerkung" label="Bemerkung" />
+      </div>
+      {f.art === 'bar' && <div className="hinweis" style={{ marginTop: 12, marginBottom: 0 }}>Barzahlungen gehören zusätzlich ins Kassenbuch. Wird über ein elektronisches Kassensystem kassiert, ist eine TSE Pflicht.</div>}
+    </Modal>
+  )
+}

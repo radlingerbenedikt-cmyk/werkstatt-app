@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {cashForecast,costPlan,financing,valuation,wealth} from '../src/lib/financepro.js';
+const cash={start:100,reserve:50,inflow:100,outflow:120,tax:0,debt:0,draw:0,growth:0};
+test('liquidity includes starting balance and reserve gap',()=>{const p=cashForecast(cash);assert.equal(p.rows.length,12);assert.equal(p.minimum,-140);assert.equal(p.gap,190);assert.equal(cashForecast({...cash,start:-100,inflow:1000}).minimum,-100)});
+test('cash growth and invalid values',()=>{assert.equal(cashForecast({...cash,growth:10}).rows[1].incoming,110.00000000000001);assert.equal(cashForecast({...cash,growth:-101}),null)});
+const costs={rent:1000,energy:200,insurance:100,software:100,other:100,saving:10,wage:5000,profit:1000,hours:30,weeks:40,util:100,parts:20,rate:100};
+test('cost plan and hourly rate',()=>{const p=costPlan(costs);assert.equal(p.fixed,1500);assert.equal(p.sold,100);assert.equal(p.required,55);assert.equal(p.saving,1800);assert.equal(p.surplus,5500)});
+test('zero capacity and invalid utilization',()=>{assert.equal(costPlan({...costs,util:0}).required,null);assert.equal(costPlan({...costs,util:101}),null)});
+const loan={price:12000,deposit:2000,interest:0,months:10,lease:900,leaseStart:1000,residual:3000,leaseEnd:0};
+test('zero interest and lease comparison',()=>{const p=financing(loan);assert.equal(p.payment,1000);assert.equal(p.buy,9000);assert.equal(p.difference,1000)});
+test('positive interest and invalid deposit',()=>{assert.ok(financing({...loan,interest:5}).interest>0);assert.equal(financing({...loan,deposit:13000}),null)});
+test('valuation deducts debt and adds surplus cash',()=>{assert.deepEqual(valuation({earnings:100,low:2,high:4,debt:50,cash:10}),{low:160,high:360});assert.equal(valuation({earnings:-1,low:2,high:4,debt:0,cash:0}),null)});
+test('wealth zero return and inflation',()=>{const p=wealth({capital:1000,monthly:100,return:0,inflation:10,years:1});assert.equal(p.nominal,2200);assert.ok(Math.abs(p.real-2000)<1e-8)});
+test('wealth effective annual return and invalid horizon',()=>{assert.ok(Math.abs(wealth({capital:1000,monthly:0,return:10,inflation:0,years:1}).nominal-1100)<1e-8);assert.equal(wealth({capital:0,monthly:0,return:0,inflation:0,years:61}),null)});

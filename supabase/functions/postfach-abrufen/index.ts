@@ -1,0 +1,47 @@
+// Supabase Edge Function: holt Rechnungen (PDF/XML-Anhänge) aus einem eigenen Postfach
+// – z. B. rechnung@deine-firma.de – und legt sie im Posteingang der App ab.
+//
+// Einrichten (Beispiel Gmail mit App-Passwort; IONOS: imap.ionos.de, Strato: imap.strato.de):
+//   supabase secrets set IMAP_HOST=imap.gmail.com IMAP_PORT=993 \
+//     IMAP_USER=rechnung@deine-firma.de IMAP_PASS=app-passwort [IMAP_ORDNER=INBOX] [IMAP_ZIELORDNER=Importiert]
+//   supabase functions deploy postfach-abrufen
+//
+// Automatisch alle 30 Minuten: siehe README (Supabase → Integrations → Cron).
+
+import { ImapFlow } from 'npm:imapflow@2.12.2'
+import { simpleParser } from 'npm:mailparser@3.15.2'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { abrufen, base64, sha256Hex } from './abruf.js'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } })
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  try {
+    const cfg = {
+      host: Deno.env.get('IMAP_HOST'), port: Deno.env.get('IMAP_PORT') || '993',
+      user: Deno.env.get('IMAP_USER'), pass: Deno.env.get('IMAP_PASS'),
+      ordner: Deno.env.get('IMAP_ORDNER') || 'INBOX', zielordner: Deno.env.get('IMAP_ZIELORDNER') || null,
+    }
+    if (!cfg.host || !cfg.user || !cfg.pass) return json(400, { error: 'Postfach nicht eingerichtet: IMAP_HOST, IMAP_USER und IMAP_PASS als Supabase-Secrets setzen (siehe Anleitung).' })
+    const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const speichern = async (a: { inhalt: Uint8Array } & Record<string, unknown>) => {
+      const bytes = new Uint8Array(a.inhalt)
+      const { inhalt: _x, ...rest } = a
+      const { error } = await db.from('posteingang').insert({ ...rest, inhalt_base64: base64(bytes), sha256: await sha256Hex(bytes), groesse: bytes.length })
+      if (error && error.code === '23505') return false   // schon da
+      if (error) throw new Error(error.message)
+      return true
+    }
+    const r = await abrufen({ ImapFlow, simpleParser, cfg, speichern })
+    return json(200, r)
+  } catch (e) {
+    const m = String((e as Error)?.message || e)
+    return json(400, { error: (e as { authenticationFailed?: boolean })?.authenticationFailed || /auth|login|credentials/i.test(m) ? 'Anmeldung am Postfach fehlgeschlagen – Benutzer/App-Passwort prüfen.' : `Postfach-Abruf fehlgeschlagen: ${m}` })
+  }
+})

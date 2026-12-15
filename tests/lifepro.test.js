@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {lifePlan,propertyPlan,timePlan,exitPlan} from '../src/lib/lifepro.js';
+const a={capital:0,income:4000,expenses:2000,passive:1000,return:0,withdrawal:4,years:10};
+test('FIRE gap and target',()=>{const x=lifePlan(a);assert.equal(x.target,300000);assert.equal(x.first,100);assert.equal(x.balance,360000)});
+test('already independent',()=>assert.equal(lifePlan({...a,capital:300000}).first,0));
+test('negative saving depletion',()=>assert.equal(lifePlan({...a,capital:1000,income:0,passive:0}).depleted,1));
+test('invalid return and empty input',()=>{assert.equal(lifePlan({...a,return:-100}),null);assert.equal(lifePlan({...a,income:''}),null)});
+test('property net and cash',()=>{const x=propertyPlan({price:100000,fees:10000,renovation:0,rent:1000,vacancy:10,cost:800,debtService:5000});assert.equal(x.net,10000);assert.equal(x.cash,5000)});
+test('property zero basis',()=>assert.equal(propertyPlan({price:0,fees:0,renovation:0,rent:0,vacancy:0,cost:0,debtService:0}).yield,null));
+test('work hours',()=>assert.equal(timePlan({hours:20,weeks:40,util:50,margin:100,fixed:10000,target:30000}).requiredHours,20));
+test('exit runway',()=>assert.equal(exitPlan({capital:10000,sale:20000,debt:5000,fees:1000,tax:4000,expenses:2000,passive:1000}).months,20));

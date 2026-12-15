@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase, q, demoMode } from '../supabase'
+import { useFirma } from '../App'
+import { Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad } from '../ui'
+import { datumZeit } from '../lib/format'
+import { leseERechnungDatei } from '../lib/erechnung-import'
+import ERechnungImport from '../ERechnungImport'
+import PdfViewer from '../PdfViewer'
+import SmartOffice from "./SmartOffice"
+
+const bytesAus = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+export const alsDatei = (p) => new File([bytesAus(p.inhalt_base64)], p.dateiname, { type: p.mime_typ || (/\.xml$/i.test(p.dateiname) ? 'application/xml' : 'application/pdf') })
+
+export default function Posteingang() {
+  const nav = useNavigate()
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const [abrufbericht, setAbrufbericht] = useState(null)
+  const [suche, setSuche] = useState('')
+  const [alle, setAlle] = useState(false)
+  const [importDaten, setImportDaten] = useState(null)
+  const [ansicht, setAnsicht] = useState(null)
+  const state = useLoad(() => {
+    let s = supabase.from('posteingang').select('id, absender, betreff, empfangen_am, dateiname, mime_typ, groesse, sha256, status, wareneingang_id, notiz').order('empfangen_am', { ascending: false }).limit(200)
+    if (!alle) s = s.eq('status', 'neu')
+    return q(s)
+  }, [alle])
+
+  const laden = async (p) => q(supabase.from('posteingang').select('*').eq('id', p.id).single())
+  const abrufen = () => run(async () => {
+    if (demoMode) throw new Error('Das Postfach-Abrufen braucht Supabase. In der Demo: „Beispiel-Mail simulieren“.')
+    const { data, error } = await supabase.functions.invoke('postfach-abrufen', { body: {} })
+    if (error || data?.error) {
+      let m = data?.error
+      try { m = m || (await error.context.json()).error } catch { /* */ }
+      throw new Error(m || 'Postfach-Funktion nicht erreichbar – ist „postfach-abrufen“ eingerichtet?')
+    }
+    setAbrufbericht(data)
+    state.reload()
+    return data
+  })
+  const simulieren = () => run(async () => {
+    const { beispielERechnung } = await import('../demo/beispiel-erechnung.js')
+    const xml = beispielERechnung(firma?.name)
+    const b = new TextEncoder().encode(xml)
+    let bin = ''
+    for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000))
+    await q(supabase.from('posteingang').insert({
+      nachricht_id: `demo-${Date.now()}@teilehandel.example`, absender: 'Teilegroßhandel Beispiel <rechnung@teilehandel.example>',
+      betreff: 'Ihre Rechnung', dateiname: 'rechnung.xml', mime_typ: 'application/xml', inhalt_base64: btoa(bin), groesse: b.length,
+    }))
+    state.reload()
+  }, 'Beispiel-Mail ist angekommen')
+
+  const importieren = (p) => run(async () => {
+    const voll = await laden(p)
+    try {
+      const daten = await leseERechnungDatei(alsDatei(voll))
+      setImportDaten({ ...daten, quelle: `E-Mail von ${voll.absender || '?'} (${voll.dateiname})`, posteingangId: p.id })
+    } catch (e) {
+      if (!/keine eingebettete E-Rechnung/.test(e.message)) throw e
+      // normales PDF → Wareneingang anlegen, dort per KI auslesen
+      const w = await q(supabase.from('wareneingang').insert({ notiz: `Aus Posteingang: ${voll.dateiname} (${voll.absender || ''})` }).select().single())
+      await q(supabase.from('posteingang').update({ status: 'importiert', wareneingang_id: w.id }).eq('id', p.id))
+      nav(`/wareneingang/${w.id}`)
+    }
+  })
+  const ignorieren = (p) => run(async () => { await q(supabase.from('posteingang').update({ status: 'ignoriert' }).eq('id', p.id)); state.reload() })
+  const zeigen = (p) => run(async () => {
+    const voll = await laden(p)
+    const bytes = bytesAus(voll.inhalt_base64)
+    if (/\.xml$/i.test(voll.dateiname) || /xml/.test(voll.mime_typ || '')) setAnsicht({ titel: voll.dateiname, text: new TextDecoder().decode(bytes) })
+    else setAnsicht({ titel: voll.dateiname, pdf: bytes })
+  })
+
+  return (
+    <Page title="Posteingang" sub="Rechnungen, die per E-Mail an dein Rechnungs-Postfach kommen"
+      actions={<>
+        {demoMode && <Btn onClick={simulieren} disabled={busy}>Beispiel-Mail simulieren</Btn>}
+        <Btn variant="primary" onClick={abrufen} disabled={busy}>📥 Postfach abrufen</Btn>
+      </>}>
+      <SmartOffice belege={state.data || []} />
+      {abrufbericht && <Card title="Letzter Postfachabruf">
+        <p>{abrufbericht.mails ?? 0} Nachrichten · {abrufbericht.anhaenge ?? 0} neue Anhänge · {abrufbericht.doppelt ?? 0} Dubletten · {abrufbericht.ohneAnhang ?? 0} ohne PDF/XML</p>
+        {(abrufbericht.fehler > 0 || abrufbericht.abgelehnt > 0) && <p role="alert">{abrufbericht.fehler ?? 0} Verarbeitungsfehler, {abrufbericht.abgelehnt ?? 0} leere oder zu große Anhänge. Betroffene Nachrichten bleiben zur Prüfung ungelesen, soweit der Mailserver dies unterstützt.</p>}
+      </Card>}
+      <label className="field"><span>Belege suchen (geladene Liste)</span><input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Absender, Betreff, Dateiname" /></label>
+      <Card title={alle ? 'Alle Belege' : 'Neu'} actions={<label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} /><span>auch erledigte</span></label>}>
+        <Loading state={state} />
+        <Table rows={state.data?.filter(p => [p.absender, p.betreff, p.dateiname].some(v => String(v || '').toLowerCase().includes(suche.trim().toLowerCase())))} empty="Keine neuen Belege 👍" cols={[
+          { key: 'empfangen_am', label: 'Eingang', render: (p) => datumZeit(p.empfangen_am) },
+          { key: 'absender', label: 'Von', render: (p) => <>{p.absender}<div className="muted" style={{ fontSize: '.8rem' }}>{p.betreff}</div></> },
+          { key: 'dateiname', label: 'Anhang', render: (p) => <>{/\.xml$/i.test(p.dateiname) ? <Badge color="blau">E-Rechnung</Badge> : <Badge>PDF</Badge>} {p.dateiname}</> },
+          { key: 'status', label: 'Status', render: (p) => p.status === 'neu' ? <Badge color="gelb">neu</Badge> : p.status === 'importiert' ? <a href={`#/wareneingang/${p.wareneingang_id}`}><Badge color="gruen">importiert</Badge></a> : <Badge>ignoriert</Badge> },
+          { key: 'akt', label: '', render: (p) => <span className="actions">
+            <Btn className="small" disabled={busy} onClick={() => zeigen(p)}>Ansehen</Btn>
+            {p.status === 'neu' && <><Btn className="small" variant="primary" disabled={busy} onClick={() => importieren(p)}>Importieren</Btn><Btn className="small" disabled={busy} onClick={() => ignorieren(p)}>Ignorieren</Btn></>}
+          </span> },
+        ]} />
+      </Card>
+      <p className="muted" style={{ fontSize: '.85rem' }}>Lass Lieferanten ihre Rechnungen an eine eigene Adresse schicken (z. B. rechnung@deine-firma.de). Die App holt alle PDF- und XML-Anhänge ab; E-Rechnungen werden direkt eingelesen, normale PDFs per KI. Die Original-Anhänge bleiben gespeichert und unveränderbar (GoBD).</p>
+      {importDaten && <ERechnungImport daten={importDaten} onClose={() => setImportDaten(null)}
+        onSaved={async (w) => { await q(supabase.from('posteingang').update({ status: 'importiert', wareneingang_id: w.id }).eq('id', importDaten.posteingangId)); nav(`/wareneingang/${w.id}`) }} />}
+      {ansicht?.pdf && <PdfViewer bytes={ansicht.pdf} titel={ansicht.titel} onClose={() => setAnsicht(null)} />}
+      {ansicht?.text && <Modal title={ansicht.titel} onClose={() => setAnsicht(null)} wide><pre style={{ whiteSpace: 'pre-wrap', fontSize: '.75rem', maxHeight: '60vh', overflow: 'auto' }}>{ansicht.text}</pre></Modal>}
+    </Page>
+  )
+}

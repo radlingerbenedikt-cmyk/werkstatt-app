@@ -1,0 +1,358 @@
+import { navAktiv, navFiltern } from './lib/design'
+import { Component, Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { url, supabase, devJwt, demoMode } from './supabase'
+import { Btn, useAction, useDialog } from './ui'
+import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
+import Icon, { ThemeSchalter } from './Icon'
+import { ladeFirma } from './lib/daten'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import Kunden, { KundeDetail } from './pages/Kunden'
+import Auftraege, { AuftragDetail } from './pages/Auftraege'
+import Rechnungen, { RechnungDetail } from './pages/Rechnungen'
+import Halle, { HalleAuftrag } from './pages/Halle'
+import Leitstand from './pages/Leitstand'
+import CheckIn from './pages/CheckIn'
+import Plan from './pages/Plan'
+import Suche, { SucheKnopf, useSucheTaste } from './Suche'
+import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
+import Chat, { useUngelesen } from './pages/Chat'
+
+const MobilePro = lazy(() => import('./pages/MobilePro'))
+const Artikel = lazy(() => import('./pages/Artikel'))
+const Lieferanten = lazy(() => import('./pages/Lieferanten'))
+const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
+const WareneingangDetail = lazy(() => import('./pages/Wareneingang').then(m => ({ default: m.WareneingangDetail })))
+const Bank = lazy(() => import('./pages/Bank'))
+const Reifenhotel = lazy(() => import('./pages/Reifenhotel'))
+const Kooperation = lazy(() => import('./pages/Kooperation'))
+const HuAbrechnung = lazy(() => import('./pages/HuAbrechnung'))
+const Freigabe = lazy(() => import('./pages/Freigabe'))
+const Mahnwesen = lazy(() => import('./pages/Mahnwesen'))
+const Nachkalkulation = lazy(() => import('./pages/Nachkalkulation'))
+const Termin = lazy(() => import('./pages/Termin'))
+const Bestellungen = lazy(() => import('./pages/Bestellungen'))
+const Retouren = lazy(() => import('./pages/Retouren'))
+const BestellungDetail = lazy(() => import('./pages/Bestellungen').then(m => ({ default: m.BestellungDetail })))
+const Pakete = lazy(() => import('./pages/Pakete'))
+const Kundenbindung = lazy(() => import('./pages/Kundenbindung'))
+const Portal = lazy(() => import('./pages/Portal'))
+const Inventuren = lazy(() => import('./pages/Inventur'))
+const InventurDetail = lazy(() => import('./pages/Inventur').then(m => ({ default: m.InventurDetail })))
+const Posteingang = lazy(() => import('./pages/Posteingang'))
+const Einstellungen = lazy(() => import('./pages/Einstellungen'))
+const Steuerberater = lazy(() => import('./pages/Steuerberater'))
+const Datenuebernahme = lazy(() => import('./pages/Datenuebernahme'))
+
+class SeitenFehler extends Component {
+  state = { fehler: false }
+  static getDerivedStateFromError() { return { fehler: true } }
+  render() {
+    if (this.state.fehler) return <div className="fehler" role="alert">Diese Seite konnte nicht geladen werden. Bitte Verbindung prüfen. Nicht gespeicherte Eingaben können beim Neuladen verloren gehen.<div className="actions"><Btn onClick={() => window.location.reload()}>App neu laden</Btn></div></div>
+    return this.props.children
+  }
+}
+function SeitenLaden({ children }) {
+  const loc = useLocation()
+  return <SeitenFehler key={loc.pathname}><Suspense fallback={<div className="laden" role="status">Seite lädt …</div>}>{children}</Suspense></SeitenFehler>
+}
+
+const FirmaCtx = createContext(null)
+/** { firma, reloadFirma } */
+export const useFirma = () => useContext(FirmaCtx)
+
+export default function App() {
+  const [session, setSession] = useState(devJwt ? { dev: true } : undefined)
+  const [demo, setDemo] = useState(demoMode ? null : { aus: true })
+  const loc = useLocation()
+  const freigabeToken = loc.pathname.match(/^\/freigabe\/([0-9a-f-]{36})$/i)?.[1]
+  const portalToken = loc.pathname.match(/^\/portal\/([0-9a-f-]{36})$/i)?.[1]
+  const buchung = loc.pathname === '/termin'
+
+  useEffect(() => {
+    if (!demoMode) return
+    import('./demo/pgrest.js')
+      .then((m) => m.demoDb())
+      .then((r) => setDemo({ persistent: r.persistent, hinweis: r.hinweis }))
+      .catch((e) => setDemo({ fehler: e.message || String(e) }))
+  }, [])
+
+  useEffect(() => {
+    if (devJwt) { setOfflineScope(offlineScope(url, demoMode ? 'demo' : 'dev')); return }
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+      setOfflineScope(offlineScope(url, s?.user?.id)); setSession(s)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  if (demoMode && !demo) return <DemoStart />
+  if (demo?.fehler) return <div className="fehler" style={{ margin: 40 }}>Die Demo-Datenbank konnte in diesem Browser nicht starten: {demo.fehler}<div style={{ marginTop: 12 }}><DemoNotfall /></div></div>
+  if (freigabeToken) return <SeitenLaden><Freigabe token={freigabeToken} /></SeitenLaden>
+  if (portalToken) return <SeitenLaden><Portal token={portalToken} /></SeitenLaden>
+  if (buchung) return <SeitenLaden><Termin /></SeitenLaden>
+  if (session === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
+  if (!session) return <Login />
+  return <Shell key={session.user?.id || "dev"} session={session} demo={demoMode ? demo : null} />
+}
+
+/** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
+const NAV = [
+  { links: [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat']] },
+  { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
+  { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
+  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
+  { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
+]
+const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
+
+/** Handy: feste Leiste unten (4 Hauptbereiche + Mehr) und eine aufgeräumte „Mehr“-Seite */
+function MobilNav({ ungelesen, abmelden, firma, suchen }) {
+  const loc = useLocation()
+  const [offen, setOffen] = useState(false)
+  const [navSuche, setNavSuche] = useState('')
+  useEffect(() => { setOffen(false); setNavSuche('') }, [loc.pathname])
+  useEffect(() => {
+    if (!offen) return
+    const esc = (e) => e.key === 'Escape' && setOffen(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [offen])
+  const aktiv = (to) => navAktiv(loc.pathname, to)
+  const gruppen = navFiltern(NAV, navSuche)
+  const inMehr = !UNTEN.some(([to]) => aktiv(to))
+  return (
+    <>
+      <nav className="mobil-leiste" aria-label="Hauptnavigation">
+        {UNTEN.map(([to, icon, text]) => (
+          <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) && !offen ? 'active' : ''}>
+            <Icon name={icon} size={22} /><span>{text}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={offen || inMehr ? 'active' : ''} onClick={() => setOffen((o) => !o)} aria-expanded={offen}>
+          <span className="mehr-icon"><Icon name="mehr" size={22} />{ungelesen > 0 && <i className="punkt" />}</span><span>Mehr</span>
+        </button>
+      </nav>
+      {offen && (
+        <div className="mobil-mehr" role="dialog" aria-label="Alle Bereiche">
+          <div className="mobil-mehr-kopf">
+            <b>{firma?.name || 'Werkstatt'}</b>
+            <button type="button" className="btn small ghost" onClick={() => setOffen(false)}>Schließen</button>
+          </div>
+          <SucheKnopf kompakt onClick={() => { setOffen(false); suchen() }} />
+          <label className="field nav-filter">Bereich finden<input type="search" value={navSuche} onChange={e => setNavSuche(e.target.value)} placeholder="z. B. Rechnungen" /></label>
+          {!gruppen.length && <p role="status">Keine passenden Bereiche.</p>}
+          {gruppen.map((g) => (
+            <section key={g.gruppe || 'start'}>
+              <h2>{g.gruppe || 'Täglich'}</h2>
+              <div className="kacheln">
+                {g.links.map(([to, icon, text]) => (
+                  <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) ? 'active' : ''}>
+                    <Icon name={icon} size={24} /><span>{text}</span>
+                    {to === '/chat' && ungelesen > 0 && <span className="nav-zahl">{ungelesen}</span>}
+                  </NavLink>
+                ))}
+              </div>
+            </section>
+          ))}
+          <section>
+            <h2>Darstellung</h2>
+            <ThemeSchalter flaeche />
+          </section>
+          {abmelden && <button type="button" className="btn ghost" style={{ marginTop: 8 }} onClick={abmelden}><Icon name="abmelden" />Abmelden</button>}
+        </div>
+      )}
+    </>
+  )
+}
+
+function Shell({ session, demo }) {
+  const [firma, setFirma] = useState(undefined)
+  const [firmaFehler, setFirmaFehler] = useState(null)
+  const loc = useLocation()
+  // Firmendaten zwischenspeichern: ohne Netz gilt der letzte Stand – nie „keine Firma“ annehmen, nur weil das Laden scheitert
+  const reloadFirma = () => mitCache('firma', async () => ({ f: await ladeFirma() }))
+    .then((r) => { setFirmaFehler(null); setFirma(r.f ?? null) })
+    .catch((e) => { setFirmaFehler(e); setFirma((alt) => (alt === undefined ? undefined : alt)) })
+  const ungelesen = useUngelesen()
+  const [suche, setSuche] = useState(false)
+  useSucheTaste(useCallback(() => setSuche(true), []))
+  useEffect(() => { reloadFirma() }, [])
+
+  if (firma === undefined && firmaFehler) {
+    return (
+      <div style={{ padding: 40, maxWidth: 560 }}>
+        <h1>Keine Verbindung</h1>
+        <p>{simuliert()
+          ? 'Der Offline-Test ist eingeschaltet. Deshalb können die Firmendaten nicht geladen werden.'
+          : 'Die Firmendaten konnten nicht geladen werden. Bitte Internetverbindung prüfen.'}</p>
+        <p className="muted">{firmaFehler.message}</p>
+        <div className="actions">
+          {simuliert() && <Btn variant="primary" onClick={() => { setSimuliert(false); window.location.reload() }}>Offline-Test beenden</Btn>}
+          <Btn onClick={() => { setFirmaFehler(null); reloadFirma() }}>Nochmal versuchen</Btn>
+        </div>
+      </div>
+    )
+  }
+  if (firma === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
+
+  const ohneFirma = !firma && loc.pathname !== '/einstellungen'
+
+  return (
+    <FirmaCtx.Provider value={{ firma, reloadFirma }}>
+      <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
+        <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
+        <nav className="side" aria-label="Hauptnavigation">
+          <NavLink to="/" end className="brand" aria-label="Zur Übersicht">
+            <span className="logo"><Icon name="auftrag" size={19} /></span>
+            <span>{firma?.name || 'Werkstatt'}<small>{session.user?.email || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
+          </NavLink>
+          <SucheKnopf onClick={() => setSuche(true)} />
+          {NAV.map((g) => (
+            <Fragment key={g.gruppe || 'start'}>
+              {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
+              {g.links.map(([to, icon, text]) => (
+                <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{text}{to === '/chat' && ungelesen > 0 && <span className="nav-zahl">{ungelesen}</span>}</NavLink>
+              ))}
+            </Fragment>
+          ))}
+          <div className="unten">
+            <ThemeSchalter />
+            {!session.dev && <button className="link" onClick={() => supabase.auth.signOut()}><Icon name="abmelden" size={16} />Abmelden</button>}
+          </div>
+        </nav>
+        <MobilNav ungelesen={ungelesen} abmelden={session.dev ? null : () => supabase.auth.signOut()} firma={firma} suchen={() => setSuche(true)} />
+        {suche && <Suche onClose={() => setSuche(false)} />}
+        <main className="main" id="hauptinhalt" tabIndex={-1}>
+          <OfflineLeiste />
+          <MeldungenWaechter />
+          {demo && <DemoLeiste persistent={demo.persistent} />}
+          {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}
+          {ohneFirma ? (
+            <Navigate to="/einstellungen" replace />
+          ) : (
+            <SeitenLaden><Routes>
+              <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
+              <Route path="/kunden" element={<Kunden />} />
+              <Route path="/kunden/:id" element={<KundeDetail />} />
+              <Route path="/artikel" element={<Artikel />} />
+              <Route path="/lieferanten" element={<Lieferanten />} />
+              <Route path="/wareneingang" element={<Wareneingaenge />} />
+              <Route path="/wareneingang/:id" element={<WareneingangDetail />} />
+              <Route path="/auftraege" element={<Auftraege />} />
+              <Route path="/auftraege/:id" element={<AuftragDetail />} />
+              <Route path="/rechnungen" element={<Rechnungen />} />
+              <Route path="/rechnungen/:id" element={<RechnungDetail />} />
+              <Route path="/bank" element={<Bank />} />
+              <Route path="/reifenhotel" element={<Reifenhotel />} />
+              <Route path="/kooperation" element={<Kooperation />} />
+              <Route path="/hu" element={<HuAbrechnung />} />
+              <Route path="/mobil" element={<MobilePro />} />
+              <Route path="/halle" element={<Halle />} />
+              <Route path="/leitstand" element={<Leitstand key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/mahnwesen" element={<Mahnwesen />} />
+              <Route path="/nachkalkulation" element={<Nachkalkulation />} />
+              <Route path="/plan" element={<Plan />} />
+              <Route path="/bestellungen" element={<Bestellungen />} />
+              <Route path="/retouren" element={<Retouren />} />
+              <Route path="/bestellungen/:id" element={<BestellungDetail />} />
+              <Route path="/kundenbindung" element={<Kundenbindung />} />
+              <Route path="/pakete" element={<Pakete />} />
+              <Route path="/inventur" element={<Inventuren />} />
+              <Route path="/inventur/:id" element={<InventurDetail />} />
+              <Route path="/posteingang" element={<Posteingang />} />
+              <Route path="/halle/:id" element={<HalleAuftrag />} />
+              <Route path="/checkin" element={<CheckIn key={loc.key} />} />
+              <Route path="/steuerberater" element={<Steuerberater />} />
+              <Route path="/datenuebernahme" element={<Datenuebernahme key={loc.key} />} />
+              <Route path="/einstellungen" element={<Einstellungen />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes></SeitenLaden>
+          )}
+        </main>
+      </div>
+    </FirmaCtx.Provider>
+  )
+}
+
+function DemoLeiste({ persistent }) {
+  const dialog = useDialog()
+  const [run, busy] = useAction()
+  const [laedt, setLaedt] = useState(false)
+  const neu = async (mitBeispiel) => {
+    const ok = await dialog.confirm(
+      mitBeispiel
+        ? 'Alle Daten der Demo löschen und mit frischen Beispieldaten neu starten?'
+        : 'Alle Daten der Demo löschen und mit einer leeren Datenbank starten? Du trägst dann deine Firmendaten selbst ein.',
+      { ok: 'Neu starten', danger: true, title: 'Demo zurücksetzen' })
+    if (!ok) return
+    if (mitBeispiel) setLaedt(true)
+    run(async () => {
+      const m = await import('./demo/pgrest.js')
+      await m.demoZuruecksetzen(mitBeispiel)
+      window.location.hash = '#/'
+      window.location.reload()
+    })
+  }
+  if (laedt && busy) return <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)' }}><DemoStart /></div>
+  return (
+    <div className="demo-leiste">
+      <span><b>Demo</b><span className="lang"> · echte PostgreSQL-Datenbank im Browser, gleiche GoBD-Sicherungen wie später in Supabase.</span>
+        {persistent ? <span className="lang"> Deine Eingaben bleiben in diesem Browser gespeichert.</span> : ' · Eingaben gehen beim Schließen verloren.'}
+        <span className="lang"> Lieferschein-Auslesen und PDF-Archiv brauchen Supabase.</span></span>
+      <div className="actions">
+        <Btn className="small" onClick={() => neu(true)} disabled={busy}>Beispieldaten neu laden</Btn>
+        <Btn className="small" onClick={() => neu(false)} disabled={busy}>Leer starten</Btn>
+      </div>
+    </div>
+  )
+}
+
+/** Ladeanzeige der Demo mit Fortschritt und Notfall-Knöpfen */
+function DemoStart() {
+  const [text, setText] = useState('Starte …')
+  const [sek, setSek] = useState(0)
+  useEffect(() => {
+    let weg = () => {}
+    import('./demo/pgrest.js').then((m) => { setText(m.demoStatus); weg = m.aufStatus(setText) })
+    const t = setInterval(() => setSek((s) => s + 1), 1000)
+    return () => { clearInterval(t); weg() }
+  }, [])
+  const pz = /\((\d+) %\)/.exec(text)
+  const erzeugt = /Werkstattalltag|Bereite|Beispielfälle|räume auf|Richte Datenbank/.test(text)
+  const breite = pz ? 10 + Number(pz[1]) * 0.85 : /Beispielfälle|räume auf/.test(text) ? 96 : Math.min(erzeugt ? 10 : 95, sek * 6)
+  return (
+    <div style={{ padding: 40, maxWidth: 560 }}>
+      <h1 style={{ marginBottom: 8 }}>🔧 Werkstatt-App Demo</h1>
+      <div className="laden" style={{ padding: '8px 0' }}>{text} <span className="muted">({sek} s)</span></div>
+      <div style={{ height: 6, background: 'var(--line)', borderRadius: 3, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${breite}%`, background: 'var(--accent)', transition: 'width 1s linear' }} />
+      </div>
+      {erzeugt && <div className="muted" style={{ marginTop: 10 }}>Beim ersten Start wird ein kompletter Musterbetrieb (Kfz-Service Muster, Prien) mit einem Jahr Aufträgen, Rechnungen, Einkauf und Reifenhotel durchgespielt – inklusive GoBD-Festschreibung jeder Rechnung.</div>}
+      {sek >= (erzeugt ? 120 : 30) && (
+        <div className="hinweis" style={{ marginTop: 16 }}>
+          Das dauert ungewöhnlich lange. Ist die Demo noch in einem anderen Fenster oder Tab offen? Dann dieses schließen oder das andere.
+          <div style={{ marginTop: 10 }}><DemoNotfall /></div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DemoNotfall() {
+  const neu = () => { window.location.hash = '#/'; window.location.reload() }
+  const loeschen = async () => {
+    try {
+      const dbs = (await indexedDB.databases?.()) || []
+      for (const d of dbs) if (d.name && /werkstatt-demo|pglite/i.test(d.name)) indexedDB.deleteDatabase(d.name)
+    } catch { /* ignorieren */ }
+    neu()
+  }
+  return (
+    <div className="actions">
+      <Btn onClick={neu}>Seite neu laden</Btn>
+      <Btn variant="danger" onClick={loeschen}>Demo-Speicher löschen und neu starten</Btn>
+    </div>
+  )
+}

@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {smartpricing,angebotsszenario} from '../src/lib/smartpricing.js';
+const s={ek:50,aufschlag:20,minuten:60,satz:100,variabel:30,ziel:40,rabatt:10,ust:19,saison:100,auslastung:80,kapazitaet:20};
+test('price components',()=>{const p=smartpricing(s);assert.equal(p.liste,160);assert.equal(p.netto,144);assert.equal(p.brutto,171.36);assert.equal(p.db,64)});
+test('minimum price',()=>assert.equal(smartpricing(s).mindest,133.34));
+test('discount limit',()=>assert.equal(smartpricing(s).maxRabatt,25));
+test('volume scenario',()=>{const p=smartpricing(s);assert.equal(p.menge,16);assert.equal(p.gesamtDB,1024)});
+test('season factor',()=>assert.equal(smartpricing({...s,saison:50}).zielErreicht,false));
+test('invalid inputs',()=>{for(const x of [{rabatt:100},{ek:''},{auslastung:101},{kapazitaet:0},{ust:Infinity}])assert.equal(smartpricing({...s,...x}),null)});
+test('quote conversion excludes open',()=>assert.deepEqual(angebotsszenario({angebote:20,angenommen:10,offen:5,db:80,aufwand:10}),{entschieden:15,quote:1000/15,ergebnis:600}));
+test('quote validation',()=>{assert.equal(angebotsszenario({angebote:2,angenommen:2,offen:1,db:1,aufwand:1}),null);assert.equal(angebotsszenario({angebote:0,angenommen:0,offen:0,db:1,aufwand:1}).quote,null)});

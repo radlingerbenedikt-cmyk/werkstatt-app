@@ -1,0 +1,49 @@
+import { supabase, q, rpc } from '../supabase'
+import { isoDatum } from './format'
+
+const gibt = async (tabelle, id) => (await q(supabase.from(tabelle).select('*').eq('id', id).limit(1)))[0] || null
+
+/**
+ * Check-in speichern. Läuft auch später aus der Offline-Warteschlange –
+ * deshalb mit festen IDs und wiederholbar (bereits Gespeichertes wird übersprungen).
+ */
+export async function speichereCheckin(p) {
+  let K = p.kunde
+  let FZ = p.fahrzeug
+  if (p.neu) {
+    K = (await gibt('kunde', p.ids.kunde)) || await q(supabase.from('kunde').insert({
+      id: p.ids.kunde, typ: p.neu.firmenname ? 'gewerbe' : 'privat', nachname: p.neu.nachname || null, vorname: p.neu.vorname || null, firmenname: p.neu.firmenname || null,
+      strasse: p.neu.strasse || null, plz: p.neu.plz || null, ort: p.neu.ort || null, mobil: p.neu.mobil || null, email: p.neu.email || null,
+    }).select().single())
+    FZ = (await gibt('fahrzeug', p.ids.fahrzeug)) || await q(supabase.from('fahrzeug').insert({
+      id: p.ids.fahrzeug, kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: p.neu.fin?.length === 17 ? p.neu.fin.toUpperCase() : null,
+      hsn: p.neu.hsn?.length === 4 ? p.neu.hsn : null, tsn: p.neu.tsn?.slice(0, 3).length === 3 ? p.neu.tsn.slice(0, 3) : null,
+      marke: p.neu.marke || null, modell: p.neu.modell || null, kraftstoff: p.neu.kraftstoff || null,
+      erstzulassung: p.neu.erstzulassung || null, naechste_hu: p.neu.naechste_hu || null,
+    }).select().single())
+  }
+  const felder = { ...p.felder, kunde_id: K.id, fahrzeug_id: FZ.id }
+  const auftragId = p.terminId || p.ids.auftrag
+  let a = await gibt('auftrag', auftragId)
+  if (a?.unterschrieben_am) return { auftrag: a, K, FZ }          // schon komplett gespeichert
+  if (!a) a = await q(supabase.from('auftrag').insert({ ...felder, id: auftragId, annahme_am: p.zeit }).select().single())
+  else a = await q(supabase.from('auftrag').update({ ...felder, annahme_am: p.zeit }).eq('id', auftragId).select().single())
+
+  // Fotos (vor der Unterschrift – danach sind Annahmefotos geschützt)
+  const da = new Set((await q(supabase.from('auftrag_foto').select('id').eq('auftrag_id', a.id))).map((f) => f.id))
+  const neueFotos = p.fotos.filter((f) => f.bild && !da.has(f.id))
+  for (const f of neueFotos) await q(supabase.from('auftrag_foto').insert({ ...f, auftrag_id: a.id }))
+  if (p.ohneBildText && !(a.interne_notiz || '').includes(p.ohneBildText)) {
+    await q(supabase.from('auftrag').update({ interne_notiz: [a.interne_notiz, p.ohneBildText].filter(Boolean).join('\n') }).eq('id', a.id))
+  }
+  if (p.pakete?.length) {
+    const [pos, pk] = await Promise.all([
+      q(supabase.from('auftragsposition').select('bezeichnung').eq('auftrag_id', a.id)),
+      q(supabase.from('paket').select('id, name').in('id', p.pakete)),
+    ])
+    for (const x of pk) if (!pos.some((y) => y.bezeichnung.startsWith(x.name))) await rpc('paket_einfuegen', { p_auftrag: a.id, p_paket: x.id })
+  }
+  a = await q(supabase.from('auftrag').update({ unterschrift: p.sig, unterschrift_name: p.sigName, unterschrieben_am: p.zeit }).eq('id', a.id).select().single())
+  if (p.kmZahl && (!FZ.km_stand || p.kmZahl >= FZ.km_stand)) await q(supabase.from('fahrzeug').update({ km_stand: p.kmZahl, km_datum: isoDatum() }).eq('id', FZ.id))
+  return { auftrag: a, K, FZ }
+}

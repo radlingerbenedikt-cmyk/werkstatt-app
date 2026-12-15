@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase, q } from './supabase'
+import Icon from './Icon'
+import { datum, eur } from './lib/format'
+
+/**
+ * Globale Suche (Strg+K oder /): Kunden, Kennzeichen/FIN, Aufträge, Rechnungen, Artikel.
+ * Pfeiltasten + Enter, Esc schließt.
+ */
+const sauber = (t) => t.replace(/[,()*%\\]/g, ' ').trim()
+const kzMuster = (t) => '%' + t.replace(/[\s-]+/g, '').split('').join('%') + '%'
+
+async function suchen(t) {
+  const s = sauber(t)
+  if (s.length < 2) return []
+  const wie = `%${s}%`
+  const [kunden, fahrzeuge, auftraege, rechnungen, artikel] = await Promise.all([
+    q(supabase.from('kunde').select('id, anzeigename, kundennr, ort, mobil, telefon').or(`anzeigename.ilike.${wie},kundennr.ilike.${wie},mobil.ilike.${wie},telefon.ilike.${wie},email.ilike.${wie}`).eq('aktiv', true).limit(6)).catch(() => []),
+    s.length >= 3 ? q(supabase.from('fahrzeug').select('id, kennzeichen, marke, modell, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.${kzMuster(s)},fin.ilike.${wie}`).limit(6)).catch(() => []) : [],
+    /\d/.test(s) ? q(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)').ilike('auftragsnr', wie).order('annahme_am', { ascending: false }).limit(4)).catch(() => []) : [],
+    /\d/.test(s) ? q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot').ilike('rechnungsnr', wie).order('rechnungsdatum', { ascending: false }).limit(4)).catch(() => []) : [],
+    q(supabase.from('artikel').select('id, artikelnr, bezeichnung, vk_netto, ek_netto').or(`bezeichnung.ilike.${wie},artikelnr.ilike.${wie},ean.eq.${s.replace(/\s/g, '')}`).eq('aktiv', true).limit(5)).catch(() => []),
+  ])
+  return [
+    ...fahrzeuge.map((f) => ({ key: 'f' + f.id, icon: 'auftrag', titel: f.kennzeichen, info: [f.marke, f.modell].filter(Boolean).join(' ') + (f.kunde ? ` · ${f.kunde.anzeigename}` : ''), gruppe: 'Fahrzeuge', ziel: `/kunden/${f.kunde_id}` })),
+    ...kunden.map((k) => ({ key: 'k' + k.id, icon: 'kunden', titel: k.anzeigename, info: [k.kundennr, k.ort, k.mobil || k.telefon].filter(Boolean).join(' · '), gruppe: 'Kunden', ziel: `/kunden/${k.id}` })),
+    ...auftraege.map((a) => ({ key: 'a' + a.id, icon: 'auftrag', titel: a.auftragsnr, info: `${a.kunde?.anzeigename || ''} · ${(a.kundenwunsch || '').slice(0, 40)}`, gruppe: 'Aufträge', ziel: `/auftraege/${a.id}` })),
+    ...rechnungen.map((r) => ({ key: 'r' + r.id, icon: 'rechnung', titel: r.rechnungsnr, info: `${r.kunde_snapshot?.anzeigename || ''} · ${datum(r.rechnungsdatum)} · ${eur(r.summe_brutto)}`, gruppe: 'Rechnungen', ziel: `/rechnungen/${r.id}` })),
+    ...artikel.map((x) => ({ key: 'x' + x.id, icon: 'artikel', titel: x.bezeichnung, info: x.artikelnr, gruppe: 'Artikel', ziel: `/artikel?suche=${encodeURIComponent(x.artikelnr)}` })),
+  ]
+}
+
+export function useSucheTaste(oeffnen) {
+  useEffect(() => {
+    const h = (e) => {
+      const tippt = /input|textarea|select/i.test(e.target.tagName) || e.target.isContentEditable
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !tippt)) { e.preventDefault(); oeffnen() }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [oeffnen])
+}
+
+export function SucheKnopf({ onClick, kompakt }) {
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+  return (
+    <button type="button" className={`suche-knopf ${kompakt ? 'kompakt' : ''}`} onClick={onClick}>
+      <Icon name="suche" size={17} /><span>Suchen …</span>{!kompakt && <kbd>{mac ? '⌘' : 'Strg'} K</kbd>}
+    </button>
+  )
+}
+
+export default function Suche({ onClose }) {
+  const nav = useNavigate()
+  const [t, setT] = useState('')
+  const [liste, setListe] = useState([])
+  const [laedt, setLaedt] = useState(false)
+  const [i, setI] = useState(0)
+  const nr = useRef(0)
+  useEffect(() => {
+    const meine = ++nr.current
+    if (sauber(t).length < 2) { setListe([]); return }
+    setLaedt(true)
+    const timer = setTimeout(() => suchen(t).then((r) => { if (meine === nr.current) { setListe(r); setI(0); setLaedt(false) } }), 180)
+    return () => clearTimeout(timer)
+  }, [t])
+  const gehe = (x) => { if (!x) return; onClose(); nav(x.ziel) }
+  const taste = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, liste.length - 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)) }
+    else if (e.key === 'Enter') { e.preventDefault(); gehe(liste[i]) }
+    else if (e.key === 'Escape') onClose()
+  }
+  let letzteGruppe = null
+  return (
+    <div className="modal-bg suche-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="suche-box" role="dialog" aria-label="Suche">
+        <div className="suche-feld">
+          <Icon name="suche" size={20} />
+          <input autoFocus value={t} onChange={(e) => setT(e.target.value)} onKeyDown={taste} placeholder="Kennzeichen, Kunde, Telefon, Rechnungs- oder Auftragsnr., Artikel …" aria-label="Suchbegriff" />
+          <button className="btn small ghost" onClick={onClose}>Esc</button>
+        </div>
+        <div className="suche-liste">
+          {sauber(t).length < 2 && <div className="muted suche-tipp">Tipp: „RO MM 123“, „Mustermann“, „0170“, „RE-2026-00812“, „5W-30“</div>}
+          {sauber(t).length >= 2 && !laedt && !liste.length && <div className="muted suche-tipp">Nichts gefunden.</div>}
+          {liste.map((x, k) => {
+            const kopf = x.gruppe !== letzteGruppe ? (letzteGruppe = x.gruppe) : null
+            return (
+              <div key={x.key}>
+                {kopf && <div className="suche-gruppe">{kopf}</div>}
+                <button className={`suche-treffer ${k === i ? 'an' : ''}`} onMouseEnter={() => setI(k)} onClick={() => gehe(x)}>
+                  <Icon name={x.icon} size={18} /><span><b>{x.titel}</b><small>{x.info}</small></span>
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}

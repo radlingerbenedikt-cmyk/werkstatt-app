@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { supabase, q } from './supabase'
+import { Btn, useAction, useDialog, useLoad } from './ui'
+import { versuche, mitCache } from './lib/offline'
+import './lib/offline-jobs'
+
+export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`)
+const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+const tag = (t) => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
+const minuten = (z, jetzt) => Math.max(0, ((z.ende ? new Date(z.ende) : jetzt) - new Date(z.start)) / 60000)
+
+/** Start/Stopp-Uhr für einen Auftrag. Funktioniert auch offline (Zeitpunkt vom Handy). */
+export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onChange }) {
+  const [run, busy] = useAction()
+  const dialog = useDialog()
+  const [jetzt, setJetzt] = useState(new Date())
+  const [lokal, setLokal] = useState(null)       // offline gestartet/gestoppt
+  const state = useLoad(() => mitCache(`zeit-${auftragId}`, async () => ({ liste: await q(supabase.from('auftrag_zeit').select('*').eq('auftrag_id', auftragId).order('start')) })), [auftragId])
+  const liste = state.data?.liste || []
+  let zeiten = liste
+  if (lokal?.start) zeiten = [...zeiten.filter((z) => z.ende), { id: 'lokal', start: lokal.start, ende: null }]
+  if (lokal?.stopp) zeiten = zeiten.map((z) => (z.ende ? z : { ...z, ende: lokal.stopp }))
+  const laeuft = zeiten.find((z) => !z.ende)
+  useEffect(() => { if (!laeuft) return; const t = setInterval(() => setJetzt(new Date()), 15000); return () => clearInterval(t) }, [laeuft])
+  const summe = zeiten.reduce((s, z) => s + minuten(z, jetzt), 0)
+
+  const start = () => run(async () => {
+    const zeit = new Date().toISOString()
+    const r = await versuche('zeit_start', { auftrag_id: auftragId, zeit }, `${kennzeichen || 'Auftrag'}: Uhr gestartet`)
+    if (r.offline) setLokal({ start: zeit }); else { setLokal(null); state.reload() }
+    onChange?.()
+  })
+  const stopp = () => run(async () => {
+    const zeit = new Date().toISOString()
+    const r = await versuche('zeit_stopp', { auftrag_id: auftragId, zeit }, `${kennzeichen || 'Auftrag'}: Uhr gestoppt`)
+    if (r.offline) setLokal((l) => ({ ...l, stopp: zeit })); else { setLokal(null); state.reload() }
+    onChange?.()
+  })
+  const loeschen = (z) => run(async () => {
+    if (!(await dialog.confirm(`Zeit ${tag(z.start)} ${uhrzeit(z.start)}–${z.ende ? uhrzeit(z.ende) : 'läuft'} löschen?`, { ok: 'Löschen', danger: true }))) return
+    await q(supabase.from('auftrag_zeit').delete().eq('id', z.id))
+    state.reload(); onChange?.()
+  })
+  const nachtragen = () => run(async () => {
+    const eingabe = await dialog.prompt('Wie lange hast du an dem Auftrag gearbeitet? (z. B. 45 oder 1:30)', { label: 'Dauer', title: 'Zeit nachtragen' })
+    if (!eingabe) return
+    const m = /^(\d+):(\d{1,2})$/.exec(eingabe.trim())
+    const min = m ? Number(m[1]) * 60 + Number(m[2]) : Number(eingabe.replace(',', '.')) * (/[h,.]/.test(eingabe) && Number(eingabe.replace(',', '.')) < 12 ? 60 : 1)
+    if (!(min >= 1 && min <= 24 * 60)) throw new Error('Bitte Minuten (45) oder Stunden:Minuten (1:30) eingeben')
+    const ende = new Date()
+    await q(supabase.from('auftrag_zeit').insert({ auftrag_id: auftragId, start: new Date(ende - min * 60000).toISOString(), ende: ende.toISOString(), notiz: 'nachgetragen' }))
+    state.reload(); onChange?.()
+  }, 'Zeit nachgetragen')
+
+  return (
+    <div className={gross ? 'halle-karte' : 'card'}>
+      <div className="zeituhr">
+        <div>
+          <h3 style={{ margin: 0 }}>⏱ Arbeitszeit</h3>
+          <div className={`uhr ${laeuft ? 'laeuft' : ''}`}>{dauer(summe)}</div>
+          {laeuft && <div className="muted">läuft seit {uhrzeit(laeuft.start)} Uhr{lokal?.start ? ' (offline)' : ''}</div>}
+        </div>
+        {!gesperrt && (
+          <div className="actions">
+            {laeuft
+              ? <Btn className={gross ? 'gross' : ''} variant="danger" onClick={stopp} disabled={busy}>■ Stopp</Btn>
+              : <Btn className={gross ? 'gross' : ''} onClick={start} disabled={busy}>▶ Start</Btn>}
+            {!gross && <Btn onClick={nachtragen} disabled={busy}>Nachtragen</Btn>}
+          </div>
+        )}
+      </div>
+      {zeiten.length > 0 && (
+        <ul className="zeitliste">
+          {zeiten.map((z) => (
+            <li key={z.id}>
+              <span>{tag(z.start)} · {uhrzeit(z.start)}–{z.ende ? uhrzeit(z.ende) : 'läuft'}{z.notiz ? ` · ${z.notiz}` : ''}</span>
+              <span>{dauer(minuten(z, jetzt))}{!gesperrt && z.id !== 'lokal' && !gross && <button className="link" style={{ marginLeft: 8 }} onClick={() => loeschen(z)} aria-label="Zeit löschen">✕</button>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fleetCost,fleetUtil,fleetService,fleetMaintenance} from '../src/lib/fleetpro.js';
+const x={count:2,years:4,km:20000,price:30000,residual:12000,annual:4000,lease:400,upfront:2000,end:500};
+test('fleet purchase',()=>assert.equal(fleetCost(x).buy,68000));
+test('fleet lease',()=>assert.equal(fleetCost(x).rent,75400));
+test('invalid fleet',()=>assert.equal(fleetCost({...x,km:0}),null));
+test('utilization',()=>assert.deepEqual(fleetUtil(2,200,300),{capacity:400,free:100,percent:75}));
+test('invalid utilization',()=>assert.equal(fleetUtil(2,200,401),null));
+test('service contribution',()=>assert.equal(fleetService(2,80,2,120,2,35).contribution,1160));
+test('maintenance projection',()=>assert.equal(fleetMaintenance(80000,90000,20000).months,6));
+test('maintenance due and unknown',()=>{assert.equal(fleetMaintenance(90000,90000,0).due,true);assert.equal(fleetMaintenance(80000,90000,0).months,null)});

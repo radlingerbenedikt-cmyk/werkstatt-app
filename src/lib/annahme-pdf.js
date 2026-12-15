@@ -1,0 +1,154 @@
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { dataUrlBytes } from './bild'
+
+const MM = 72 / 25.4
+const W = 210 * MM
+const H = 297 * MM
+const L = 18 * MM
+const R = W - 18 * MM
+const grau = rgb(0.42, 0.45, 0.5)
+const schwarz = rgb(0.1, 0.12, 0.15)
+const linie = rgb(0.8, 0.82, 0.85)
+const akzent = rgb(0.91, 0.35, 0.05)
+
+const ERLAUBT = /[ -~ -ÿ€–—„“”‚‘’•…]/
+const san = (s) => [...String(s ?? '')].map((c) => (c === '\n' ? c : ERLAUBT.test(c) ? c : '?')).join('')
+const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
+const datZeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '')
+
+export const TANK = ['leer', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'voll']
+export const ja = (b) => (b === true ? 'ja' : b === false ? 'nein' : '–')
+
+/**
+ * Annahmeprotokoll / Auftragsbestätigung als PDF.
+ * d = { F: firma, a: auftrag, K: kunde, FZ: fahrzeug|null, fotos: [{art, bild, notiz}] }
+ */
+export async function annahmePdf({ F, a, K, FZ, fotos = [] }) {
+  const doc = await PDFDocument.create()
+  const fn = await doc.embedFont(StandardFonts.Helvetica)
+  const fb = await doc.embedFont(StandardFonts.HelveticaBold)
+  doc.setTitle(san(`Fahrzeugannahme ${a.auftragsnr}`))
+  doc.setAuthor(san(F?.name || ''))
+  doc.setProducer('Werkstatt-App')
+
+  let page
+  let y
+  const neueSeite = () => {
+    page = doc.addPage([W, H])
+    y = H - 18 * MM
+    page.drawText(san(F?.name || ''), { x: L, y, size: 11, font: fb, color: schwarz })
+    const kopf = [F?.strasse, [F?.plz, F?.ort].filter(Boolean).join(' '), F?.telefon && `Tel. ${F.telefon}`].filter(Boolean).join(' · ')
+    page.drawText(san(kopf), { x: L, y: y - 13, size: 8.5, font: fn, color: grau })
+    y -= 30
+    page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.6, color: linie })
+    y -= 16
+  }
+  const platz = (h) => { if (y - h < 20 * MM) neueSeite() }
+  const text = (t, { x = L, size = 9.5, font = fn, color = schwarz, breite = R - L } = {}) => {
+    for (const absatz of san(t).split('\n')) {
+      let akt = ''
+      const zeilen = []
+      for (const w of absatz.split(' ')) {
+        const test = akt ? akt + ' ' + w : w
+        if (font.widthOfTextAtSize(test, size) <= breite) akt = test
+        else { zeilen.push(akt); akt = w }
+      }
+      zeilen.push(akt)
+      for (const z of zeilen) { platz(size + 4); page.drawText(z, { x, y, size, font, color }); y -= size + 3.5 }
+    }
+  }
+  const ueberschrift = (t) => { platz(30); y -= 6; page.drawText(san(t), { x: L, y, size: 10.5, font: fb, color: akzent }); y -= 15 }
+  const tabelle = (paare, spalten = 2) => {
+    const bw = (R - L) / spalten
+    for (let i = 0; i < paare.length; i += spalten) {
+      platz(14)
+      paare.slice(i, i + spalten).forEach(([k, v], j) => {
+        page.drawText(san(k), { x: L + j * bw, y, size: 8.5, font: fn, color: grau })
+        page.drawText(san(v ?? '–').slice(0, 48), { x: L + j * bw + 30 * MM, y, size: 9.5, font: fb, color: schwarz })
+      })
+      y -= 14
+    }
+  }
+
+  neueSeite()
+  page.drawText('Fahrzeugannahme / Auftragsbestätigung', { x: L, y, size: 16, font: fb, color: schwarz })
+  y -= 18
+  page.drawText(san(`Auftrag ${a.auftragsnr} · angenommen ${datZeit(a.annahme_am)}`), { x: L, y, size: 9.5, font: fn, color: grau })
+  y -= 10
+
+  ueberschrift('Kunde & Fahrzeug')
+  tabelle([
+    ['Kunde', `${K.anzeigename} (${K.kundennr})`], ['Telefon', K.mobil || K.telefon || '–'],
+    ['Kennzeichen', FZ?.kennzeichen || '–'], ['Fahrzeug', [FZ?.marke, FZ?.modell].filter(Boolean).join(' ') || '–'],
+    ['FIN', FZ?.fin || '–'], ['km-Stand', a.km_stand != null ? new Intl.NumberFormat('de-DE').format(a.km_stand) + ' km' : '–'],
+  ])
+
+  ueberschrift('Zustand bei Annahme')
+  tabelle([
+    ['Tank', a.tank != null ? TANK[a.tank] : '–'], ['Warnleuchten', a.warnleuchten?.length ? a.warnleuchten.join(', ') : 'keine'],
+    ['Schlüssel', a.schluessel_fach ? `Fach ${a.schluessel_fach}` : '–'], ['Felgenschloss', ja(a.felgenschloss)],
+    ['Serviceheft', ja(a.serviceheft)], ['Wertsachen', a.wertsachen || 'keine angegeben'],
+  ])
+  const schaeden = fotos.filter((f) => f.art === 'schaden')
+  if (schaeden.length) {
+    y -= 2
+    text('Vorschäden:', { font: fb, size: 9.5 })
+    schaeden.forEach((s, i) => text(`${i + 1}. ${s.notiz || 'siehe Foto'}`, { x: L + 4 * MM }))
+  } else {
+    text('Keine Vorschäden festgestellt.', { color: grau })
+  }
+
+  ueberschrift('Auftrag')
+  text(a.kundenwunsch || '–')
+  y -= 4
+  tabelle([
+    ['Kostengrenze', a.kostengrenze != null ? `bis ${eur(a.kostengrenze)} netto freigegeben` : 'keine – Rücksprache bei Mehrkosten'],
+    ['Abholung', a.abholung ? datZeit(a.abholung) : 'nach Absprache'],
+    ['Kontakt per', { telefon: 'Anruf', sms: 'SMS', whatsapp: 'WhatsApp', email: 'E-Mail' }[a.kontakt_weg] || 'Anruf'],
+  ], 1)
+  text('Arbeiten über die Kostengrenze hinaus führen wir nur nach Ihrer Freigabe (Anruf oder Freigabe-Link) aus.', { size: 8.5, color: grau })
+
+  ueberschrift('Unterschrift')
+  text('Ich erteile den Auftrag wie oben beschrieben und bestätige den festgehaltenen Zustand des Fahrzeugs einschließlich der Vorschäden. Ich bin damit einverstanden, dass meine Daten und die Fotos zur Abwicklung des Auftrags gespeichert werden.', { size: 8.5 })
+  if (a.unterschrift) {
+    platz(32 * MM)
+    const png = await doc.embedPng(dataUrlBytes(a.unterschrift))
+    const s = Math.min((70 * MM) / png.width, (22 * MM) / png.height)
+    page.drawImage(png, { x: L, y: y - png.height * s, width: png.width * s, height: png.height * s })
+    y -= png.height * s + 4
+    page.drawLine({ start: { x: L, y }, end: { x: L + 75 * MM, y }, thickness: 0.5, color: grau })
+    y -= 11
+    page.drawText(san(`${a.unterschrift_name || ''} · ${datZeit(a.unterschrieben_am)}`), { x: L, y, size: 8.5, font: fn, color: grau })
+    y -= 12
+  } else {
+    text('(noch nicht unterschrieben)', { color: grau })
+  }
+
+  const bilder = fotos.filter((f) => f.bild && ['annahme', 'schaden', 'tacho'].includes(f.art))
+  if (bilder.length) {
+    neueSeite()
+    page.drawText('Fotos bei Annahme', { x: L, y, size: 13, font: fb, color: schwarz })
+    y -= 16
+    const bw = (R - L - 6 * MM) / 2
+    const bh = 62 * MM
+    let sp = 0
+    let n = 0
+    for (const f of bilder) {
+      if (sp === 0) platz(bh + 14)
+      let img = null
+      try { img = await doc.embedJpg(dataUrlBytes(f.bild)) } catch { img = null }
+      if (!img) continue
+      const s = Math.min(bw / img.width, bh / img.height)
+      const x = L + sp * (bw + 6 * MM)
+      page.drawImage(img, { x, y: y - img.height * s, width: img.width * s, height: img.height * s })
+      const label = f.art === 'schaden' ? `Schaden ${schaeden.indexOf(f) + 1}${f.notiz ? ': ' + f.notiz : ''}` : f.art === 'tacho' ? 'Tacho' : (f.notiz || 'Annahme')
+      page.drawText(san(label).slice(0, 60), { x, y: y - bh - 10, size: 8, font: fn, color: grau })
+      sp = 1 - sp
+      if (sp === 0) y -= bh + 18
+      n++
+    }
+    if (sp === 1 && n) y -= bh + 18
+  }
+
+  return doc.save()
+}

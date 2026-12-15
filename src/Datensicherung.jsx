@@ -1,0 +1,87 @@
+import { useRef, useState } from 'react'
+import JSZip from 'jszip'
+import { supabase, q, rpc, demoMode } from './supabase'
+import { useFirma } from './App'
+import { Badge, Btn, Card, Field, Table, useAction, useLoad } from './ui'
+import { datumZeit, download } from './lib/format'
+import { ladenMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
+
+const groesse = (b) => (b == null ? '–' : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
+
+/** Wie alt ist die letzte Sicherung? (für Erinnerung auf der Übersicht) */
+export function useSicherungStand() {
+  const state = useLoad(() => q(supabase.from('datensicherung').select('erstellt_am, art').order('erstellt_am', { ascending: false }).limit(1)).catch(() => null))
+  if (!state.data) return null
+  const letzte = state.data[0]
+  return { letzte, tage: letzte ? Math.floor((Date.now() - new Date(letzte.erstellt_am)) / 86400000) : null }
+}
+
+export default function Datensicherung() {
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const [passwort, setPasswort] = useState('')
+  const [fortschritt, setFortschritt] = useState('')
+  const [pruefung, setPruefung] = useState(null)
+  const datei = useRef()
+  const log = useLoad(() => q(supabase.from('datensicherung').select('*').order('erstellt_am', { ascending: false }).limit(10)))
+
+  const sichern = () => run(async () => {
+    if (passwort && passwort.length < 8) throw new Error('Passwort bitte mit mindestens 8 Zeichen – oder leer lassen')
+    const roh = await rpc('sicherung_tabellen')
+    const tabellen = roh.map((t) => (typeof t === 'string' ? t : Object.values(t)[0]))
+    const s = await sicherungErstellen({
+      tabellen, laden: ladenMitSupabase(supabase), JSZip, passwort: passwort || null, status: setFortschritt,
+      info: { firma: firma?.name || null, art: 'manuell', quelle: demoMode ? 'demo' : 'app' },
+    })
+    const tag = new Date().toISOString().slice(0, 10)
+    const name = `sicherung-${(firma?.name || 'werkstatt').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '')}-${tag}${s.verschluesselt ? '-verschluesselt' : ''}.zip`
+    setFortschritt('Speichere Datei …')
+    const gespeichert = await download(new Blob([s.bytes], { type: 'application/zip' }), name).finally(() => setFortschritt(''))
+    if (!gespeichert) throw new Error('Nicht gespeichert – du hast das Speichern abgebrochen.')
+    await q(supabase.from('datensicherung').insert({ art: 'manuell', datei: name, bytes: s.bytes.length, tabellen: s.manifest.tabellen.length,
+      datensaetze: s.manifest.datensaetze, sha256: s.sha256, verschluesselt: s.verschluesselt }))
+    setFortschritt('')
+    log.reload()
+  }, 'Sicherung erstellt')
+
+  const pruefen = (f) => run(async () => {
+    setPruefung(null)
+    const bytes = new Uint8Array(await f.arrayBuffer())
+    if (!passwort && await brauchtPasswort(bytes, JSZip)) throw new Error('Die Datei ist verschlüsselt – Passwort oben eintragen und nochmal wählen.')
+    setPruefung({ name: f.name, ...(await sicherungPruefen({ bytes, passwort, JSZip })) })
+  })
+
+  const automatisch = (log.data || []).find((l) => l.art === 'automatisch')
+  return (
+    <Card title="Datensicherung" actions={<Btn variant="primary" onClick={sichern} disabled={busy}>{busy && fortschritt ? fortschritt : '⬇ Sicherung jetzt erstellen'}</Btn>}>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Alle Daten (Kunden, Fahrzeuge, Rechnungen, Lager, Protokolle …) in einer Datei. Am besten an einem zweiten Ort aufbewahren: USB-Stick, Cloud oder beim Steuerberater.
+        {automatisch ? <> Automatische Sicherung zuletzt am {datumZeit(automatisch.erstellt_am)}.</> : !demoMode && <> Tägliche automatische Sicherung: siehe Anleitung, Abschnitt „Datensicherung“.</>}
+      </p>
+      <div className="form">
+        <Field label="Passwort (optional)" hint="Verschlüsselt die Datei (AES-256). Ohne Passwort kommt niemand mehr an die Daten – gut aufheben!">
+          <input type="password" value={passwort} onChange={(e) => setPasswort(e.target.value)} autoComplete="new-password" />
+        </Field>
+        <Field label="Vorhandene Sicherung prüfen" hint="Öffnet die Datei und vergleicht jede Tabelle mit ihrer Prüfsumme.">
+          <input ref={datei} type="file" accept=".zip,.wbak,application/zip" onChange={(e) => { if (e.target.files[0]) pruefen(e.target.files[0]); e.target.value = '' }} aria-label="Sicherung prüfen" />
+        </Field>
+      </div>
+      {pruefung && (
+        <div className={pruefung.ok ? 'info' : 'hinweis'} style={{ marginTop: 12 }}>
+          {pruefung.ok
+            ? <>✔ <b>{pruefung.name}</b> ist vollständig: {pruefung.manifest.tabellen.length} Tabellen, {pruefung.manifest.datensaetze.toLocaleString('de-DE')} Datensätze, erstellt {datumZeit(pruefung.manifest.erstellt_am)}{pruefung.manifest.firma ? ` · ${pruefung.manifest.firma}` : ''}.</>
+            : <>⚠ <b>{pruefung.name}</b> ist beschädigt: {pruefung.fehler.join(', ')}</>}
+        </div>
+      )}
+      {(log.data || []).length > 0 && (
+        <Table rows={log.data} cols={[
+          { key: 'erstellt_am', label: 'Zeit', render: (l) => datumZeit(l.erstellt_am) },
+          { key: 'art', label: 'Art', render: (l) => <Badge color={l.art === 'automatisch' ? 'blau' : 'grau'}>{l.art}</Badge> },
+          { key: 'datei', label: 'Datei', render: (l) => <span className="mono">{l.datei}{l.verschluesselt && ' 🔒'}</span> },
+          { key: 'datensaetze', label: 'Datensätze', align: 'r', render: (l) => Number(l.datensaetze || 0).toLocaleString('de-DE') },
+          { key: 'bytes', label: 'Größe', align: 'r', render: (l) => groesse(l.bytes) },
+        ]} />
+      )}
+    </Card>
+  )
+}

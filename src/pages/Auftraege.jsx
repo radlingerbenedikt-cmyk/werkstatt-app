@@ -1,0 +1,256 @@
+import Uebergabe from '../Uebergabe'
+import Zustandscheck from "./Zustandscheck"
+import { useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase, q, rpc } from '../supabase'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
+import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import Positionen from '../Positionen'
+import ChatThread from '../ChatThread'
+import PdfViewer from '../PdfViewer'
+import { useFirma } from '../App'
+import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
+import ZeitUhr from '../ZeitUhr'
+import { NachkalkKarte } from './Nachkalkulation'
+import { annahmePdf, ja, TANK } from '../lib/annahme-pdf'
+import { download } from '../lib/format'
+import { signatur } from '../MailVersand'
+
+const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
+
+export default function Auftraege() {
+  const nav = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [filter, setFilter] = useState('offen')
+  const [term, setTerm] = useState('')
+  const state = useLoad(async () => {
+    let s = supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)')
+      .order('annahme_am', { ascending: false }).limit(300)
+    if (filter === 'offen') s = s.in('status', OFFEN)
+    else if (filter !== 'alle') s = s.eq('status', filter)
+    return q(s)
+  }, [filter])
+
+  const t = term.toLowerCase()
+  const rows = (state.data || []).filter((a) => !t || [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch].some((x) => x?.toLowerCase().includes(t)))
+  const summe = (a) => a.auftragsposition.reduce((s, p) => s + p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100), 0)
+
+  return (
+    <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
+      <div className="toolbar">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 160 }}>
+          <option value="offen">Offene</option>
+          {Object.entries(AUFTRAG_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          <option value="alle">Alle</option>
+        </select>
+        <input placeholder="Nr., Kunde, Kennzeichen, Text …" value={term} onChange={(e) => setTerm(e.target.value)} />
+      </div>
+      <Card>
+        <Loading state={state} />
+        <Table rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
+          { key: 'auftragsnr', label: 'Nr.' },
+          { key: 'annahme_am', label: 'Annahme', render: (a) => datum(a.annahme_am) },
+          { key: 'termin', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },
+          { key: 'kunde', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}</> },
+          { key: 'fz', label: 'Fahrzeug', render: (a) => fahrzeugText(a.fahrzeug) },
+          { key: 'kundenwunsch', label: 'Auftrag', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 50)}</span> },
+          { key: 'status', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
+          { key: 'summe', label: 'Netto', align: 'r', render: (a) => eur(summe(a)) },
+        ]} />
+      </Card>
+      {params.get('neu') && (
+        <NeuerAuftrag kundeId={params.get('kunde')} fahrzeugId={params.get('fahrzeug')}
+          onClose={() => setParams({})} onSaved={(a) => nav(`/auftraege/${a.id}`)} />
+      )}
+    </Page>
+  )
+}
+
+export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe }) {
+  const [kunde, setKunde] = useState(null)
+  const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60 })
+  const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
+  const [run, busy] = useAction()
+  const fahrzeuge = useLoad(async () => {
+    if (kundeId && !kunde) setKunde(await q(supabase.from('kunde').select('*').eq('id', kundeId).single()))
+    const id = kunde?.id || kundeId
+    return id ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', id).eq('aktiv', true)) : []
+  }, [kunde?.id])
+
+  const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
+  const anlegen = () => run(async () => {
+    if (!kunde) throw new Error('Kunde wählen')
+    const a = await q(supabase.from('auftrag').insert({
+      kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
+      dauer_min: Number(f.dauer_min) || 60,
+    }).select().single())
+    if (fz && f.km_stand) await q(supabase.from('fahrzeug').update({ km_stand: Number(f.km_stand), km_datum: isoDatum() }).eq('id', fz.id))
+    onSaved(a)
+  })
+
+  return (
+    <Modal title="Neuer Auftrag" onClose={onClose} wide
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Auftrag anlegen</Btn></>}>
+      <div className="form">
+        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} autoFocus={!kundeId}
+          onSelect={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })) }} />
+        <Field label="Fahrzeug">
+          <select value={f.fahrzeug_id} onChange={set('fahrzeug_id')} disabled={!kunde}>
+            <option value="">— ohne Fahrzeug —</option>
+            {(fahrzeuge.data || []).map((x) => <option key={x.id} value={x.id}>{fahrzeugText(x)}</option>)}
+          </select>
+        </Field>
+        <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" hint={fz?.km_stand ? `zuletzt ${num(fz.km_stand)} km` : ''} />
+        <In f={f} set={set} k="termin" label="Termin" type="datetime-local" />
+        <Field label="Platz">
+          <select value={f.buehne_id} onChange={set('buehne_id')}>
+            <option value="">— noch offen —</option>
+            {(buehnen.data || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Dauer">
+          <select value={f.dauer_min} onChange={set('dauer_min')}>
+            {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => <option key={m} value={m}>{m < 60 ? `${m} Min.` : `${m / 60} Std.`}</option>)}
+          </select>
+        </Field>
+        <Txt f={f} set={set} k="kundenwunsch" label="Kundenwunsch / Auftrag" />
+        <In f={f} set={set} k="vermittelt" type="checkbox" label="An Kooperationspartner vermittelt" />
+      </div>
+      {kunde && !fahrzeuge.data?.length && <p className="muted">Fahrzeuge legst du beim Kunden an.</p>}
+    </Modal>
+  )
+}
+
+export function AuftragDetail() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const dialog = useDialog()
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const [pdf, setPdf] = useState(null)
+  const [mail, setMail] = useState(false)
+  const [uhrKey, setUhrKey] = useState(0)
+  const state = useLoad(async () => {
+    const [a, pos, rechnungen] = await Promise.all([
+      q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
+      q(supabase.from('auftragsposition').select('*').eq('auftrag_id', id).order('pos')),
+      q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, summe_brutto, rechnungsdatum').eq('auftrag_id', id).order('erstellt_am')),
+    ])
+    return { a, pos, rechnungen }
+  }, [id])
+
+  if (!state.data) return <Page title="Auftrag"><Loading state={state} /></Page>
+  const { a, pos, rechnungen } = state.data
+  const gesperrt = ['abgerechnet', 'storniert'].includes(a.status)
+  const st = AUFTRAG_STATUS[a.status]
+
+  const feld = (k, v) => run(async () => {
+    await q(supabase.from('auftrag').update({ [k]: v === '' ? null : v }).eq('id', id))
+    if (k === 'km_stand' && a.fahrzeug_id && v) await q(supabase.from('fahrzeug').update({ km_stand: Number(v), km_datum: isoDatum() }).eq('id', a.fahrzeug_id))
+    state.reload()
+  })
+
+  const status = (s) => run(async () => {
+    const upd = { status: s }
+    if (s === 'fertig' && !a.fertig_am) upd.fertig_am = new Date().toISOString()
+    await q(supabase.from('auftrag').update(upd).eq('id', id))
+    if (s === 'in_arbeit') await rpc('zeit_start', { p_auftrag: id }).catch(() => {})
+    if (s === 'fertig' || s === 'storniert') await rpc('zeit_stopp', { p_auftrag: id }).catch(() => {})
+    setUhrKey((k) => k + 1)
+    state.reload()
+  })
+
+  const rechnungErstellen = () => run(async () => {
+    if (!pos.length) throw new Error('Auftrag hat keine Positionen')
+    if (a.status !== 'fertig') await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id))
+    const rid = await rpc('rechnung_aus_auftrag', { p_auftrag: id })
+    nav(`/rechnungen/${rid}`)
+  }, 'Rechnungsentwurf erstellt')
+
+  const entwurf = rechnungen.find((r) => r.status === 'entwurf')
+  const unterschrieben = !!a.unterschrieben_am
+  const protokoll = () => run(async () => {
+    const fotos = await q(supabase.from('auftrag_foto').select('art, bild, notiz').eq('auftrag_id', id).in('art', ['annahme', 'schaden', 'tacho']).lte('erstellt_am', a.unterschrieben_am).order('erstellt_am'))
+    setPdf(await annahmePdf({ F: firma, a, K: a.kunde, FZ: a.fahrzeug, fotos }))
+  })
+
+  return (
+    <Page title={`Auftrag ${a.auftragsnr}`} back="/auftraege"
+      sub={<><Badge color={st.color}>{st.label}</Badge> · angenommen {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
+      actions={<>
+        {a.status === 'angenommen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
+        {a.status === 'in_arbeit' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
+        {a.status === 'fertig' && <Btn onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
+        {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && !rechnungen.length &&
+          <Btn variant="danger" onClick={async () => (await dialog.confirm('Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert')} disabled={busy}>Stornieren</Btn>}
+        {entwurf ? <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>
+          : !gesperrt && <Btn variant="primary" onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
+      </>}>
+      <div className="grid2">
+        <Card title="Kunde & Fahrzeug">
+          <dl className="kv">
+            <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
+            <dt>Telefon</dt><dd>{a.kunde.mobil || a.kunde.telefon || '–'}</dd>
+            <dt>Fahrzeug</dt><dd>{a.fahrzeug ? fahrzeugText(a.fahrzeug) : '–'}</dd>
+            {a.fahrzeug?.fin && <><dt>FIN</dt><dd className="mono">{a.fahrzeug.fin}</dd></>}
+            {a.fahrzeug?.hsn && <><dt>HSN/TSN</dt><dd className="mono">{a.fahrzeug.hsn} / {a.fahrzeug.tsn}</dd></>}
+            {a.fahrzeug?.motorcode && <><dt>Motor</dt><dd>{a.fahrzeug.motorcode}</dd></>}
+          </dl>
+        </Card>
+        <Card title="Auftrag">
+          <div className="form">
+            <Field label="km-Stand"><input defaultValue={a.km_stand ?? ''} disabled={gesperrt || unterschrieben} inputMode="numeric" onBlur={(e) => e.target.value !== String(a.km_stand ?? '') && feld('km_stand', e.target.value)} /></Field>
+            <Field label="Termin"><input type="datetime-local" key={a.termin || 'leer'} defaultValue={lokalInput(a.termin)} disabled={gesperrt} onBlur={(e) => lokalInput(a.termin) !== e.target.value && feld('termin', ausLokal(e.target.value))} /></Field>
+            <label className="field check"><input type="checkbox" checked={a.vermittelt} disabled={gesperrt} onChange={(e) => feld('vermittelt', e.target.checked)} /><span>vermittelt</span></label>
+            <Field label="Kundenwunsch" wide><textarea rows={2} defaultValue={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} onBlur={(e) => e.target.value !== (a.kundenwunsch || '') && feld('kundenwunsch', e.target.value)} /></Field>
+            <Field label="Interne Notiz (nicht auf Rechnung)" wide><textarea rows={2} defaultValue={a.interne_notiz || ''} onBlur={(e) => e.target.value !== (a.interne_notiz || '') && feld('interne_notiz', e.target.value)} /></Field>
+          </div>
+        </Card>
+      </div>
+      <Card title="Fahrzeugannahme" actions={unterschrieben
+        ? <Btn onClick={protokoll} disabled={busy}>📄 Annahmeprotokoll</Btn>
+        : !gesperrt && <Btn variant="primary" onClick={() => nav(`/checkin?auftrag=${id}`)}>🚗 Check-in durchführen</Btn>}>
+        {unterschrieben ? (
+          <dl className="kv">
+            <dt>Unterschrieben</dt><dd>{a.unterschrift_name} · {datumZeit(a.unterschrieben_am)}</dd>
+            <dt>Tank</dt><dd>{a.tank != null ? TANK[a.tank] : '–'}</dd>
+            <dt>Warnleuchten</dt><dd>{a.warnleuchten?.length ? a.warnleuchten.join(', ') : 'keine'}</dd>
+            <dt>Schlüssel</dt><dd>{a.schluessel_fach ? `Fach ${a.schluessel_fach}` : '–'} · Felgenschloss {ja(a.felgenschloss)} · Serviceheft {ja(a.serviceheft)}</dd>
+            {a.wertsachen && <><dt>Wertsachen</dt><dd>{a.wertsachen}</dd></>}
+            <dt>Kostengrenze</dt><dd>{a.kostengrenze != null ? `${eur(a.kostengrenze)} netto` : 'Rücksprache bei Mehrkosten'}</dd>
+            {a.abholung && <><dt>Abholung</dt><dd>{datumZeit(a.abholung)}</dd></>}
+            {a.kontakt_weg && <><dt>Kontakt</dt><dd>{KONTAKT.find(([k]) => k === a.kontakt_weg)?.[1]}</dd></>}
+          </dl>
+        ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Am Handy unter „Halle“ oder hier per Check-in: Fotos, Tacho, Vorschäden und Unterschrift des Kunden.</p>}
+      </Card>
+      <Uebergabe key={id} auftrag={a} />
+      {a.fahrzeug && <Zustandscheck key={id} />}
+      <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} />
+      <div className="grid2">
+        <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
+        {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}
+      </div>
+      <Card title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
+      <div className="grid2">
+        <FreigabeKarte auftrag={a} onChange={state.reload} />
+        <FotoKarte auftragId={id} />
+      </div>
+      {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
+      {mail && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={a.kunde.email || ''}
+        betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`}
+        text={`${anredeKurz(a.kunde)}\n\nIhr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist fertig und kann abgeholt werden.\n\n${signatur(firma)}`}
+        onClose={() => setMail(false)} onSent={() => q(supabase.from('auftrag').update({ benachrichtigt_am: new Date().toISOString() }).eq('id', id)).then(state.reload)} />}
+      {rechnungen.length > 0 && (
+        <Card title="Rechnungen zu diesem Auftrag">
+          <Table rows={rechnungen} onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
+            { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge color="gelb">Entwurf</Badge> },
+            { key: 'typ', label: 'Typ', render: (r) => r.typ === 'storno' ? <Badge color="rot">Storno</Badge> : 'Rechnung' },
+            { key: 'rechnungsdatum', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
+            { key: 'summe_brutto', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
+          ]} />
+        </Card>
+      )}
+    </Page>
+  )
+}

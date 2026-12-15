@@ -1,0 +1,6 @@
+Kundennr;Name;Straﬂe;PLZ Ort;Telefon;Handy;E-Mail;Kennzeichen;Fahrgestellnummer;HSN/TSN;Fabrikat;Typ;EZ;T‹V;km-Stand;Bemerkung
+10001;Huber, Josef;Hauptstr. 4;83093 Bad Endorf;08053 1111;0171 222;josef.huber@beispiel.de;RO-JH 1;WVWZZZ1KZ8W000001;0603/AXR;VW;Golf V 1.9 TDI;12.03.2008;05/27;212.500;guter Kunde
+10001;Huber, Josef;Hauptstr. 4;83093 Bad Endorf;08053 1111;0171 222;josef.huber@beispiel.de;RO-JH 2;;;BMW;R 1200 GS;2015-06-01;06.2026;45000;Motorrad
+10002;Autohaus Seeblick GmbH;Seestr. 1;83209 Prien;08051 333;;info@seeblick-beispiel.de;RO-SB 100;WDB9066331S000004;;Mercedes;Sprinter;01.01.2019;;180000;
+10003;Frau Maria Beispiel;Kirchweg 7;83101 Rohrdorf;;0160 444;maria@kaputt;;;;;;;;;
+;;;;;;;;;;;;;;;

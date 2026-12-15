@@ -1,0 +1,338 @@
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+/* ---------- Daten laden ---------- */
+export function useLoad(fn, deps = []) {
+  const [state, setState] = useState({ data: null, loading: true, error: null })
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let aktiv = true
+    setState((s) => ({ ...s, loading: true }))
+    fn()
+      .then((data) => aktiv && setState({ data, loading: false, error: null }))
+      .catch((error) => aktiv && setState({ data: null, loading: false, error }))
+    return () => { aktiv = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, tick])
+  return { ...state, reload: () => setTick((t) => t + 1) }
+}
+
+/* ---------- Meldungen ---------- */
+const ToastCtx = createContext(null)
+/** Technische Netzwerkfehler in verständliches Deutsch übersetzen */
+function lesbar(t) {
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed|Network request failed|ERR_INTERNET/i.test(t)) {
+    const test = typeof window !== 'undefined' && window.__werkstattOffline
+    return test
+      ? 'Der Offline-Test ist eingeschaltet – deshalb wird nichts gespeichert. Oben in der roten Leiste „Offline-Test beenden“ tippen.'
+      : 'Keine Verbindung zum Server. Bitte Internet prüfen und nochmal versuchen.'
+  }
+  return t
+}
+
+export function ToastProvider({ children }) {
+  const [items, setItems] = useState([])
+  const add = useCallback((text, typ) => {
+    const id = Math.random()
+    setItems((x) => [...x, { id, text, typ }])
+    setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), typ === 'err' ? 8000 : 3000)
+  }, [])
+  const api = {
+    ok: (t) => add(t, 'ok'),
+    err: (e) => add(lesbar(e?.message || String(e)), 'err'),
+  }
+  return (
+    <ToastCtx.Provider value={api}>
+      {children}
+      <div className="toasts">
+        {items.map((i) => (
+          <div key={i.id} className={`toast ${i.typ}`} role="status">{i.text}</div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+export const useToast = () => useContext(ToastCtx)
+
+/** Wrappt eine async Aktion: Ladezustand + Fehlermeldung */
+export function useAction() {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const run = async (fn, okText) => {
+    setBusy(true)
+    try {
+      const r = await fn()
+      if (okText) toast.ok(okText)
+      return r
+    } catch (e) {
+      toast.err(e)
+      return undefined
+    } finally {
+      setBusy(false)
+    }
+  }
+  return [run, busy]
+}
+
+/* ---------- Rückfragen (statt window.confirm / prompt) ---------- */
+const DialogCtx = createContext(null)
+export function DialogProvider({ children }) {
+  const [d, setD] = useState(null)
+  const [wert, setWert] = useState('')
+  const api = useMemo(() => ({
+    confirm: (text, opt = {}) => new Promise((res) => setD({ text, opt, res, prompt: false })),
+    prompt: (text, opt = {}) => new Promise((res) => { setWert(opt.value || ''); setD({ text, opt, res, prompt: true }) }),
+  }), [])
+  const close = (v) => { d.res(v); setD(null) }
+  const abbruch = () => close(d.prompt ? null : false)
+  return (
+    <DialogCtx.Provider value={api}>
+      {children}
+      {d && (
+        <Modal title={d.opt.title || 'Bitte bestätigen'} onClose={abbruch}
+          footer={<>
+            <Btn onClick={abbruch}>Abbrechen</Btn>
+            <Btn variant={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()}
+              onClick={() => close(d.prompt ? wert.trim() : true)}>{d.opt.ok || 'OK'}</Btn>
+          </>}>
+          <p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{d.text}</p>
+          {d.prompt && (
+            <Field label={d.opt.label || 'Eingabe'}>
+              <input autoFocus value={wert} onChange={(e) => setWert(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && wert.trim() && close(wert.trim())} />
+            </Field>
+          )}
+        </Modal>
+      )}
+    </DialogCtx.Provider>
+  )
+}
+/** { confirm(text, {ok, danger, title}) → Promise<bool>, prompt(text, {label}) → Promise<string|null> } */
+export const useDialog = () => useContext(DialogCtx)
+
+/* ---------- Layout ---------- */
+/** Startbildschirm: Handy-Ansicht = Halle, sonst Übersicht */
+export const startZiel = () => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 820px)').matches ? '/halle' : '/')
+
+export function StartKnopf() {
+  const nav = useNavigate()
+  const loc = useLocation()
+  const ziel = startZiel()
+  if (loc.pathname === ziel || loc.pathname === '/') return null
+  return <button type="button" className="start-knopf" onClick={() => nav(ziel)} aria-label="Zum Startbildschirm">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+    Start
+  </button>
+}
+
+export function Page({ title, sub, actions, back, children }) {
+  const nav = useNavigate()
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <div className="page-nav"><StartKnopf />{back && <button type="button" className="link back" onClick={() => nav(back)}>← zurück</button>}</div>
+          <h1>{title}</h1>
+          {sub && <div className="sub">{sub}</div>}
+        </div>
+        <div className="actions">{actions}</div>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+export function Card({ title, actions, children, className = '' }) {
+  return (
+    <section className={`card ${className}`}>
+      {(title || actions) && (
+        <div className="card-head">
+          {title && <h2>{title}</h2>}
+          <div className="actions">{actions}</div>
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+
+export function Btn({ variant = 'default', className = '', ...p }) {
+  return <button className={`btn ${variant} ${className}`} {...p} />
+}
+
+export function Badge({ color = 'grau', children }) {
+  return <span className={`badge ${color}`}>{children}</span>
+}
+
+export function Loading({ state }) {
+  if (state.error) return <div className="fehler" role="alert">Fehler: {state.error.message}</div>
+  if (state.loading && !state.data) return <div className="laden" role="status">Lädt …</div>
+  return null
+}
+
+/* ---------- Formulare ---------- */
+export function useForm(initial) {
+  const [f, setF] = useState(initial)
+  const set = (k) => (e) => {
+    const v = e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e
+    setF((x) => ({ ...x, [k]: v }))
+  }
+  return [f, set, setF]
+}
+
+export function Field({ label, children, wide, hint }) {
+  return (
+    <label className={`field ${wide ? 'wide' : ''}`}>
+      <span>{label}</span>
+      {isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) && !children.props['aria-label'] && typeof label === 'string' && label.trim()
+        ? cloneElement(children, { 'aria-label': label })
+        : children}
+      {hint && <small>{hint}</small>}
+    </label>
+  )
+}
+
+/** Eingabefeld, an useForm gebunden */
+export function In({ f, set, k, label, wide, hint, ...p }) {
+  if (p.type === 'checkbox') {
+    return (
+      <label className={`field check ${wide ? 'wide' : ''}`}>
+        <input type="checkbox" checked={!!f[k]} onChange={set(k)} {...p} />
+        <span>{label}</span>
+      </label>
+    )
+  }
+  return (
+    <Field label={label} wide={wide} hint={hint}>
+      <input value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} />
+    </Field>
+  )
+}
+
+export function Sel({ f, set, k, label, options, wide, leer }) {
+  return (
+    <Field label={label} wide={wide}>
+      <select value={f[k] ?? ''} onChange={set(k)} aria-label={label}>
+        {leer !== undefined && <option value="">{leer}</option>}
+        {options.map((o) =>
+          typeof o === 'string' ? <option key={o} value={o}>{o}</option>
+            : <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </Field>
+  )
+}
+
+export function Txt({ f, set, k, label, rows = 3 }) {
+  return (
+    <Field label={label} wide>
+      <textarea rows={rows} value={f[k] ?? ''} onChange={set(k)} aria-label={label} />
+    </Field>
+  )
+}
+
+/* ---------- Tabelle ---------- */
+export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
+  if (!rows) return null
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (
+            <tr><td colSpan={cols.length} className="leer">{empty}</td></tr>
+          )}
+          {rows.map((r, i) => (
+            <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined} className={onRow ? 'klick' : ''}>
+              {cols.map((c) => (
+                <td key={c.key || c.label} className={c.align}>
+                  {c.render ? c.render(r) : r[c.key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        {foot && <tfoot>{foot}</tfoot>}
+      </table>
+    </div>
+  )
+}
+
+/* ---------- Modal ---------- */
+export function Modal({ title, onClose, children, footer, wide }) {
+  useEffect(() => {
+    const h = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [onClose])
+  return (
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+        <div className="modal-head">
+          {title && <h2>{title}</h2>}
+          <button className="link" onClick={onClose} aria-label="Schließen">✕</button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Suchfeld mit Vorschlägen ---------- */
+export function SearchSelect({ label, placeholder = 'Suchen …', search, render, onSelect, value, autoFocus }) {
+  const [term, setTerm] = useState('')
+  const [list, setList] = useState([])
+  const [offen, setOffen] = useState(false)
+  const timer = useRef()
+  const inputRef = useRef()
+  useEffect(() => {
+    clearTimeout(timer.current)
+    if (!offen) return
+    timer.current = setTimeout(() => {
+      search(term).then(setList).catch(() => setList([]))
+    }, 200)
+    return () => clearTimeout(timer.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [term, offen])
+  return (
+    <Field label={label}>
+      <div className="search-select">
+        <input
+          ref={inputRef}
+          aria-label={label}
+          value={offen ? term : value ? render(value) : term}
+          placeholder={placeholder}
+          autoFocus={autoFocus}
+          onFocus={() => { setOffen(true); setTerm('') }}
+          onBlur={() => setTimeout(() => setOffen(false), 150)}
+          onChange={(e) => setTerm(e.target.value)}
+        />
+        {offen && list.length > 0 && (
+          <ul>
+            {list.map((x) => (
+              <li key={x.id} onMouseDown={(e) => {
+                e.preventDefault()
+                onSelect(x)
+                setOffen(false)
+                setTerm('')
+                inputRef.current?.blur()
+              }}>{render(x)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Field>
+  )
+}
+
+export function Stat({ label, value, sub, color }) {
+  return (
+    <div className={`stat ${color || ''}`}>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {sub && <div className="stat-sub">{sub}</div>}
+    </div>
+  )
+}

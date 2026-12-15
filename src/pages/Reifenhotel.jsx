@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import { supabase, q } from '../supabase'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Stat, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { clean, datum, download, eur, isoDatum, num, pick } from '../lib/format'
+import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import ReifenAngebote from '../ReifenAngebote'
+import PdfViewer from '../PdfViewer'
+import { useFirma } from '../App'
+
+const FELDER = ['kunde_id', 'fahrzeug_id', 'lagerplatz', 'saison', 'hersteller', 'profil', 'dimension', 'li_si', 'dot',
+  'profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'mit_felge', 'felgen_info', 'runflat', 'rdks', 'zustand_notiz',
+  'eingelagert_am', 'preis_saison_netto']
+const ZAHLEN = ['profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'preis_saison_netto']
+
+const minProfil = (e) => Math.min(...[e.profil_vl, e.profil_vr, e.profil_hl, e.profil_hr].filter((x) => x != null).map(Number))
+
+export default function Reifenhotel() {
+  const [nurEingelagert, setNur] = useState(true)
+  const [term, setTerm] = useState('')
+  const [form, setForm] = useState(null)
+  const state = useLoad(async () => {
+    let s = supabase.from('reifeneinlagerung').select('*, kunde(anzeigename, kundennr, telefon, mobil), fahrzeug(kennzeichen, marke, modell)')
+      .order('lagerplatz')
+    if (nurEingelagert) s = s.eq('status', 'eingelagert')
+    return q(s)
+  }, [nurEingelagert])
+
+  const t = term.toLowerCase()
+  const rows = (state.data || []).filter((e) => !t || [e.einlagerungsnr, e.lagerplatz, e.kunde?.anzeigename, e.fahrzeug?.kennzeichen, e.dimension]
+    .some((x) => x?.toLowerCase().includes(t)))
+  const eingelagert = (state.data || []).filter((e) => e.status === 'eingelagert')
+  const abgefahren = eingelagert.filter((e) => minProfil(e) < (e.saison === 'winter' ? 4 : 3)).length
+
+  return (
+    <Page title="Reifenhotel" actions={<Btn variant="primary" onClick={() => setForm('neu')}>+ Einlagern</Btn>}>
+      <div className="stats">
+        <Stat label="Eingelagerte Sätze" value={eingelagert.length} />
+        <Stat label="davon Sommer / Winter" value={`${eingelagert.filter((e) => e.saison === 'sommer').length} / ${eingelagert.filter((e) => e.saison === 'winter').length}`} />
+        <Stat label="Profil knapp (Verkaufschance)" value={abgefahren} sub="< 3 mm Sommer / < 4 mm Winter" color={abgefahren ? 'warn' : ''} />
+      </div>
+      <ReifenAngebote />
+      <div className="toolbar">
+        <input placeholder="Lagerplatz, Kunde, Kennzeichen, Dimension …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
+        <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={nurEingelagert} onChange={(e) => setNur(e.target.checked)} /><span>nur eingelagerte</span></label>
+      </div>
+      <Card>
+        <Loading state={state} />
+        <Table rows={state.data ? rows : null} onRow={setForm} cols={[
+          { key: 'lagerplatz', label: 'Platz', render: (e) => <b>{e.lagerplatz}</b> },
+          { key: 'einlagerungsnr', label: 'Nr.', render: (e) => <span className="mono">{e.einlagerungsnr}</span> },
+          { key: 'kunde', label: 'Kunde', render: (e) => e.kunde?.anzeigename },
+          { key: 'fz', label: 'Fahrzeug', render: (e) => e.fahrzeug?.kennzeichen },
+          { key: 'saison', label: 'Saison', render: (e) => e.saison && <Badge color={e.saison === 'winter' ? 'blau' : e.saison === 'sommer' ? 'orange' : 'grau'}>{e.saison}</Badge> },
+          { key: 'reifen', label: 'Reifen', render: (e) => [e.dimension, e.hersteller, e.profil].filter(Boolean).join(' · ') },
+          { key: 'profil', label: 'Profil min.', align: 'r', render: (e) => { const m = minProfil(e); return Number.isFinite(m) ? <span style={{ color: m < (e.saison === 'winter' ? 4 : 3) ? 'var(--rot)' : '' }}>{num(m)} mm</span> : '–' } },
+          { key: 'felge', label: 'Felge', render: (e) => e.mit_felge ? '✔' : '' },
+          { key: 'seit', label: 'Seit', render: (e) => e.status === 'eingelagert' ? datum(e.eingelagert_am) : <Badge>ausgelagert {datum(e.ausgelagert_am)}</Badge> },
+        ]} />
+      </Card>
+      {form && <EinlagerungForm eintrag={form === 'neu' ? null : form} onClose={() => setForm(null)} onSaved={state.reload} />}
+    </Page>
+  )
+}
+
+function EinlagerungForm({ eintrag, onClose, onSaved }) {
+  const [f, set] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
+  const [kunde, setKunde] = useState(eintrag?.kunde ? { ...eintrag.kunde, id: eintrag.kunde_id } : null)
+  const [etikett, setEtikett] = useState(null)
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const dialog = useDialog()
+  const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id)) : Promise.resolve([]), [kunde?.id])
+  const ausgelagert = eintrag?.status === 'ausgelagert'
+
+  const speichern = () => run(async () => {
+    if (!kunde) throw new Error('Kunde wählen')
+    if (!f.lagerplatz) throw new Error('Lagerplatz angeben')
+    const d = clean(pick({ ...f, kunde_id: kunde.id }, FELDER), ZAHLEN)
+    if (eintrag) await q(supabase.from('reifeneinlagerung').update(d).eq('id', eintrag.id))
+    else await q(supabase.from('reifeneinlagerung').insert(d))
+    onSaved()
+    onClose()
+  }, 'Gespeichert')
+
+  const auslagern = async () => {
+    if (!(await dialog.confirm(`Reifen von Platz ${eintrag.lagerplatz} auslagern? Der Platz wird frei.`, { ok: 'Auslagern' }))) return
+    run(async () => {
+      await q(supabase.from('reifeneinlagerung').update({ status: 'ausgelagert', ausgelagert_am: isoDatum() }).eq('id', eintrag.id))
+      onSaved()
+      onClose()
+    }, 'Ausgelagert – Platz frei')
+  }
+
+  return (
+    <Modal title={eintrag ? `Einlagerung ${eintrag.einlagerungsnr}` : 'Reifen einlagern'} onClose={onClose} wide
+      footer={<>
+        {eintrag && !ausgelagert && <Btn variant="danger" onClick={auslagern} disabled={busy} style={{ marginRight: 'auto' }}>Auslagern</Btn>}
+        {eintrag && !ausgelagert && <Btn onClick={() => run(async () => {
+          const { reifenEtiketten } = await import('../lib/etikett')
+          setEtikett(await reifenEtiketten(eintrag, { firma, kunde: eintrag.kunde, fahrzeug: eintrag.fahrzeug }))
+        })} disabled={busy}>🏷 Etiketten</Btn>}
+        <Btn onClick={onClose}>Abbrechen</Btn>
+        {!ausgelagert && <Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}
+      </>}>
+      <div className="form">
+        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} autoFocus={!eintrag} />
+        <Field label="Fahrzeug">
+          <select value={f.fahrzeug_id || ''} onChange={set('fahrzeug_id')} disabled={!kunde}>
+            <option value="">—</option>
+            {(fahrzeuge.data || []).map((x) => <option key={x.id} value={x.id}>{fahrzeugText(x)}</option>)}
+          </select>
+        </Field>
+        <In f={f} set={set} k="lagerplatz" label="Lagerplatz *" placeholder="z. B. R2-03" />
+        <Sel f={f} set={set} k="saison" label="Saison" options={[{ value: 'sommer', label: 'Sommer' }, { value: 'winter', label: 'Winter' }, { value: 'ganzjahr', label: 'Ganzjahr' }]} />
+        <In f={f} set={set} k="dimension" label="Dimension" placeholder="225/45 R17" />
+        <In f={f} set={set} k="li_si" label="LI/SI" placeholder="94W" />
+        <In f={f} set={set} k="hersteller" label="Hersteller" />
+        <In f={f} set={set} k="profil" label="Profil/Modell" />
+        <In f={f} set={set} k="dot" label="DOT" placeholder="2423" />
+        <In f={f} set={set} k="profil_vl" label="Profil VL (mm)" inputMode="decimal" />
+        <In f={f} set={set} k="profil_vr" label="Profil VR (mm)" inputMode="decimal" />
+        <In f={f} set={set} k="profil_hl" label="Profil HL (mm)" inputMode="decimal" />
+        <In f={f} set={set} k="profil_hr" label="Profil HR (mm)" inputMode="decimal" />
+        <In f={f} set={set} k="mit_felge" type="checkbox" label="Mit Felge" />
+        <In f={f} set={set} k="rdks" type="checkbox" label="RDKS-Sensoren" />
+        <In f={f} set={set} k="runflat" type="checkbox" label="Runflat" />
+        {f.mit_felge && <In f={f} set={set} k="felgen_info" label="Felge" placeholder="Alu 8x17 ET40" />}
+        <In f={f} set={set} k="eingelagert_am" label="Eingelagert am" type="date" />
+        <In f={f} set={set} k="preis_saison_netto" label="Preis/Saison netto (€)" inputMode="decimal" hint={f.preis_saison_netto ? eur(Number(String(f.preis_saison_netto).replace(',', '.')) * 1.19) + ' brutto' : ''} />
+        <Txt f={f} set={set} k="zustand_notiz" label="Zustand / Schäden" rows={2} />
+      </div>
+      {etikett && <PdfViewer bytes={etikett} titel={`Etiketten ${eintrag.einlagerungsnr} (100 × 60 mm)`} onClose={() => setEtikett(null)} onSave={() => download(etikett, `Etiketten_${eintrag.einlagerungsnr}.pdf`, 'application/pdf')} />}
+    </Modal>
+  )
+}

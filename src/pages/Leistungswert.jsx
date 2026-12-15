@@ -1,0 +1,12 @@
+import {useState} from 'react'
+import {supabase,q} from '../supabase'
+import {Btn,Loading,useLoad} from '../ui'
+import {eur,num,isoDatum} from '../lib/format'
+import {leistungswert} from '../lib/leistungswert'
+export default function Leistungswert(){
+ const heute=isoDatum(),[jahr,J]=useState(heute.slice(0,4)),[rang,R]=useState('stundenertrag')
+ const state=useLoad(async()=>({jahr,rows:await q(supabase.from('v_nachkalkulation').select('rechnung_id,auftrag_id,kundenwunsch,erloes_netto,material_ek,rohertrag,positionen_ohne_ek,ist_minuten').gte('rechnungsdatum',jahr+'-01-01').lte('rechnungsdatum',jahr===heute.slice(0,4)?heute:jahr+'-12-31').order('rechnung_id').limit(1000))}),[jahr])
+ const d=!state.loading&&!state.error&&state.data?.jahr===jahr?state.data.rows:null
+ const a=d&&d.length<1000?leistungswert(d):null
+ return <section><h2>Leistungsrentabilität · Jahresanalyse</h2><label>Jahr <input type="number" min="1900" max={heute.slice(0,4)} value={jahr} onChange={e=>{if(/^\d{4}$/.test(e.target.value)&&e.target.value>='1900'&&e.target.value<=heute.slice(0,4))J(e.target.value)}}/></label><Btn onClick={state.reload}>Aktualisieren</Btn><Loading state={state}/>{d&&d.length>=1000&&<p className="hinweis">Abfragegrenze erreicht. Auswertung unterdrückt.</p>}{a&&<><label>Sortierung <select value={rang} onChange={e=>R(e.target.value)}><option value="stundenertrag">Rohertrag je Stunde</option><option value="umsatz">Umsatz</option><option value="rohertrag">Rohertrag</option></select></label>{[...a.liste].sort((a,b)=>(b[rang]??-Infinity)-(a[rang]??-Infinity)).map(g=><div className="halle-karte" key={g.name}><strong>{g.name}</strong><span>{g.n} Auftragsgruppen · {g.belege} Rechnungen</span><span>Netto {eur(g.umsatz)} · Material {g.material===null?'–':eur(g.material)} · Rohertrag {g.rohertrag===null?'–':eur(g.rohertrag)}</span><span>Rohertrag/h {g.stundenertrag===null?'–':eur(g.stundenertrag)} · Vergleichsbasis {g.vergleichN}/{g.n} Gruppen, {num(g.zeit/60)} h</span></div>)}<p className="muted">{a.ausgeschlossen} ausgeschlossene Datensätze. Zuordnung heuristisch nach aktuellem Kundenwunsch; gemischte Leistungen bleiben zusammen. Rechnungszeitraum kann von Arbeitszeitraum abweichen; Aufträge mit Rechnungen außerhalb des Zeitraums können verzerrte Stundenwerte liefern. Stundenvergleich nur mit vorhandener Zeit und bekannten EK laut Nachkalkulation. Kein Gewinn nach Fixkosten.</p></>}</section>
+}

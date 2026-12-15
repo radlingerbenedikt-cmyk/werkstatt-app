@@ -1,0 +1,282 @@
+import { fahrzeugCode } from '../lib/mobilepro'
+import { qrDataUrl } from '../lib/girocode'
+import Technikarchiv from './Technikarchiv'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { supabase, q } from '../supabase'
+import { Badge, Btn, Card, In, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
+import { useFirma } from '../App'
+import { NachrichtModal } from '../Annahme'
+import { signatur } from '../MailVersand'
+import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
+import ChatThread from '../ChatThread'
+import Fahrzeugtechnik from './Fahrzeugtechnik'
+import MaintenancePro from './MaintenancePro'
+import Betriebsstoffe from './Betriebsstoffe'
+import Wartungsintervalle from './Wartungsintervalle'
+import { clean, datum, eur, num, pick } from '../lib/format'
+import { AUFTRAG_STATUS, sucheKunden } from '../lib/daten'
+
+const KUNDE_FELDER = ['typ', 'anrede', 'vorname', 'nachname', 'firmenname', 'strasse', 'plz', 'ort', 'land', 'telefon',
+  'mobil', 'email', 'ust_id', 'leitweg_id', 'ist_kooperationspartner', 'aufschlag_prozent', 'zahlungsziel_tage', 'notiz', 'aktiv', 'alt_nr']
+
+export default function Kunden() {
+  const nav = useNavigate()
+  const [term, setTerm] = useState('')
+  const [neu, setNeu] = useState(false)
+  const state = useLoad(() => sucheKunden(term).then((l) => l), [term])
+  return (
+    <Page title="Kunden & Fahrzeuge" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neuer Kunde</Btn>}>
+      <div className="toolbar">
+        <input placeholder="Name, Kundennr., Telefon, Ort …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
+        <KennzeichenSuche />
+      </div>
+      <Card>
+        <Loading state={state} />
+        <Table rows={state.data} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
+          { key: 'kundennr', label: 'Nr.' },
+          { key: 'anzeigename', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
+          { key: 'typ', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
+          { key: 'ort', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
+          { key: 'telefon', label: 'Telefon', render: (k) => k.mobil || k.telefon },
+        ]} />
+      </Card>
+      {neu && <KundeForm onClose={() => setNeu(false)} onSaved={(k) => nav(`/kunden/${k.id}`)} />}
+    </Page>
+  )
+}
+
+function KennzeichenSuche() {
+  const nav = useNavigate()
+  const [kz, setKz] = useState('')
+  const [run] = useAction()
+  const suchen = (e) => {
+    e.preventDefault()
+    run(async () => {
+      const t = kz.trim()
+      const r = await q(supabase.from('fahrzeug').select('kunde_id').or(`kennzeichen.ilike.%${t}%,fin.ilike.%${t}%`).limit(1))
+      if (!r.length) throw new Error('Kein Fahrzeug gefunden')
+      nav(`/kunden/${r[0].kunde_id}`)
+    })
+  }
+  return (
+    <form onSubmit={suchen} style={{ display: 'flex', gap: 8, flex: '1 1 260px', minWidth: 0 }}>
+      <input placeholder="Kennzeichen oder FIN" value={kz} onChange={(e) => setKz(e.target.value)} style={{ minWidth: 0, flex: 1 }} />
+      <Btn>Fahrzeug suchen</Btn>
+    </form>
+  )
+}
+
+export function KundeForm({ kunde, onClose, onSaved }) {
+  const [f, set] = useForm(kunde || { typ: 'privat', land: 'DE', aktiv: true })
+  const [run, busy] = useAction()
+  const speichern = () => run(async () => {
+    if (!f.nachname && !f.firmenname) throw new Error('Name oder Firmenname angeben')
+    const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
+    const r = kunde
+      ? await q(supabase.from('kunde').update(d).eq('id', kunde.id).select().single())
+      : await q(supabase.from('kunde').insert(d).select().single())
+    onSaved?.(r)
+    onClose()
+  }, 'Kunde gespeichert')
+  return (
+    <Modal title={kunde ? 'Kunde bearbeiten' : 'Neuer Kunde'} onClose={onClose} wide
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      <div className="form">
+        <Sel f={f} set={set} k="typ" label="Typ" options={[{ value: 'privat', label: 'Privat' }, { value: 'gewerbe', label: 'Gewerbe' }]} />
+        <In f={f} set={set} k="firmenname" label="Firmenname" />
+        <In f={f} set={set} k="anrede" label="Anrede" />
+        <In f={f} set={set} k="vorname" label="Vorname" />
+        <In f={f} set={set} k="nachname" label="Nachname" />
+        <In f={f} set={set} k="strasse" label="Straße" />
+        <In f={f} set={set} k="plz" label="PLZ" />
+        <In f={f} set={set} k="ort" label="Ort" />
+        <In f={f} set={set} k="telefon" label="Telefon" />
+        <In f={f} set={set} k="mobil" label="Mobil" />
+        <In f={f} set={set} k="email" label="E-Mail" type="email" />
+        <In f={f} set={set} k="ust_id" label="USt-IdNr." />
+        <In f={f} set={set} k="leitweg_id" label="Leitweg-ID" hint="Nur für Behörden-Rechnungen" />
+        <In f={f} set={set} k="alt_nr" label="Alte Kundennr." hint="Aus dem bisherigen Programm" />
+        <In f={f} set={set} k="zahlungsziel_tage" label="Zahlungsziel (Tage)" hint="Leer = Standard" />
+        <In f={f} set={set} k="aufschlag_prozent" label="Eigener Aufschlag (%)" hint="Leer = Standard" />
+        <In f={f} set={set} k="ist_kooperationspartner" type="checkbox" label="Kooperationspartner" />
+        <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
+        <Txt f={f} set={set} k="notiz" label="Notiz" />
+      </div>
+    </Modal>
+  )
+}
+
+const FAHRZEUG_FELDER = ['kunde_id', 'kennzeichen', 'fin', 'hsn', 'tsn', 'marke', 'modell', 'motorcode', 'kraftstoff',
+  'erstzulassung', 'naechste_hu', 'km_stand', 'km_datum', 'notiz', 'aktiv']
+
+export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
+  const [f, set] = useForm(fahrzeug || { kunde_id: kundeId, aktiv: true })
+  const [run, busy] = useAction()
+  const speichern = () => run(async () => {
+    const d = clean(pick(f, FAHRZEUG_FELDER), ['km_stand'])
+    if (d.kennzeichen) d.kennzeichen = d.kennzeichen.toUpperCase()
+    if (d.fin) d.fin = d.fin.toUpperCase().replace(/\s/g, '')
+    if (d.fin && d.fin.length !== 17) throw new Error('FIN muss 17 Zeichen haben')
+    const r = fahrzeug
+      ? await q(supabase.from('fahrzeug').update(d).eq('id', fahrzeug.id).select().single())
+      : await q(supabase.from('fahrzeug').insert(d).select().single())
+    onSaved?.(r)
+    onClose()
+  }, 'Fahrzeug gespeichert')
+  return (
+    <Modal title={fahrzeug ? 'Fahrzeug bearbeiten' : 'Neues Fahrzeug'} onClose={onClose} wide
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      <div className="form">
+        <In f={f} set={set} k="kennzeichen" label="Kennzeichen" autoFocus />
+        <In f={f} set={set} k="marke" label="Marke" />
+        <In f={f} set={set} k="modell" label="Modell" />
+        <In f={f} set={set} k="fin" label="FIN" maxLength={17} />
+        <In f={f} set={set} k="hsn" label="HSN (2.1)" maxLength={4} />
+        <In f={f} set={set} k="tsn" label="TSN (2.2)" maxLength={3} />
+        <In f={f} set={set} k="motorcode" label="Motorcode" />
+        <In f={f} set={set} k="kraftstoff" label="Kraftstoff" />
+        <In f={f} set={set} k="erstzulassung" label="Erstzulassung" type="date" />
+        <In f={f} set={set} k="naechste_hu" label="Nächste HU" type="date" />
+        <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" />
+        <In f={f} set={set} k="km_datum" label="km-Stand vom" type="date" />
+        <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
+        <Txt f={f} set={set} k="notiz" label="Notiz" />
+      </div>
+    </Modal>
+  )
+}
+
+export function KundeDetail() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const [edit, setEdit] = useState(false)
+  const [qr, setQr] = useState(null)
+  const [fz, setFz] = useState(null) // null | 'neu' | fahrzeug
+  const state = useLoad(async () => {
+    const [kunde, fahrzeuge, auftraege, rechnungen, reifen] = await Promise.all([
+      q(supabase.from('kunde').select('*').eq('id', id).single()),
+      q(supabase.from('fahrzeug').select('*').eq('kunde_id', id).order('erstellt_am')),
+      q(supabase.from('auftrag').select('*, fahrzeug(kennzeichen)').eq('kunde_id', id).order('annahme_am', { ascending: false }).limit(30)),
+      q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, rechnungsdatum, summe_brutto').eq('kunde_id', id).order('erstellt_am', { ascending: false }).limit(30)),
+      q(supabase.from('reifeneinlagerung').select('*').eq('kunde_id', id).eq('status', 'eingelagert')),
+    ])
+    return { kunde, fahrzeuge, auftraege, rechnungen, reifen }
+  }, [id])
+
+  if (!state.data) return <Page title="Kunde"><Loading state={state} /></Page>
+  const { kunde: k, fahrzeuge, auftraege, rechnungen, reifen } = state.data
+
+  const neuerAuftrag = async (fahrzeugId) => {
+    nav(`/auftraege?neu=1&kunde=${k.id}${fahrzeugId ? `&fahrzeug=${fahrzeugId}` : ''}`)
+  }
+
+  return (
+    <Page title={k.anzeigename} sub={`${k.kundennr} · ${k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat'}${k.ist_kooperationspartner ? ' · Kooperationspartner' : ''}`}
+      back="/kunden"
+      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn></>}>
+      <div className="grid2">
+        <Card title="Kontakt">
+          <dl className="kv">
+            <dt>Adresse</dt><dd>{[k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '–'}</dd>
+            <dt>Telefon</dt><dd>{[k.telefon, k.mobil].filter(Boolean).join(' · ') || '–'}</dd>
+            <dt>E-Mail</dt><dd>{k.email || '–'}</dd>
+            {k.ust_id && <><dt>USt-IdNr.</dt><dd>{k.ust_id}</dd></>}
+            {k.aufschlag_prozent != null && <><dt>Aufschlag</dt><dd>{num(k.aufschlag_prozent)} %</dd></>}
+            {k.notiz && <><dt>Notiz</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{k.notiz}</dd></>}
+          </dl>
+        </Card>
+        <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
+          <Table rows={fahrzeuge} empty="Noch kein Fahrzeug" onRow={(x) => setFz(x)} cols={[
+            { key: 'kennzeichen', label: 'Kennzeichen', render: (x) => <b>{x.kennzeichen || '–'}</b> },
+            { key: 'modell', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
+            { key: 'km_stand', label: 'km', align: 'r', render: (x) => num(x.km_stand) },
+            { key: 'hu', label: 'HU', render: (x) => x.naechste_hu ? <span style={{ color: new Date(x.naechste_hu) < new Date() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span> : '–' },
+            { key: 'qr', label: 'QR', render: (x) => <Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn> },
+            { key: 'a', label: '', align: 'r', render: (x) => <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn> },
+          ]} />
+        </Card>
+      </div>
+      <div className="grid2">
+        <Card title="Aufträge">
+          <Table rows={auftraege} empty="Keine Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
+            { key: 'auftragsnr', label: 'Nr.' },
+            { key: 'annahme_am', label: 'Datum', render: (a) => datum(a.annahme_am) },
+            { key: 'fz', label: 'Fahrzeug', render: (a) => a.fahrzeug?.kennzeichen },
+            { key: 'status', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
+          ]} />
+        </Card>
+        <Card title="Rechnungen">
+          <Table rows={rechnungen} empty="Keine Rechnungen" onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
+            { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge>Entwurf</Badge> },
+            { key: 'rechnungsdatum', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
+            { key: 'typ', label: '', render: (r) => r.typ === 'storno' && <Badge color="rot">Storno</Badge> },
+            { key: 'summe_brutto', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
+          ]} />
+        </Card>
+      </div>
+      <Fahrzeugtechnik fahrzeuge={fahrzeuge} />
+      <Wartungsintervalle fahrzeuge={fahrzeuge} />
+      <MaintenancePro key={k.id} fahrzeuge={fahrzeuge} />
+      <Betriebsstoffe fahrzeuge={fahrzeuge} />
+      <Technikarchiv fahrzeuge={fahrzeuge} />
+      <KundePortal k={k} onChange={state.reload} />
+      <Card title="💬 Chat mit dem Kunden" actions={<a className="btn small" href={`#/chat?kunde=${k.id}`}>Groß öffnen</a>}><ChatThread kanal="kunde" kunde={k} hoehe={280} /></Card>
+      {reifen.length > 0 && (
+        <Card title="Eingelagerte Reifen">
+          <Table rows={reifen} onRow={() => nav('/reifenhotel')} cols={[
+            { key: 'einlagerungsnr', label: 'Nr.' },
+            { key: 'lagerplatz', label: 'Lagerplatz' },
+            { key: 'saison', label: 'Saison' },
+            { key: 'dimension', label: 'Dimension' },
+          ]} />
+        </Card>
+      )}
+      {edit && <KundeForm kunde={k} onClose={() => setEdit(false)} onSaved={state.reload} />}
+      {qr && <Modal title="Interner Fahrzeugcode" onClose={()=>setQr(null)}>{qr==='fehler'? <p>QR-Code konnte nicht erstellt werden.</p>:<><img src={qr} alt="Interner Fahrzeugcode" style={{maxWidth:'100%'}}/><p>Nur für die interne Nutzung. Kein öffentlicher Zugriff.</p></>}</Modal>}
+      {fz && <FahrzeugForm fahrzeug={fz === 'neu' ? null : fz} kundeId={k.id} onClose={() => setFz(null)} onSaved={state.reload} />}
+    </Page>
+  )
+}
+
+function KundePortal({ k, onChange }) {
+  const { firma } = useFirma()
+  const dialog = useDialog()
+  const toast = useToast()
+  const [run] = useAction()
+  const [mail, setMail] = useState(false)
+  const verlauf = useLoad(() => q(supabase.from('kunde_nachricht').select('*').eq('kunde_id', k.id).order('erstellt_am', { ascending: false }).limit(20)), [k.id])
+  const link = k.portal_token ? portalLink(k.portal_token) : null
+  const erzeugen = async (neu) => {
+    if (neu && !(await dialog.confirm('Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr.', { ok: 'Neuer Link' }))) return
+    run(async () => { await q(supabase.from('kunde').update({ portal_token: crypto.randomUUID() }).eq('id', k.id)); onChange() }, 'Portal-Link erstellt')
+  }
+  const kopieren = async () => { try { await navigator.clipboard.writeText(link); toast.ok('Link kopiert') } catch { toast.err('Kopieren nicht möglich: ' + link) } }
+  return (
+    <div className="grid2">
+      <Card title="Kundenportal" actions={link
+        ? <><Btn className="small" onClick={kopieren}>Link kopieren</Btn><Btn className="small" onClick={() => setMail(true)}>Per E-Mail</Btn><Btn className="small" onClick={() => { window.location.hash = `#/portal/${k.portal_token}` }}>Ansehen</Btn></>
+        : <Btn className="small" variant="primary" onClick={() => erzeugen(false)}>Portal-Link erstellen</Btn>}>
+        {link
+          ? <><p style={{ marginTop: 0 }}>Der Kunde sieht über seinen persönlichen Link: Auto in der Werkstatt (Status), offene Freigaben, Fahrzeuge mit HU-Termin, eingelagerte Reifen und seine Rechnungen als PDF.</p>
+            <div className="mono" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>{link}</div>
+            <button className="link" style={{ marginTop: 8 }} onClick={() => erzeugen(true)}>Neuen Link erzeugen (alter wird ungültig)</button>
+            <button className="link" style={{ marginTop: 8 }} onClick={async () => { if (await dialog.confirm('Portal-Link widerrufen?', {ok: 'Widerrufen'})) run(async () => { await q(supabase.from('kunde').update({portal_token:null}).eq('id',k.id)); onChange() }, 'Portal-Link widerrufen') }}>Portal-Link widerrufen</button></>
+          : <p className="muted" style={{ margin: 0 }}>Noch kein Portal. Mit dem Link sieht der Kunde Status, Fahrzeuge, Reifen und Rechnungen – ohne Passwort, ohne Anruf.</p>}
+      </Card>
+      <Card title="Erinnerungen & Nachrichten" actions={<label className="field check" style={{ padding: 0 }}>
+        <input type="checkbox" checked={k.erinnerung_ok} onChange={(e) => run(async () => { await q(supabase.from('kunde').update({ erinnerung_ok: e.target.checked }).eq('id', k.id)); onChange() })} />
+        <span>erinnern erlaubt</span></label>}>
+        <Table rows={verlauf.data} empty="Noch keine Nachrichten" cols={[
+          { key: 'erstellt_am', label: 'Wann', render: (n) => datum(n.erstellt_am) },
+          { key: 'typ', label: 'Anlass', render: (n) => TYPEN[n.typ]?.label || n.typ },
+          { key: 'kanal', label: 'Weg', render: (n) => ({ email: '✉', whatsapp: '💬', telefon: '📞' }[n.kanal] || n.kanal) },
+          { key: 'status', label: '', render: (n) => n.status === 'fehler' ? <Badge color="rot">Fehler</Badge> : '' },
+        ]} />
+      </Card>
+      {mail && <NachrichtModal titel="Portal-Link senden" art="portal" an={k.email || ''} onClose={() => setMail(false)}
+        betreff={`Ihr Kundenbereich bei ${firma?.name || 'uns'}`}
+        text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${link}\n\nDer Link ist persönlich – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
+    </div>
+  )
+}

@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {supplierQuote,compareSuppliers,concentration,deliveryStats} from '../src/lib/supplierpro.js';
+const b={qty:10,price:100,discount:10,shipping:20,skonto:2,bonus:5,days:2,returns:10,returnCost:15};
+test('invoice and skonto',()=>{const q=supplierQuote(b);assert.equal(q.invoice,920);assert.equal(q.cash,902)});
+test('bonus and returns',()=>{const q=supplierQuote(b);assert.equal(q.expectedBonus,45);assert.equal(q.risk,15);assert.equal(q.effective,872);assert.equal(q.unit,87.2)});
+test('reject invalid',()=>{for(const x of [{qty:0},{price:''},{discount:101},{returns:-1},{days:Infinity}])assert.equal(supplierQuote({...b,...x}),null)});
+test('compare effective cost',()=>assert.equal(compareSuppliers([b,{...b,price:90}])[0].i,1));
+test('reject different quantities',()=>assert.equal(compareSuppliers([b,{...b,qty:11}]),null));
+test('concentration',()=>{assert.equal(concentration([50,50]).hhi,5000);assert.equal(concentration([60,30,10]).largest,60)});
+test('invalid concentration',()=>{assert.equal(concentration([0,0]),null);assert.equal(concentration(['',10]),null)});
+test('delivery statistics',()=>{assert.deepEqual(deliveryStats([1,2,3]),{count:3,average:2,max:3});assert.equal(deliveryStats([1,'']),null)});

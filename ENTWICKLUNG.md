@@ -1,0 +1,168 @@
+# Autonomer Entwicklungsmodus – Stand 095 (Teilumfang)
+
+Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsames fahrzeugbezogenes Archiv mit Pflichtquelle, Eintrags-Historie, Suche, Audit-Insert und lesendem RLS-Zugriff. Keine Herstellerdaten enthalten.
+
+| Schritt | Stand | Restumfang |
+|---|---|---|
+| 089 Drehmomente | Basis implementiert | Strukturierte Nm-/Winkel-Felder und Freigabeprüfung |
+| 090 Diagnose | Basis implementiert | Strukturierte DTC-Datenbank und Import |
+| 091 Reparatur | Basis implementiert | Lizenzierte Anleitungen, Dokumentanhänge |
+| 092 Serviceinformationen | Basis implementiert | Externe Rückrufdaten und FIN-Abgleich |
+| 093 Arbeitszeiten | Basis implementiert | Lizenzierte Vorgabezeiten, Angebotsintegration |
+| 094 Wissen | Basis implementiert | Fahrzeugübergreifende Suche |
+| 095 Qualität | Basis implementiert | Dokumentierte Prüferfreigabe und Quellenvalidierung |
+| 096–105 Büro | Offen | Posteingang und Belegprozesse |
+| Lager Pro | Zurückgestellt | Auf Nutzerwunsch |
+
+203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
+
+## Durchlauf 02 – Smart Office (Teilumfang 096–105)
+- 096: bestehender Posteingang erweitert, keine zweite Belegablage.
+- 097: regelbasierte Klassifizierung anhand Betreff/Dateiname, manuell bestätigbar.
+- 098: vorhandener E-Rechnungs-/KI-Import unverändert; keine neue KI-Extraktion.
+- 099: manuelle Abgleich-Arbeitsliste, kein automatischer Positionsabgleich.
+- 100: Dublettenhinweis anhand vorhandener SHA256 in geladener Liste (max. 200, Statusfilter).
+- 101: dokumentierte Freigabe/Ablehnung; keine Zahlungsausführung, keine getrennten Freigaberollen.
+- 102: Fristenstatus und Erledigung, keine Hintergrundbenachrichtigung.
+- 103: Vertragsvorgänge mit Notiz/Frist, keine Vertragsdateiverwaltung.
+- 104: wiederkehrende Ausgaben und Jahreshochrechnung, keine Buchungserzeugung.
+- 105: CSV-Arbeitsliste, kein DATEV- oder Steuerberater-Vollständigkeitsnachweis.
+- Migration 045, lesendes RLS, RPC-Schreibzugriff, Audit. 210 Node-Tests bestanden. Build: vite fehlt. SQL/Browser nicht getestet. Keine Produktionsfreigabe. Liste maximal 500 Vorgänge. Offene Aufgaben aus 095 bleiben bestehen. Nächster Schritt: Integrationstests und offene Teilfunktionen, danach Workflow-Paket.
+
+## Durchlauf 03 – Workflow (Teilumfang 106–115)
+106: Auswahl und Filter für Prüfbereiche, vorhandener lokaler Regeleditor bleibt; kein grafischer Ablaufeditor.
+107: Prüfung fehlender Termin-, Kundenwunsch- und Planzeitangaben.
+108: vorhandene Fehlteileberechnung integriert, keine neue Lagerlogik.
+109: offen, keine strukturierte Angebotsquelle angebunden.
+110: Terminhinweise innerhalb 48 Stunden, kein Versand.
+111: Abholhinweise ohne dokumentierte Nachricht, kein Versand.
+112: überfällige positive offene Posten anhand Berliner Datum, kein Versand.
+113: HU 30 Tage und dokumentierte Wartungsziele, jüngste geladene Revision je Fahrzeug/Arbeit; keine Live-Kilometer.
+114: bestehende Aufgaben als Nachlaufhinweise, keine persistente Erledigung.
+115: Übersicht, Filter, Prioritäten und fehlende Quellen; keine Ausführungshistorie.
+217/217 Node-Tests (7 neu), keine Migration. Build weiterhin vite fehlt; Browser/DB nicht geprüft. Abfragen begrenzt, auch ältere Offline-Daten können fehlen. Nächster Schritt: offene Teilfunktionen und KI-Assistenz 116–125.
+
+## Durchlauf 04 – Assistenz Pro (Teilumfang 116–125)
+116: lokale Textnavigation mit fester Befehlsliste; bestehender lesender Chat bleibt.
+117: offen, keine neue Sprachsteuerung.
+118–119: unverbindliche manuelle Netto-/Bruttokalkulation mit Materialaufschlag und Szenariopuffer, keine Angebotserstellung oder KI-Schätzung.
+120: Diagnosevorbereitung als Checkliste, keine Ursachenanalyse.
+121: offen, keine Bilderkennung.
+122: drei editierbare Nachrichtenvorlagen, kein Versand.
+123: regelbasierter Vergleich erfasster Stundenrate mit Zielwert, keine KI.
+124: manuelles Drei-Monats-Mittel und beobachtete Spanne, keine statistische Prognose.
+125: robuste lokale Suche im vorhandenen fahrzeugspezifischen Technikarchiv; keine neue Wissensdatenbank.
+217 Basistests und 225 Tests nach Erweiterung bestanden. Build scheitert an fehlendem Vite. Keine Browser-/DB-Prüfung, keine Migration, keine Produktionsfreigabe. Eingaben temporär, 19 % USt fest für Standardszenario. Nächster Schritt: Build/Integration und offene Teilfunktionen, danach Finanzplanung 126–135.
+
+## Durchlauf 05 – Finance Pro (126–135, Szenariobasis)
+- 126: 12-Monats-Zahlungsszenario mit Mindestreserve; kein automatischer rollierender Datenimport.
+- 127–128: manuelle Fixkostenkategorien und Einsparungsszenario, keine Ist-Beleganalyse.
+- 129: vorhandene Steuer-/Rücklagenplanung unverändert, keine neue Steuerlogik.
+- 130–131: kalkulatorischer Unternehmerlohn, Zielüberschuss und erforderlicher Stundensatz.
+- 132–133: Annuitätenkredit und nominaler Leasing-/Kaufvergleich ohne Steuern/Gebühren.
+- 134: frei gewählte Ertragsmultiplikatoren, keine Marktwertermittlung.
+- 135: Vermögenspfad nominal/real, konstante Rendite, keine Steuern/Gebühren.
+225 Basistests, 234 Tests nach Erweiterung bestanden. Keine Migration. Manuelle temporäre Eingaben; keine Buchungen. Build: vite fehlt. Browser/DB ungeprüft. Offene Aufgaben aus früheren Durchläufen bleiben offen. Nächster Schritt: Build/Integration und CRM 136–145.
+
+## Durchlauf 06 – CRM Pro (136–145, Teilumfang)
+- 136–137: Rechnungsbasierte Segmente über vorhandene Nachkalkulation, einstellbare Inaktivität; keine Kontaktfreigabe.
+- 138: Empfehlungsprämien-Kalkulation, kein Empfehlungsregister.
+- 139: Gutscheinverwaltung offen.
+- 140: vorhandene saisonale Kampagnen erhalten.
+- 141/143: Servicepaket- und Rabattkalkulation, keine gespeicherten Pakete oder dynamischen Preisänderungen.
+- 142: Abo-Szenario, keine Verträge oder Abbuchungen.
+- 144: bestehende Bewertungsanfragen erhalten; keine Google-API.
+- 145: manuelle Kampagnen-ROI-Kalkulation.
+234 Basistests, 242 Node-Tests nach Erweiterung bestanden. Keine Migration. Build scheitert an fehlendem Vite; Browser/DB ungeprüft. Abfragegrenze 1000, Anzeige 50 je Segment. Keine Produktionsfreigabe. Nächster Schritt: Build/Integration und Werkstattsteuerung 146–155; offene Teilfunktionen bleiben offen.
+
+## Durchlauf 07 – Performance Pro (146–155, Teilumfang)
+- 146: Leitstand-Momentaufnahme mit laufenden Uhren; keine Live-Telemetrie.
+- 147–149: manuelle Kapazitäts-, Erfassungslücken- und Engpassrechnung; keine gemessene Bühnenbelegung oder Leerlaufzeit.
+- 150–151: unverbindliche Prüfreihenfolge und Soll-Ist-Abweichung offener Aufträge.
+- 152–154: manuelle Nacharbeitskosten, Werkzeugamortisation und Personalbedarf.
+- 155: statisches Kapazitätsszenario; digitaler Zwilling offen.
+242 Basistests; 250 Tests nach Erweiterung. Keine Migration, keine dauerhafte Speicherung. Build wegen fehlendem Vite blockiert, Browser/DB ungeprüft. Nächster Schritt: Stabilisierung und Kooperation 156–165. Frühere offene Punkte bleiben offen.
+
+## Durchlauf 08 – Cooperation Pro (156–165, Teilumfang)
+- 156/158–160: lokaler Standortplan mit manuellen Terminen, Ressourcenkennungen und Überschneidungsprüfung; keine verbindliche Buchung oder Synchronisation.
+- 157/163/164: Übergabe- und Abstimmungstermine; keine Auftragsübertragung, Übergabeprotokolle oder Nachrichten.
+- 161: centgerundete manuelle Kostenaufteilung; 162: bestehende Pauschalenvorschau erhalten, keine Rechnung.
+- 165: explizite Feldliste für manuell zu prüfenden JSON-Entwurf; Freitext kann vertrauliche Daten enthalten, keine gesicherte Schnittstelle.
+250 Basistests, 258 Tests nach Erweiterung bestanden. Keine Migration. Maximal 200 temporäre Einträge, keine Speicherung, keine automatische Übertragung. Zeiten als lokale Berliner Planzeiten, keine DST-Prüfung. Build scheitert an fehlendem Vite. Browser/DB ungeprüft. Nächster Schritt: Stabilisierung, persistente eigene Planung und Mobile Pro 166–175. Frühere offene Punkte bleiben offen.
+
+## 166–175 Mobile Pro (Basis)
+166 Touch-Raster und Safe Area; 167 Mobil-Cockpit mit Schnelllinks; 168 bestehende Offline-Warteschlange unverändert, Erweiterung offen; 169 bestehende Push-Einstellungen verlinkt, Versand ungeprüft; 170 interne Fahrzeug-QR-Codes und authentifizierte Suche im eigenen Projekt, öffnet Kundenakte; 171 Scanner-Ressourcenfreigabe verbessert, Dokument-OCR nicht erweitert; 172 bestehende Unterschrift unverändert; 173 bestehende Hallen-Zeiterfassung verlinkt; 174 privater ICS-Einzelexport für maximal 30 kommende Termine, keine Synchronisierung; 175 Manifest-Shortcuts, keine Siri-Anbindung. QR enthält interne UUID, kein Zugriffstoken. Keine Migration. 266 Node-Tests bestanden, Build scheitert an fehlendem Vite, Browser/DB/iPhone ungeprüft.
+
+## 185 Basis – Produktionsvorbereitung
+176 Konfigurationscheck in Einstellungen; 177 Rollenabnahme offen; 178 bestehende Sicherung erhalten; 179 Restore-Anleitung, keine Ausführung; 180 bestehender CSV-Import, kein Centro-Testexport; 181 Performance-Messung offen; 182 CI-Audit ergänzt, nicht ausgeführt; 183 Freigabeprotokoll aktualisiert, keine GoBD-Abnahme; 184 Release-Skript und drei Unit-Tests, keine E2E; 185 Installationsfreigabe blockiert. 269 Node-Tests bestanden, Build fehlt. Keine Migration.
+
+## 195 Basis – Kommunikation
+186 Telefonassistent offen; 187 manuelle Gesprächsnotizen; 188 Kundenanfrage als Office-Aufgabe; 189 WhatsApp offen; 190 statische Antwortentwürfe; 191 Rückruf mit Pflichtfrist; 192 QR-Empfang offen; 193 interner Empfangsvermerk (kein Self-Check-in); 194 Schlüsselübergabevermerk (kein Tresor); 195 Kommunikationsleitstand, maximal 500 geladene Office-Vorgänge, 20 in Kurzliste. Keine automatische Übertragung, keine Aufzeichnung. Bestehende Office-RPC und Audit-Trigger wiederverwendet. Migration 046 nicht gegen Datenbank ausgeführt. 276 Node-Tests bestanden; Build blockiert (vite fehlt). Browser ungeprüft. Keine Freigabe.
+
+## 205 Basis – Smart Pricing Pro
+196–198: manuelle Preis-, DB- und Mindestpreisrechnung; 199: Auslastung als Mengenannahme, keine dynamische Preisänderung; 200: Materialaufschlag im Szenario, keine Stammdatenänderung; 201: manueller Kundenrabatt, keine Kundenpreisprofile; 202: saisonale Preisfaktoren; 203: Rabattgrenze; 204: manuelle Angebotsquote ohne Datenbankabfrage; 205: Vergleich von vier Preisfaktoren bei konstanter Nachfrage. Keine Speicherung, keine Migration. 276 Basistests und 284 Tests nach Erweiterung bestanden. Build blockiert (vite fehlt), Browser/DB ungeprüft. Keine Freigabe. Nächster Schritt: Predictive Maintenance Pro und Stabilisierung.
+
+## Version 215 Basis – Predictive Maintenance Pro
+Manuelle Fahrzeug-Szenarien in der Kundenakte: Kilometertrend und Zieltermin, linearer Bremsbelag-/Reifenverschleiß, CCA-Verhältnis und Lebenszykluskosten. Keine Sicherheitsfreigabe, keine Herstellerdaten, keine Speicherung oder automatische Wartungsplanung. Reparaturkostenhistorie und Risikoprofil offen. Bestehende Wartungsintervalle unverändert. 292 Node-Tests bestanden (8 neu); Build blockiert: vite fehlt. Browser und Datenbank nicht getestet; keine Migration, keine Produktionsfreigabe.
+
+### Version 225 Basis – Supplier Intelligence Pro
+Lieferantenseite erweitert um manuellen Vergleich dreier gleich großer Angebote, Nettowarenwert, Versand, Sofortrabatt, Skonto, erwarteten Bonus, Retourenzusatzkosten, effektive Stückkosten, Lieferzeitstatistik und Einkaufsvolumenkonzentration (HHI). Keine Speicherung, automatische Bestellung, tatsächliche Lieferantenbewertung oder historische Datenanbindung. Keine Migration. 300/300 Node-Tests bestanden (8 neu); Produktionsbuild blockiert: vite not found. Browser und Datenbank nicht getestet. Lagerverwaltung bleibt zurückgestellt.
+
+## 235 Basis – Human Resources Pro
+Manuelle Personalkosten-, Kapazitäts-, Wochenstunden- und Weiterbildungsbudget-Szenarien im Unternehmer-Cockpit. Keine Speicherung, Mitarbeiterstammdaten, Qualifikationsverwaltung, Lohnabrechnung oder verbindliche Zeitkonten. 309 Node-Tests bestanden; Build wegen fehlendem Vite blockiert; keine Browser-/DB-Abnahme, keine Migration.
+
+### Version 245 Basis – Fleet Management Pro
+Manuelle Flottenszenarien im Unternehmer-Cockpit: Kauf/Leasing, Kosten je km, Fahrzeugtage, Servicepauschalen und kilometerbasierte Wartungsplanung. Keine Speicherung, Vertragsverwaltung, Firmenkunden-Zuordnung oder automatische Ersatzplanung. 317 Node-Tests bestanden (8 neu); Build blockiert: vite not found. Keine Migration, keine Produktionsfreigabe.
+
+### Version 255 Basis – Smart Workshop & IoT
+Manuelle Betriebsmittelliste (bis 100 Einträge) mit Prüfterminen und Fälligkeitsstatus, Energie- und Zählerkosten, Druckluft-Einsparszenario und potenziell entgangener Arbeitsumsatz im Unternehmer-Cockpit. Keine Speicherung, Sensorik, automatische Prüfintervalle oder Betriebsfreigabe. 326/326 Node-Tests bestanden (9 neu); Build blockiert: vite not found. Browser und DB ungeprüft; keine Migration oder Produktionsfreigabe.
+
+## Version 265 – Quality & Compliance Basis
+Migration 047 erweitert die auditierte Office-Maßnahmenliste um acht Qualitätskategorien. Smart Office zeigt offene, fällige, fristlose und erledigte Maßnahmen sowie Erfassungshilfen. Maximal 500 geladene Vorgänge, keine vollständigen Fachregister, keine rechtliche Fristautomatik oder Zertifizierung. 333 Node-Tests bestanden; Vite fehlt, Build und Browser-/DB-Integration nicht verifiziert.
+
+## Version 275 Basis – Entrepreneur Life Pro
+Private, nicht persistierte Szenarien: FIRE-Ziel und reale Vermögensprojektion, Immobilien-Cashflow, Arbeitszeitbedarf und Ausstiegsreichweite. Keine automatische Übernahme betrieblicher Daten, keine Steuer-/Rentenberechnung oder Anlageberatung. 341 Node-Tests bestanden; Produktionsbuild mangels Vite nicht ausführbar, Browser und DB ungeprüft. Keine Migration.
+
+## Version 285 – Master Cockpit (Basis)
+
+Regelbasierte Übersicht aus bestehendem cockpit_monate-RPC und ausgewählter Leitstand-Woche. Drei gleichgewichtete, gedeckelte Zielquoten; Index nur bei vollständigen Kennzahlen. Priorisierte Hinweise und kopierbarer Briefingtext auf Abruf. Keine Hintergrundaktionen, keine neue Migration. 349 Node-Tests bestanden (8 neu); Build nicht ausführbar: vite fehlt. Browser und Datenbank nicht getestet. Konsolidierung und offene Funktionen bleiben erforderlich.
+
+
+## 295 – Technische Konsolidierung
+Statischer Preflight: 207 JS/JSX-Dateien, 668 erkannte relative Importreferenzen, 47 Migrationen, keine fehlenden Ziele oder Lockfile-Abweichungen. Regex-Prüfung, kein JSX-Parser und keine SQL-Ausführung. 350 Node-Tests bestanden. Release-Check meldet alle fehlgeschlagenen Stufen; Demo-Packaging nutzt Node statt GNU base64 und ausschließlich lokales Vite. npm ci offline scheitert an fehlendem yargs-parser im Cache; Online-Versuch im Zeitlimit nicht abgeschlossen. Beide Builds blockiert, kein Browser-/DB-Test, keine Produktionsfreigabe.
+
+### 305 – Unified Design System
+Gemeinsame Abstands- und Touch-Tokens, responsive Karten/KPI/Formulare, mobile Bereichssuche, präzise Navigationserkennung, Tastatur-Sprunglink, Statusrollen und validierte Theme-Wahl. Bestehende Farben, Routen und Datenbank bleiben erhalten. 353 Node-Tests bestanden; Preflight: 208 Dateien, 670 Importreferenzen, 47 Migrationen, keine Fehler. Build weiterhin blockiert (vite fehlt); keine visuelle Browserabnahme oder vollständige Barrierefreiheitsprüfung. Keine Produktionsfreigabe.
+
+### Version 315 – Planungsarchiv
+Migration 048: append-only betriebliche Momentaufnahmen über RPC, RLS-Lesezugriff für authenticated, Audit-Trigger. Energie, Betriebsmittel und Fuhrparkszenarien explizit speicherbar; Archiv zeigt neueste 100 als JSON. Kein Wiederladen in Formulare, keine Fahrzeugakten oder Ziel-/Maßnahmen-UI, keine privaten Szenarien vorgesehen. Kategorien allein verhindern keine sensiblen Freitextdaten. 359 Node-Tests bestanden, Preflight 48 Migrationen, 210 Dateien, 677 Importe ohne Fehler. Build weiterhin vite not found; SQL/RLS und Browser nicht ausgeführt. Keine Freigabe.
+
+## 325 – Connected Business
+Archivsuche nach Titel und Art; explizite Wiederherstellung für Energie, Betriebsmittel und Fuhrpark mit Feldvalidierung und Bestätigung. Archiv bleibt unverändert. Neueste 100 je Art; keine globale Suche, keine neuen Kunden-/Auftrags-/Zahlungsverknüpfungen. 368 Node-Tests bestanden, Preflight 211 Dateien / 680 Importe / 48 Migrationen ohne Fehler. Build weiterhin blockiert (Vite fehlt); Browser und SQL nicht getestet.
+
+### 335 – Workflow-Prüflauf
+Bestehendes Workflow-Cockpit um deduplizierte priorisierte Prüfliste, sitzungsbezogene Prüfmarkierungen mit Inhaltsvergleich, Offenfilter und JSON-Export erweitert. Keine dauerhafte Ausführung, Hintergrundjobs, Nachrichten oder Wiederholungslogik. Export kann Kundendaten enthalten und ist geschützt aufzubewahren. 375 Node-Tests bestanden; Build blockiert (vite fehlt); Browser/SQL nicht geprüft. Keine Migration.
+
+### 345 – Mobile & Offline
+FIFO-Vorrang für vorhandene Warteschlange, unbekannte Aktion abweisen, Warteschlangenalter und zugängliche Statusleiste, Push-Ziel auf interne Hash-Routen und Installationspfad begrenzt, Cache v4. 379 Node-Tests; Preflight ohne Fehler. Build mangels Vite blockiert. Keine garantierte Exactly-once-Synchronisation, keine neue Offline-Auftragserfassung, keine browserübergreifende Konfliktauflösung oder Geräteabnahme. Lokale Daten bleiben sensibel; Nutzer-/Projektisolation der Warteschlange noch offen.
+
+### 355 – Offline-Datenisolation
+Neue Warteschlangeneinträge und Anzeige-Caches werden nach Projekt-URL und Benutzer-ID getrennt. Unzugeordnete Altjobs bleiben erhalten, werden aber nicht angezeigt oder automatisch übertragen; vor Upgrade Altwarteschlange im alten System abarbeiten. Alte Cache-Daten bleiben physisch vorhanden. Keine Verschlüsselung oder sichere Löschung; laufende Netzwerkrequests können beim Sitzungswechsel nicht garantiert abgebrochen werden. Browser-, Auth- und Datenbankintegration sowie weitere lokale Speicherbereiche müssen geprüft werden. Keine Produktionsfreigabe.
+
+### Stand 365 – GoBD-Konsolidierung
+PDF-Archivmetadaten werden nicht mehr als Integritätsnachweis angezeigt. Rechnungsdetails bieten eine explizite lesende SHA-256-Originalprüfung. Fehlerhafte Metadaten verhindern den Abruf. VERFAHRENSDOKUMENTATION.md ist ein betriebsbezogen zu ergänzender Arbeitsentwurf. 385 Node-Tests bestanden; Preflight ohne Fehler, 48 Migrationen unverändert. Vite fehlt; Build, SQL- und Browserabnahme sowie DATEV-Testimport offen. Keine GoBD-Bescheinigung oder Produktionsfreigabe.
+
+## Stand 375 – Modulübergreifende Regression
+Fünf neue Tests für Rechnungsdaten, XRechnung und Portalrestbetrag; 390/390 Node-Tests bestanden. Festgeschriebene Rechnungen greifen bei fehlenden Snapshots nicht mehr auf aktuelle Stammdaten zurück. Keine SQL-/Browserintegration oder XRechnung-Schemavalidierung. Preflight fehlerfrei; Build blockiert (vite fehlt).
+
+## Stand 385 – Release-Kandidat
+Installationsanleitung INSTALLATION.md, formale Produktionskonfigurationsprüfung im Vite-Build, sechs neue Tests. CI-Build nutzt Platzhalter und darf nicht produktiv deployt werden. Keine Produktionsfreigabe.
+
+## Stand 395 – Build-Diagnose
+Node 22 als Mindestversion deklariert; neuer Befehl npm run check:build. 399 Node-Tests bestanden, Preflight ohne Fehler. Registry-DNS nicht verfügbar, 123 nicht-optionale Pakete fehlen, Vite fehlt. Produktions- und Demo-Build fehlgeschlagen; keine Freigabe.
+
+### Version 405 – Demo-Artefaktprüfung
+Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dateien und gzip/Base64-PGlite-Ressource nach Demo-Build. Vier synthetische Regressionstests; 403 Node-Tests bestanden. Preflight ohne Fehler. Demo-Build weiterhin durch fehlendes Vite blockiert; keine Browserabnahme.
+
+### 415 – Datenbank-Testvorbereitung
+`supabase/test_048.sql` prüft RLS, Rollenrechte, RPC-Speicherung und ungültige Planungsdaten innerhalb einer zurückgerollten Transaktion. `scripts/db-test.mjs` verlangt explizite Bestätigung und einen Testdatenbanknamen. Nur auf einer isolierten, vollständig migrierten Supabase-Testinstanz ausführen; Namensprüfung beweist keine Isolation. PGHOST, PGUSER, PGDATABASE (z.B. werkstatt_test), WERKSTATT_TEST_DB_CONFIRM=ISOLATED_TEST_ONLY setzen, Zugangsdaten sicher über PostgreSQL-Konfiguration bereitstellen, dann `node scripts/db-test.mjs`. 407 Node-Tests bestanden, Preflight ohne Fehler. SQL-Ausführung blockiert: psql ENOENT. Keine Migration geändert, keine Datenbankabnahme; Fremdschlüssel, Indizes und Demo-Konsistenz nicht vollständig geprüft.
