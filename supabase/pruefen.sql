@@ -81,8 +81,16 @@ begin
     return next;
   end if;
 
+  -- 055
+  nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
+  ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
+        and not has_table_privilege('authenticated', 'public.audit_log', 'TRUNCATE');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '055_rechte_ausdruecklich.sql ausführen (sonst „permission denied“ in der App)' end;
+  return next;
+
   -- Allgemein
-  nr := 11; pruefung := 'Rechnungen: Hash-Kette (GoBD)';
+  nr := 12; pruefung := 'Rechnungen: Hash-Kette (GoBD)';
   begin
     execute 'select count(*) from public.pruefe_hashkette()' into n;
     ergebnis := case when n = 0 then 'OK' else 'FEHLT' end;
@@ -91,7 +99,7 @@ begin
   end;
   return next;
 
-  nr := 12; pruefung := 'Selbstregistrierung aus?';
+  nr := 13; pruefung := 'Selbstregistrierung aus?';
   ergebnis := 'SELBST PRÜFEN';
   hinweis := 'Authentication → Sign In / Providers → Email: „Allow new users to sign up“ muss AUS sein (die App warnt sonst mit rotem Banner)';
   return next;

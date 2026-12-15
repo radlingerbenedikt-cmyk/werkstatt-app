@@ -9,16 +9,27 @@ import { PGlite } from '@electric-sql/pglite'
 export const SUPABASE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase')
 
 // Nachbildung dessen, was ein frisches Supabase-Projekt vor den Migrationen mitbringt:
-// Rollen anon/authenticated/service_role und Standardrechte für neue Objekte in public
-// (Supabase vergibt dort standardmäßig ALLES an anon und authenticated).
+// Rollen anon/authenticated/service_role. Bei den Standardrechten für neue Objekte in public
+// gibt es zwei Generationen von Projekten:
+//  - 'alt': Supabase vergibt automatisch ALLES an anon, authenticated und service_role
+//  - 'neu': keine automatischen Rechte („neue Tabellen nicht automatisch freigeben“);
+//           ohne ausdrückliches GRANT kommt niemand an Tabellen und Funktionen
+// Die Migrationen müssen in beiden Fällen zum selben Ergebnis führen (Test in datenbank.test.js).
+const STANDARDRECHTE = {
+  alt: `
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+`,
+  neu: `
+alter default privileges revoke execute on functions from public;
+`,
+}
 const SUPABASE_GRUNDLAGE = `
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 -- Supabase-Auth: Benutzer, auth.uid() aus den JWT-Claims (wie PostgREST sie setzt), Rolle authenticator
 create role authenticator nologin noinherit;
 grant anon, authenticated, service_role to authenticator;
@@ -54,9 +65,10 @@ export function sqlTestDateien() {
 const WIE_POSTGREST = { 1082: (v) => v, 1114: (v) => v, 1184: (v) => v, 1700: (v) => Number(v) }
 
 /** Neue Datenbank mit Supabase-Grundlage und allen Migrationen */
-export async function frischeDatenbank({ bis } = {}) {
+export async function frischeDatenbank({ bis, rechte = 'neu' } = {}) {
+  if (!STANDARDRECHTE[rechte]) throw new Error(`Unbekannte Rechte-Generation: ${rechte}`)
   const db = new PGlite({ parsers: WIE_POSTGREST })
-  await db.exec(SUPABASE_GRUNDLAGE)
+  await db.exec(SUPABASE_GRUNDLAGE + STANDARDRECHTE[rechte])
   for (const f of migrationsDateien()) {
     if (bis && f > bis) break
     try {

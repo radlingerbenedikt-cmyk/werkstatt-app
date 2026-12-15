@@ -231,3 +231,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 ## Stand 426 – Vorbereitung Test auf Supabase
 - `TEST-SUPABASE.md`: Checkliste für Update und Test (Migrationen 049–054, Functions, Build, Klicktests, Notfallbefehle).
 - `supabase/pruefen.sql`: nur lesendes Prüfskript für den SQL-Editor (12 Zeilen OK/FEHLT mit Hinweis). In `datenbank.test.js` getestet: alles OK nach allen Migrationen, vor 054 genau die 054-Zeile FEHLT. Notfallbefehl zum Abschalten der Vorprüfung in PGlite geprüft.
+
+## Stand 427 – Rechte für neue Supabase-Projekte (Migration 055)
+- **Fehler beim ersten echten Test:** Ein neu angelegtes Supabase-Projekt meldete nach der Anmeldung „permission denied for table firma“. Neue Projekte vergeben auf neue Tabellen/Funktionen keine automatischen Rechte mehr; 001–054 haben sich darauf verlassen. Die Test-DB bildete nur das alte Verhalten nach.
+- **Test-DB:** `frischeDatenbank({ rechte: 'neu' | 'alt' })`, Standard jetzt `neu`. Alle SQL-Tests laufen in beiden Modi; ohne 055 scheitern sie im Modus `neu` wie das echte Projekt.
+- **055:** vergibt ausdrücklich genau die Rechte, die ältere Projekte nach 001–054 hatten (371 Zeilen, erzeugt mit `scripts/rechte-erzeugen.mjs` inkl. Spaltenrechten und GoBD-Sperren) und setzt Standardrechte für künftige Objekte (nie für anon). Neu entzogen: TRUNCATE/TRIGGER/REFERENCES für anon und authenticated (vorher z. B. TRUNCATE auf `audit_log`).
+- **Vergleichstest:** alt und neu sind nach allen Migrationen Recht für Recht identisch, auch für später angelegte Tabellen/Funktionen/Ansichten.
+- `pruefen.sql`: neue Zeile „055 Rechte für angemeldete Benutzer“.
+- Hinweis für künftige Migrationen: Rechte ausdrücklich vergeben (`grant … to authenticated`), neue Tabellen zusätzlich mit `werkstatt_intern.nur_mitarbeiter_absichern()` absichern.

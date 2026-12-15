@@ -25,16 +25,46 @@ test('Migrationen lassen sich ein zweites Mal ausführen', async () => {
   await db.close()
 })
 
-for (const datei of sqlTestDateien()) {
-  test(`SQL-Test ${datei}`, async () => {
-    const db = await frischeDatenbank()
-    try {
-      await psqlAusfuehren(db, fs.readFileSync(path.join(SUPABASE_DIR, datei), 'utf8'))
-    } finally {
-      await db.close()
-    }
-  })
+// Jeder SQL-Test läuft für neue Supabase-Projekte (keine automatischen Rechte) und für ältere (alles automatisch)
+for (const rechte of ['neu', 'alt']) {
+  for (const datei of sqlTestDateien()) {
+    test(`SQL-Test ${datei} (Projekt ${rechte})`, async () => {
+      const db = await frischeDatenbank({ rechte })
+      try {
+        await psqlAusfuehren(db, fs.readFileSync(path.join(SUPABASE_DIR, datei), 'utf8'))
+      } finally {
+        await db.close()
+      }
+    })
+  }
 }
+
+test('Rechte: alte und neue Supabase-Projekte sind nach allen Migrationen identisch', async () => {
+  const { rechteStand } = await import('../scripts/rechte-erzeugen.mjs')
+  const SONDE = `
+    create table public.zz_sonde (id serial primary key, x text);
+    create function public.zz_sonde_f() returns int language sql as 'select 1';
+    create view public.zz_sonde_v as select 1 as eins;`
+  const stand = {}
+  for (const rechte of ['alt', 'neu']) {
+    const db = await frischeDatenbank({ rechte })
+    try {
+      await db.exec(SONDE)   // spätere Migration ohne eigene GRANTs
+      stand[rechte] = (await rechteStand(db)).map((z) => `${z.art} ${z.name} ${z.rolle} ${z.priv}`)
+    } finally { await db.close() }
+  }
+  const nurAlt = stand.alt.filter((z) => !stand.neu.includes(z))
+  const nurNeu = stand.neu.filter((z) => !stand.alt.includes(z))
+  assert.deepEqual({ nurAlt, nurNeu }, { nurAlt: [], nurNeu: [] })
+  // Grundregeln, die für beide gelten
+  assert.ok(stand.neu.includes('tabelle public.firma authenticated SELECT'), 'App kann Firmendaten lesen')
+  assert.ok(stand.neu.includes('tabelle public.zz_sonde authenticated INSERT'), 'neue Tabellen sind für die App nutzbar')
+  assert.ok(stand.neu.includes('funktion public.zz_sonde_f() authenticated EXECUTE'), 'neue Funktionen sind für die App nutzbar')
+  assert.ok(!stand.neu.some((z) => / anon (SELECT|INSERT|UPDATE|DELETE)$/.test(z) && z.startsWith('tabelle')), 'anon ohne Tabellenrechte')
+  assert.ok(!stand.neu.some((z) => z.includes('public.zz_sonde_f() anon')), 'neue Funktionen nicht für anon')
+  assert.ok(!stand.neu.some((z) => / (anon|authenticated) (TRUNCATE|TRIGGER|REFERENCES)$/.test(z)), 'kein TRUNCATE/TRIGGER/REFERENCES über die API')
+  assert.ok(!stand.neu.includes('tabelle public.rechnung_versand authenticated UPDATE'), 'GoBD-Sperre bleibt')
+})
 
 test('psql-Ersatz: \\gset und :\'var\'', async () => {
   const { PGlite } = await import('@electric-sql/pglite')
@@ -68,7 +98,7 @@ test('054 auf bestehender Installation: vorhandene Konten bleiben freigeschaltet
   }
 })
 
-test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT vor 054', async () => {
+test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT vor 054/055', async () => {
   const skript = fs.readFileSync(path.join(SUPABASE_DIR, 'pruefen.sql'), 'utf8')
   const ausfuehren = async (db) => {
     await db.exec(skript.slice(0, skript.lastIndexOf('select * from pg_temp')))
@@ -80,11 +110,11 @@ test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT v
     const r = await ausfuehren(voll)
     const schlecht = r.filter((x) => x.ergebnis === 'FEHLT')
     assert.deepEqual(schlecht, [], JSON.stringify(schlecht))
-    assert.equal(r.length, 12)
+    assert.equal(r.length, 13)
   } finally { await voll.close() }
   const alt = await frischeDatenbank({ bis: '053_zzz' })
   try {
     const r = await ausfuehren(alt)
-    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7])
+    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11])
   } finally { await alt.close() }
 })
