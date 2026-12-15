@@ -89,6 +89,7 @@ export function xrechnungXml(d) {
     <ram:ApplicableHeaderTradeAgreement>
       <ram:BuyerReference>${esc(K.leitweg_id || K.kundennr)}</ram:BuyerReference>
       <ram:SellerTradeParty>
+        ${!F.ust_id && !F.handelsregister && F.steuernummer ? `<ram:ID>${esc(F.steuernummer)}</ram:ID>` : ''}
         <ram:Name>${esc(F.name)}</ram:Name>
         ${F.handelsregister ? `<ram:SpecifiedLegalOrganization><ram:ID>${esc(F.handelsregister)}</ram:ID></ram:SpecifiedLegalOrganization>` : ''}
         <ram:DefinedTradeContact>
