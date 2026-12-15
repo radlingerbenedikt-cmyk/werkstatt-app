@@ -27,7 +27,7 @@ begin
   select coalesce(sum(menge), 0) into schon from auftragsposition where wareneingang_position_id = p_position;
   if schon + p_menge > wp.menge then
     raise exception 'Nur noch % übrig (Lieferschein: %, schon zugeordnet: %).',
-      trim(to_char(wp.menge - schon, 'FM999990.###')), trim(to_char(wp.menge, 'FM999990.###')), trim(to_char(schon, 'FM999990.###'));
+      replace(trim_scale(wp.menge - schon)::text, '.', ','), replace(trim_scale(wp.menge)::text, '.', ','), replace(trim_scale(schon)::text, '.', ',');
   end if;
   select * into art from artikel where id = wp.artikel_id;
   select coalesce(art.ust_satz, (select standard_ust from firma limit 1), 19) into ust;

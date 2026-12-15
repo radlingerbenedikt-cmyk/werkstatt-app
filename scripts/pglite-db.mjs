@@ -1,0 +1,94 @@
+// Frische Testdatenbank in PGlite (echtes PostgreSQL als WebAssembly) mit Supabase-ähnlichen
+// Rollen und Standardrechten. Damit laufen die Rechte-/RLS-Blöcke der Migrationen wirklich,
+// die in der Browser-Demo (ohne Rollen) übersprungen werden.
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PGlite } from '@electric-sql/pglite'
+
+export const SUPABASE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase')
+
+// Nachbildung dessen, was ein frisches Supabase-Projekt vor den Migrationen mitbringt:
+// Rollen anon/authenticated/service_role und Standardrechte für neue Objekte in public
+// (Supabase vergibt dort standardmäßig ALLES an anon und authenticated).
+const SUPABASE_GRUNDLAGE = `
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+`
+
+export function migrationsDateien() {
+  return fs.readdirSync(path.join(SUPABASE_DIR, 'migrations')).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort()
+}
+
+export function sqlTestDateien() {
+  return fs.readdirSync(SUPABASE_DIR).filter((f) => /^test(_\d{3})?\.sql$/.test(f)).sort()
+}
+
+/** Neue Datenbank mit Supabase-Grundlage und allen Migrationen */
+export async function frischeDatenbank({ bis } = {}) {
+  const db = new PGlite()
+  await db.exec(SUPABASE_GRUNDLAGE)
+  for (const f of migrationsDateien()) {
+    if (bis && f > bis) break
+    try {
+      await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', f), 'utf8'))
+    } catch (e) {
+      throw new Error(`Migration ${f}: ${e.message}`)
+    }
+  }
+  return db
+}
+
+const literal = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`)
+
+/**
+ * Führt ein psql-Skript aus. Unterstützt die Teile von psql, die unsere Tests nutzen:
+ * Meta-Befehle wie \set/\pset werden ignoriert, \gset speichert die erste Ergebniszeile
+ * als Variablen, :'name' setzt sie als SQL-Literal ein. Dollar-Quoting ($$, $tag$) wird beachtet.
+ */
+export async function psqlAusfuehren(db, skript) {
+  const vars = {}
+  let puffer = ''
+  let dollar = null
+  const ausfuehren = async (sql, gset) => {
+    const text = sql.replace(/:'([a-z_][a-z0-9_]*)'/gi, (m, n) => {
+      if (!(n in vars)) throw new Error(`psql-Variable ${n} nicht gesetzt`)
+      return literal(vars[n])
+    })
+    if (!text.trim()) return
+    if (gset) {
+      const r = await db.query(text)
+      if (r.rows.length !== 1) throw new Error(`\\gset erwartet genau eine Zeile, bekam ${r.rows.length}: ${text.trim().slice(0, 80)}`)
+      Object.assign(vars, r.rows[0])
+    } else {
+      await db.exec(text)
+    }
+  }
+  for (const zeile of skript.split('\n')) {
+    if (!dollar && zeile.trim().startsWith('\\')) continue
+    for (const m of zeile.matchAll(/\$[a-z_]*\$/gi)) {
+      if (!dollar) dollar = m[0]
+      else if (m[0] === dollar) dollar = null
+    }
+    if (!dollar && /\\gset\s*$/.test(zeile)) {
+      await ausfuehren(puffer + zeile.replace(/\\gset\s*$/, ''), true)
+      puffer = ''
+      continue
+    }
+    puffer += zeile + '\n'
+    if (!dollar && /;\s*(--.*)?$/.test(zeile)) {
+      await ausfuehren(puffer, false)
+      puffer = ''
+    }
+  }
+  await ausfuehren(puffer, false)
+}
