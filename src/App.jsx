@@ -1,7 +1,8 @@
 import { navAktiv, navFiltern } from './lib/design'
 import { Component, Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { url, supabase, devJwt, demoMode } from './supabase'
+import { url, anonKey, supabase, devJwt, demoMode } from './supabase'
+import { authRisiken } from './lib/sicherheitscheck'
 import { Btn, useAction, useDialog } from './ui'
 import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
 import Icon, { ThemeSchalter } from './Icon'
@@ -53,6 +54,24 @@ class SeitenFehler extends Component {
     return this.props.children
   }
 }
+/** Warnt, wenn das Supabase-Projekt Selbstregistrierung oder anonyme Anmeldung erlaubt */
+function SicherheitsWarnung() {
+  const [probleme, setProbleme] = useState([])
+  useEffect(() => {
+    if (demoMode || devJwt) return
+    let aktiv = true
+    authRisiken(url, anonKey).then((p) => { if (aktiv && p) setProbleme(p) })
+    return () => { aktiv = false }
+  }, [])
+  if (!probleme.length) return null
+  return (
+    <div className="fehler" role="alert" style={{ margin: '12px 28px 0' }}>
+      <strong>Sicherheitsrisiko in der Supabase-Einstellung</strong>
+      {probleme.map((p) => <div key={p}>{p}</div>)}
+    </div>
+  )
+}
+
 function SeitenLaden({ children }) {
   const loc = useLocation()
   return <SeitenFehler key={loc.pathname}><Suspense fallback={<div className="laden" role="status">Seite lädt …</div>}>{children}</Suspense></SeitenFehler>
@@ -225,6 +244,7 @@ function Shell({ session, demo }) {
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
           <OfflineLeiste />
+          <SicherheitsWarnung />
           <MeldungenWaechter />
           {demo && <DemoLeiste persistent={demo.persistent} />}
           {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}

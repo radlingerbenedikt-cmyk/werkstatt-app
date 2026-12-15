@@ -6,6 +6,7 @@ export const demoMode = import.meta.env.VITE_DEMO === '1'
 
 export const url = demoMode ? 'https://demo.local' : import.meta.env.VITE_SUPABASE_URL
 const key = demoMode ? 'demo' : import.meta.env.VITE_SUPABASE_ANON_KEY
+export const anonKey = key
 
 // Lokale Tests: fester Token statt Login. Demo: kein Login.
 export const devJwt = demoMode ? 'demo' : import.meta.env.VITE_DEV_JWT
