@@ -200,3 +200,9 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 - **Migration 052:** `freigabe_frage` prüft jetzt das Ablaufdatum des Freigabe-Links. `test_052.sql` spielt Freigabe-Links als Rolle `anon` durch (kein Tabellenzugriff, fremder/abgelaufener Token, doppelte Entscheidung); Gegenprobe ohne 052 ist rot.
 - Edge Functions: `@supabase/supabase-js` auf 2.120.0 festgelegt. Dependabot für npm (wöchentlich) und GitHub Actions (monatlich).
 - Geprüft und in Ordnung: keine `innerHTML`-Stellen; öffentliche RPCs (Portal, Online-Termin) mit Token-Prüfung, Ratenbegrenzung und Spam-Falle.
+
+## Stand 422 – Sicherheits-Header
+- Neues Vite-Plugin `scripts/sicherheitsheader.mjs` schreibt `dist/_headers` (Netlify/Cloudflare Pages): CSP mit `connect-src` nur zur konfigurierten Supabase-Adresse, Inline-Skript per SHA-256, `frame-ancestors 'none'` + `X-Frame-Options: DENY` (Clickjacking, z. B. Freigabeseite), `nosniff`, `Referrer-Policy`, `Permissions-Policy` (Kamera/Mikrofon nur eigene Seite), kein Cache für `sw.js`/`index.html`.
+- pdf.js läuft mit `isEvalSupported: false` (kein `eval` nötig).
+- Browsertest läuft jetzt über `scripts/statisch-server.mjs` **mit** diesen Headern; Gegenprobe (CSP ohne `wasm-unsafe-eval`) schlägt fehl wie erwartet. Produktionsbuild zusätzlich gegen simuliertes Supabase unter CSP geprüft: keine Verstöße.
+- Grenze: Kamera-Scanner und echte Supabase-Realtime-Verbindung nicht im Test abgedeckt.

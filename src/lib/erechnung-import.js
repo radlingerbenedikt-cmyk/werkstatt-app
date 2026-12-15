@@ -193,7 +193,7 @@ export async function leseERechnungDatei(datei) {
   const pdfjs = await import('pdfjs-dist')
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-  const doc = await pdfjs.getDocument({ data: bytes }).promise
+  const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise
   const liste = anhaengeAlsListe(await doc.getAttachments())
   const bevorzugt = ['factur-x.xml', 'zugferd-invoice.xml', 'xrechnung.xml', 'zugferd_invoice.xml']
   const treffer = liste.find((a) => bevorzugt.includes(a.filename?.toLowerCase())) || liste.find((a) => a.filename?.toLowerCase().endsWith('.xml'))

@@ -9,7 +9,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: { baseURL: 'http://localhost:4179', locale: 'de-DE', timezoneId: 'Europe/Berlin', trace: 'retain-on-failure' },
   webServer: {
-    command: 'npx vite preview --outDir dist-demo --port 4179 --strictPort',
+    // Eigener Server statt vite preview, damit die Sicherheits-Header (_headers, CSP) mitgetestet werden
+    command: 'node scripts/statisch-server.mjs dist-demo 4179',
     port: 4179,
     reuseExistingServer: !process.env.CI,
   },

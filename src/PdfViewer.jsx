@@ -12,7 +12,7 @@ export default function PdfViewer({ bytes, titel, onClose, onSave }) {
     let abbruch = false
     const ziel = ref.current
     ;(async () => {
-      const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise
+      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise
       if (abbruch) return
       ziel.textContent = ''
       for (let i = 1; i <= doc.numPages; i++) {

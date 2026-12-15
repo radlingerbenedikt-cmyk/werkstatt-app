@@ -126,6 +126,8 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 npm run build
 ```
 Den Ordner `dist` z. B. bei [Netlify](https://app.netlify.com/drop) per Drag & Drop hochladen. Danach läuft die App unter einer eigenen Adresse auf jedem Gerät.
+
+Der Build legt eine Datei `dist/_headers` mit Sicherheits-Headern bei (Content-Security-Policy nur für die eigene Supabase-Adresse, Schutz gegen Einbetten in fremde Seiten/Clickjacking, `nosniff`). Netlify und Cloudflare Pages übernehmen sie automatisch. Bei anderem Hosting (z. B. Webspace bei IONOS/Strato) diese Header bitte im Hosting-Panel bzw. per `.htaccess` setzen. Nach einem Wechsel der Supabase-Adresse neu bauen, sonst blockiert die CSP die Verbindung.
 Die Daten bleiben in Supabase, und ohne Login kommt niemand rein.
 
 ### 6. Lieferschein-Auslesen per Claude (optional)
