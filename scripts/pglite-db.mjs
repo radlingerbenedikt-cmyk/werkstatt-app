@@ -33,9 +33,12 @@ export function sqlTestDateien() {
   return fs.readdirSync(SUPABASE_DIR).filter((f) => /^test(_\d{3})?\.sql$/.test(f)).sort()
 }
 
+// Typen so liefern wie PostgREST (JSON): Datum/Zeit als Text, numeric als Zahl
+const WIE_POSTGREST = { 1082: (v) => v, 1114: (v) => v, 1184: (v) => v, 1700: (v) => Number(v) }
+
 /** Neue Datenbank mit Supabase-Grundlage und allen Migrationen */
 export async function frischeDatenbank({ bis } = {}) {
-  const db = new PGlite()
+  const db = new PGlite({ parsers: WIE_POSTGREST })
   await db.exec(SUPABASE_GRUNDLAGE)
   for (const f of migrationsDateien()) {
     if (bis && f > bis) break

@@ -8,3 +8,6 @@ dist-demo/
 .claude/
 test-results/
 playwright-report/
+xrechnung-beispiele/
+kosit/
+kosit-berichte/

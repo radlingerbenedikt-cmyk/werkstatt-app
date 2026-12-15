@@ -30,3 +30,40 @@ jobs:
           path: |
             dist/
             dist-demo/
+
+  xrechnung:
+    name: XRechnung (KoSIT-Validator)
+    runs-on: ubuntu-latest
+    env:
+      VALIDATOR: https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar
+      KONFIG: https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Beispielrechnungen über Datenbank und Generator erzeugen
+        run: node scripts/xrechnung-beispiele.mjs xrechnung-beispiele
+      - name: KoSIT-Validator und XRechnung-Konfiguration laden
+        run: |
+          mkdir -p kosit/konfig
+          curl -fsSL -o kosit/validator.jar "$VALIDATOR"
+          curl -fsSL -o kosit/konfig.zip "$KONFIG"
+          unzip -q kosit/konfig.zip -d kosit/konfig
+      - name: Prüfen
+        run: |
+          java -jar kosit/validator.jar -s kosit/konfig/scenarios.xml -r kosit/konfig -o kosit-berichte xrechnung-beispiele/*.xml || true
+          node scripts/kosit-auswerten.mjs kosit-berichte "$(ls xrechnung-beispiele/*.xml | wc -l)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xrechnung-pruefberichte
+          path: |
+            xrechnung-beispiele/
+            kosit-berichte/
