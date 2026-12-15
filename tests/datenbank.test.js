@@ -67,3 +67,24 @@ test('054 auf bestehender Installation: vorhandene Konten bleiben freigeschaltet
     await db.close()
   }
 })
+
+test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT vor 054', async () => {
+  const skript = fs.readFileSync(path.join(SUPABASE_DIR, 'pruefen.sql'), 'utf8')
+  const ausfuehren = async (db) => {
+    await db.exec(skript.slice(0, skript.lastIndexOf('select * from pg_temp')))
+    return (await db.query('select * from pg_temp.werkstatt_pruefen() order by nr')).rows
+  }
+  const voll = await frischeDatenbank()
+  try {
+    await voll.exec(`insert into auth.users (email) values ('chef@example.org')`)
+    const r = await ausfuehren(voll)
+    const schlecht = r.filter((x) => x.ergebnis === 'FEHLT')
+    assert.deepEqual(schlecht, [], JSON.stringify(schlecht))
+    assert.equal(r.length, 12)
+  } finally { await voll.close() }
+  const alt = await frischeDatenbank({ bis: '053_zzz' })
+  try {
+    const r = await ausfuehren(alt)
+    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7])
+  } finally { await alt.close() }
+})

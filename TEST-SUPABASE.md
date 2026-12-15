@@ -1,0 +1,108 @@
+# Test auf Supabase – Checkliste (Stand 425)
+
+Diese Anleitung bringt die Änderungen seit Stand 416 auf ein echtes Supabase-Projekt und prüft sie.
+Dauer: etwa 30–45 Minuten.
+
+## 0. Vorher: sicher testen
+
+- **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
+  Dort alle Migrationen `001` bis `054` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Erst wenn dort alles läuft, das echte Projekt aktualisieren.
+- Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
+  und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
+
+## 1. Datenbank aktualisieren
+
+Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Run**
+(bei einem bestehenden Projekt nur die, die noch fehlen; jede Datei darf mehrfach laufen):
+
+| Datei | Was sie tut |
+|---|---|
+| `049_wareneingang_auftrag.sql` | Wareneingang direkt einem Auftrag zuordnen |
+| `050_api_schutz_2.sql` | Öffentlicher Schlüssel darf nur noch Portal/Freigabe/Online-Termin |
+| `051_zeit_idempotent.sql` | Zeiterfassung offline ohne doppelte Einträge |
+| `052_freigabe_frage_ablauf.sql` | Abgelaufene Freigabe-Links gesperrt |
+| `053_belege_speicher.sql` | Belegablage: nur PDF/Bilder bis 20 MB, feste Ordner |
+| `054_mitarbeiter_zugang.sql` | Zugang nur für freigeschaltete Mitarbeiter |
+
+Dann **`supabase/pruefen.sql`** einfügen → Run. Erwartet: überall **OK**, nur die letzte Zeile „Selbstregistrierung“ selbst ansehen.
+Steht irgendwo **FEHLT**, sagt die Spalte „hinweis“, was zu tun ist.
+
+## 2. Edge Functions neu hochladen
+
+Im Terminal im Ordner `werkstatt-app` (Supabase-CLI angemeldet und mit dem Projekt verbunden):
+
+```bash
+supabase functions deploy mail-senden
+supabase functions deploy lieferschein-lesen
+supabase functions deploy postfach-abrufen
+supabase functions deploy push-senden
+supabase functions deploy datensicherung --no-verify-jwt
+```
+
+Dazu prüfen:
+- **Cron `postfach-abrufen`:** Header `Authorization: Bearer <service_role-Schlüssel>` gesetzt.
+- **Webhook `meldung` → `push-senden`:** „Add auth header with service key“ gewählt.
+- **Secret `SICHERUNG_KEY`:** mindestens 32 Zeichen. Neu erzeugen mit `openssl rand -hex 24`, dann im Secret **und** im Cron-Job der Datensicherung ersetzen.
+
+## 3. App bauen und hochladen
+
+```bash
+npm ci && npm run build
+```
+
+Den Ordner `dist` bei Netlify hochladen (er enthält jetzt `_headers` mit den Sicherheits-Headern).
+
+## 4. In der App durchklicken
+
+**Anmelden und Zugänge**
+- [ ] Mit deinem Konto anmelden → Übersicht lädt, kein rotes Banner oben.
+- [ ] Einstellungen → **Zugänge**: dein Konto „freigeschaltet“, **keine rote Warnung** zur Vorprüfung.
+
+**Zweites Konto (der wichtigste Test)**
+- [ ] Supabase → Authentication → Users → **Add user** (z. B. eine zweite eigene Adresse, „Auto Confirm User“).
+- [ ] In einem privaten Browserfenster damit anmelden → **„Noch nicht freigeschaltet“** erscheint.
+- [ ] Mit deinem Konto unter Zugänge **Freischalten** → im privaten Fenster neu laden → Daten sichtbar.
+- [ ] **Sperren** → im privaten Fenster neu laden → wieder „Noch nicht freigeschaltet“.
+- [ ] Testkonto danach in Supabase löschen.
+
+**Belege und Dokumente**
+- [ ] Rechnung öffnen → PDF-Ansicht wird angezeigt.
+- [ ] Wareneingang → Lieferschein als **Foto** hochladen → wird ausgelesen.
+- [ ] Einstellungen → Export → CSV in Excel öffnen → Umlaute korrekt.
+- [ ] Check-in oder Wareneingang: **Kamera-Scanner** am Handy.
+
+**Kundenseiten (ohne Anmeldung, privates Fenster)**
+- [ ] Freigabe-Link aus einem Auftrag öffnen → Freigabe/Frage funktioniert.
+- [ ] Kundenportal-Link öffnen → Daten sichtbar.
+- [ ] `…/#/termin` → Online-Termin buchbar.
+
+**Funktionen im Hintergrund**
+- [ ] Einstellungen → E-Mail-Versand → **Testmail** kommt an.
+- [ ] Push-Meldung (falls eingerichtet) kommt an.
+- [ ] Datensicherung einmal von Hand auslösen:
+
+```bash
+curl -X POST https://<DEIN-PROJEKT>.supabase.co/functions/v1/datensicherung -H "x-sicherung-key: <SICHERUNG_KEY>"
+```
+
+Danach unter Einstellungen → Datensicherung „zuletzt am …“ prüfen.
+
+## 5. Wenn etwas schiefgeht
+
+**Niemand kommt mehr an Daten** („Noch nicht freigeschaltet“ auch für dich) – im SQL-Editor:
+```sql
+insert into mitarbeiter_zugang (user_id, email) select id, email from auth.users where email = 'deine@adresse.de';
+```
+
+**Alle API-Anfragen scheitern** (auch Kundenportal) – Vorprüfung vorübergehend abschalten:
+```sql
+alter role authenticator reset pgrst.db_pre_request;
+notify pgrst, 'reload config';
+```
+Die Tabellen bleiben über die RLS-Regeln trotzdem geschützt. Fehlermeldung notieren und melden.
+
+**Seite bleibt weiß / „Verbindung blockiert“** im Browser: Die Sicherheits-Header erlauben nur die Supabase-Adresse aus dem Build.
+App mit der richtigen `VITE_SUPABASE_URL` neu bauen und hochladen.
+
+Bei Fehlern am hilfreichsten: Text der Fehlermeldung, Ergebnis von `pruefen.sql` und was du gerade geklickt hast.

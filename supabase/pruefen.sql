@@ -1,0 +1,100 @@
+-- =====================================================================
+--  Prüfung nach dem Einspielen der Migrationen (nur lesend)
+--  Im Supabase-SQL-Editor komplett einfügen → Run.
+--  Ergebnis: eine Tabelle mit OK / FEHLT und einem Hinweis je Zeile.
+--  Ändert nichts an den Daten (nur eine temporäre Hilfsfunktion für diese Sitzung).
+-- =====================================================================
+create or replace function pg_temp.werkstatt_pruefen()
+returns table (nr int, pruefung text, ergebnis text, hinweis text)
+language plpgsql as $$
+declare
+  ok boolean; n int; m int; txt text;
+begin
+  -- 049
+  nr := 1; pruefung := '049 Wareneingang → Auftrag';
+  ok := to_regprocedure('public.wareneingang_zuordnen(uuid,uuid,numeric)') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else '049_wareneingang_auftrag.sql ausführen' end; return next;
+
+  -- 050
+  nr := 2; pruefung := '050 Öffentlicher Schlüssel (anon) ohne Tabellenzugriff';
+  select count(*) into n from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm')
+     and has_table_privilege('anon', c.oid, 'SELECT');
+  ok := n = 0;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else n || ' Tabellen/Ansichten für anon lesbar → 050_api_schutz_2.sql ausführen' end; return next;
+
+  nr := 3; pruefung := '050 Kundenportal und Online-Termin weiter erreichbar';
+  ok := to_regprocedure('public.portal_lesen(uuid)') is not null and has_function_privilege('anon', 'public.portal_lesen(uuid)', 'EXECUTE')
+        and to_regproc('public.termin_slots') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else 'Portal für anon gesperrt – 050 erneut ausführen' end; return next;
+
+  -- 051
+  nr := 4; pruefung := '051 Zeiterfassung offline doppelt-sicher';
+  ok := exists (select 1 from pg_proc where proname = 'zeit_start' and pronamespace = 'public'::regnamespace and prosrc like '%p_zeit is not null%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else '051_zeit_idempotent.sql ausführen' end; return next;
+
+  -- 052
+  nr := 5; pruefung := '052 Abgelaufene Freigabe-Links gesperrt';
+  ok := exists (select 1 from pg_proc where proname = 'freigabe_frage' and pronamespace = 'public'::regnamespace and prosrc like '%gueltig_bis < now()%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else '052_freigabe_frage_ablauf.sql ausführen' end; return next;
+
+  -- 053
+  nr := 6; pruefung := '053 Belegablage privat und begrenzt';
+  if to_regclass('storage.buckets') is null then
+    ergebnis := 'FEHLT'; hinweis := 'Kein Supabase-Storage gefunden';
+  else
+    execute $q$select count(*) from storage.buckets where id = 'belege' and not public and file_size_limit = 20971520
+                 and 'application/pdf' = any(allowed_mime_types)$q$ into n;
+    execute $q$select count(*) from storage.buckets where id in ('belege', 'sicherung') and public$q$ into m;
+    ok := n = 1 and m = 0;
+    ergebnis := case when ok then 'OK' else 'FEHLT' end;
+    hinweis := case when m > 0 then 'Achtung: Bucket öffentlich! 053 ausführen' when not ok then '053_belege_speicher.sql ausführen' else '' end;
+  end if;
+  return next;
+
+  -- 054
+  nr := 7; pruefung := '054 Freischaltliste vorhanden';
+  ok := to_regclass('public.mitarbeiter_zugang') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end; hinweis := case when ok then '' else '054_mitarbeiter_zugang.sql ausführen' end; return next;
+
+  if ok then
+    nr := 8; pruefung := '054 Freigeschaltete Konten';
+    execute 'select count(*) from public.mitarbeiter_zugang' into n;
+    m := 0;
+    if to_regclass('auth.users') is not null then execute 'select count(*) from auth.users' into m; end if;
+    ergebnis := case when n > 0 then 'OK' else 'FEHLT' end;
+    hinweis := n || ' von ' || m || ' Konten freigeschaltet' || case when n = 0 then ' – Notfall-Befehl aus der README ausführen' else '' end;
+    return next;
+
+    nr := 9; pruefung := '054 Vorprüfung jeder API-Anfrage aktiv';
+    ok := exists (select 1 from pg_roles where rolname = 'authenticator'
+                   and array_to_string(rolconfig, ',') like '%pgrst.db_pre_request=werkstatt_intern.zugang_pruefen%');
+    ergebnis := case when ok then 'OK' else 'FEHLT' end;
+    hinweis := case when ok then '' else '054 erneut ausführen; bleibt es FEHLT, Meldung „Vorprüfung konnte nicht aktiviert werden“ beachten' end;
+    return next;
+
+    nr := 10; pruefung := '054 Alle Tabellen nur für Freigeschaltete';
+    select string_agg(c.relname, ', ') into txt from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname <> 'mitarbeiter_zugang'
+       and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'nur_mitarbeiter' and not p.polpermissive);
+    ergebnis := case when txt is null then 'OK' else 'FEHLT' end;
+    hinweis := coalesce('Ohne Regel: ' || txt || ' → select werkstatt_intern.nur_mitarbeiter_absichern();', '');
+    return next;
+  end if;
+
+  -- Allgemein
+  nr := 11; pruefung := 'Rechnungen: Hash-Kette (GoBD)';
+  begin
+    execute 'select count(*) from public.pruefe_hashkette()' into n;
+    ergebnis := case when n = 0 then 'OK' else 'FEHLT' end;
+    hinweis := case when n = 0 then '' else n || ' Auffälligkeiten – Einstellungen → Integritätsprüfung ansehen' end;
+  exception when others then ergebnis := 'FEHLT'; hinweis := sqlerrm;
+  end;
+  return next;
+
+  nr := 12; pruefung := 'Selbstregistrierung aus?';
+  ergebnis := 'SELBST PRÜFEN';
+  hinweis := 'Authentication → Sign In / Providers → Email: „Allow new users to sign up“ muss AUS sein (die App warnt sonst mit rotem Banner)';
+  return next;
+end $$;
+
+select * from pg_temp.werkstatt_pruefen() order by nr;

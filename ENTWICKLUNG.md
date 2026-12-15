@@ -227,3 +227,7 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Tests:** `test_054.sql` (fremdes/freigeschaltetes/gesperrtes Konto, Selbstfreischaltung, Pfad-Ausnahme, anon, Erstkonto, Abdeckung aller Tabellen); Übernahme-Test in `datenbank.test.js`; vier Gegenproben mit absichtlich fehlerhafter 054 werden alle erkannt. Test-DB bildet jetzt `auth.users`, `auth.uid()` und `authenticator` nach. Produktionsbuild gegen simuliertes Supabase durchgeklickt.
 - **Nicht geprüft:** gegen ein echtes Supabase-Projekt (insb. dass `alter role authenticator` im SQL-Editor erlaubt ist – sonst zeigt Einstellungen → Zugänge eine Warnung; die RLS-Regeln wirken trotzdem).
 - README: fehlende Migrationen 017 ff. in der Einrichtungsanleitung ergänzt, Update-Ablauf beschrieben.
+
+## Stand 426 – Vorbereitung Test auf Supabase
+- `TEST-SUPABASE.md`: Checkliste für Update und Test (Migrationen 049–054, Functions, Build, Klicktests, Notfallbefehle).
+- `supabase/pruefen.sql`: nur lesendes Prüfskript für den SQL-Editor (12 Zeilen OK/FEHLT mit Hinweis). In `datenbank.test.js` getestet: alles OK nach allen Migrationen, vor 054 genau die 054-Zeile FEHLT. Notfallbefehl zum Abschalten der Vorprüfung in PGlite geprüft.
