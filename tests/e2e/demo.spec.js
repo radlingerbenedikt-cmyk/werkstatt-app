@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test'
+
+// Hauptseiten aus App.jsx. Neue Seiten hier ergänzen.
+const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/auftraege', '/rechnungen', '/bank',
+  '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
+  '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/termin']
+
+// Listen, deren erste Zeile zur Detailseite führt
+const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
+  ['/rechnungen', /#\/rechnungen\/[0-9a-f-]{36}$/], ['/wareneingang', /#\/wareneingang\/[0-9a-f-]{36}$/]]
+
+function fehlerSammler(page) {
+  const fehler = []
+  page.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text().slice(0, 300)) })
+  page.on('pageerror', (e) => fehler.push('pageerror: ' + e.message))
+  return fehler
+}
+
+async function seiteOhneFehler(page, fehler, hash) {
+  fehler.length = 0
+  await page.evaluate((h) => { location.hash = h }, '#' + hash)
+  await expect(page.locator('.laden')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  const anzeigen = await page.locator('.fehler').allTextContents()
+  expect.soft(anzeigen, `Fehleranzeige auf ${hash}`).toEqual([])
+  expect.soft(fehler, `Konsolenfehler auf ${hash}`).toEqual([])
+}
+
+test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) => {
+  const fehler = fehlerSammler(page)
+  await page.goto('/')
+  // Erster Start erzeugt ein Jahr Musterbetrieb im Browser
+  await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible({ timeout: 8 * 60 * 1000 })
+  expect(fehler, 'Fehler beim Aufbau der Demo').toEqual([])
+
+  for (const s of SEITEN) await test.step(s, () => seiteOhneFehler(page, fehler, s))
+
+  for (const [liste, ziel] of DETAILS) {
+    await test.step(`${liste} → Detail`, async () => {
+      await seiteOhneFehler(page, fehler, liste)
+      await page.locator('table tbody tr').first().click()
+      await expect(page).toHaveURL(ziel)
+      await seiteOhneFehler(page, fehler, new URL(page.url()).hash.slice(1))
+    })
+  }
+
+  await test.step('Nicht vorhandene Rechnung', async () => {
+    await page.evaluate(() => { location.hash = '#/rechnungen/00000000-0000-0000-0000-000000000000' })
+    await expect(page.locator('.fehler')).toContainText('Nicht gefunden')
+  })
+})

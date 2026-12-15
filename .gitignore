@@ -6,3 +6,5 @@ dist-demo/
 .env.*.local
 *.dump
 .claude/
+test-results/
+playwright-report/
