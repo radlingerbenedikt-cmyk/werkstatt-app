@@ -25,6 +25,10 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `053_belege_speicher.sql` | Belegablage: nur PDF/Bilder bis 20 MB, feste Ordner |
 | `054_mitarbeiter_zugang.sql` | Zugang nur für freigeschaltete Mitarbeiter |
 
+**Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
+(neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.
+Bei einem neuen Projekt läuft Teil 1 (Grundschema) nur **einmal** – bei einem Fehler dort nicht wiederholen, sondern melden.
+
 Dann **`supabase/pruefen.sql`** einfügen → Run. Erwartet: überall **OK**, nur die letzte Zeile „Selbstregistrierung“ selbst ansehen.
 Steht irgendwo **FEHLT**, sagt die Spalte „hinweis“, was zu tun ist.
 
