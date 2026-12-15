@@ -6,6 +6,10 @@ do $$ begin
  if not has_table_privilege('authenticated','public.planungsarchiv','SELECT') or not has_function_privilege('authenticated','public.planung_speichern(text,text,text)','EXECUTE') then raise exception 'Planungszugriff fehlt'; end if;
  if has_table_privilege('authenticated','public.planungsarchiv','INSERT') or has_table_privilege('authenticated','public.planungsarchiv','UPDATE') or has_table_privilege('authenticated','public.planungsarchiv','DELETE') or has_table_privilege('authenticated','public.planungsarchiv','TRUNCATE') then raise exception 'Direkter Schreibzugriff'; end if;
 end $$;
+-- Freigeschaltetes Testkonto (Migration 054)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'werkstatt-test@example.org') on conflict do nothing;
+insert into mitarbeiter_zugang (user_id, email) values ('00000000-0000-0000-0000-0000000000a1', 'werkstatt-test@example.org') on conflict do nothing;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 set local role authenticated;
 do $$ declare v uuid; begin
  v:=public.planung_speichern('energie','SQL-Test','{"wert":42}');

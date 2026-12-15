@@ -19,6 +19,17 @@ grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Supabase-Auth: Benutzer, auth.uid() aus den JWT-Claims (wie PostgREST sie setzt), Rolle authenticator
+create role authenticator nologin noinherit;
+grant anon, authenticated, service_role to authenticator;
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $f$
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''),
+                  (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid
+$f$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid() to anon, authenticated, service_role;
 create schema storage;
 -- Wie bei Supabase: Größen-/Typgrenzen am Bucket (durchgesetzt von der Storage-API), RLS auf objects
 create table storage.buckets (id text primary key, name text, public boolean default false,

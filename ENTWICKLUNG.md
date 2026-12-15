@@ -216,3 +216,14 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 - `test_053.sql` prüft Bucket-Grenzen und Pfadregeln als Rolle `authenticated`; Gegenprobe ohne 053 rot. Der Storage-Nachbau der Test-DB hat jetzt die Spalten und Rechte wie Supabase.
 - Fehler behoben: Lieferschein-Fotos wurden mit Endung `.pdf` abgelegt, jetzt `.jpg/.png/.webp` je nach Typ.
 - Offen (Entscheidung nötig): Die Datenbank unterscheidet keine Benutzer – jedes Konto darf alles. Schutz ist allein die abgeschaltete Selbstregistrierung (Warnbanner seit Stand 420).
+
+## Stand 425 – Zugang nur für freigeschaltete Mitarbeiter (Migration 054)
+Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die abgeschaltete Selbstregistrierung. Jetzt zusätzlich eine Freischaltliste `mitarbeiter_zugang`:
+- **Vorprüfung** `werkstatt_intern.zugang_pruefen()` als PostgREST `db_pre_request` (in `authenticator` gesetzt): blockt nicht freigeschaltete Konten bei *jeder* API-Anfrage mit 42501 – auch bei den 18 Ansichten und 18 SECURITY-DEFINER-Funktionen, die RLS umgehen. Ausnahme nur `/rpc/zugang_ich`. anon unverändert (eigene Freigaben aus 050).
+- **Zweites Schloss:** einschränkende Regel `nur_mitarbeiter` auf allen Tabellen (`werkstatt_intern.nur_mitarbeiter_absichern()`); Speicher-Regeln für `belege`/`sicherung` ebenfalls an die Liste gebunden.
+- **Neue Tabellen:** Spätere Migrationen müssen am Ende `select werkstatt_intern.nur_mitarbeiter_absichern();` aufrufen – `test_054.sql` schlägt sonst fehl.
+- **Übergang:** vorhandene Konten werden übernommen; bei Neuinstallation wird das erste Konto per Trigger auf `auth.users` freigeschaltet, weitere nicht.
+- **App:** „Noch nicht freigeschaltet“-Bildschirm (keine Datenanfragen), Einstellungen → Zugänge (freischalten/sperren, eigenes Konto nicht sperrbar, Warnung falls Vorprüfung inaktiv). **Edge Functions** verlangen zusätzlich die Freischaltung (403), vor 054 unverändert.
+- **Tests:** `test_054.sql` (fremdes/freigeschaltetes/gesperrtes Konto, Selbstfreischaltung, Pfad-Ausnahme, anon, Erstkonto, Abdeckung aller Tabellen); Übernahme-Test in `datenbank.test.js`; vier Gegenproben mit absichtlich fehlerhafter 054 werden alle erkannt. Test-DB bildet jetzt `auth.users`, `auth.uid()` und `authenticator` nach. Produktionsbuild gegen simuliertes Supabase durchgeklickt.
+- **Nicht geprüft:** gegen ein echtes Supabase-Projekt (insb. dass `alter role authenticator` im SQL-Editor erlaubt ist – sonst zeigt Einstellungen → Zugänge eine Warnung; die RLS-Regeln wirken trotzdem).
+- README: fehlende Migrationen 017 ff. in der Einrichtungsanleitung ergänzt, Update-Ablauf beschrieben.

@@ -18,7 +18,14 @@ export async function nurAngemeldet(req: Request, { service = false } = {}): Pro
       const { data, error } = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token)
       return error ? null : data.user
     },
+    // Freischaltung (Migration 054) über die API mit dem Token des Benutzers prüfen
+    freigeschaltet: async (token: string) => {
+      const sb = createClient(url, anon, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } })
+      const { data, error } = await sb.rpc('zugang_ich')
+      if (error) return error.code === 'PGRST202' ? null : false   // PGRST202: Funktion fehlt → 054 noch nicht eingespielt
+      return data?.freigeschaltet === true
+    },
   })
   if (z.ok) return null
-  return new Response(JSON.stringify({ error: z.grund }), { status: 401, headers: { ...CORS, 'content-type': 'application/json' } })
+  return new Response(JSON.stringify({ error: z.grund }), { status: z.status, headers: { ...CORS, 'content-type': 'application/json' } })
 }

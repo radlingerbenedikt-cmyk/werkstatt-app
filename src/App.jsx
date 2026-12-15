@@ -18,6 +18,7 @@ import CheckIn from './pages/CheckIn'
 import Plan from './pages/Plan'
 import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
+import { useZugang, NichtFreigeschaltet } from './Zugaenge'
 import Chat, { useUngelesen } from './pages/Chat'
 
 const MobilePro = lazy(() => import('./pages/MobilePro'))
@@ -112,7 +113,17 @@ export default function App() {
   if (buchung) return <SeitenLaden><Termin /></SeitenLaden>
   if (session === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
   if (!session) return <Login />
-  return <Shell key={session.user?.id || "dev"} session={session} demo={demoMode ? demo : null} />
+  return <Angemeldet key={session.user?.id || "dev"} session={session} demo={demoMode ? demo : null} />
+}
+
+/** Nach der Anmeldung: nur freigeschaltete Konten (Migration 054) kommen in die App */
+function Angemeldet({ session, demo }) {
+  const zugang = useZugang(!demoMode && !session.dev)
+  if (zugang === 'pruefen') return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
+  if (zugang === 'gesperrt') {
+    return <NichtFreigeschaltet email={session.user?.email} abmelden={() => { cacheLeeren(); supabase.auth.signOut() }} />
+  }
+  return <Shell session={session} demo={demo} />
 }
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */

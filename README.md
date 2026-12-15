@@ -100,11 +100,20 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `054_mitarbeiter_zugang.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+
+**Update einer bestehenden Installation:** Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
 ### 3. Benutzer anlegen – WICHTIG
 1. **Authentication → Sign In / Providers → Email**: **„Allow new users to sign up“ AUSSCHALTEN**.
    Sonst könnte sich jeder registrieren und deine Daten sehen.
 2. **Authentication → Users → Add user**: deine E-Mail und ein Passwort (Haken „Auto Confirm User“)
+3. **Mitarbeiter-Freischaltung (ab Migration 054):** Das erste angelegte Konto ist automatisch freigeschaltet. Jedes weitere Konto (Add user wie oben) sieht erst Daten, wenn ein freigeschalteter Mitarbeiter es in der App unter **Einstellungen → Zugänge** freischaltet. Bis dahin zeigt die App „Noch nicht freigeschaltet“. Bei einem Update werden alle bereits vorhandenen Konten automatisch übernommen.
+   Dort lassen sich Konten auch wieder **sperren** (z. B. wenn jemand den Betrieb verlässt) – das eigene Konto nicht.
+   **Notfall** (niemand mehr freigeschaltet) – im SQL-Editor:
+   ```sql
+   insert into mitarbeiter_zugang (user_id, email) select id, email from auth.users where email = 'deine@adresse.de';
+   ```
 
 ### 4. App konfigurieren
 1. [Node.js](https://nodejs.org) installieren (LTS-Version)

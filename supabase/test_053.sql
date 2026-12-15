@@ -8,6 +8,10 @@ do $$ begin
   end if;
 end $$;
 
+-- Freigeschaltetes Testkonto (Migration 054)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'werkstatt-test@example.org') on conflict do nothing;
+insert into mitarbeiter_zugang (user_id, email) values ('00000000-0000-0000-0000-0000000000a1', 'werkstatt-test@example.org') on conflict do nothing;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 set local role authenticated;
 insert into storage.objects (bucket_id, name) values ('belege', 'rechnungen/2026/RE-2026-0001.pdf');
 insert into storage.objects (bucket_id, name) values ('belege', 'wareneingang/abc-123456789012.jpg');

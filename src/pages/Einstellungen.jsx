@@ -8,6 +8,7 @@ import { clean, datumZeit, download, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
+import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
 
 const ARBEITSTAGE = ['mo','di','mi','do','fr','sa','so']
@@ -131,6 +132,7 @@ export default function Einstellungen() {
         </p>
       </Card>
       {firma && <Datensicherung />}
+      {firma && <Zugaenge />}
       {firma && <Integritaet />}
       {firma && <Export />}
       {firma && <AuditLog />}

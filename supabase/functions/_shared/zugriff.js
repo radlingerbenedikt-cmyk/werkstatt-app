@@ -8,13 +8,17 @@
  *  - angemeldete Benutzer (Token gehört zu einem echten Benutzerkonto), und
  *  - optional der Service-Schlüssel (Cron-Jobs und Database-Webhooks von Supabase).
  *
+ * Zusätzlich (Migration 054) muss das Konto freigeschaltet sein: `freigeschaltet(token)` liefert
+ * true/false, oder null, wenn die Datenbank die Freischaltung noch nicht kennt (054 nicht eingespielt).
+ *
  * @param {string|null} authorization  Inhalt des Authorization-Headers
- * @param {{ serviceKeys?: (string|undefined)[], nutzerAusToken: (token: string) => Promise<{id: string}|null>, service?: boolean }} o
- * @returns {Promise<{ ok: true, art: 'nutzer'|'service', nutzer?: string } | { ok: false, grund: string }>}
+ * @param {{ serviceKeys?: (string|undefined)[], nutzerAusToken: (token: string) => Promise<{id: string}|null>,
+ *           freigeschaltet?: (token: string) => Promise<boolean|null>, service?: boolean }} o
+ * @returns {Promise<{ ok: true, art: 'nutzer'|'service', nutzer?: string } | { ok: false, grund: string, status: number }>}
  */
-export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAusToken, service = false }) {
+export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAusToken, freigeschaltet, service = false }) {
   const m = /^Bearer\s+(\S+)$/i.exec(String(authorization || '').trim())
-  if (!m) return { ok: false, grund: 'Kein Anmelde-Token.' }
+  if (!m) return { ok: false, status: 401, grund: 'Kein Anmelde-Token.' }
   const token = m[1]
   if (service && serviceKeys.some((k) => k && gleich(k, token))) return { ok: true, art: 'service' }
   let nutzer = null
@@ -23,7 +27,12 @@ export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAus
   } catch {
     nutzer = null
   }
-  if (!nutzer?.id) return { ok: false, grund: 'Nicht angemeldet.' }
+  if (!nutzer?.id) return { ok: false, status: 401, grund: 'Nicht angemeldet.' }
+  if (freigeschaltet) {
+    let frei = false
+    try { frei = await freigeschaltet(token) } catch { frei = false }
+    if (frei === false) return { ok: false, status: 403, grund: 'Konto nicht freigeschaltet.' }
+  }
   return { ok: true, art: 'nutzer', nutzer: nutzer.id }
 }
 

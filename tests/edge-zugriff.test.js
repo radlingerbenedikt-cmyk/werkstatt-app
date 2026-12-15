@@ -48,3 +48,16 @@ test('Sicherungs-Schlüssel: richtig, falsch, fehlend, zu kurz', () => {
   assert.equal(gleich('abc', 'abc'), true)
   assert.equal(gleich('abc', 'abd'), false)
 })
+
+test('Nur freigeschaltete Konten (054); vor 054 unverändert; Service-Schlüssel unberührt', async () => {
+  const nutzerAusToken = async (t) => (t === 'gueltig' ? { id: 'u1' } : null)
+  const mit = (frei) => ({ nutzerAusToken, freigeschaltet: async () => frei, serviceKeys: ['svc'], service: true })
+  assert.equal((await pruefeZugriff('Bearer gueltig', mit(true))).ok, true)
+  const nein = await pruefeZugriff('Bearer gueltig', mit(false))
+  assert.deepEqual([nein.ok, nein.status], [false, 403])
+  assert.equal((await pruefeZugriff('Bearer gueltig', mit(null))).ok, true, 'null = 054 fehlt noch')
+  const kaputt = await pruefeZugriff('Bearer gueltig', { nutzerAusToken, freigeschaltet: async () => { throw new Error('Netz') } })
+  assert.equal(kaputt.ok, false, 'Fehler bei der Prüfung sperrt')
+  assert.equal((await pruefeZugriff('Bearer svc', mit(false))).art, 'service')
+  assert.equal((await pruefeZugriff('Bearer falsch', mit(true))).status, 401)
+})

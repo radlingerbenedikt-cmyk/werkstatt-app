@@ -50,3 +50,20 @@ insert into t select 2, :'n';`)
   assert.equal(r.rows[0].name, "O'Brien")
   await db.close()
 })
+
+test('054 auf bestehender Installation: vorhandene Konten bleiben freigeschaltet, später angelegte nicht', async () => {
+  const datei = migrationsDateien().find((f) => f.startsWith('054_'))
+  const vorher = migrationsDateien()[migrationsDateien().indexOf(datei) - 1]
+  const db = await frischeDatenbank({ bis: vorher })
+  try {
+    await db.exec(`insert into auth.users (id, email) values
+      ('00000000-0000-0000-0000-00000000000a', 'alt1@example.org'), ('00000000-0000-0000-0000-00000000000b', 'alt2@example.org')`)
+    await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', datei), 'utf8'))
+    await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', datei), 'utf8'))  // mehrfach ausführbar
+    await db.exec(`insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000c', 'neu@example.org')`)
+    const r = await db.query('select email from mitarbeiter_zugang order by email')
+    assert.deepEqual(r.rows.map((x) => x.email), ['alt1@example.org', 'alt2@example.org'])
+  } finally {
+    await db.close()
+  }
+})
