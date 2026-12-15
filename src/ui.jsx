@@ -164,8 +164,17 @@ export function Badge({ color = 'grau', children }) {
   return <span className={`badge ${color}`}>{children}</span>
 }
 
+/** Technische Datenbankmeldungen in verständlichen Text übersetzen */
+export function fehlerText(e) {
+  const msg = e?.message || String(e ?? '')
+  if (e?.code === 'PGRST116' || /JSON object requested, multiple \(or no\) rows returned/i.test(msg)) {
+    return 'Nicht gefunden: Der Eintrag existiert nicht (mehr). Vielleicht wurde er gelöscht oder der Link ist veraltet.'
+  }
+  return 'Fehler: ' + msg
+}
+
 export function Loading({ state }) {
-  if (state.error) return <div className="fehler" role="alert">Fehler: {state.error.message}</div>
+  if (state.error) return <div className="fehler" role="alert">{fehlerText(state.error)}</div>
   if (state.loading && !state.data) return <div className="laden" role="status">Lädt …</div>
   return null
 }

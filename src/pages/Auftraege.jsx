@@ -224,8 +224,8 @@ export function AuftragDetail() {
           </dl>
         ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Am Handy unter „Halle“ oder hier per Check-in: Fotos, Tacho, Vorschäden und Unterschrift des Kunden.</p>}
       </Card>
-      <Uebergabe key={id} auftrag={a} />
-      {a.fahrzeug && <Zustandscheck key={id} />}
+      <Uebergabe key={`uebergabe-${id}`} auftrag={a} />
+      {a.fahrzeug && <Zustandscheck key={`zustand-${id}`} />}
       <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} />
       <div className="grid2">
         <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
