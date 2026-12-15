@@ -28,10 +28,26 @@ export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAus
 }
 
 /** Vergleich in konstanter Zeit (kein Rückschluss auf den Schlüssel über die Antwortzeit) */
-function gleich(a, b) {
+export function gleich(a, b) {
   const x = new TextEncoder().encode(a)
   const y = new TextEncoder().encode(b)
   let d = x.length ^ y.length
   for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0)
   return d === 0
+}
+
+/** Mindestlänge für eigene Geheimschlüssel wie SICHERUNG_KEY (z. B. `openssl rand -hex 24` = 48 Zeichen) */
+export const MIN_SCHLUESSEL = 32
+
+/**
+ * Prüft einen eigenen Schlüssel-Header (z. B. x-sicherung-key) gegen das Secret.
+ * Fehlendes oder zu kurzes Secret sperrt die Funktion ganz (Fehlkonfiguration statt offenem Zugang).
+ * @returns {{ ok: true } | { ok: false, status: number, grund: string }}
+ */
+export function pruefeSchluessel(header, secret) {
+  if (!secret || secret.length < MIN_SCHLUESSEL) {
+    return { ok: false, status: 503, grund: `Schlüssel nicht eingerichtet oder kürzer als ${MIN_SCHLUESSEL} Zeichen.` }
+  }
+  if (!header || !gleich(secret, header)) return { ok: false, status: 401, grund: 'Nicht erlaubt' }
+  return { ok: true }
 }

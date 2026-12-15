@@ -35,3 +35,16 @@ test('Alle Edge Functions außer der stillgelegten prüfen den Zugriff', async (
     assert.match(src, /await nurAngemeldet\(req/, f)
   }
 })
+
+import { pruefeSchluessel, gleich, MIN_SCHLUESSEL } from '../supabase/functions/_shared/zugriff.js'
+test('Sicherungs-Schlüssel: richtig, falsch, fehlend, zu kurz', () => {
+  const secret = 'a'.repeat(MIN_SCHLUESSEL)
+  assert.deepEqual(pruefeSchluessel(secret, secret), { ok: true })
+  assert.equal(pruefeSchluessel('b'.repeat(MIN_SCHLUESSEL), secret).status, 401)
+  assert.equal(pruefeSchluessel(secret.slice(1), secret).status, 401)
+  assert.equal(pruefeSchluessel(null, secret).status, 401)
+  assert.equal(pruefeSchluessel('kurz', 'kurz').status, 503, 'zu kurzes Secret sperrt')
+  assert.equal(pruefeSchluessel('', undefined).status, 503)
+  assert.equal(gleich('abc', 'abc'), true)
+  assert.equal(gleich('abc', 'abd'), false)
+})

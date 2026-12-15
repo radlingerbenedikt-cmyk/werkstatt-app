@@ -177,7 +177,7 @@ Die Sicherung landet jede Nacht im privaten Speicherbereich `sicherung` deines S
 
 1. Function hochladen: `supabase functions deploy datensicherung --no-verify-jwt`
 2. Secrets setzen (Supabase → Edge Functions → Secrets):
-   - `SICHERUNG_KEY` = ein langes Zufallswort (schützt den Aufruf)
+   - `SICHERUNG_KEY` = ein langes Zufallswort, **mindestens 32 Zeichen** (schützt den Aufruf). Erzeugen z. B. im Terminal mit `openssl rand -hex 24`. Ist er kürzer, verweigert die Function jeden Aufruf (Antwort 503) – dann Schlüssel verlängern und im Cron-Job ebenfalls ersetzen.
    - `SICHERUNG_PASSWORT` = optional, verschlüsselt die Dateien (gut aufheben – ohne Passwort keine Wiederherstellung)
    - `SICHERUNG_TAGE` = optional, Standard 90
 3. Zeitplan im SQL-Editor (Erweiterungen `pg_cron` und `pg_net` unter Database → Extensions einschalten):

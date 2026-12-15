@@ -206,3 +206,7 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 - pdf.js läuft mit `isEvalSupported: false` (kein `eval` nötig).
 - Browsertest läuft jetzt über `scripts/statisch-server.mjs` **mit** diesen Headern; Gegenprobe (CSP ohne `wasm-unsafe-eval`) schlägt fehl wie erwartet. Produktionsbuild zusätzlich gegen simuliertes Supabase unter CSP geprüft: keine Verstöße.
 - Grenze: Kamera-Scanner und echte Supabase-Realtime-Verbindung nicht im Test abgedeckt.
+
+## Stand 423 – Datensicherung: Schlüsselprüfung
+- `datensicherung` vergleicht `x-sicherung-key` jetzt in konstanter Zeit (`pruefeSchluessel` in `_shared/zugriff.js`), nimmt nur POST an und verlangt ein Secret mit mindestens 32 Zeichen (sonst 503 statt schwach geschütztem Zugang). Lokal mit Deno geprüft: GET 405, falscher/fehlender Schlüssel 401, zu kurzes Secret 503, richtiger Schlüssel passiert.
+- **Achtung bei bestehender Installation:** Ist `SICHERUNG_KEY` kürzer als 32 Zeichen, läuft die nächtliche Sicherung nach dem Neu-Deploy nicht mehr – Schlüssel verlängern und im Cron-Job ersetzen.

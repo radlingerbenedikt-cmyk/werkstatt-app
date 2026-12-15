@@ -6,10 +6,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import JSZip from 'npm:jszip@3.10.1'
 import { ladenMitSupabase, sicherungErstellen } from './kern.js'
+import { pruefeSchluessel } from '../_shared/zugriff.js'
 
 Deno.serve(async (req) => {
-  const key = Deno.env.get('SICHERUNG_KEY')
-  if (!key || req.headers.get('x-sicherung-key') !== key) return new Response('Nicht erlaubt', { status: 401 })
+  if (req.method !== 'POST') return new Response('Nur POST', { status: 405 })
+  const zugang = pruefeSchluessel(req.headers.get('x-sicherung-key'), Deno.env.get('SICHERUNG_KEY'))
+  if (!zugang.ok) return new Response(zugang.grund, { status: zugang.status })
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   try {
