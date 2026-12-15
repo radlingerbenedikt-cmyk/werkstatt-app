@@ -76,4 +76,16 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/*/index.ts
+      - name: deno check (Fehler als Annotations)
+        env:
+          NO_COLOR: '1'
+        run: |
+          fehler=0
+          for f in supabase/functions/*/index.ts; do
+            if out=$(deno check "$f" 2>&1); then echo "ok $f"; else
+              echo "$out"
+              echo "::error file=$f::$(echo "$out" | grep -vE '^(Download|Check) ' | tr '\n' ' ' | cut -c1-1500)"
+              fehler=1
+            fi
+          done
+          exit $fehler
