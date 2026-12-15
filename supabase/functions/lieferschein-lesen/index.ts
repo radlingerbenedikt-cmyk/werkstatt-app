@@ -126,12 +126,12 @@ Deno.serve(async (req) => {
     })
     if (!res.ok) throw new Error(`Claude-API: ${res.status} ${await res.text()}`)
     const out = await res.json()
-    const text = out.content.filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('')
-    const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+    const antwort = out.content.filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('')
+    const json = JSON.parse(antwort.slice(antwort.indexOf('{'), antwort.lastIndexOf('}') + 1))
 
     return new Response(JSON.stringify(json), { headers: { ...CORS, 'content-type': 'application/json' } })
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
+    return new Response(JSON.stringify({ error: String((e as Error)?.message || e) }), {
       status: 400,
       headers: { ...CORS, 'content-type': 'application/json' },
     })

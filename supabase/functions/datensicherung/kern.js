@@ -54,12 +54,14 @@ Aufbewahren: an einem zweiten Ort (USB-Stick, Cloud, Steuerberater).
 `
 
 /**
- * @param tabellen  Liste der Tabellennamen
- * @param laden     async (tabelle) => Datensätze[]
- * @param JSZip     JSZip-Klasse (Browser: import, Deno: npm:jszip)
+ * tabellen: Liste der Tabellennamen; laden: async (tabelle) => Datensätze[];
+ * JSZip: JSZip-Klasse (Browser: import, Deno: npm:jszip)
+ * @param {{ tabellen: string[], laden: (t: string) => Promise<any[]>, JSZip: any, info?: Record<string, unknown>,
+ *           passwort?: string | null, status?: (text: string) => void }} o
  */
 export async function sicherungErstellen({ tabellen, laden, JSZip, info = {}, passwort = null, status = () => {} }) {
   const zip = new JSZip()
+  /** @type {Record<string, any> & { tabellen: any[] }} */
   const manifest = { format: 'werkstatt-sicherung', version: 1, erstellt_am: new Date().toISOString(), ...info, tabellen: [] }
   let i = 0
   for (const t of tabellen) {

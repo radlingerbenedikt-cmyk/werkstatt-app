@@ -79,6 +79,7 @@ jobs:
       - name: deno check (Fehler als Annotations)
         env:
           NO_COLOR: '1'
+          DENO_NO_PACKAGE_JSON: '1'
         run: |
           fehler=0
           for f in supabase/functions/*/index.ts; do
