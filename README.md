@@ -78,7 +78,7 @@ Bankumsätze (CSV/CAMT) sind nicht dabei, die importierst du zum Testen selbst.
 
 - Kompletter Ablauf im Browser automatisiert durchgeklickt: Firma → Lieferant → Artikel → Wareneingang → Kunde/Fahrzeug → Auftrag → Rechnung → Zahlung → Storno → Kooperations-Sammelrechnung → Reifenhotel → Dashboard → Export
 - Alle Summen von Hand nachgerechnet (Lagerwert, Rohertrag, Kooperationsverdienst, offene Posten)
-- XRechnung mit dem **offiziellen KoSIT-Validator** geprüft: Rechnung, Sammelrechnung, Storno/Gutschrift, Rabatt, Kleinunternehmer – alle akzeptiert
+- XRechnung mit dem **offiziellen KoSIT-Validator** geprüft – automatisch bei jedem Push in GitHub Actions (`scripts/xrechnung-beispiele.mjs`): Privatkunde, Gewerbe mit Rabatt und zwei Steuersätzen, Sammelrechnung, Behörde mit Leitweg-ID, Storno/Gutschrift, Kleinunternehmer – alle akzeptiert
 - 13 Manipulationsversuche direkt auf der Datenbank und über die API: alle blockiert. Admin-Manipulation an den Triggern vorbei wird von der Hash-Prüfung erkannt.
 
 ---
