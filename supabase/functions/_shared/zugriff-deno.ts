@@ -1,5 +1,5 @@
 // Deno-Anbindung der Zugriffsprüfung (siehe zugriff.js)
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { pruefeZugriff } from './zugriff.js'
 
 const CORS = {

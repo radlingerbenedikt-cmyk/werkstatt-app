@@ -9,7 +9,7 @@
 //   5. Supabase → Database → Webhooks → „meldung“, Event INSERT → Supabase Edge Function „push-senden“
 
 import webpush from 'npm:web-push@3.6.7'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { anAlle, nachrichtAus } from './senden.js'
 import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 

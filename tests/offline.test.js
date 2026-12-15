@@ -18,3 +18,18 @@ test('Unregistrierte Offline-Aktion wird abgelehnt',async()=>{const {einreihen}=
 test('Offline-Kontext trennt Projekte und Benutzer',async()=>{const {offlineScope}=await import('../src/lib/offline.js');assert.notEqual(offlineScope('a','u'),offlineScope('b','u'));assert.notEqual(offlineScope('a','u'),offlineScope('a','v'));assert.equal(offlineScope('a',null),null)})
 test('Altbestand ohne Eigentümer wird nicht übertragen',async()=>{const {scopedJobs}=await import('../src/lib/offline.js');assert.deepEqual(scopedJobs([{id:1},{id:2,owner:'a'},{id:3,owner:'b'}],'a'),[{id:2,owner:'a'}]);assert.deepEqual(scopedJobs([{id:1}],null),[])})
 test('Cache ohne aktive Sitzung bleibt unzugänglich',async()=>{const {cacheLesen,setOfflineScope}=await import('../src/lib/offline.js');setOfflineScope(null);assert.equal(cacheLesen('kunden'),null)})
+
+import { cacheLeeren, offlineScope as scopeFuerLeeren } from '../src/lib/offline.js'
+function speicher(init) {
+  const m = new Map(Object.entries(init))
+  return { get length() { return m.size }, key: (i) => [...m.keys()][i] ?? null, removeItem: (k) => m.delete(k), keys: () => [...m.keys()] }
+}
+test('Abmelden löscht nur die Anzeige-Caches des eigenen Benutzers', () => {
+  const ich = scopeFuerLeeren('https://p.supabase.co', 'u1')
+  const anderer = scopeFuerLeeren('https://p.supabase.co', 'u2')
+  const k = (o, s) => 'wc:v2:' + JSON.stringify([o, s])
+  const sp = speicher({ [k(ich, 'kunden')]: '1', [k(ich, 'halle')]: '2', [k(anderer, 'kunden')]: '3', 'sb-p-auth-token': 'x', andere: 'y' })
+  assert.equal(cacheLeeren(ich, sp), 2)
+  assert.deepEqual(sp.keys().sort(), [k(anderer, 'kunden'), 'andere', 'sb-p-auth-token'].sort())
+  assert.equal(cacheLeeren(null, sp), 0)
+})

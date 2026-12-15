@@ -128,6 +128,21 @@ export function cacheLesen(schluessel, owner = scope) {
   if (!owner || owner !== scope) return null
   try { return JSON.parse(localStorage.getItem(cacheKey(owner, schluessel)) || 'null') } catch { return null }
 }
+/**
+ * Beim Abmelden: zwischengespeicherte Anzeigedaten dieses Benutzers vom Gerät löschen
+ * (geteiltes Tablet in der Werkstatt). Die Warteschlange mit noch nicht gesendeten
+ * Änderungen bleibt erhalten, sonst gingen Daten verloren.
+ * @returns {number} Anzahl gelöschter Einträge
+ */
+export function cacheLeeren(owner = scope, speicher = typeof localStorage !== 'undefined' ? localStorage : null) {
+  if (!owner || !speicher) return 0
+  const praefix = 'wc:v2:' + JSON.stringify([owner]).slice(0, -1) + ','
+  const weg = []
+  for (let i = 0; i < speicher.length; i++) { const k = speicher.key(i); if (k && k.startsWith(praefix)) weg.push(k) }
+  for (const k of weg) { try { speicher.removeItem(k) } catch { /* egal */ } }
+  return weg.length
+}
+
 /** Laden mit Rückfall auf den letzten Stand */
 export async function mitCache(schluessel, laden) {
   const owner = scope

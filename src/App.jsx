@@ -4,7 +4,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
 import { Btn, useAction, useDialog } from './ui'
-import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
+import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope, cacheLeeren } from './lib/offline'
 import Icon, { ThemeSchalter } from './Icon'
 import { ladeFirma } from './lib/daten'
 import Login from './pages/Login'
@@ -186,6 +186,11 @@ function MobilNav({ ungelesen, abmelden, firma, suchen }) {
 }
 
 function Shell({ session, demo }) {
+  const abmelden = () => {
+    cacheLeeren()
+    try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }   // Chat-Verlauf mit Kundendaten
+    return supabase.auth.signOut()
+  }
   const [firma, setFirma] = useState(undefined)
   const [firmaFehler, setFirmaFehler] = useState(null)
   const loc = useLocation()
@@ -237,10 +242,10 @@ function Shell({ session, demo }) {
           ))}
           <div className="unten">
             <ThemeSchalter />
-            {!session.dev && <button className="link" onClick={() => supabase.auth.signOut()}><Icon name="abmelden" size={16} />Abmelden</button>}
+            {!session.dev && <button className="link" onClick={abmelden}><Icon name="abmelden" size={16} />Abmelden</button>}
           </div>
         </nav>
-        <MobilNav ungelesen={ungelesen} abmelden={session.dev ? null : () => supabase.auth.signOut()} firma={firma} suchen={() => setSuche(true)} />
+        <MobilNav ungelesen={ungelesen} abmelden={session.dev ? null : abmelden} firma={firma} suchen={() => setSuche(true)} />
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
           <OfflineLeiste />

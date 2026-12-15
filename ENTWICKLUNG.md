@@ -193,3 +193,10 @@ Automatische Prüfung des relativen Einstiegsskripts, verlinkter Assets, PWA-Dat
 ## Stand 420 – Offline-Wiederholung der Zeiterfassung
 - Geprüft: Offline-Aktionen Foto, Notiz, Status und Check-in sind gegen erneutes Senden gesichert (feste IDs bzw. Vorher-Prüfung).
 - **Behoben (Migration 051):** Gingen die Antworten auf `zeit_start`/`zeit_stopp` verloren, legte die Wiederholung einen zweiten Zeitblock mit gleicher Startzeit an → Arbeitszeit doppelt. Start mit identischer Gerätezeit gilt jetzt als derselbe Block. `test_051.sql` deckt den Fall ab (vorher rot, jetzt grün).
+
+## Stand 421 – Härtung: Exporte, geteilte Geräte, öffentliche Links
+- **CSV-Injection:** Der Rechnungsexport (Einstellungen) entschärft jetzt Texte, die mit `= + - @` beginnen (`csvExport` in `src/lib/csv.js`, getestet). DATEV-Dateien bleiben bewusst unverändert (Formatvorgabe).
+- **Geteiltes Tablet:** Beim Abmelden werden die zwischengespeicherten Anzeigedaten des Benutzers und der Assistenten-Chatverlauf (enthielt Kundennamen/offene Posten, ohne Benutzerbezug gespeichert) vom Gerät gelöscht. Die Offline-Warteschlange mit ungesendeten Änderungen bleibt erhalten.
+- **Migration 052:** `freigabe_frage` prüft jetzt das Ablaufdatum des Freigabe-Links. `test_052.sql` spielt Freigabe-Links als Rolle `anon` durch (kein Tabellenzugriff, fremder/abgelaufener Token, doppelte Entscheidung); Gegenprobe ohne 052 ist rot.
+- Edge Functions: `@supabase/supabase-js` auf 2.120.0 festgelegt. Dependabot für npm (wöchentlich) und GitHub Actions (monatlich).
+- Geprüft und in Ordnung: keine `innerHTML`-Stellen; öffentliche RPCs (Portal, Online-Termin) mit Token-Prüfung, Ratenbegrenzung und Spam-Falle.

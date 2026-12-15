@@ -1,3 +1,4 @@
+import { csvExport } from '../lib/csv'
 import { useState } from 'react'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
@@ -157,16 +158,6 @@ function Integritaet() {
   )
 }
 
-function csv(rows) {
-  if (!rows.length) return ''
-  const keys = Object.keys(rows[0])
-  const esc = (v) => {
-    if (v === null || v === undefined) return ''
-    const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v)
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  return '﻿' + [keys.join(';'), ...rows.map((r) => keys.map((k) => esc(r[k])).join(';'))].join('\r\n')
-}
 
 function Export() {
   const [jahr, setJahr] = useState(new Date().getFullYear())
@@ -175,7 +166,7 @@ function Export() {
     const rows = await q(supabase.from('v_export_rechnungen').select('*')
       .gte('rechnungsdatum', `${jahr}-01-01`).lte('rechnungsdatum', `${jahr}-12-31`))
     if (!rows.length) throw new Error(`Keine Rechnungen in ${jahr}`)
-    await download(csv(rows), `rechnungen_${jahr}.csv`, 'text/csv;charset=utf-8')
+    await download(csvExport(rows), `rechnungen_${jahr}.csv`, 'text/csv;charset=utf-8')
   })
   return (
     <Card title="Export für Steuerberater / Betriebsprüfung">

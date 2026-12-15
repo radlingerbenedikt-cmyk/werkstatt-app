@@ -10,7 +10,7 @@
 
 import { ImapFlow } from 'npm:imapflow@2.12.2'
 import { simpleParser } from 'npm:mailparser@3.15.2'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 import { abrufen, base64, sha256Hex } from './abruf.js'
 import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 

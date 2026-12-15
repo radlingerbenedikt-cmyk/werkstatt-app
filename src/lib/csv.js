@@ -27,3 +27,20 @@ export function dekodiere(bytes) {
   if (!utf8.includes('�')) return utf8
   return new TextDecoder('windows-1252').decode(bytes)
 }
+
+/**
+ * CSV für Excel/LibreOffice (Semikolon, BOM). Texte, die mit = + - @ Tab oder CR beginnen,
+ * bekommen ein ' vorangestellt, damit sie beim Öffnen nicht als Formel ausgeführt werden
+ * (CSV-Injection, z. B. ein Kundenname „=HYPERLINK(…)“). Zahlen bleiben Zahlen (Komma als Dezimalzeichen).
+ */
+export function csvExport(rows) {
+  if (!rows.length) return ''
+  const keys = Object.keys(rows[0])
+  const esc = (v) => {
+    if (v === null || v === undefined) return ''
+    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v)
+    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return '﻿' + [keys.map(esc).join(';'), ...rows.map((r) => keys.map((k) => esc(r[k])).join(';'))].join('\r\n')
+}
