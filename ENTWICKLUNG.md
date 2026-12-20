@@ -245,3 +245,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **`npm run check:live [App-URL]`** (`scripts/live-pruefung.mjs`): prüft ein echtes Supabase-Projekt von außen, nur lesend mit dem öffentlichen Schlüssel – Registrierung aus, keine Tabelle ohne Anmeldung lesbar, interne Funktionen gesperrt, Portal erreichbar, gefälschtes Token abgewiesen, Belege nicht öffentlich, Edge Functions nur angemeldet; optional Webseite (CSP, Einbettschutz, HTTPS). Gegen das Supabase-Testprojekt: alles OK. Unit-Test: jede einzeln eingebaute Lücke wird gemeldet, Nichterreichbarkeit zählt als Fehler.
 - **Updates:** pglite 0.6.3, Playwright 1.66.1, supabase-js 2.120.1 (auch in allen Edge Functions, `deno.lock` neu erzeugt), React Router 7.18.8, Vite 8.4.4; Actions checkout/setup-node v7, setup-java v6. `npm audit`: 0 Lücken. Dependabot schlägt react/react-dom künftig gemeinsam vor.
 - **Bewusst offen:** zxing 0.2/0.23 (Barcode-Scanner, 0.x-Sprung, braucht Kameratest am Gerät) und React 19 (großer Versionssprung).
+
+## Stand 429 – Edge Functions: Eingaben von außen begrenzt
+- **lieferschein-lesen:** neue Prüfung `eingabe.js` – nur PDF/JPEG/PNG/WebP/GIF, höchstens 10 MB, gültiges Base64, nur bekannte Modi, Diktat max. 4000 Zeichen. Vorher prüfte nur der Browser; über die API ließen sich beliebig große/fremde Dateien an die kostenpflichtige Claude-API schicken. Fehlertexte der Claude-API gehen nur noch ins Function-Log.
+- **push-senden:** sendet nur an echte Push-Dienste (Google, Apple, Mozilla, Microsoft) per HTTPS; andere Endpunkte werden nicht aufgerufen, sondern deaktiviert (Schutz gegen SSRF, z. B. Cloud-Metadaten-Adressen).
+- **Migration 057:** neue `push_abo`-Einträge nur mit `https://`-Endpunkt (NOT VALID, Bestand unangetastet); `test_057.sql`, Gegenprobe ohne 057 rot.
+- Geprüft und in Ordnung: `mail-senden` (Empfänger geprüft, max. 10, Anhänge max. 15 MB, kein Zeilenumbruch im Betreff, Dateinamen bereinigt).
+- Edge Functions müssen neu hochgeladen werden, damit die Prüfungen wirken.

@@ -9,6 +9,7 @@
 //   supabase functions deploy lieferschein-lesen
 
 import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
+import { pruefeEingabe } from './eingabe.js'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -101,15 +102,7 @@ Deno.serve(async (req) => {
   try {
     const key = Deno.env.get('ANTHROPIC_API_KEY')
     if (!key) throw new Error('ANTHROPIC_API_KEY ist nicht gesetzt')
-    const { datei_base64, media_type, modus, text } = await req.json()
-    if (modus === 'positionen' ? !text : !datei_base64) throw new Error(modus === 'positionen' ? 'Kein Text übergeben' : 'Keine Datei übergeben')
-
-    const istPdf = (media_type || '').includes('pdf')
-    const block = modus === 'positionen'
-      ? { type: 'text', text: `Diktat: ${String(text).slice(0, 4000)}` }
-      : istPdf
-      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: datei_base64 } }
-      : { type: 'image', source: { type: 'base64', media_type, data: datei_base64 } }
+    const { modus, block } = pruefeEingabe(await req.json().catch(() => null))
 
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -124,7 +117,10 @@ Deno.serve(async (req) => {
         messages: [{ role: 'user', content: [block, { type: 'text', text: PROMPTS[modus] || PROMPT }] }],
       }),
     })
-    if (!res.ok) throw new Error(`Claude-API: ${res.status} ${await res.text()}`)
+    if (!res.ok) {
+      console.error('Claude-API', res.status, (await res.text()).slice(0, 500))   // Details nur ins Function-Log
+      throw new Error(`Auslesen fehlgeschlagen (Claude-API ${res.status}). Bitte später erneut versuchen.`)
+    }
     const out = await res.json()
     const antwort = out.content.filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('')
     const json = JSON.parse(antwort.slice(antwort.indexOf('{'), antwort.lastIndexOf('}') + 1))
