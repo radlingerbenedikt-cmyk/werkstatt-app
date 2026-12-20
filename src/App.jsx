@@ -25,6 +25,7 @@ const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
+const TeileZuordnen = lazy(() => import('./pages/TeileZuordnen'))
 const WareneingangDetail = lazy(() => import('./pages/Wareneingang').then(m => ({ default: m.WareneingangDetail })))
 const Bank = lazy(() => import('./pages/Bank'))
 const Reifenhotel = lazy(() => import('./pages/Reifenhotel'))
@@ -131,7 +132,7 @@ const NAV = [
   { links: [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat']] },
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
-  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
+  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
   { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
 ]
 const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
@@ -275,6 +276,7 @@ function Shell({ session, demo }) {
               <Route path="/lieferanten" element={<Lieferanten />} />
               <Route path="/wareneingang" element={<Wareneingaenge />} />
               <Route path="/wareneingang/:id" element={<WareneingangDetail />} />
+              <Route path="/teile-zuordnen" element={<TeileZuordnen />} />
               <Route path="/auftraege" element={<Auftraege />} />
               <Route path="/auftraege/:id" element={<AuftragDetail />} />
               <Route path="/rechnungen" element={<Rechnungen />} />

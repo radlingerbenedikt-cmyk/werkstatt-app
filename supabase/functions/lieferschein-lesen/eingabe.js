@@ -4,7 +4,7 @@
  * durchgesetzt, damit niemand über die API beliebig große oder fremde Dateien an die
  * kostenpflichtige Claude-API schicken kann.
  */
-export const MODI = ['lieferschein', 'hu', 'kennzeichen', 'fahrzeugschein', 'tacho', 'positionen']
+export const MODI = ['lieferschein', 'beleg', 'hu', 'kennzeichen', 'fahrzeugschein', 'tacho', 'positionen']
 export const TYPEN = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif']
 export const MAX_DATEI_BYTES = 10 * 1024 * 1024
 export const MAX_TEXT = 4000

@@ -252,3 +252,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Migration 057:** neue `push_abo`-Einträge nur mit `https://`-Endpunkt (NOT VALID, Bestand unangetastet); `test_057.sql`, Gegenprobe ohne 057 rot.
 - Geprüft und in Ordnung: `mail-senden` (Empfänger geprüft, max. 10, Anhänge max. 15 MB, kein Zeilenumbruch im Betreff, Dateinamen bereinigt).
 - Edge Functions müssen neu hochgeladen werden, damit die Prüfungen wirken.
+
+## Stand 430 – Belege automatisch einordnen, Teile per Drag & Drop, Termin → Auftrag mit einem Klick
+- **Postfach (Gmail/IMAP):** `postfach-abrufen` liest nach dem Abruf neue PDF-Belege automatisch aus (Function `lieferschein-lesen`, neue Leseart `beleg`: Rechnung oder Lieferschein, Belegnummer, Fahrgestellnummer je Position) und ordnet sie ein – höchstens 5 pro Lauf, der Rest beim nächsten. Abschalten mit Secret `AUTO_EINORDNEN=0`. Fehlschläge bekommen eine Notiz und bleiben im Posteingang. Im Posteingang zusätzlich „🤖 Automatisch einordnen“ zum sofortigen Durchlauf.
+- **Migration 058:** `wareneingang.art` (lieferschein/rechnung), Positionen mit `fin`, `bezeichnung_beleg`, `fuer_lager`. `beleg_einlesen()` legt einen Wareneingang als Entwurf an (Buchen bleibt Handarbeit), findet oder legt Artikel an und hängt jede Position mit eindeutiger FIN direkt an den offenen Auftrag dieses Fahrzeugs (mit Artikelnr., Bezeichnung, EK; VK wie üblich). Eine Rechnung zu einem schon erfassten Lieferschein legt keinen zweiten Wareneingang an (kein doppelter Bestand). `teile_offen()` liefert die nicht zugeordneten Teile. `test_058.sql`, Gegenprobe ohne 058 rot.
+- **Neue Seite „Teile zuordnen“** (Lager & Einkauf): offene Teile links, laufende Aufträge rechts – per Drag & Drop oder antippen + Auftrag antippen (Tablet). Teilmengen möglich, „FIN passt“-Knopf, „Lagerware“ blendet Teile aus (auch nach dem Buchen erlaubt).
+- **Terminplan:** Klick auf eine Online-Anfrage öffnet „Als Auftrag anlegen“ bzw. „Anlegen + Check-in“ – ohne Umweg über die Anfragenliste. Nach dem Anlegen und im Termin-Dialog jeweils „🚗 Check-in“.
+- Demo: Posteingang → „Beispiel-Lieferschein mit FIN“.

@@ -53,6 +53,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
   const [ansicht, setAnsicht] = useState(() => (window.innerWidth < 800 ? 'liste' : 'tag'))
   const [bearbeiten, setBearbeiten] = useState(null)
   const [neu, setNeu] = useState(null)
+  const [anfrage, setAnfrage] = useState(null)
   const [ziehe, setZiehe] = useState(null)
   const [suchdauer, setSuchdauer] = useState(60)
   const [suchpuffer, setSuchpuffer] = useState(15)
@@ -135,7 +136,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
         <Card title={`Tagesagenda (${d.auftraege.length + d.anfragen.length})`}>
           <div className="agenda-liste">
             {[...d.auftraege.map(a => ({ a, zeit: a.termin })), ...d.anfragen.map(t => ({ t, zeit: t.start }))].sort((a,b) => new Date(a.zeit) - new Date(b.zeit)).map(({a,t,zeit}) => (
-              <button key={a ? `a-${a.id}` : `t-${t.id}`} className={`agenda-zeile ${a && konflikte.has(a.id) ? 'konflikt' : ''}`} onClick={() => a ? setBearbeiten(a) : zuAnfragen()}>
+              <button key={a ? `a-${a.id}` : `t-${t.id}`} className={`agenda-zeile ${a && konflikte.has(a.id) ? 'konflikt' : ''}`} onClick={() => a ? setBearbeiten(a) : setAnfrage(t)}>
                 <span className="mono">{uhr(zeit)}</span>
                 <span><b>{a ? a.fahrzeug?.kennzeichen || a.auftragsnr : t.kennzeichen || t.name}</b><small>{a ? a.kunde?.anzeigename : t.leistung}</small><small>{a ? d.buehnen.find(b => b.id === a.buehne_id)?.name || 'Ohne Platz' : 'Online-Anfrage'} · {a?.dauer_min || t?.dauer_min || 60} Min.</small></span>
                 <span>{a ? STATUS_TEXT[a.status] : 'Neu'}</span>
@@ -189,7 +190,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
                   {d.anfragen.map((t) => {
                     const s = new Date(t.start); const top = (minutenAmTag(s) - fenster[0]) * PPM
                     return (
-                      <button key={t.id} className="plan-block anfrage" style={{ top, height: Math.max(26, t.dauer_min * PPM - 2) }} onClick={zuAnfragen}>
+                      <button key={t.id} className="plan-block anfrage" style={{ top, height: Math.max(26, t.dauer_min * PPM - 2) }} onClick={() => setAnfrage(t)}>
                         <b>{t.kennzeichen || t.name}</b><span>{uhr(t.start)} · {t.leistung}</span>
                       </button>
                     )
@@ -233,7 +234,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
                     <span className="muted"> {(d.buehnen.find((b) => b.id === a.buehne_id)?.name || 'ohne Platz')}{a.aktionstag_id ? ' · ★ Aktion' : ''}</span>
                   </button>
                 ))}
-                {anf.map((x) => <button key={x.id} className="plan-zeile anfrage" onClick={zuAnfragen}><span className="mono">{uhr(x.start)}</span> <b>{x.kennzeichen || x.name}</b><span className="muted"> Anfrage</span></button>)}
+                {anf.map((x) => <button key={x.id} className="plan-zeile anfrage" onClick={() => setAnfrage(x)}><span className="mono">{uhr(x.start)}</span> <b>{x.kennzeichen || x.name}</b><span className="muted"> Anfrage</span></button>)}
                 {!liste.length && !anf.length && <div className="muted" style={{ fontSize: '.85rem', padding: '6px 0' }}>frei</div>}
               </div>
             )
@@ -241,7 +242,10 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
         </div>
       )}
       {bearbeiten && <TerminBearbeiten a={bearbeiten} buehnen={d?.buehnen || []} onClose={() => setBearbeiten(null)}
-        onSave={(t, b, dauer) => { verschieben(bearbeiten, t, b, dauer); setBearbeiten(null) }} onOpen={() => nav(`/auftraege/${bearbeiten.id}`)} />}
+        onSave={(t, b, dauer) => { verschieben(bearbeiten, t, b, dauer); setBearbeiten(null) }} onOpen={() => nav(`/auftraege/${bearbeiten.id}`)}
+        onCheckin={() => nav(`/checkin?auftrag=${bearbeiten.id}`)} />}
+      {anfrage && <AnfrageSchnell t={anfrage} firma={firma} onClose={() => setAnfrage(null)} zuAnfragen={() => { setAnfrage(null); zuAnfragen() }}
+        onAngelegt={() => state.reload()} />}
       {neu && <NeuerAuftrag vorgabe={neu} onClose={() => setNeu(null)} onSaved={() => { setNeu(null); state.reload() }} />}
     </>
   )
@@ -280,13 +284,13 @@ function Block({ a, fenster, konflikt, onDragStart, onDragEnd, onClick }) {
   )
 }
 
-function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen }) {
+function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
   const [termin, setTermin] = useState(lokalInput(a.termin))
   const [platz, setPlatz] = useState(a.buehne_id || buehnen[0]?.id || '')
   const [dauer, setDauer] = useState(a.dauer_min || 60)
   return (
     <Modal title={`${a.fahrzeug?.kennzeichen || a.auftragsnr} · ${a.kunde?.anzeigename || ''}`} onClose={onClose}
-      footer={<><Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
+      footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}>🚗 Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
       {a.kundenwunsch && <p className="notizen">{a.kundenwunsch}</p>}
       <div className="form">
         <Field label="Termin"><input type="datetime-local" value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
@@ -317,6 +321,37 @@ export function bestaetigungsText(t, firma, ja = true) {
     : `Hallo ${t.name},\n\nleider klappt ${wann} bei uns nicht. Rufen Sie uns gerne an${firma?.telefon ? ` (${firma.telefon})` : ''} oder buchen Sie online einen anderen Termin: ${terminLink()}\n\nViele Grüße\n${firma?.name || ''}`
 }
 
+/** Terminanfrage → Auftrag (Kunde/Fahrzeug werden gefunden oder angelegt, Platz gesucht); liefert die Auftrags-ID */
+async function terminZuAuftrag(t) {
+  const id = await rpc('termin_uebernehmen', { p_anfrage: t.id })
+  return typeof id === 'string' ? id : id?.termin_uebernehmen
+}
+
+/** Klick auf eine Anfrage im Plan: mit einem Klick als Auftrag anlegen – Check-in gleich oder später */
+function AnfrageSchnell({ t, firma, onClose, zuAnfragen, onAngelegt }) {
+  const nav = useNavigate()
+  const [run, busy] = useAction()
+  const [auftragId, setAuftragId] = useState(null)
+  const anlegen = (checkin) => run(async () => {
+    const id = await terminZuAuftrag(t)
+    onAngelegt?.()
+    if (checkin && id) { nav(`/checkin?auftrag=${id}`); return }
+    setAuftragId(id)
+  }, checkin ? undefined : 'Auftrag angelegt')
+  if (auftragId) return <AntwortSenden t={t} ja firma={firma} auftragId={auftragId} onClose={onClose}
+    onOpen={() => nav(`/auftraege/${auftragId}`)} onCheckin={() => nav(`/checkin?auftrag=${auftragId}`)} />
+  return (
+    <Modal title={`Anfrage: ${t.kennzeichen || t.name}`} onClose={onClose}
+      footer={<><Btn onClick={zuAnfragen}>Alle Anfragen</Btn><Btn onClick={() => anlegen(true)} disabled={busy}>Anlegen + Check-in</Btn>
+        <Btn variant="primary" onClick={() => anlegen(false)} disabled={busy}>Als Auftrag anlegen</Btn></>}>
+      <p><b>{new Date(t.start).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })} {uhr(t.start)}</b> · {t.dauer_min} Min. · {t.leistung}</p>
+      <p>{t.name}{t.kennzeichen ? ` · ${t.kennzeichen}` : ''}{t.fahrzeug ? ` · ${t.fahrzeug}` : ''}{t.telefon ? ` · ${t.telefon}` : ''}</p>
+      {t.notiz && <p className="notizen">{t.notiz}</p>}
+      <p className="muted" style={{ fontSize: '.85rem' }}>Kunde und Fahrzeug werden gefunden oder neu angelegt, ein freier Platz wird gesucht. Den Check-in (Fotos, km, Unterschrift) kannst du jetzt oder später machen – z. B. aus dem Plan oder der Halle.</p>
+    </Modal>
+  )
+}
+
 function Anfragen({ onChange }) {
   const nav = useNavigate()
   const { firma } = useFirma()
@@ -332,9 +367,9 @@ function Anfragen({ onChange }) {
   }, [alle])
 
   const uebernehmen = (t) => run(async () => {
-    const id = await rpc('termin_uebernehmen', { p_anfrage: t.id })
+    const auftragId = await terminZuAuftrag(t)
     state.reload(); onChange?.()
-    setAntwort({ t, ja: true, auftragId: typeof id === 'string' ? id : id?.termin_uebernehmen })
+    setAntwort({ t, ja: true, auftragId })
   }, 'Termin übernommen – Auftrag angelegt')
   const ablehnen = (t) => run(async () => {
     if (!(await dialog.confirm(`Anfrage von ${t.name} (${datum(t.start)} ${uhr(t.start)}) ablehnen?`, { ok: 'Ablehnen', danger: true }))) return
@@ -361,17 +396,18 @@ function Anfragen({ onChange }) {
             : t.status === 'bestaetigt' ? <Btn className="small" onClick={() => nav(`/auftraege/${t.auftrag_id}`)}>Auftrag →</Btn> : <Badge>abgelehnt</Badge> },
         ]} />
       </Card>
-      {antwort && <AntwortSenden {...antwort} firma={firma} onClose={() => setAntwort(null)} onOpen={() => nav(`/auftraege/${antwort.auftragId}`)} />}
+      {antwort && <AntwortSenden {...antwort} firma={firma} onClose={() => setAntwort(null)} onOpen={() => nav(`/auftraege/${antwort.auftragId}`)}
+        onCheckin={() => nav(`/checkin?auftrag=${antwort.auftragId}`)} />}
     </>
   )
 }
 
-function AntwortSenden({ t, ja, firma, onClose, onOpen, auftragId }) {
+function AntwortSenden({ t, ja, firma, onClose, onOpen, onCheckin, auftragId }) {
   const [text, setText] = useState(bestaetigungsText(t, firma, ja))
   const betreff = ja ? `Terminbestätigung ${datum(t.start)} ${uhr(t.start)} Uhr` : 'Ihre Terminanfrage'
   return (
     <Modal title={ja ? '✔ Übernommen – Kunde Bescheid geben' : 'Kunde Bescheid geben'} onClose={onClose}
-      footer={<>{ja && auftragId && <Btn onClick={onOpen}>Auftrag öffnen</Btn>}<Btn onClick={onClose}>Fertig</Btn></>}>
+      footer={<>{ja && auftragId && onCheckin && <Btn onClick={onCheckin}>🚗 Check-in starten</Btn>}{ja && auftragId && <Btn onClick={onOpen}>Auftrag öffnen</Btn>}<Btn onClick={onClose}>Fertig</Btn></>}>
       <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} aria-label="Nachricht" />
       <div className="halle-knoepfe zwei" style={{ marginTop: 12 }}>
         {t.telefon && <a className="btn" href={`https://wa.me/${waNr(t.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}

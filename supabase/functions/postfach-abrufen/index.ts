@@ -7,11 +7,16 @@
 //   supabase functions deploy postfach-abrufen
 //
 // Automatisch alle 30 Minuten: siehe README (Supabase → Integrations → Cron).
+//
+// Danach werden neue PDF-Belege automatisch ausgelesen (Rechnung/Lieferschein, Fahrgestellnummern)
+// und eingeordnet – über die Function lieferschein-lesen (braucht ANTHROPIC_API_KEY).
+// Abschalten: supabase secrets set AUTO_EINORDNEN=0
 
 import { ImapFlow } from 'npm:imapflow@2.12.2'
 import { simpleParser } from 'npm:mailparser@3.15.2'
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { abrufen, base64, sha256Hex } from './abruf.js'
+import { einordnen } from './einordnen.js'
 import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 
 const CORS = {
@@ -41,7 +46,19 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message)
       return true
     }
-    const r = await abrufen({ ImapFlow, simpleParser, cfg, speichern })
+    const r: Record<string, unknown> = await abrufen({ ImapFlow, simpleParser, cfg, speichern })
+    if (Deno.env.get('AUTO_EINORDNEN') !== '0') {
+      const dienst = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+      const lesen = async (b: { inhalt_base64: string }) => {
+        const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/lieferschein-lesen`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${dienst}`, apikey: dienst, 'content-type': 'application/json' },
+          body: JSON.stringify({ modus: 'beleg', datei_base64: b.inhalt_base64, media_type: 'application/pdf' }),
+        })
+        return await res.json().catch(() => ({ error: `lieferschein-lesen antwortet nicht (${res.status})` }))
+      }
+      r.einordnen = await einordnen({ db, lesen }).catch((e) => ({ fehler: String((e as Error)?.message || e) }))
+    }
     return json(200, r)
   } catch (e) {
     const m = String((e as Error)?.message || e)

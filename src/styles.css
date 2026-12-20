@@ -785,3 +785,17 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
 .side a.brand, .side a.brand:hover, .side a.brand.active { display: flex; background: transparent; padding: 6px 10px 16px; margin: 0; color: var(--side-strong); font-weight: 700; font-size: 1rem; box-shadow: none; border-radius: 10px; }
 .side a.brand.active::before { display: none; }
 .start-knopf.klein { min-height: 38px; margin: 0; padding: 0 12px; font-size: .9rem; }
+
+/* Teile zuordnen (Drag & Drop) */
+.teile-zuordnen { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.teile-zuordnen > .card:last-child { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+@media (max-width: 900px) { .teile-zuordnen { grid-template-columns: 1fr; } .teile-zuordnen > .card:last-child { position: static; max-height: none; } }
+.teil-karte { display: grid; gap: 4px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 10px; background: var(--surface-2); cursor: grab; }
+.teil-karte:hover { border-color: var(--accent); }
+.teil-karte.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.teil-kopf { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.teil-aktionen { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.auftrag-ziel { display: grid; gap: 3px; width: 100%; text-align: left; padding: 10px; margin-bottom: 8px; border: 2px dashed var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.auftrag-ziel.bereit { border-color: var(--info); }
+.auftrag-ziel.passt { border-style: solid; border-color: var(--ok); }
+.auftrag-ziel.ueber { border-style: solid; border-color: var(--accent); background: var(--surface-2); }

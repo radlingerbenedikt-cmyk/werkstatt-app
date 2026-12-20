@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, q, demoMode } from '../supabase'
+import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad } from '../ui'
 import { datumZeit } from '../lib/format'
@@ -11,6 +11,8 @@ import SmartOffice from "./SmartOffice"
 
 const bytesAus = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
 export const alsDatei = (p) => new File([bytesAus(p.inhalt_base64)], p.dateiname, { type: p.mime_typ || (/\.xml$/i.test(p.dateiname) ? 'application/xml' : 'application/pdf') })
+
+import { einordnen } from '../../supabase/functions/postfach-abrufen/einordnen.js'
 
 export default function Posteingang() {
   const nav = useNavigate()
@@ -53,6 +55,37 @@ export default function Posteingang() {
     state.reload()
   }, 'Beispiel-Mail ist angekommen')
 
+  // Alle neuen PDF-Belege jetzt auslesen (Rechnung/Lieferschein, FIN) und einordnen – wie der automatische Abruf
+  const automatisch = () => run(async () => {
+    if (demoMode) throw new Error('Das Auslesen per KI braucht Supabase. In der Demo: „Beispiel-Lieferschein mit FIN“.')
+    const lesen = async (b) => {
+      const { data, error } = await supabase.functions.invoke('lieferschein-lesen', { body: { modus: 'beleg', datei_base64: b.inhalt_base64, media_type: 'application/pdf' } })
+      if (error || data?.error) throw new Error(data?.error || 'Funktion „lieferschein-lesen“ nicht erreichbar')
+      return data
+    }
+    const r = await einordnen({ db: supabase, lesen, max: 20, nochmal: true })
+    setAbrufbericht((b) => ({ ...(b || {}), einordnen: r }))
+    state.reload()
+  })
+  // Demo: Lieferschein mit der FIN eines offenen Auftrags → Teil hängt sofort am Auftrag
+  const beispielLieferschein = () => run(async () => {
+    const offen = await q(supabase.from('auftrag').select('id, fahrzeug(fin, kennzeichen)').in('status', ['angenommen', 'in_arbeit']).limit(50))
+    const mitFin = offen.find((a) => a.fahrzeug?.fin?.length === 17)
+    const pe = await q(supabase.from('posteingang').insert({
+      nachricht_id: `demo-ls-${Date.now()}@teilehandel.example`, absender: 'Teilegroßhandel Beispiel <lieferschein@teilehandel.example>',
+      betreff: 'Lieferschein', dateiname: 'lieferschein.pdf', mime_typ: 'application/pdf', inhalt_base64: btoa('%PDF-1.4 Beispiel'), groesse: 17,
+    }).select('id').single())
+    const r = await rpc('beleg_einlesen', { p_posteingang: pe.id, p_daten: {
+      art: 'lieferschein', lieferant: 'Teilegroßhandel Beispiel', nummer: `LS-${String(Date.now()).slice(-6)}`, datum: new Date().toISOString().slice(0, 10),
+      positionen: [
+        { herstellernr: '34116860912', bezeichnung: 'Bremsscheibe vorne', menge: 2, einheit: 'Stk', ek_netto: 48.9, fin: mitFin?.fahrzeug.fin || null },
+        { herstellernr: '34106884509', bezeichnung: 'Bremsbelagsatz vorne', menge: 1, einheit: 'Satz', ek_netto: 39.5, fin: mitFin?.fahrzeug.fin || null },
+        { artikelnr: 'WISCH-600', bezeichnung: 'Scheibenwischer 600 mm', menge: 4, einheit: 'Stk', ek_netto: 7.2 },
+      ] } })
+    setAbrufbericht((b) => ({ ...(b || {}), einordnen: { eingeordnet: 1, zugeordnet: Number(r?.zugeordnet ?? r?.beleg_einlesen?.zugeordnet ?? 0), fehlgeschlagen: 0, kz: mitFin?.fahrzeug.kennzeichen } }))
+    state.reload()
+  }, 'Beispiel-Lieferschein eingeordnet')
+
   const importieren = (p) => run(async () => {
     const voll = await laden(p)
     try {
@@ -78,11 +111,15 @@ export default function Posteingang() {
     <Page title="Posteingang" sub="Rechnungen, die per E-Mail an dein Rechnungs-Postfach kommen"
       actions={<>
         {demoMode && <Btn onClick={simulieren} disabled={busy}>Beispiel-Mail simulieren</Btn>}
+        {demoMode && <Btn onClick={beispielLieferschein} disabled={busy}>Beispiel-Lieferschein mit FIN</Btn>}
+        {!demoMode && <Btn onClick={automatisch} disabled={busy}>🤖 Automatisch einordnen</Btn>}
+        <Btn onClick={() => nav('/teile-zuordnen')}>Teile zuordnen</Btn>
         <Btn variant="primary" onClick={abrufen} disabled={busy}>📥 Postfach abrufen</Btn>
       </>}>
       <SmartOffice belege={state.data || []} />
       {abrufbericht && <Card title="Letzter Postfachabruf">
-        <p>{abrufbericht.mails ?? 0} Nachrichten · {abrufbericht.anhaenge ?? 0} neue Anhänge · {abrufbericht.doppelt ?? 0} Dubletten · {abrufbericht.ohneAnhang ?? 0} ohne PDF/XML</p>
+        {abrufbericht.mails !== undefined && <p>{abrufbericht.mails ?? 0} Nachrichten · {abrufbericht.anhaenge ?? 0} neue Anhänge · {abrufbericht.doppelt ?? 0} Dubletten · {abrufbericht.ohneAnhang ?? 0} ohne PDF/XML</p>}
+        {abrufbericht.einordnen && <p>Automatisch eingeordnet: <b>{abrufbericht.einordnen.eingeordnet ?? 0}</b> Belege · <b>{abrufbericht.einordnen.zugeordnet ?? 0}</b> Teile per Fahrgestellnummer direkt am Auftrag{abrufbericht.einordnen.kz ? ` (${abrufbericht.einordnen.kz})` : ''}{abrufbericht.einordnen.fehlgeschlagen ? ` · ${abrufbericht.einordnen.fehlgeschlagen} nicht lesbar (siehe Notiz)` : ''}{abrufbericht.einordnen.fehler ? ` · Fehler: ${abrufbericht.einordnen.fehler}` : ''} – <a href="#/teile-zuordnen">übrige Teile zuordnen →</a></p>}
         {(abrufbericht.fehler > 0 || abrufbericht.abgelehnt > 0) && <p role="alert">{abrufbericht.fehler ?? 0} Verarbeitungsfehler, {abrufbericht.abgelehnt ?? 0} leere oder zu große Anhänge. Betroffene Nachrichten bleiben zur Prüfung ungelesen, soweit der Mailserver dies unterstützt.</p>}
       </Card>}
       <label className="field"><span>Belege suchen (geladene Liste)</span><input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Absender, Betreff, Dateiname" /></label>
@@ -92,7 +129,7 @@ export default function Posteingang() {
           { key: 'empfangen_am', label: 'Eingang', render: (p) => datumZeit(p.empfangen_am) },
           { key: 'absender', label: 'Von', render: (p) => <>{p.absender}<div className="muted" style={{ fontSize: '.8rem' }}>{p.betreff}</div></> },
           { key: 'dateiname', label: 'Anhang', render: (p) => <>{/\.xml$/i.test(p.dateiname) ? <Badge color="blau">E-Rechnung</Badge> : <Badge>PDF</Badge>} {p.dateiname}</> },
-          { key: 'status', label: 'Status', render: (p) => p.status === 'neu' ? <Badge color="gelb">neu</Badge> : p.status === 'importiert' ? <a href={`#/wareneingang/${p.wareneingang_id}`}><Badge color="gruen">importiert</Badge></a> : <Badge>ignoriert</Badge> },
+          { key: 'status', label: 'Status', render: (p) => <>{p.status === 'neu' ? <Badge color="gelb">neu</Badge> : p.status === 'importiert' ? <a href={`#/wareneingang/${p.wareneingang_id}`}><Badge color="gruen">importiert</Badge></a> : <Badge>ignoriert</Badge>}{p.notiz && <div className="muted" style={{ fontSize: '.78rem', maxWidth: 260 }}>{p.notiz}</div>}</> },
           { key: 'akt', label: '', render: (p) => <span className="actions">
             <Btn className="small" disabled={busy} onClick={() => zeigen(p)}>Ansehen</Btn>
             {p.status === 'neu' && <><Btn className="small" variant="primary" disabled={busy} onClick={() => importieren(p)}>Importieren</Btn><Btn className="small" disabled={busy} onClick={() => ignorieren(p)}>Ignorieren</Btn></>}
