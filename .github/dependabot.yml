@@ -9,6 +9,9 @@ updates:
       day: monday
     open-pull-requests-limit: 3
     groups:
+      # react und react-dom funktionieren nur in derselben Version – immer gemeinsam vorschlagen
+      react:
+        patterns: ['react', 'react-dom']
       kleinere-updates:
         update-types: [minor, patch]
   - package-ecosystem: github-actions

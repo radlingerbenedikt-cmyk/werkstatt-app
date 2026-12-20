@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `055` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `056` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -25,10 +25,17 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `053_belege_speicher.sql` | Belegablage: nur PDF/Bilder bis 20 MB, feste Ordner |
 | `054_mitarbeiter_zugang.sql` | Zugang nur für freigeschaltete Mitarbeiter |
 | `055_rechte_ausdruecklich.sql` | Rechte ausdrücklich vergeben – **in neuen Supabase-Projekten Pflicht**, sonst „permission denied“ |
+| `056_zugang_protokoll.sql` | Freischaltungen/Sperren im Änderungsprotokoll |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.
 Bei einem neuen Projekt läuft Teil 1 (Grundschema) nur **einmal** – bei einem Fehler dort nicht wiederholen, sondern melden.
+
+**Von außen prüfen** (nur lesend, mit dem öffentlichen Schlüssel aus `.env.local`):
+```bash
+npm run check:live
+```
+Mit Webseite: `npm run check:live -- https://deine-app.netlify.app` – prüft zusätzlich die Sicherheits-Header.
 
 Dann **`supabase/pruefen.sql`** einfügen → Run. Erwartet: überall **OK**, nur die letzte Zeile „Selbstregistrierung“ selbst ansehen.
 Steht irgendwo **FEHLT**, sagt die Spalte „hinweis“, was zu tun ist.

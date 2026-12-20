@@ -3,7 +3,7 @@
 //   curl -X POST https://<projekt>.supabase.co/functions/v1/datensicherung -H "x-sicherung-key: <SICHERUNG_KEY>"
 // Secrets: SICHERUNG_KEY (Pflicht), SICHERUNG_PASSWORT (optional, verschlüsselt die Datei),
 //          SICHERUNG_TAGE (optional, wie lange Sicherungen im Bucket bleiben, Standard 90)
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import JSZip from 'npm:jszip@3.10.1'
 import { ladenMitSupabase, sicherungErstellen } from './kern.js'
 import { pruefeSchluessel } from '../_shared/zugriff.js'

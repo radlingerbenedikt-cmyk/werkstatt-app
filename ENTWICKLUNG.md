@@ -239,3 +239,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Vergleichstest:** alt und neu sind nach allen Migrationen Recht für Recht identisch, auch für später angelegte Tabellen/Funktionen/Ansichten.
 - `pruefen.sql`: neue Zeile „055 Rechte für angemeldete Benutzer“.
 - Hinweis für künftige Migrationen: Rechte ausdrücklich vergeben (`grant … to authenticated`), neue Tabellen zusätzlich mit `werkstatt_intern.nur_mitarbeiter_absichern()` absichern.
+
+## Stand 428 – Protokoll, Live-Prüfung, Updates
+- **Migration 056:** Freischalten und Sperren (`mitarbeiter_zugang`) stehen mit ausführendem Benutzer im `audit_log`. `test_056.sql` (Gegenprobe ohne 056 rot); Protokoll bleibt für Mitarbeiter unlöschbar.
+- **`npm run check:live [App-URL]`** (`scripts/live-pruefung.mjs`): prüft ein echtes Supabase-Projekt von außen, nur lesend mit dem öffentlichen Schlüssel – Registrierung aus, keine Tabelle ohne Anmeldung lesbar, interne Funktionen gesperrt, Portal erreichbar, gefälschtes Token abgewiesen, Belege nicht öffentlich, Edge Functions nur angemeldet; optional Webseite (CSP, Einbettschutz, HTTPS). Gegen das Supabase-Testprojekt: alles OK. Unit-Test: jede einzeln eingebaute Lücke wird gemeldet, Nichterreichbarkeit zählt als Fehler.
+- **Updates:** pglite 0.6.3, Playwright 1.66.1, supabase-js 2.120.1 (auch in allen Edge Functions, `deno.lock` neu erzeugt), React Router 7.18.8, Vite 8.4.4; Actions checkout/setup-node v7, setup-java v6. `npm audit`: 0 Lücken. Dependabot schlägt react/react-dom künftig gemeinsam vor.
+- **Bewusst offen:** zxing 0.2/0.23 (Barcode-Scanner, 0.x-Sprung, braucht Kameratest am Gerät) und React 19 (großer Versionssprung).
