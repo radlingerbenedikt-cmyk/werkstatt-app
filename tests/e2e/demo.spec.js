@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 // Hauptseiten aus App.jsx. Neue Seiten hier ergänzen.
-const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/auftraege', '/rechnungen', '/bank',
+const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
   '/steuerberater', '/datenuebernahme', '/einstellungen', '/termin']

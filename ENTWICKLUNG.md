@@ -259,3 +259,8 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Neue Seite „Teile zuordnen“** (Lager & Einkauf): offene Teile links, laufende Aufträge rechts – per Drag & Drop oder antippen + Auftrag antippen (Tablet). Teilmengen möglich, „FIN passt“-Knopf, „Lagerware“ blendet Teile aus (auch nach dem Buchen erlaubt).
 - **Terminplan:** Klick auf eine Online-Anfrage öffnet „Als Auftrag anlegen“ bzw. „Anlegen + Check-in“ – ohne Umweg über die Anfragenliste. Nach dem Anlegen und im Termin-Dialog jeweils „🚗 Check-in“.
 - Demo: Posteingang → „Beispiel-Lieferschein mit FIN“.
+
+## Stand 431 – Öffentliche Demo
+- `.github/workflows/demo.yml` baut die Demo bei jedem Push auf `main`, prüft sie im Browser und veröffentlicht sie auf GitHub Pages: https://radlingerbenedikt-cmyk.github.io/werkstatt-app/ (Settings → Pages → Source „GitHub Actions“).
+- Jeder Besucher hat eine eigene Datenbank im Browser mit erfundenen Beispieldaten; keine Verbindung zu Supabase. Demo mit `noindex`, Firmenname aus der Beispiel-E-Rechnung entfernt.
+- Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).

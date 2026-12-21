@@ -13,7 +13,9 @@ export default defineConfig(({command, mode}) => {
   }
   return {
   // Demo: Datenbank läuft im Browser, keine externen Verbindungen
-  plugins: [react(), sicherheitsheader({ supabaseUrl: mode === 'demo' ? null : env.VITE_SUPABASE_URL })],
+  plugins: [react(), sicherheitsheader({ supabaseUrl: mode === 'demo' ? null : env.VITE_SUPABASE_URL }),
+    // Die öffentliche Demo soll nicht in Suchmaschinen auftauchen
+    mode === 'demo' && { name: 'demo-noindex', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }] }],
   base: './',
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   build: { chunkSizeWarningLimit: 3000 },

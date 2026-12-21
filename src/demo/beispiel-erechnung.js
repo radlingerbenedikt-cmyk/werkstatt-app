@@ -7,7 +7,7 @@ export function beispielERechnung(firmenname) {
   const heute = iso(d)
   const faellig = iso(new Date(d.getTime() + 30 * 86400000))
   const nr = `TG-${d.getFullYear()}-${String(Math.floor(Math.random() * 90000) + 10000)}`
-  const kaeufer = esc(firmenname || 'Radlinger KFZ GmbH')
+  const kaeufer = esc(firmenname || 'Kfz-Service Muster')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
