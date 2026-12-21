@@ -87,7 +87,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
   await test.step('Am Handy ragt nichts über den Rand', async () => {
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
-    await page.addStyleTag({ content: '* { letter-spacing: .06em !important }' })   // breite Schrift wie auf anderen Geräten
+    await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
     for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({

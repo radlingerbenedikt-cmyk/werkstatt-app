@@ -873,7 +873,10 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
   .btn { white-space: normal; max-width: 100%; }
   .btn.gross { padding-block: 8px; }
   .halle-knoepfe.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hallenplan > *, .hallenplan .card-head { flex-wrap: wrap; }
+  .hallenplan > * { flex-wrap: wrap; }
+  .hallenplan-platz .badge { white-space: normal; max-width: 100%; box-sizing: border-box; justify-self: start; align-self: flex-start; }
+  .halle-kopf .actions { gap: 6px; min-width: 0; }
+  .halle-kopf .actions > .link { padding-inline: 2px; }
   .zuordnung-popup { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .retoure-aktion { margin-top: 6px; }
   .demo-leiste { position: relative; }
