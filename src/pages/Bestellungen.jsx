@@ -3,7 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Loading, Page, Table, useAction, useDialog, useLoad } from '../ui'
-import { datum, datumZeit, eur, num } from '../lib/format'
+import { datum, datumZeit, download, eur, num } from '../lib/format'
+import { csvExport } from '../lib/csv'
 import { mailSenden } from '../MailVersand'
 
 const STATUS = { entwurf: ['Entwurf', 'grau'], bestellt: ['bestellt', 'blau'], geliefert: ['geliefert', 'gruen'], storniert: ['storniert', 'rot'] }
@@ -101,7 +102,7 @@ export function BestellungDetail() {
   const dialog = useDialog()
   const state = useLoad(async () => {
     const [b, pos] = await Promise.all([
-      q(supabase.from('bestellung').select('*, lieferant(*)').eq('id', id).single()),
+      q(supabase.from('bestellung').select('*, lieferant(*), auftrag(auftragsnr)').eq('id', id).single()),
       q(supabase.from('bestellposition').select('*').eq('bestellung_id', id).order('bezeichnung')),
     ])
     return { b, pos }
@@ -134,7 +135,7 @@ export function BestellungDetail() {
   })
 
   return (
-    <Page title={`Bestellung ${b.nr}`} back="/bestellungen?r=liste" sub={<><Badge color={STATUS[b.status][1]}>{STATUS[b.status][0]}</Badge> · {L.name}{b.bestellt_am ? ` · bestellt ${datumZeit(b.bestellt_am)}` : ''}{b.gesendet_an ? ` an ${b.gesendet_an}` : ''}</>}
+    <Page title={`Bestellung ${b.nr}`} back="/bestellungen?r=liste" sub={<><Badge color={STATUS[b.status][1]}>{STATUS[b.status][0]}</Badge> · {L.name}{b.auftrag && <> · für <a href={`#/auftraege/${b.auftrag_id}`}>Auftrag {b.auftrag.auftragsnr}</a></>}{b.bestellt_am ? ` · bestellt ${datumZeit(b.bestellt_am)}` : ''}{b.gesendet_an ? ` an ${b.gesendet_an}` : ''}</>}
       actions={<>
         {b.status === 'entwurf' && <Btn className="danger" onClick={() => markieren('storniert', 'Storniert')}>Verwerfen</Btn>}
         {b.status === 'entwurf' && <Btn variant={L.email ? 'default' : 'primary'} onClick={() => markieren('bestellt', 'Als bestellt markiert')}>Telefonisch bestellt</Btn>}
@@ -159,6 +160,7 @@ export function BestellungDetail() {
           <pre className="mail-text">{text}</pre>
           <div className="actions" style={{ marginTop: 10 }}>
             <Btn className="small" onClick={() => navigator.clipboard?.writeText(text)}>Text kopieren</Btn>
+            <Btn className="small" onClick={() => download(new TextEncoder().encode(csvExport(pos.map((p) => ({ Bestellnummer: p.artikelnr || '', Bezeichnung: p.bezeichnung, Menge: Number(p.menge), Einheit: p.einheit })))), `Bestellung_${b.nr}.csv`, 'text/csv')}>CSV für den Shop</Btn>
             {L.email && <a className="btn small" href={`mailto:${L.email}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`}>Im Mailprogramm öffnen</a>}
             {L.telefon && <a className="btn small" href={`tel:${L.telefon}`}>📞 {L.telefon}</a>}
           </div>

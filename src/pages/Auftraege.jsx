@@ -1,5 +1,6 @@
 import Uebergabe from '../Uebergabe'
 import Unfallakte from '../Unfallakte'
+import TeileKarte from '../TeileKarte'
 import { LeihwagenKarte } from './Leihwagen'
 import Zustandscheck from "./Zustandscheck"
 import { useState } from 'react'
@@ -233,6 +234,7 @@ export function AuftragDetail() {
       </div>
       {a.fahrzeug && <Zustandscheck key={`zustand-${id}`} />}
       <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} />
+      <TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} />
       <div className="grid2">
         <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
         {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}

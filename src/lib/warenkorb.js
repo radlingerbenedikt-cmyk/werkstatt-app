@@ -1,0 +1,59 @@
+import { deZahl, leseTabelle } from './datenuebernahme.js'
+
+/** Warenkorb eines Teile-Shops lesen: kopierte Tabelle oder CSV. Kein Händlerformat wird vorausgesetzt. */
+export const SPALTEN = [
+  { key: 'bestellnr', label: 'Bestellnummer Händler', syn: ['bestellnr', 'bestellnummer', 'artikelnr', 'artikelnummer', 'artnr', 'haendlernr', 'katalognr', 'teilenr', 'teilenummer'] },
+  { key: 'herstellernr', label: 'Herstellernummer', syn: ['herstellernr', 'herstellernummer', 'herstellerartikelnr', 'herstellerartikelnummer', 'oenummer'] },
+  { key: 'hersteller', label: 'Hersteller', syn: ['hersteller', 'marke', 'einspeiser'] },
+  { key: 'ean', label: 'EAN', syn: ['ean', 'gtin', 'barcode'] },
+  { key: 'bezeichnung', label: 'Bezeichnung', syn: ['bezeichnung', 'artikelbezeichnung', 'artikel', 'beschreibung', 'artikelname', 'produkt', 'name'] },
+  { key: 'menge', label: 'Menge', syn: ['menge', 'anzahl', 'stueck', 'stk', 'qty', 'bestellmenge'] },
+  { key: 'einheit', label: 'Einheit', syn: ['einheit', 'me', 'mengeneinheit'] },
+  { key: 'ek_netto', label: 'EK netto je Stück', syn: ['eknetto', 'ek', 'einkaufspreis', 'ihrpreis', 'nettopreis', 'einzelpreis', 'einzelpreisnetto', 'stueckpreis', 'preis', 'preisnetto', 'epreis'] },
+  { key: 'gesamt', label: 'EK gesamt netto', syn: ['gesamt', 'gesamtpreis', 'gesamtnetto', 'summe', 'positionswert', 'betrag', 'gesamtpreisnetto', 'zeilensumme'] },
+  { key: 'vk_netto', label: 'VK netto je Stück', syn: ['vk', 'vknetto', 'verkaufspreis', 'verkaufspreisnetto'] },
+]
+const norm = (s) => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/€|eur\b/g, '').replace(/[^a-z0-9]/g, '')
+
+export function spaltenErkennen(kopf) {
+  const n = kopf.map(norm), belegt = new Set(), aus = {}
+  for (const s of SPALTEN) for (const w of s.syn) {
+    const i = n.findIndex((h, j) => h === w && !belegt.has(j))
+    if (i >= 0) { aus[s.key] = i; belegt.add(i); break }
+  }
+  return aus
+}
+
+/** Text aus der Zwischenablage oder Datei-Bytes → { kopf, zeilen, sp } */
+export function warenkorbLesen(quelle) {
+  let bytes = quelle
+  if (typeof quelle === 'string') {
+    // Aus Webseiten kopierte Tabellen sind mit Tabulator getrennt
+    const text = quelle.includes('\t') ? quelle.split(/\r?\n/).map((z) => z.split('\t').map((f) => `"${f.trim().replace(/^"(.*)"$/, '$1').replace(/"/g, '""')}"`).join(';')).join('\n') : quelle
+    bytes = new TextEncoder().encode(text)
+  }
+  const t = leseTabelle(bytes)
+  const sp = spaltenErkennen(t.kopf)
+  if (Object.keys(sp).length >= 2) return { ...t, sp }
+  // Keine Überschriften: erste Zeile gehört zu den Daten, Spalten wählt der Mensch
+  return { kopf: t.kopf.map((_, i) => `Spalte ${i + 1}`), zeilen: [t.kopf, ...t.zeilen], sp: {} }
+}
+
+const r4 = (x) => Math.round(x * 10000) / 10000
+
+/** Tabelle + Spaltenwahl → Positionen; jede mit `fehler` (nicht übernehmbar) oder `warnung` */
+export function warenkorbPositionen({ zeilen }, sp) {
+  const f = (z, k) => (sp[k] == null || sp[k] < 0 ? '' : String(z[sp[k]] ?? '').trim())
+  return zeilen.filter((z) => !/^(gesamt|gesamtsumme|summe|zwischensumme|netto|brutto|mwst|versand)/i.test(z.find((x) => x.trim()) || '')).map((z) => {
+    const menge = sp.menge == null || sp.menge < 0 ? 1 : deZahl(f(z, 'menge').replace(/\s*(stk|stück|x|st|l|satz)\.?$/i, ''))
+    const gesamt = deZahl(f(z, 'gesamt'))
+    let ek = deZahl(f(z, 'ek_netto')), warnung = null
+    if (ek == null && gesamt != null && menge > 0) ek = r4(gesamt / menge)
+    else if (ek != null && gesamt != null && menge > 0 && Math.abs(ek * menge - gesamt) > 0.02 + menge * 0.005) warnung = 'Menge × Preis ergibt nicht die Gesamtsumme'
+    const p = { bestellnr: f(z, 'bestellnr'), herstellernr: f(z, 'herstellernr'), hersteller: f(z, 'hersteller'), ean: f(z, 'ean'), bezeichnung: f(z, 'bezeichnung'), einheit: f(z, 'einheit'), menge, ek_netto: ek, vk_netto: deZahl(f(z, 'vk_netto')) }
+    const fehler = !(menge > 0) ? 'Menge fehlt' : ek == null || ek < 0 ? 'Preis fehlt' : !p.bezeichnung && !p.bestellnr && !p.herstellernr ? 'Bezeichnung fehlt' : null
+    if (!warnung && ek === 0) warnung = 'Preis ist 0 €'
+    if (!p.bezeichnung) p.bezeichnung = p.bestellnr || p.herstellernr
+    return { ...p, fehler, warnung }
+  })
+}

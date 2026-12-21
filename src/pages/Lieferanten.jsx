@@ -4,7 +4,7 @@ import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, In, Loading, Modal, Page, Table, Txt, useAction, useForm, useLoad } from '../ui'
 import { clean, pick } from '../lib/format'
 
-const FELDER = ['name', 'kundennr_bei_lieferant', 'strasse', 'plz', 'ort', 'telefon', 'email', 'ust_id', 'steuernummer', 'notiz', 'aktiv', 'skonto_prozent', 'skonto_tage', 'zahlungsziel_tage']
+const FELDER = ['name', 'kundennr_bei_lieferant', 'strasse', 'plz', 'ort', 'telefon', 'email', 'ust_id', 'steuernummer', 'notiz', 'aktiv', 'skonto_prozent', 'skonto_tage', 'zahlungsziel_tage', 'shop_url']
 
 export default function Lieferanten() {
   const [form, setForm] = useState(null)
@@ -32,6 +32,7 @@ export function LieferantForm({ lieferant, onClose, onSaved }) {
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     if (!f.name) throw new Error('Name fehlt')
+    if (f.shop_url && !/^https:\/\/\S+$/i.test(f.shop_url.trim())) throw new Error('Die Shop-Adresse muss mit https:// beginnen')
     const d = clean(pick(f, FELDER), ['skonto_prozent', 'skonto_tage', 'zahlungsziel_tage'])
     const r = lieferant
       ? await q(supabase.from('lieferant').update(d).eq('id', lieferant.id).select().single())
@@ -50,6 +51,7 @@ export function LieferantForm({ lieferant, onClose, onSaved }) {
         <In f={f} set={set} k="ort" label="Ort" />
         <In f={f} set={set} k="telefon" label="Telefon" />
         <In f={f} set={set} k="email" label="E-Mail" />
+        <In f={f} set={set} k="shop_url" label="Shop-Adresse" type="url" hint="https://… – öffnet sich aus dem Auftrag" />
         <In f={f} set={set} k="ust_id" label="USt-IdNr." />
         <In f={f} set={set} k="steuernummer" label="Steuernummer" />
         <In f={f} set={set} k="skonto_prozent" label="Skonto (%)" inputMode="decimal" hint="z. B. 2" />
