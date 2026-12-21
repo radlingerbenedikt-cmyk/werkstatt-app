@@ -264,3 +264,4 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - `.github/workflows/demo.yml` baut die Demo bei jedem Push auf `main`, prüft sie im Browser und veröffentlicht sie auf GitHub Pages: https://radlingerbenedikt-cmyk.github.io/werkstatt-app/ (Settings → Pages → Source „GitHub Actions“).
 - Jeder Besucher hat eine eigene Datenbank im Browser mit erfundenen Beispieldaten; keine Verbindung zu Supabase. Demo mit `noindex`, Firmenname aus der Beispiel-E-Rechnung entfernt.
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
+- **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.

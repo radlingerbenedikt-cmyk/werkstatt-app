@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `058` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `059` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -28,6 +28,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `056_zugang_protokoll.sql` | Freischaltungen/Sperren im Änderungsprotokoll |
 | `057_push_endpunkt.sql` | Push-Abos nur mit HTTPS-Endpunkt |
 | `058_belege_automatisch.sql` | Belege aus dem Postfach automatisch einordnen (Rechnung/Lieferschein, FIN → Auftrag), Teile zuordnen |
+| `059_fin_eindeutig.sql` | „FIN passt“ nur bei genau einem offenen Auftrag |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

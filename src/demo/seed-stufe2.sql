@@ -76,7 +76,9 @@ begin
   insert into auftrag (kunde_id, fahrzeug_id, termin, dauer_min, buehne_id, kundenwunsch, quelle, aktionstag_id)
   select f.kunde_id, f.id, (d + (time '08:30' + make_interval(mins => 30 * (row_number() over ())::int))) at time zone 'Europe/Berlin', 30, b2,
          'Ölwechsel-Freitag: Ölwechsel', 'aktion', ak
-    from (select f.* from fahrzeug f join kunde k on k.id = f.kunde_id where f.aktiv and not k.ist_kooperationspartner order by md5(f.id::text) desc limit 2) f;
+    from (select f.* from fahrzeug f join kunde k on k.id = f.kunde_id where f.aktiv and not k.ist_kooperationspartner
+            and f.kennzeichen not in ('RO-MM 123', 'RO-AB 456', 'RO-BM 789')   -- Beispielfälle behalten genau ihren einen Auftrag
+           order by md5(f.id::text) desc limit 2) f;
 
   -- Betriebsruhe zwischen den Jahren
   insert into betriebsruhe (von, bis, grund)
