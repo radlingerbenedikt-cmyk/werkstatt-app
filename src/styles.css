@@ -799,3 +799,15 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
 .auftrag-ziel.bereit { border-color: var(--info); }
 .auftrag-ziel.passt { border-style: solid; border-color: var(--ok); }
 .auftrag-ziel.ueber { border-style: solid; border-color: var(--accent); background: var(--surface-2); }
+
+/* Leihwagen und Dokumente */
+.leih-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.leih-karte { display: grid; gap: 5px; text-align: left; padding: 14px; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; justify-items: start; }
+.leih-karte .teil-kopf { width: 100%; }
+.leih-karte.unterwegs { border-left-color: var(--accent); } .leih-karte.reserviert { border-left-color: var(--info); } .leih-karte.ueberfaellig { border-left-color: var(--err); }
+.leih-plan th, .leih-plan td { padding: 4px; text-align: center; font-size: .78rem; min-width: 46px; } .leih-plan th.we { color: var(--faint); }
+.leih-plan td button:not(.link) { width: 100%; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--faint); font: inherit; cursor: pointer; }
+.leih-plan td.belegt button { background: var(--info-soft); color: var(--info-text); } .leih-plan td.ausgegeben button { background: var(--accent-soft); color: var(--accent-text); }
+.leih-plan td.zurueck button { background: var(--ok-soft); color: var(--ok-text); } .leih-plan td.ueberfaellig button { background: var(--err-soft); color: var(--err-text); }
+.leih-fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .leih-fotos img { width: 130px; height: 96px; object-fit: cover; border-radius: 8px; } .leih-fotos figure { margin: 0; font-size: .78rem; }
+.dok-zeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }

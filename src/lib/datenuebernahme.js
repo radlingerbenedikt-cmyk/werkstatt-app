@@ -206,7 +206,7 @@ export function wandleZeile(z, zu, typen) {
       artikelnr: g('artikelnr') || null, bezeichnung: g('bezeichnung') || null,
       hersteller: g('hersteller') || null, herstellernr: g('herstellernr') || null, ean: g('ean') || null,
       einheit: EINHEITEN[einheitRoh] || (einheitRoh ? g('einheit') : 'Stk'),
-      ek_netto: deZahl(g('ek_netto')) ?? 0, vk_netto: vk, ust_satz: [19, 7, 0].includes(ustSatz) ? ustSatz : 19,
+      ek_netto: deZahl(g('ek_netto')) ?? 0, vk_netto: vk, ust_satz: ustSatz >= 0 && ustSatz <= 50 ? ustSatz : 19,
       lagerplatz: g('lagerplatz') || null, mindestbestand: deZahl(g('mindestbestand')) ?? 0,
       kategorie: katRaten(g('bezeichnung'), g('kategorie')),
     }

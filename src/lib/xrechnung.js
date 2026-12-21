@@ -4,6 +4,8 @@
  * Storno wird als Gutschrift (TypeCode 381) mit positiven Beträgen ausgegeben.
  */
 
+import { round2, UST_ARTEN, ustHinweise } from './steuer.js'
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const d8 = (iso) => String(iso).slice(0, 10).replace(/-/g, '')
 const a2 = (n) => Number(n).toFixed(2)
@@ -24,6 +26,9 @@ export function xrechnungFehlend(d) {
   if (!F.iban && d.typ !== 'storno') f.push('IBAN der Firma')
   if (!K.strasse || !K.plz || !K.ort) f.push('Adresse des Kunden')
   if (!K.email) f.push('E-Mail des Kunden')
+  const arten = d.gruppen.map((g) => g.art).filter(Boolean)
+  if (arten.length && !F.ust_id) f.push('USt-IdNr. der Firma')
+  if (arten.some((a) => a === 'ig' || a === 'rc') && !K.ust_id) f.push('USt-IdNr. des Kunden')
   return f
 }
 
@@ -35,8 +40,28 @@ export function xrechnungXml(d) {
   const K = d.K
   const storno = d.typ === 'storno'
   const vz = storno ? -1 : 1 // Gutschrift mit positiven Beträgen
-  const kat = (satz) => (d.klein ? 'E' : satz > 0 ? 'S' : 'Z')
-  const befreiung = d.klein ? '<ram:ExemptionReason>Kleinunternehmer gemäß § 19 UStG</ram:ExemptionReason>' : ''
+  const kat = (satz, art) => (d.klein ? 'E' : art ? UST_ARTEN[art].kat : satz > 0 ? 'S' : 'Z')
+  // Altteilsteuer wie im KoSIT-Testfall 03.06a: Altteilwert als Position mit Steuer,
+  // danach mit Menge -1 ohne Steuer wieder heraus. Netto bleibt gleich, die Steuer steigt.
+  let nr = Math.max(0, ...d.pos.map((p) => p.pos))
+  const alle = d.pos.flatMap((p) => (!p.altteil ? [p] : [p,
+    { pos: ++nr, bezeichnung: `Bemessungsgrundlage und Umsatzsteuer auf Altteil (Pos. ${p.pos})`, menge: vz, einheit: 'Stk', preis: vz * p.altteil, rabatt: 0, satz: p.satz, netto: p.altteil },
+    { pos: ++nr, bezeichnung: `Korrektur Bemessungsgrundlage Altteil (Pos. ${p.pos})`, menge: -vz, einheit: 'Stk', preis: vz * p.altteil, rabatt: 0, satz: 0, netto: -p.altteil }]))
+  // Steuerblöcke: je Kategorie, Satz und Grund genau einer
+  const bloecke = new Map()
+  const block = (satz, art, basis, ust) => {
+    const k = `${kat(satz, art)}|${satz}`
+    const b = bloecke.get(k) || { satz, art, gruende: new Set(), basis: 0, ust: 0 }
+    if (art) b.gruende.add(art)
+    b.basis = round2(b.basis + basis); b.ust = round2(b.ust + ust); bloecke.set(k, b)
+  }
+  for (const g of d.gruppen) {
+    block(g.satz, g.art, g.netto + (g.altteil || 0), g.ust)
+    if (g.altteil) block(0, null, -g.altteil, 0)
+  }
+  const grund = (b) => d.klein ? '<ram:ExemptionReason>Kleinunternehmer gemäß § 19 UStG</ram:ExemptionReason>'
+    : b.gruende.size ? `<ram:ExemptionReason>${esc([...b.gruende].map((a) => UST_ARTEN[a].hinweis).join(' '))}</ram:ExemptionReason>` : ''
+  const grundCode = (b) => (!d.klein && b.gruende.size === 1 && UST_ARTEN[[...b.gruende][0]].code ? `<ram:ExemptionReasonCode>${UST_ARTEN[[...b.gruende][0]].code}</ram:ExemptionReasonCode>` : '')
   const kunde = [K.vorname, K.nachname].filter(Boolean).join(' ')
 
   const notizen = [
@@ -44,10 +69,11 @@ export function xrechnungXml(d) {
     d.kopftext,
     d.FZ?.kennzeichen && `Fahrzeug: ${[d.FZ.kennzeichen, d.FZ.marke, d.FZ.modell, d.FZ.fin && 'FIN ' + d.FZ.fin].filter(Boolean).join(' ')}${d.km ? `, km-Stand ${d.km}` : ''}`,
     d.klein && 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.',
+    ...(d.klein ? [] : ustHinweise(d.gruppen)),
     d.fusstext,
   ].filter(Boolean)
 
-  const zeilen = d.pos.map((p) => {
+  const zeilen = alle.map((p) => {
     const nettoPreis = p.preis * (1 - p.rabatt / 100)
     return `
     <ram:IncludedSupplyChainTradeLineItem>
@@ -59,7 +85,7 @@ export function xrechnungXml(d) {
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${EINHEIT[p.einheit] || 'H87'}">${q4(vz * p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>
-        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${kat(p.satz)}</ram:CategoryCode><ram:RateApplicablePercent>${p.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>${kat(p.satz, p.art)}</ram:CategoryCode><ram:RateApplicablePercent>${p.satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>
         <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${a2(vz * p.netto)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
       </ram:SpecifiedLineTradeSettlement>
     </ram:IncludedSupplyChainTradeLineItem>`
@@ -67,10 +93,10 @@ export function xrechnungXml(d) {
 
   const adresse = (x) => `<ram:PostalTradeAddress><ram:PostcodeCode>${esc(x.plz)}</ram:PostcodeCode><ram:LineOne>${esc(x.strasse)}</ram:LineOne><ram:CityName>${esc(x.ort)}</ram:CityName><ram:CountryID>${esc(x.land || 'DE')}</ram:CountryID></ram:PostalTradeAddress>`
 
-  const steuern = d.gruppen.map((g) => `
+  const steuern = [...bloecke.values()].map((g) => `
       <ram:ApplicableTradeTax>
-        <ram:CalculatedAmount>${a2(vz * g.ust)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${befreiung}
-        <ram:BasisAmount>${a2(vz * g.netto)}</ram:BasisAmount><ram:CategoryCode>${kat(g.satz)}</ram:CategoryCode><ram:RateApplicablePercent>${g.satz}</ram:RateApplicablePercent>
+        <ram:CalculatedAmount>${a2(vz * g.ust)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${grund(g)}
+        <ram:BasisAmount>${a2(vz * g.basis)}</ram:BasisAmount><ram:CategoryCode>${kat(g.satz, g.art)}</ram:CategoryCode>${grundCode(g)}<ram:RateApplicablePercent>${g.satz}</ram:RateApplicablePercent>
       </ram:ApplicableTradeTax>`).join('')
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -109,7 +135,8 @@ export function xrechnungXml(d) {
         ${K.ust_id ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${esc(K.ust_id)}</ram:ID></ram:SpecifiedTaxRegistration>` : ''}
       </ram:BuyerTradeParty>
     </ram:ApplicableHeaderTradeAgreement>
-    <ram:ApplicableHeaderTradeDelivery>
+    <ram:ApplicableHeaderTradeDelivery>${d.gruppen.some((g) => g.art === 'ig') ? `
+      <ram:ShipToTradeParty>${adresse(K)}</ram:ShipToTradeParty>` : ''}
       <ram:ActualDeliverySupplyChainEvent><ram:OccurrenceDateTime><udt:DateTimeString format="102">${d8(d.bis || d.leistungsdatum)}</udt:DateTimeString></ram:OccurrenceDateTime></ram:ActualDeliverySupplyChainEvent>
     </ram:ApplicableHeaderTradeDelivery>
     <ram:ApplicableHeaderTradeSettlement>

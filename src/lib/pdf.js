@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { girocodeFuerRechnung, qrMatrix } from './girocode.js'
+import { steuerZeilen, UST_ARTEN, ustHinweise } from './steuer.js'
 
 const MM = 72 / 25.4
 const W = 210 * MM
@@ -178,7 +179,7 @@ export async function rechnungPdf(d) {
   // ---------- Positionen ----------
   tabellenKopf()
   for (const p of d.pos) {
-    const zeilen = umbrechen(p.bezeichnung, fn, 9.5, BEZ_BREITE)
+    const zeilen = umbrechen(p.altteil ? `${p.bezeichnung}\n(Altteil in Zahlung genommen, Wert ${eur(p.altteil)})` : p.bezeichnung, fn, 9.5, BEZ_BREITE)
     const hoehe = zeilen.length * 12 + 6
     if (y - hoehe < UNTEN + 20) neueSeite(false)
     text(String(p.pos), L + 3, y)
@@ -193,17 +194,18 @@ export async function rechnungPdf(d) {
   }
 
   // ---------- Summen ----------
-  const summenZeilen = 2 + d.gruppen.length
+  const steuern = d.klein ? [] : steuerZeilen(d.gruppen)
+  const summenZeilen = 2 + steuern.length
   if (y - summenZeilen * 14 - 90 < UNTEN) neueSeite(false)
   y -= 8
-  const sx = R - 200
+  const sx = R - 240
   const zeile = (k, v, bold) => {
     text(k, sx, y, { font: bold ? fb : fn, size: bold ? 11 : 9.5 })
     text(v, R - 3, y, { font: bold ? fb : fn, size: bold ? 11 : 9.5, align: 'right' })
     y -= bold ? 18 : 14
   }
   zeile('Summe netto', eur(d.netto))
-  if (!d.klein) for (const g of d.gruppen) zeile(`zzgl. ${zahl(g.satz)} % USt auf ${eur(g.netto)}`, eur(g.ust))
+  for (const g of steuern) zeile(g.art ? `${UST_ARTEN[g.art].label} ${eur(g.basis)}` : `zzgl. ${zahl(g.satz)} % USt auf ${g.altteil ? 'Altteilwert ' : ''}${eur(g.basis)}`, eur(g.ust))
   page.drawLine({ start: { x: sx, y: y + 10 }, end: { x: R, y: y + 10 }, thickness: 1, color: schwarz })
   y -= 2
   zeile(d.typ === 'storno' ? 'Gutschriftsbetrag' : 'Rechnungsbetrag', eur(d.brutto), true)
@@ -212,6 +214,7 @@ export async function rechnungPdf(d) {
   // ---------- Hinweise ----------
   const hinweise = []
   if (d.klein) hinweise.push('Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.')
+  hinweise.push(...ustHinweise(d.gruppen))
   if (d.typ === 'storno') hinweise.push('Der Betrag wird Ihnen gutgeschrieben bzw. mit offenen Forderungen verrechnet.')
   else if (d.brutto > 0) {
     hinweise.push(d.zahlungsziel

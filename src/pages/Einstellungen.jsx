@@ -10,12 +10,13 @@ import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
 import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
+import { saetzeLesen, ustSaetze } from '../lib/steuer'
 
 const ARBEITSTAGE = ['mo','di','mi','do','fr','sa','so']
 const ARBEITSFELDER = ARBEITSTAGE.map(d => `arbeitszeit_${d}`)
 const PLANFELDER = ['plan_fixkosten_monat','plan_unternehmer_stunde','plan_ueberschuss_monat','plan_arbeitswochen_jahr']
 const FELDER = ['name', 'inhaber', 'geschaeftsfuehrer', 'strasse', 'plz', 'ort', 'telefon', 'email', 'web',
-  'steuernummer', 'ust_id', 'handelsregister', 'iban', 'bic', 'bank', 'kleinunternehmer', 'standard_ust',
+  'steuernummer', 'ust_id', 'handelsregister', 'iban', 'bic', 'bank', 'kleinunternehmer', 'standard_ust', 'ust_saetze',
   'standard_zahlungsziel_tage', 'stundensatz_netto', 'aufschlag_teile_prozent', 'aufschlag_kooperation_prozent', 'email_signatur',
   'mahn_frist_tage', 'mahn_gebuehr_2', 'mahn_gebuehr_3', 'basiszinssatz', 'mahn_pauschale_b2b',
   'bewertung_link', 'erinnerung_hu_tage', 'bewertung_nach_tage', 'oeffnungszeiten', 'kostensatz_stunde', 'sicherung_tage', 'ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag', ...ARBEITSFELDER, ...PLANFELDER]
@@ -41,7 +42,8 @@ export default function Einstellungen() {
       const v = Number(String(f[k]).replace(',', '.'))
       if (f[k] != null && f[k] !== '' && (!Number.isFinite(v) || v < 0 || (k === 'plan_arbeitswochen_jahr' && (v <= 0 || v > 52)))) throw new Error('Bitte gültige Planwerte eingeben (Arbeitswochen über 0 bis 52).')
     }
-    const daten = { ...clean(pick(f, FELDER), ZAHLEN), geaendert_am: new Date().toISOString() }
+    const saetze = Array.isArray(f.ust_saetze) || f.ust_saetze == null ? ustSaetze(firma) : saetzeLesen(f.ust_saetze)
+    const daten = { ...clean(pick(f, FELDER), ZAHLEN), ust_saetze: saetze, geaendert_am: new Date().toISOString() }
     for (const k of [...ARBEITSFELDER, ...PLANFELDER]) if (f[k] == null || f[k] === '') daten[k] = null
     if (firma) await q(supabase.from('firma').update(daten).eq('id', 1))
     else await q(supabase.from('firma').insert({ ...daten, id: 1 }))
@@ -84,6 +86,7 @@ export default function Einstellungen() {
           <In f={f} set={set} k="aufschlag_teile_prozent" label="Aufschlag Endkunde (%)" inputMode="decimal" hint="Auf EK, wenn kein fester VK" />
           <In f={f} set={set} k="aufschlag_kooperation_prozent" label="Aufschlag Kooperationspartner (%)" inputMode="decimal" />
           <In f={f} set={set} k="standard_ust" label="Standard-USt (%)" inputMode="decimal" />
+          <label className="field"><span>Auswählbare Steuersätze (%)</span><input aria-label="Auswählbare Steuersätze" value={Array.isArray(f.ust_saetze) || f.ust_saetze == null ? ustSaetze(f).join('; ').replace(/\./g, ',') : f.ust_saetze} onChange={set('ust_saetze')} /><small>Mit Strichpunkt trennen, z. B. 19; 7; 0</small></label>
           <In f={f} set={set} k="standard_zahlungsziel_tage" label="Zahlungsziel (Tage)" inputMode="numeric" />
           <In f={f} set={set} k="kleinunternehmer" type="checkbox" label="Kleinunternehmer (§ 19 UStG)" />
         </div>

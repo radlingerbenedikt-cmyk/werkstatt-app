@@ -8,13 +8,18 @@
 
 /* ---------- Standardkonten ---------- */
 export const STANDARDKONTEN = {
-  '03': { erloes19: 8400, erloes7: 8300, erloes0: 8195, bank: 1200, karte: 1360, kasse: 1000, wareneinkauf19: 3400, wareneinkauf7: 3300, wareneinkauf0: 3200 },
-  '04': { erloes19: 4400, erloes7: 4300, erloes0: 4185, bank: 1800, karte: 1460, kasse: 1600, wareneinkauf19: 5400, wareneinkauf7: 5300, wareneinkauf0: 5200 },
+  '03': { erloes19: 8400, erloes7: 8300, erloes0: 8195, erloesIg: 8125, erloesRc: 8336, erloesAusfuhr: 8120, durchlaufend: 1590, bank: 1200, karte: 1360, kasse: 1000, wareneinkauf19: 3400, wareneinkauf7: 3300, wareneinkauf0: 3200 },
+  '04': { erloes19: 4400, erloes7: 4300, erloes0: 4185, erloesIg: 4125, erloesRc: 4336, erloesAusfuhr: 4120, durchlaufend: 1370, bank: 1800, karte: 1460, kasse: 1600, wareneinkauf19: 5400, wareneinkauf7: 5300, wareneinkauf0: 5200 },
 }
 export const KONTO_BESCHRIFTUNG = {
   erloes19: 'Erlöse 19 % USt',
   erloes7: 'Erlöse 7 % USt',
   erloes0: 'Erlöse ohne USt (Kleinunternehmer)',
+  erloesIg: 'Steuerfreie EU-Lieferungen',
+  erloesRc: 'EU-Leistungen Reverse Charge',
+  erloesAusfuhr: 'Steuerfreie Ausfuhr',
+  durchlaufend: 'Durchlaufende Posten',
+  altteil: 'Verrechnung Altteilwert (Tausch) – vom Steuerberater nennen lassen',
   bank: 'Bank',
   karte: 'Geldtransit (Kartenzahlungen)',
   kasse: 'Kasse',
@@ -22,6 +27,8 @@ export const KONTO_BESCHRIFTUNG = {
   wareneinkauf7: 'Wareneingang 7 % Vorsteuer',
   wareneinkauf0: 'Wareneingang ohne Vorsteuer',
 }
+
+const ERLOES_ART = { ig: 'erloesIg', rc: 'erloesRc', ausfuhr: 'erloesAusfuhr', durchlaufend: 'durchlaufend' }
 
 export function konten(firma) {
   return { ...STANDARDKONTEN[firma.datev_kontenrahmen || '03'], ...(firma.datev_konten || {}) }
@@ -159,14 +166,22 @@ export function buchungen({ firma, rechnungen = [], zahlungen = [], eingang = []
       const brutto = sicher(Number(g.netto) + Number(g.ust))
       if (!brutto) continue
       const satz = Number(g.ust_satz)
-      const gegen = r.kleinunternehmer ? k.erloes0 : satz === 19 ? k.erloes19 : satz === 7 ? k.erloes7 : satz === 0 ? k.erloes0 : null
+      if (g.art === 'diff') { warnungen.push(`${r.rechnungsnr}: ${betrag(brutto)} € differenzbesteuert (§ 25a UStG) – nicht exportiert, bitte manuell buchen.`); continue }
+      const gegen = r.kleinunternehmer ? k.erloes0 : g.art ? k[ERLOES_ART[g.art]] : k[`erloes${satz}`] || null
       if (!gegen) { warnungen.push(`${r.rechnungsnr}: Steuersatz ${satz} % hat kein Erlöskonto – bitte manuell buchen.`); continue }
-      out.push({
-        art: 'rechnung', umsatz: Math.abs(brutto), sh: brutto >= 0 ? 'S' : 'H', konto: deb, gegenkonto: gegen,
+      const buche = (wert, konto, zusatz = '') => out.push({
+        art: 'rechnung', umsatz: Math.abs(wert), sh: wert >= 0 ? 'S' : 'H', konto: deb, gegenkonto: konto,
         belegdatum: r.rechnungsdatum, belegfeld1: r.rechnungsnr, leistungsdatum: r.leistungsdatum,
-        text: `${r.typ === 'storno' ? 'Storno ' : ''}${r.kunde_snapshot?.anzeigename || ''} ${r.rechnungsnr}`.trim(),
-        rechnungsnr: r.rechnungsnr, brutto,
+        text: `${r.typ === 'storno' ? 'Storno ' : ''}${zusatz}${r.kunde_snapshot?.anzeigename || ''} ${r.rechnungsnr}`.trim(),
+        rechnungsnr: r.rechnungsnr, brutto: wert,
       })
+      const altteil = Number(g.altteil || 0)
+      if (!altteil) { buche(brutto, gegen); continue }
+      // Altteil: das Automatikkonto rechnet die Steuer aus dem Brutto. Deshalb Bemessungsgrundlage
+      // inkl. Altteilwert buchen und den Altteilwert (nicht berechnet) gegen das Tauschkonto ausgleichen.
+      if (!k.altteil) { warnungen.push(`${r.rechnungsnr}: Altteilsteuer auf ${betrag(altteil)} € – Rechnungsteil über ${betrag(brutto)} € nicht exportiert. Bitte das Konto „Verrechnung Altteilwert“ vom Steuerberater eintragen oder manuell buchen.`); continue }
+      buche(sicher(brutto + altteil), gegen)
+      buche(-altteil, k.altteil, 'Altteil ')
     }
   }
   for (const z of zahlungen) {

@@ -4,7 +4,7 @@ import { useFirma } from './App'
 import { Btn, Card, SearchSelect, Table, useAction } from './ui'
 import { eur, num } from './lib/format'
 import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
-import { round2 } from './lib/rechnungsdaten'
+import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen, UST_ARTEN, ustSaetze } from './lib/steuer'
 import { PaketWahl } from './pages/Pakete'
 import DiktatPositionen from './DiktatPositionen'
 import Scanner, { artikelZuCode } from './Scanner'
@@ -41,6 +41,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     await q(supabase.from(table).insert({
       [fk]: parentId, pos: da.length ? Math.max(...da.map((p) => p.pos)) + 1 : 1, artikel_id: a.id, bezeichnung: a.bezeichnung, menge: 1, einheit: a.einheit,
       einzelpreis_netto: preis, ek_netto: a.ek_netto, ust_satz: Number(a.ust_satz),
+      ...(table === 'rechnungsposition' && a.austauschteil && !klein && preis > 0 && Number(a.ust_satz) > 0 ? { altteil_netto: round2(preis * 0.1) || null } : {}),
     }))
     setKey((k) => k + 1)
     onChange()
@@ -54,6 +55,19 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
     }
     await q(supabase.from(table).update({ [feld]: v }).eq('id', p.id))
+    onChange()
+  })
+
+  const altteil = (p, wert) => run(async () => {
+    const v = String(wert).trim() === '' ? null : Number(String(wert).replace(',', '.'))
+    if (Number.isNaN(v)) throw new Error('Ungültige Zahl')
+    await q(supabase.from(table).update({ altteil_netto: v ? round2(Math.abs(v) * Math.sign(p.menge)) : null }).eq('id', p.id))
+    onChange()
+  })
+  // Steuersatz oder Grund für „ohne Steuer“; Altteilsteuer gibt es nur mit Steuersatz
+  const steuer = (p, wahl) => run(async () => {
+    const art = UST_ARTEN[wahl] ? wahl : null, satz = art ? 0 : Number(wahl)
+    await q(supabase.from(table).update({ ust_satz: satz, ust_art: art, ...(satz > 0 ? {} : { altteil_netto: null }) }).eq('id', p.id))
     onChange()
   })
 
@@ -83,14 +97,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
         onBlur={(e) => Number(String(e.target.value).replace(',', '.')) !== Number(p[feld]) && aendern(p, feld, e.target.value)} />
 
   const sortiert = [...rows].sort((a, b) => a.pos - b.pos)
-  const betrag = (p) => p.betrag_netto != null ? Number(p.betrag_netto) : round2(p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100))
-  const netto = round2(sortiert.reduce((s, p) => s + betrag(p), 0))
-  const gruppen = {}
-  for (const p of sortiert) {
-    const satz = klein ? 0 : Number(p.ust_satz ?? firma.standard_ust)
-    gruppen[satz] = round2((gruppen[satz] || 0) + betrag(p))
-  }
-  const ust = round2(Object.entries(gruppen).reduce((s, [satz, n]) => s + round2((n * satz) / 100), 0))
+  const { gruppen, netto, ust } = summen(sortiert, { klein, standard: firma?.standard_ust })
+  const saetze = ustSaetze(firma)
   const wareneinsatz = round2(sortiert.reduce((s, p) => s + (p.ek_netto ? p.menge * p.ek_netto : 0), 0))
 
   return (
@@ -126,10 +134,17 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </select>) },
         { key: 'preis', label: 'Einzelpreis', align: 'r', render: (p) => zahl(p, 'einzelpreis_netto', 90) ?? eur(p.einzelpreis_netto) },
         { key: 'rabatt', label: 'Rabatt %', align: 'r', render: (p) => zahl(p, 'rabatt_prozent', 60) ?? (Number(p.rabatt_prozent) ? num(p.rabatt_prozent) : '') },
-        { key: 'ust', label: 'USt', align: 'r', render: (p) => klein ? '0 %' : locked ? `${num(p.ust_satz)} %` : (
-          <select value={Number(p.ust_satz ?? firma.standard_ust)} onChange={(e) => aendern(p, 'ust_satz', e.target.value)} style={{ width: 70 }}>
-            {[19, 7, 0].map((x) => <option key={x} value={x}>{x} %</option>)}
-          </select>) },
+        { key: 'ust', label: 'USt', align: 'r', render: (p) => klein ? '0 %' : locked ? <>{p.ust_art ? UST_ARTEN[p.ust_art].label : `${num(p.ust_satz)} %`}{p.altteil_netto && <div className="muted" style={{ fontSize: '.8rem' }}>Altteil {eur(p.altteil_netto)}</div>}</> : (<div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
+          <select aria-label="Umsatzsteuer" value={p.ust_art || String(Number(p.ust_satz ?? firma.standard_ust))} onChange={(e) => steuer(p, e.target.value)} style={{ width: p.ust_art ? 100 : 70 }}>
+            {[...new Set([...saetze, Number(p.ust_satz ?? firma.standard_ust)])].map((x) => <option key={x} value={String(x)}>{num(x)} %</option>)}
+            <optgroup label="0 % mit Grund">{Object.entries(UST_ARTEN).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}</optgroup>
+          </select>
+          {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && (p.altteil_netto
+            ? <label className="muted" style={{ whiteSpace: 'nowrap', fontSize: '.8rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
+                <input aria-label="Altteilwert" defaultValue={p.altteil_netto} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
+                  onBlur={(e) => Number(String(e.target.value).replace(',', '.')) !== Number(p.altteil_netto) && altteil(p, e.target.value)} /></label>
+            : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
+          </div>) },
         { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <b>{eur(betrag(p))}</b> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <Btn className="small danger" onClick={() => loeschen(p)} title="Position löschen">✕</Btn> },
       ]} />
@@ -140,8 +155,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </div>
           <div className="summen">
             <div><span>Netto</span><span>{eur(netto)}</span></div>
-            {!klein && Object.entries(gruppen).map(([satz, n]) => (
-              <div key={satz}><span>USt {satz} % auf {eur(n)}</span><span>{eur(round2((n * satz) / 100))}</span></div>
+            {!klein && steuerZeilen(gruppen).map((z, i) => (
+              <div key={i}><span>{z.art ? UST_ARTEN[z.art].label : `USt ${num(z.satz)} %${z.altteil ? ' auf Altteilwert' : ' auf'}`} {eur(z.basis)}</span><span>{eur(z.ust)}</span></div>
             ))}
             <div className="gesamt"><span>Brutto</span><span>{eur(netto + ust)}</span></div>
           </div>

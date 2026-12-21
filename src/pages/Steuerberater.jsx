@@ -6,6 +6,7 @@ import { Badge, Btn, Card, Field, Loading, Page, Stat, Table, useAction, useLoad
 import { datum, datumZeit, download, eur, isoDatum } from '../lib/format'
 import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, konten, pruefeDatei } from '../lib/datev'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
+import { ustSaetze } from '../lib/steuer'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import { pdfBytes } from './Rechnungen'
 
@@ -198,6 +199,7 @@ function DatevEinstellungen({ firma, reloadFirma }) {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const std = STANDARDKONTEN[f.datev_kontenrahmen]
   const kontenAktuell = { ...std, ...f.datev_konten }
+  const kontoFelder = [...new Set([...Object.keys(std), 'altteil', ...ustSaetze(firma).map((s) => `erloes${s}`)])]
 
   const speichern = () => run(async () => {
     const abweichend = {}
@@ -238,9 +240,9 @@ function DatevEinstellungen({ firma, reloadFirma }) {
       <details style={{ marginTop: 14 }}>
         <summary style={{ cursor: 'pointer' }}>Konten ({f.datev_kontenrahmen === '03' ? 'SKR 03' : 'SKR 04'}) – Standard, bei Bedarf mit dem Steuerberater anpassen</summary>
         <div className="form" style={{ marginTop: 10 }}>
-          {Object.keys(std).map((k) => (
-            <Field key={k} label={KONTO_BESCHRIFTUNG[k]}>
-              <input inputMode="numeric" value={kontenAktuell[k]} onChange={(e) => setF((x) => ({ ...x, datev_konten: { ...x.datev_konten, [k]: e.target.value } }))} />
+          {kontoFelder.map((k) => (
+            <Field key={k} label={KONTO_BESCHRIFTUNG[k] || `Erlöse ${k.slice(6)} % USt`}>
+              <input inputMode="numeric" value={kontenAktuell[k] ?? ''} onChange={(e) => setF((x) => ({ ...x, datev_konten: { ...x.datev_konten, [k]: e.target.value } }))} />
             </Field>
           ))}
         </div>

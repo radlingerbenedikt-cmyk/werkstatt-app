@@ -84,6 +84,7 @@ import migration022 from '../../supabase/migrations/022_aktion_plan.sql?raw'
 import seedAktionPlan from './seed-aktion-plan.sql?raw'
 import migration023 from '../../supabase/migrations/023_kapazitaet.sql?raw'
 import seedKapazitaet from './seed-kapazitaet.sql?raw'
+import seedLeihwagen from './seed-leihwagen.sql?raw'
 import migration024 from '../../supabase/migrations/024_unternehmer.sql?raw'
 import migration025 from '../../supabase/migrations/025_monatsvergleich.sql?raw'
 import seedUnternehmer from './seed-unternehmer.sql?raw'
@@ -121,10 +122,13 @@ import migration056 from "../../supabase/migrations/056_zugang_protokoll.sql?raw
 import migration057 from "../../supabase/migrations/057_push_endpunkt.sql?raw"
 import migration058 from "../../supabase/migrations/058_belege_automatisch.sql?raw"
 import migration059 from "../../supabase/migrations/059_fin_eindeutig.sql?raw"
-const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059]
+import migration060 from "../../supabase/migrations/060_leihwagen_dokumente.sql?raw"
+import migration061 from "../../supabase/migrations/061_altteil_steuersaetze.sql?raw"
+import migration062 from "../../supabase/migrations/062_ansichten_schutz.sql?raw"
+const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062]
 async function migrieren(db) { for (const m of MIGRATIONEN()) await db.exec(m) }
 /** Neu aufbauen: Schema → Erweiterungen → 1 Jahr Betrieb → Beispielfälle von heute */
-const DEMO_STAND = 'werkstatt-demo v4 (Stufe 2: Terminplan)'
+const DEMO_STAND = 'werkstatt-demo v5 (Leihwagen und Dokumente)'
 async function aufbauen(db, mitBeispiel) {
   await db.exec(schemaSql)
   await migrieren(db)
@@ -142,6 +146,7 @@ async function aufbauen(db, mitBeispiel) {
   await db.exec(seedCockpit)
   await db.exec(seedAktionPlan)
   await db.exec(seedKapazitaet)
+  await db.exec(seedLeihwagen)
   await db.exec(seedUnternehmer)
   status('Optimiere Datenbank …')
   await db.exec('vacuum analyze')

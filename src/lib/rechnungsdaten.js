@@ -3,7 +3,8 @@
  * für PDF und XRechnung. Festgeschriebene Rechnungen nutzen IMMER die Snapshots
  * und die in der Datenbank berechneten Summen.
  */
-export const round2 = (x) => Math.sign(x) * Math.round((Math.abs(x) + Number.EPSILON) * 100) / 100
+import { round2, steuerGruppen } from './steuer.js'
+export { round2 }
 
 export function rechnungsDaten(r, positionen, { firma, kunde, fahrzeug, original } = {}) {
   const fest = r.status === 'festgeschrieben'
@@ -24,17 +25,17 @@ export function rechnungsDaten(r, positionen, { firma, kunde, fahrzeug, original
         preis,
         rabatt,
         satz: klein ? 0 : Number(p.ust_satz),
+        art: klein ? null : p.ust_art || null,
+        altteil: klein ? 0 : Number(p.altteil_netto || 0),
         netto: p.betrag_netto != null ? Number(p.betrag_netto) : round2(menge * preis * (1 - rabatt / 100)),
       }
     })
 
   let gruppen
   if (fest && r.ust_aufschluesselung) {
-    gruppen = r.ust_aufschluesselung.map((g) => ({ satz: Number(g.ust_satz), netto: Number(g.netto), ust: Number(g.ust) }))
+    gruppen = r.ust_aufschluesselung.map((g) => ({ satz: Number(g.ust_satz), art: g.art || null, altteil: Number(g.altteil || 0), netto: Number(g.netto), ust: Number(g.ust) }))
   } else {
-    const m = new Map()
-    for (const p of pos) m.set(p.satz, round2((m.get(p.satz) || 0) + p.netto))
-    gruppen = [...m.entries()].sort((a, b) => a[0] - b[0]).map(([satz, netto]) => ({ satz, netto, ust: round2((netto * satz) / 100) }))
+    gruppen = steuerGruppen(positionen, { klein })
   }
   const netto = fest ? Number(r.summe_netto) : round2(gruppen.reduce((s, g) => s + g.netto, 0))
   const ust = fest ? Number(r.summe_ust) : round2(gruppen.reduce((s, g) => s + g.ust, 0))

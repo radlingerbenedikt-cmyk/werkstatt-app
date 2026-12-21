@@ -1,4 +1,6 @@
 import Uebergabe from '../Uebergabe'
+import Unfallakte from '../Unfallakte'
+import { LeihwagenKarte } from './Leihwagen'
 import Zustandscheck from "./Zustandscheck"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -225,6 +227,10 @@ export function AuftragDetail() {
         ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Am Handy unter „Halle“ oder hier per Check-in: Fotos, Tacho, Vorschäden und Unterschrift des Kunden.</p>}
       </Card>
       <Uebergabe key={`uebergabe-${id}`} auftrag={a} />
+      <div className="grid2">
+        <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} />
+        <LeihwagenKarte key={`leih-${id}`} auftrag={a} />
+      </div>
       {a.fahrzeug && <Zustandscheck key={`zustand-${id}`} />}
       <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} />
       <div className="grid2">

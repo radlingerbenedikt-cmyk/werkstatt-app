@@ -5,11 +5,12 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, Sel, Stat, Table, useAction, useForm, useLoad } from '../ui'
 import { clean, datumZeit, eur, num, pick } from '../lib/format'
 import { KATEGORIEN, katLabel } from '../lib/daten'
+import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
 import Lagercontrolling from './Lagercontrolling'
 
 const FELDER = ['artikelnr', 'bezeichnung', 'kategorie', 'einheit', 'hersteller', 'herstellernr', 'ean', 'lieferant_id',
-  'ek_netto', 'vk_netto', 'ust_satz', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
+  'ek_netto', 'vk_netto', 'ust_satz', 'austauschteil', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
   'oel_spezifikation', 'aktiv']
 const ZAHLEN = ['ek_netto', 'vk_netto', 'ust_satz', 'mindestbestand']
 
@@ -100,6 +101,7 @@ export default function Artikel() {
 
 export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
   const [f, set] = useForm(artikel || { kategorie: 'teil', einheit: 'Stk', ust_satz: 19, ek_netto: 0, mindestbestand: 0, aktiv: true, ...vorgabe })
+  const { firma } = useFirma()
   const lieferanten = useLoad(() => q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')))
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
@@ -121,7 +123,7 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
         <Sel f={f} set={set} k="einheit" label="Einheit" options={['Stk', 'L', 'Std', 'Satz', 'Paar', 'kg', 'm', 'pausch.']} />
         <In f={f} set={set} k="ek_netto" label="EK netto (€)" inputMode="decimal" />
         <In f={f} set={set} k="vk_netto" label="Fester VK netto (€)" inputMode="decimal" hint="Leer = EK + Aufschlag" />
-        <Sel f={f} set={set} k="ust_satz" label="USt" options={[{ value: 19, label: '19 %' }, { value: 7, label: '7 %' }, { value: 0, label: '0 %' }]} />
+        <Sel f={f} set={set} k="ust_satz" label="USt" options={ustSaetze(firma).map((s) => ({ value: s, label: `${num(s)} %` }))} />
         <In f={f} set={set} k="hersteller" label="Hersteller" />
         <In f={f} set={set} k="herstellernr" label="Hersteller-Nr." />
         <In f={f} set={set} k="ean" label="EAN" />
@@ -134,6 +136,7 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
           <In f={f} set={set} k="reifen_li_si" label="LI/SI" placeholder="94W" />
         </>}
         {f.kategorie === 'oel' && <In f={f} set={set} k="oel_spezifikation" label="Spezifikation" placeholder="5W-30 LL-04" />}
+        <In f={f} set={set} k="austauschteil" type="checkbox" label="Austauschteil (Altteilsteuer auf 10 % automatisch)" />
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
       </div>
     </Modal>

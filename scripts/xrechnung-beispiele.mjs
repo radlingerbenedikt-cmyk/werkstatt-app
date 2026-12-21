@@ -21,8 +21,8 @@ async function rechnungAnlegen(db, { kunde, positionen, leistungsdatum = '2026-1
     [kunde, leistungsdatum, bis])
   let pos = 1
   for (const p of positionen) {
-    await db.query(`insert into rechnungsposition (rechnung_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz, rabatt_prozent)
-      values ($1, $2, $3, $4, $5, $6, $7, $8)`, [r.id, pos++, p.text, p.menge, p.einheit || 'Stk', p.preis, p.ust ?? 19, p.rabatt ?? 0])
+    await db.query(`insert into rechnungsposition (rechnung_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz, rabatt_prozent, altteil_netto, ust_art)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [r.id, pos++, p.text, p.menge, p.einheit || 'Stk', p.preis, p.ust ?? 19, p.rabatt ?? 0, p.altteil ?? null, p.art ?? null])
   }
   await db.query('select rechnung_festschreiben($1)', [r.id])
   return r.id
@@ -61,6 +61,19 @@ export async function beispiele() {
     { text: 'HU-Vorbereitung Kommunalfahrzeug', menge: 2, einheit: 'Std', preis: 85 }] })
   const stornoOriginal = await rechnungAnlegen(db, { kunde: privat, positionen: [{ text: 'Batterie 70 Ah', menge: 1, preis: 139 }] })
   faelle['05-storno-gutschrift'] = (await eins(db, `select id from rechnung_stornieren($1, 'Falscher Artikel')`, [stornoOriginal])).id
+
+  const altteil = [{ text: 'Austauschmotor', menge: 1, preis: 1000, altteil: 100 }, { text: 'Montage', menge: 1, einheit: 'Std', preis: 500 }]
+  faelle['07-altteilsteuer'] = await rechnungAnlegen(db, { kunde: privat, positionen: altteil })
+  const altteilOriginal = await rechnungAnlegen(db, { kunde: privat, positionen: altteil })
+  faelle['08-altteilsteuer-storno'] = (await eins(db, `select id from rechnung_stornieren($1, 'Falscher Motor')`, [altteilOriginal])).id
+  faelle['09-altteil-und-durchlaufender-posten'] = await rechnungAnlegen(db, { kunde: privat, positionen: [
+    { text: 'Austausch-Lichtmaschine', menge: 1, preis: 220, altteil: 22 }, { text: 'Prüfgebühr HU (verauslagt)', menge: 1, preis: 95, ust: 0, art: 'durchlaufend' }, { text: 'Null-Satz', menge: 1, preis: 10, ust: 0 }] })
+  const eu = (await eins(db, `insert into kunde (typ, firmenname, strasse, plz, ort, land, email, ust_id)
+    values ('gewerbe', 'Autohaus Beispiel GmbH', 'Hauptstraße 1', '6330', 'Kufstein', 'AT', 'buchhaltung@autohaus.example', 'ATU12345678') returning id`)).id
+  faelle['10-eu-lieferung'] = await rechnungAnlegen(db, { kunde: eu, positionen: [{ text: 'Getriebe', menge: 1, preis: 800, ust: 0, art: 'ig' }] })
+  faelle['11-reverse-charge'] = await rechnungAnlegen(db, { kunde: eu, positionen: [{ text: 'Reparatur Firmenwagen', menge: 3, einheit: 'Std', preis: 95, ust: 0, art: 'rc' }] })
+  faelle['12-ausfuhr'] = await rechnungAnlegen(db, { kunde: gewerbe, positionen: [{ text: 'Motorhaube', menge: 1, preis: 300, ust: 0, art: 'ausfuhr' }] })
+  faelle['13-differenzbesteuert'] = await rechnungAnlegen(db, { kunde: privat, positionen: [{ text: 'Gebrauchter Anhänger', menge: 1, preis: 900, ust: 0, art: 'diff' }] })
 
   await db.query('update firma set kleinunternehmer = true, ust_id = null')
   faelle['06-kleinunternehmer'] = await rechnungAnlegen(db, { kunde: privat, positionen: [

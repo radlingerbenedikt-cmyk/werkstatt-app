@@ -1,3 +1,4 @@
+import { summen } from '../lib/steuer'
 import { hallenplan } from '../lib/hallenplan'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
 import { useEffect, useState } from 'react'
@@ -27,7 +28,7 @@ const zeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { weekday: 'short',
 const heute = (d) => d && new Date(d).toDateString() === new Date().toDateString()
 const telNr = (k) => k?.mobil || k?.telefon || ''
 const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
-const summe = (pos) => pos.reduce((s, p) => s + p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100) * (1 + (p.ust_satz ?? 19) / 100), 0)
+const summe = (pos) => summen(pos).brutto
 
 /* ---------- Startbildschirm fürs Handy ---------- */
 export default function Halle() {
