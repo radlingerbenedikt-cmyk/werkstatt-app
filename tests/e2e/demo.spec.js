@@ -84,6 +84,27 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await expect(zeile).toContainText('45,00')
   })
 
+  await test.step('Kalender: alle Ansichten, Termin im Monat verschieben', async () => {
+    await seiteOhneFehler(page, fehler, '/plan')
+    const wahl = page.getByRole('group', { name: 'Kalenderansicht' })
+    for (const n of ['Liste', 'Tag', 'Woche', 'Agenda', 'Monat']) {
+      await wahl.getByRole('button', { name: n, exact: true }).click()
+      await expect(page.locator('.laden')).toHaveCount(0)
+      await expect(wahl.getByRole('button', { name: n, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    }
+    // auf einen Termin nach heute warten, dann einen Tag weiter ziehen
+    const tage = page.locator('.kal-tag'), mit = tage.filter({ has: page.locator('.kal-eintrag.st-angenommen[draggable=true]') })
+    await expect(mit.first()).toBeVisible()
+    const von = await mit.first().evaluate((e) => [...document.querySelectorAll('.kal-tag')].indexOf(e))
+    const eintrag = tage.nth(von).locator('.kal-eintrag.st-angenommen[draggable=true]').first()
+    const text = await eintrag.locator('b').innerText(), zeit = await eintrag.locator('.mono').innerText()
+    await eintrag.dragTo(tage.nth(von + 8 < await tage.count() ? von + 8 : von - 1))
+    await expect(page.locator('.toast.ok', { hasText: text })).toContainText(zeit)
+    await expect(tage.nth(von).locator('.kal-eintrag', { hasText: text }).filter({ hasText: zeit })).toHaveCount(0)
+    expect(fehler, 'Konsolenfehler im Kalender').toEqual([])
+    await page.getByRole('button', { name: 'Liste', exact: true }).click()
+  })
+
   await test.step('Am Handy ragt nichts über den Rand', async () => {
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
@@ -96,6 +117,12 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
       }))
       expect.soft(breite.seite, `Breite von ${s}`).toBeLessThanOrEqual(360)
       expect.soft(breite.karten, `Liste auf ${s}`).toBeLessThanOrEqual(0)
+    }
+    await seiteOhneFehler(page, fehler, '/plan')
+    for (const n of ['Tag', 'Woche', 'Monat', 'Agenda']) {
+      await page.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: n, exact: true }).click()
+      await page.waitForTimeout(500)
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `Kalender ${n}`).toBeLessThanOrEqual(360)
     }
     // Antippen am Handy: Aufträge stehen direkt unter dem gewählten Teil
     await seiteOhneFehler(page, fehler, '/teile-zuordnen')

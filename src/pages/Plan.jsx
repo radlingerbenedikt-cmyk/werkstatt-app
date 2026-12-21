@@ -4,7 +4,8 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
-import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag } from '../lib/kalender'
+import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag } from '../lib/kalender'
+import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
 import { qrDataUrl } from '../lib/girocode'
 import { NeuerAuftrag } from './Auftraege'
 import AktionKalkulation from './AktionKalkulation'
@@ -13,13 +14,20 @@ import { SammelVersand } from './Kundenbindung'
 
 export const terminLink = () => `${window.location.origin}${window.location.pathname}#/termin`
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-const montag = d => plusTage(d, -((wochentag(d) + 6) % 7))
 const minuten = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m }
 const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 const tagText = (d) => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 const tel = (x) => String(x || '').replace(/[^0-9+]/g, '')
 const waNr = (x) => tel(x).replace(/^\+/, '').replace(/^0/, '49')
 const STATUS_FARBE = { angenommen: 'var(--info)', in_arbeit: 'var(--accent)', fertig: 'var(--ok)', abgerechnet: 'var(--faint)' }
+const ANSICHTEN = [['liste', 'Liste'], ['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat'], ['agenda', 'Agenda']]
+const KAL_KEY = 'werkstatt.kalender.v1'
+/** Zuletzt benutzte Ansicht dieses Geräts, sonst Handy = Liste, PC = Tag */
+function gemerkt() {
+  let g = {}
+  try { g = JSON.parse(localStorage.getItem(KAL_KEY)) || {} } catch { /* Standard nehmen */ }
+  return { ansicht: ANSICHTEN.some(([k]) => k === g.ansicht) ? g.ansicht : window.innerWidth < 800 ? 'liste' : 'tag', extra: g.extra !== false }
+}
 const STATUS_TEXT = { angenommen: 'geplant', in_arbeit: 'in Arbeit', fertig: 'fertig', abgerechnet: 'abgerechnet' }
 
 export default function Plan() {
@@ -29,9 +37,9 @@ export default function Plan() {
   const zahl = anfragen.data?.length || 0
   const setR = (r) => setParams(r === 'plan' ? {} : { r })
   return (
-    <Page title="Terminplan" sub="Hebebühnen, Online-Termine und Aktionstage">
+    <Page title="Terminplan" sub="Kalender, Hebebühnen, Online-Termine und Aktionstage">
       <div className="reiter">
-        {[['plan', 'Plan'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ['einstellungen', 'Buchung einrichten']].map(([k, l]) =>
+        {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ['einstellungen', 'Buchung einrichten']].map(([k, l]) =>
           <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setR(k)}>{l}</button>)}
       </div>
       {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} />}
@@ -50,31 +58,41 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
   const { firma } = useFirma()
   const [run] = useAction()
   const [tag, setTag] = useState(tagStart(new Date()))
-  const [ansicht, setAnsicht] = useState(() => (window.innerWidth < 800 ? 'liste' : 'tag'))
+  const [ansicht, setAnsicht] = useState(() => gemerkt().ansicht)
+  const [extra, setExtra] = useState(() => gemerkt().extra)   // Leihwagen und Abholungen mit anzeigen
+  const [platz, setPlatz] = useState('')                       // '' = alle, 'ohne', sonst Bühnen-ID
+  useEffect(() => { try { localStorage.setItem(KAL_KEY, JSON.stringify({ ansicht, extra })) } catch { /* nur Komfort */ } }, [ansicht, extra])
   const [bearbeiten, setBearbeiten] = useState(null)
   const [neu, setNeu] = useState(null)
   const [anfrage, setAnfrage] = useState(null)
   const [ziehe, setZiehe] = useState(null)
   const [suchdauer, setSuchdauer] = useState(60)
   const [suchpuffer, setSuchpuffer] = useState(15)
-  const von = ansicht === 'woche' ? montag(tag) : tag
-  const bis = plusTage(von, ansicht === 'woche' ? 6 : 1)
+  const { von, bis } = zeitraum(ansicht, tag)
 
   const state = useLoad(async () => {
-    const [buehnen, auftraege, ohne, anfragen] = await Promise.all([
+    const [buehnen, auftraege, ohne, anfragen, leih, abholungen] = await Promise.all([
       q(supabase.from('hebebuehne').select('*').eq('aktiv', true).order('sort')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, quelle, aktionstag_id, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
-        .gte('termin', von.toISOString()).lt('termin', bis.toISOString()).neq('status', 'storniert').order('termin')),
+        .gte('termin', von.toISOString()).lt('termin', bis.toISOString()).neq('status', 'storniert').order('termin').limit(1000)),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
         .in('status', ['angenommen', 'in_arbeit']).is('buehne_id', null).not('fahrzeug_id', 'is', null).order('annahme_am', { ascending: false }).limit(40)),
       q(supabase.from('termin_anfrage').select('*').eq('status', 'neu').gte('start', von.toISOString()).lt('start', bis.toISOString()).order('start')),
+      q(supabase.from('leihvertrag').select('id, status, von, bis, verlaengert_bis, leihwagen(kennzeichen), kunde(anzeigename)').in('status', ['reserviert', 'ausgegeben']).lt('von', bis.toISOString()).limit(500)).catch(() => []),
+      q(supabase.from('auftrag').select('id, auftragsnr, abholung, kunde(anzeigename), fahrzeug(kennzeichen)').gte('abholung', von.toISOString()).lt('abholung', bis.toISOString())
+        .in('status', ['angenommen', 'in_arbeit', 'fertig']).limit(500)).catch(() => []),
     ])
-    return { buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen }
-  }, [von.getTime(), ansicht])
+    return { buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
+  }, [von.getTime(), bis.getTime()])
 
   const raster = firma?.termin_raster || 30
   const zeiten = firma?.termin_zeiten?.[String(((wochentag(tag) + 6) % 7) + 1)]
-  const d = state.data
+  const roh = state.data
+  // Platzfilter wirkt auf alle Ansichten; Konflikte und freie Termine rechnen immer mit allen Plätzen
+  const d = useMemo(() => roh && (platz ? { ...roh, buehnen: platz === 'ohne' ? roh.buehnen : roh.buehnen.filter((b) => b.id === platz),
+    auftraege: roh.auftraege.filter((a) => (platz === 'ohne' ? !a.buehne_id : a.buehne_id === platz)) } : roh), [roh, platz])
+  const jeTag = useMemo(() => d ? eintraegeJeTag({ auftraege: d.auftraege, anfragen: d.anfragen, ...(extra && !platz ? { leih: d.leih, abholungen: d.abholungen } : {}) }, von, bis) : {}, [d, extra, platz, von.getTime(), bis.getTime()])
+  const aktuell = roh && roh.von === von.getTime() && roh.bis === bis.getTime()
   // Tagesfenster: Öffnungszeit, erweitert um alle Termine
   const fenster = useMemo(() => {
     let a = zeiten ? minuten(zeiten[0]) : 450, b = zeiten ? minuten(zeiten[1]) : 1020
@@ -90,45 +108,70 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     if (dauer) upd.dauer_min = dauer
     await q(supabase.from('auftrag').update(upd).eq('id', auftrag.id))
     state.reload()
-  }, `${auftrag.fahrzeug?.kennzeichen || auftrag.auftragsnr} → ${uhr(termin)} Uhr`)
+  }, `${auftrag.fahrzeug?.kennzeichen || auftrag.auftragsnr} → ${datum(termin)}, ${uhr(termin)} Uhr`)
 
   // Konflikte: zwei Aufträge gleichzeitig auf einem Platz
   const konflikte = new Set()
-  if (d) {
+  if (roh) {
     const proPlatz = {}
-    d.auftraege.filter((a) => a.buehne_id).forEach((a) => (proPlatz[a.buehne_id] ||= []).push(a))
+    roh.auftraege.filter((a) => a.buehne_id).forEach((a) => (proPlatz[a.buehne_id] ||= []).push(a))
     Object.values(proPlatz).forEach((liste) => liste.forEach((a, i) => liste.slice(i + 1).forEach((b) => {
       const a0 = new Date(a.termin), a1 = new Date(a0.getTime() + a.dauer_min * 60000), b0 = new Date(b.termin), b1 = new Date(b0.getTime() + b.dauer_min * 60000)
       if (a0 < b1 && b0 < a1) { konflikte.add(a.id); konflikte.add(b.id) }
     })))
   }
 
+  const aufTag = (id, t) => {
+    const a = roh.auftraege.find((x) => x.id === id)
+    if (a && isoDatum(new Date(a.termin)) !== isoDatum(t)) verschieben(a, zeitAmTag(t, minutenAmTag(new Date(a.termin))), a.buehne_id)
+  }
+  const oeffnen = (x) => {
+    if (x.art === 'termin') setBearbeiten(x.daten)
+    else if (x.art === 'anfrage') setAnfrage(x.daten)
+    else nav(x.art === 'abholung' ? `/auftraege/${x.daten.id}` : '/leihwagen')
+  }
+  const neuAm = (t) => {
+    const z = firma?.termin_zeiten?.[String(((wochentag(t) + 6) % 7) + 1)]
+    setNeu({ termin: zeitAmTag(t, z ? minuten(z[0]) : 480), buehne_id: platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id })
+  }
+  const zumTag = (t) => { setTag(t); setAnsicht(window.innerWidth < 800 ? 'liste' : 'tag') }
+  const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, onVerschieben: aufTag, onNeu: neuAm }
+
   return (
     <>
       <div className="plan-kopf">
         <div className="actions">
-          <Btn onClick={() => setTag(plusTage(tag, ansicht === 'woche' ? -7 : -1))} aria-label="zurück">‹</Btn>
+          <Btn onClick={() => setTag(blaettern(ansicht, tag, -1))} aria-label="zurück">‹</Btn>
           <Btn onClick={() => setTag(tagStart(new Date()))}>Heute</Btn>
-          <Btn onClick={() => setTag(plusTage(tag, ansicht === 'woche' ? 7 : 1))} aria-label="weiter">›</Btn>
+          <Btn onClick={() => setTag(blaettern(ansicht, tag, 1))} aria-label="weiter">›</Btn>
           <input type="date" value={isoDatum(tag)} onChange={(e) => e.target.value && setTag(new Date(ausLokal(e.target.value + 'T00:00')))} style={{ width: 'auto' }} aria-label="Datum" />
         </div>
-        <h2 style={{ margin: 0 }}>{ansicht === 'woche' ? `Woche ${datum(von)} – ${datum(plusTage(von, 5))}` : tagText(tag)}{feiertagText(tag, ansicht)}</h2>
+        <h2 style={{ margin: 0 }}>{ansicht === 'woche' ? `KW ${kalenderwoche(von)} · ${datum(von)} – ${datum(plusTage(bis, -1))}` : ansicht === 'monat' ? tag.toLocaleDateString('de-DE', { month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' }) : ansicht === 'agenda' ? `${datum(von)} – ${datum(plusTage(bis, -1))}` : `${tagText(tag)}${feiertag(tag) ? ` · ${feiertag(tag)}` : ''}`}</h2>
         <div className="actions">
-          <div className="tabs">{[['liste', 'Liste'], ['tag', 'Raster'], ['woche', 'Woche']].map(([k, l]) => <button key={k} className={ansicht === k ? 'aktiv' : ''} onClick={() => setAnsicht(k)}>{l}</button>)}</div>
-          <Btn variant="primary" onClick={() => setNeu({ termin: zeitAmTag(tag, fenster[0] + 60), buehne_id: d?.buehnen[0]?.id })}>+ Termin</Btn>
+          <div className="tabs" role="group" aria-label="Kalenderansicht">{ANSICHTEN.map(([k, l]) => <button key={k} aria-pressed={ansicht === k} className={ansicht === k ? 'aktiv' : ''} onClick={() => setAnsicht(k)}>{l}</button>)}</div>
+          <Btn variant="primary" onClick={() => neuAm(ansicht === 'monat' && isoDatum().startsWith(isoDatum(tag).slice(0, 7)) ? tagStart(new Date()) : tag)}>+ Termin</Btn>
         </div>
       </div>
-      {anfragenZahl > 0 && <div className="hinweis" style={{ cursor: 'pointer' }} onClick={zuAnfragen}>📅 {anfragenZahl} neue Online-{anfragenZahl === 1 ? 'Anfrage' : 'Anfragen'} – jetzt bestätigen →</div>}
-      {konflikte.size > 0 && <div className="fehler">⚠ Doppelt belegt: {[...konflikte].map((id) => d.auftraege.find((a) => a.id === id)?.fahrzeug?.kennzeichen || '').filter(Boolean).join(', ')} – ziehe einen davon auf einen freien Platz.</div>}
+      <div className="kal-filter">
+        <label>Platz <select value={platz} onChange={(e) => setPlatz(e.target.value)}><option value="">Alle</option>{(roh?.buehnen || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value="ohne">Ohne Platz</option></select></label>
+        {!['tag', 'liste'].includes(ansicht) && <label><input type="checkbox" checked={extra} disabled={Boolean(platz)} onChange={(e) => setExtra(e.target.checked)} /> Leihwagen und Abholungen</label>}
+        {!['tag', 'liste'].includes(ansicht) && <span className="kal-legende"><i className="st-angenommen" />geplant <i className="st-in_arbeit" />in Arbeit <i className="st-fertig" />fertig <i className="art-anfrage" />Anfrage</span>}
+      </div>
+      {(anfragenZahl > 0 || konflikte.size > 0) && <div className="kal-hinweise">
+        {anfragenZahl > 0 && <button type="button" className="kal-hinweis" onClick={zuAnfragen}>{anfragenZahl} neue Online-{anfragenZahl === 1 ? 'Anfrage' : 'Anfragen'} bestätigen ›</button>}
+        {konflikte.size > 0 && <details className="kal-hinweis rot"><summary>{konflikte.size} Termine doppelt belegt</summary>
+          {roh.auftraege.filter((a) => konflikte.has(a.id)).map((a) => <button key={a.id} type="button" className="link" onClick={() => setBearbeiten(a)}>{a.fahrzeug?.kennzeichen || a.auftragsnr} · {datum(a.termin)}, {uhr(a.termin)}</button>)}
+        </details>}
+      </div>}
       <Loading state={state} />
-      {d && !state.loading && !state.error && ansicht !== 'woche' && <details className="card aufklapp"><summary>Freie Termine finden</summary>
+      {d && !state.loading && !state.error && ['tag', 'liste'].includes(ansicht) && <details className="card aufklapp"><summary>Freie Termine finden</summary>
         <div className="form">
           <label className="field">Arbeitsdauer (Min.)<input type="number" min="1" max="720" value={suchdauer} onChange={e => setSuchdauer(Number(e.target.value))}/></label>
           <label className="field">Puffer (Min.)<input type="number" min="0" max="120" value={suchpuffer} onChange={e => setSuchpuffer(Number(e.target.value))}/></label>
         </div>
         {!zeiten ? <p className="muted">Keine Öffnungszeiten für diesen Tag hinterlegt.</p> : (() => {
-          const belegt = [...d.auftraege.map(a => ({ buehne_id:a.buehne_id, start:minutenAmTag(new Date(a.termin)), ende:minutenAmTag(new Date(a.termin))+Number(a.dauer_min || 60) })), ...d.anfragen.map(a => ({ start:minutenAmTag(new Date(a.start)), ende:minutenAmTag(new Date(a.start))+Number(a.dauer_min || 60) }))]
-          const slots = freieTermine({beginn:minuten(zeiten[0]), ende:minuten(zeiten[1]), dauer:suchdauer, puffer:suchpuffer, raster:Number(raster), buehnen:d.buehnen, belegt, fruehestens:isoDatum(tag) < isoDatum(new Date()) ? 1440 : isoDatum(tag) === isoDatum(new Date()) ? minutenAmTag(new Date())+1 : 0})
+          const belegt = [...roh.auftraege.map(a => ({ buehne_id:a.buehne_id, start:minutenAmTag(new Date(a.termin)), ende:minutenAmTag(new Date(a.termin))+Number(a.dauer_min || 60) })), ...d.anfragen.map(a => ({ start:minutenAmTag(new Date(a.start)), ende:minutenAmTag(new Date(a.start))+Number(a.dauer_min || 60) }))]
+          const slots = freieTermine({beginn:minuten(zeiten[0]), ende:minuten(zeiten[1]), dauer:suchdauer, puffer:suchpuffer, raster:Number(raster), buehnen:roh.buehnen, belegt, fruehestens:isoDatum(tag) < isoDatum(new Date()) ? 1440 : isoDatum(tag) === isoDatum(new Date()) ? minutenAmTag(new Date())+1 : 0})
           return <><p className="muted">Unverbindliche Vorschläge aus geladenen Terminen. Unzugeordnete Aufträge und Online-Anfragen blockieren vorsorglich alle Bühnen. Vor Buchung erneut prüfen.</p>{!slots.length ? <p>Kein passendes Zeitfenster gefunden.</p> : <div className="chips">{slots.slice(0,12).map(s => <button key={`${s.buehne_id}-${s.start}`} className="chip" onClick={() => setNeu({termin:zeitAmTag(tag,s.start),buehne_id:s.buehne_id,dauer_min:suchdauer})}>{hm(s.start)}–{hm(s.ende)} · {s.name}</button>)}</div>}</>
         })()}
       </details>}
@@ -212,36 +255,11 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
           </Card>
         </div>
       )}
-      {d && ansicht === 'woche' && (
-        <div className="plan-woche">
-          {Array.from({ length: 6 }, (_, i) => plusTage(von, i)).map((t) => {
-            const liste = d.auftraege.filter((a) => tagStart(a.termin).getTime() === t.getTime())
-            const anf = d.anfragen.filter((x) => tagStart(x.start).getTime() === t.getTime())
-            const z = firma?.termin_zeiten?.[String(((wochentag(t) + 6) % 7) + 1)]
-            const kap = z ? (minuten(z[1]) - minuten(z[0])) * d.buehnen.length : 0
-            const last = liste.reduce((s, a) => s + a.dauer_min, 0)
-            const proz = kap ? Math.min(100, Math.round((last / kap) * 100)) : 0
-            return (
-              <div key={t.toISOString()} className={`card plan-tag ${istHeute(t) ? 'heute' : ''}`}>
-                <button className="plan-tag-kopf" onClick={() => { setTag(t); setAnsicht('tag') }}>
-                  <b>{TAGE[(wochentag(t) + 6) % 7]} {datum(t).slice(0, 6)}</b>
-                  <span className="muted">{feiertagText(t, 'tag') || (z ? `${proz} % belegt` : 'geschlossen')}</span>
-                </button>
-                {z && <div className="balken"><span style={{ width: `${proz}%`, background: proz > 90 ? 'var(--err)' : proz > 70 ? 'var(--warn)' : 'var(--ok)' }} /></div>}
-                {liste.map((a) => (
-                  <button key={a.id} className={`plan-zeile ${konflikte.has(a.id) ? 'konflikt' : ''}`} style={{ borderLeftColor: STATUS_FARBE[a.status] }} onClick={() => setBearbeiten(a)}>
-                    <span className="mono">{uhr(a.termin)}</span> <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}</b>
-                    <span className="muted"> {(d.buehnen.find((b) => b.id === a.buehne_id)?.name || 'ohne Platz')}{a.aktionstag_id ? ' · ★ Aktion' : ''}</span>
-                  </button>
-                ))}
-                {anf.map((x) => <button key={x.id} className="plan-zeile anfrage" onClick={() => setAnfrage(x)}><span className="mono">{uhr(x.start)}</span> <b>{x.kennzeichen || x.name}</b><span className="muted"> Anfrage</span></button>)}
-                {!liste.length && !anf.length && <div className="muted" style={{ fontSize: '.85rem', padding: '6px 0' }}>frei</div>}
-              </div>
-            )
-          })}
-        </div>
-      )}
-      {bearbeiten && <TerminBearbeiten a={bearbeiten} buehnen={d?.buehnen || []} onClose={() => setBearbeiten(null)}
+      {roh?.auftraege.length >= 1000 && <p className="hinweis">Sehr viele Termine: Es werden nur die ersten 1000 angezeigt.</p>}
+      {d && aktuell && ansicht === 'woche' && <WocheAnsicht {...gemeinsam} />}
+      {d && aktuell && ansicht === 'monat' && <MonatAnsicht {...gemeinsam} tag={tag} plaetze={d.buehnen.length} />}
+      {d && aktuell && ansicht === 'agenda' && <AgendaAnsicht {...gemeinsam} />}
+      {bearbeiten && <TerminBearbeiten a={bearbeiten} buehnen={roh?.buehnen || []} onClose={() => setBearbeiten(null)}
         onSave={(t, b, dauer) => { verschieben(bearbeiten, t, b, dauer); setBearbeiten(null) }} onOpen={() => nav(`/auftraege/${bearbeiten.id}`)}
         onCheckin={() => nav(`/checkin?auftrag=${bearbeiten.id}`)} />}
       {anfrage && <AnfrageSchnell t={anfrage} firma={firma} onClose={() => setAnfrage(null)} zuAnfragen={() => { setAnfrage(null); zuAnfragen() }}
@@ -253,13 +271,6 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
 
 const PPM = 1.3 // Pixel je Minute
 const istHeute = (t) => tagStart(t).getTime() === tagStart(new Date()).getTime()
-
-function feiertagText(t, ansicht) {
-  if (ansicht === 'woche') return ''
-  const md = isoDatum(t).slice(5)
-  const fest = { '01-01': 'Neujahr', '01-06': 'Hl. Drei Könige', '05-01': 'Tag der Arbeit', '08-15': 'Mariä Himmelfahrt', '10-03': 'Tag der Dt. Einheit', '11-01': 'Allerheiligen', '12-25': '1. Weihnachtstag', '12-26': '2. Weihnachtstag' }
-  return fest[md] ? ` · ${fest[md]}` : ''
-}
 
 function JetztLinie({ fenster }) {
   const [jetzt, setJetzt] = useState(new Date())

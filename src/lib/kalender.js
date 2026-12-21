@@ -13,3 +13,71 @@ export function zeitAmTag(d, min) {
   x.setUTCMinutes(min)
   return new Date(ausLokal(x.toISOString().slice(0,16)))
 }
+
+export const montag = d => plusTage(d, -((wochentag(d) + 6) % 7))
+export const monatsErster = d => tagStart(`${isoDatum(new Date(d)).slice(0, 7)}-01T12:00:00Z`)
+/** n Monate weiter, immer auf den Ersten */
+export function plusMonate(d, n) {
+  const [j, m] = isoDatum(new Date(d)).split('-').map(Number)
+  return tagStart(new Date(Date.UTC(j, m - 1 + n, 1, 12)))
+}
+/** ISO-Kalenderwoche */
+export function kalenderwoche(d) {
+  const x = new Date(`${isoDatum(new Date(d))}T12:00:00Z`)
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7))
+  return Math.floor((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 / 7) + 1
+}
+
+/** Zeitraum einer Ansicht: von (einschließlich) bis (ausschließlich) */
+export function zeitraum(ansicht, tag) {
+  if (ansicht === 'woche') return { von: montag(tag), bis: plusTage(montag(tag), 7) }
+  if (ansicht === 'agenda') return { von: tag, bis: plusTage(tag, 14) }
+  if (ansicht === 'monat') { const letzter = plusTage(plusMonate(tag, 1), -1); return { von: montag(monatsErster(tag)), bis: plusTage(montag(letzter), 7) } }
+  return { von: tag, bis: plusTage(tag, 1) }
+}
+export const blaettern = (ansicht, tag, richtung) => ansicht === 'monat' ? plusMonate(tag, richtung) : plusTage(tag, richtung * ({ woche: 7, agenda: 14 }[ansicht] || 1))
+
+const FEST = { '01-01': 'Neujahr', '01-06': 'Hl. Drei Könige', '05-01': 'Tag der Arbeit', '08-15': 'Mariä Himmelfahrt', '10-03': 'Tag der Dt. Einheit', '11-01': 'Allerheiligen', '12-25': '1. Weihnachtstag', '12-26': '2. Weihnachtstag' }
+const NACH_OSTERN = { [-2]: 'Karfreitag', 1: 'Ostermontag', 39: 'Christi Himmelfahrt', 50: 'Pfingstmontag', 60: 'Fronleichnam' }
+/** Ostersonntag (Gauß/Meeus) als Tageszahl seit 1970 */
+function ostern(j) {
+  const a = j % 19, b = Math.floor(j / 100), c = j % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114
+  return Date.UTC(j, Math.floor(n / 31) - 1, (n % 31) + 1) / 86400000
+}
+/** Feiertag in Bayern oder '' */
+export function feiertag(d) {
+  const iso = isoDatum(new Date(d))
+  return FEST[iso.slice(5)] || NACH_OSTERN[Date.parse(`${iso}T00:00:00Z`) / 86400000 - ostern(Number(iso.slice(0, 4)))] || ''
+}
+
+/** Alles, was im Kalender steht, als einheitliche Einträge – nach Uhrzeit sortiert, gruppiert je Tag (YYYY-MM-DD) */
+export function eintraegeJeTag({ auftraege = [], anfragen = [], leih = [], abholungen = [] }, von, bis) {
+  const l = []
+  const neu = (art, id, zeit, titel, sub, daten) => {
+    const t = new Date(zeit)
+    if (zeit && t >= von && t < bis) l.push({ art, schluessel: `${art}-${id}`, zeit: t, titel, sub: sub || '', daten })
+  }
+  for (const a of auftraege) neu('termin', a.id, a.termin, a.fahrzeug?.kennzeichen || a.kunde?.anzeigename || a.auftragsnr, (a.kundenwunsch || '').split('\n')[0], a)
+  for (const t of anfragen) neu('anfrage', t.id, t.start, t.kennzeichen || t.name, t.leistung, t)
+  for (const v of leih) {
+    const wagen = v.leihwagen?.kennzeichen || 'Leihwagen'
+    if (v.status === 'reserviert') neu('ausgabe', v.id, v.von, wagen, `Leihwagen an ${v.kunde?.anzeigename || 'Kunde'}`, v)
+    if (['reserviert', 'ausgegeben'].includes(v.status)) neu('rueckgabe', v.id, v.verlaengert_bis || v.bis, wagen, `Leihwagen zurück von ${v.kunde?.anzeigename || 'Kunde'}`, v)
+  }
+  for (const a of abholungen) neu('abholung', a.id, a.abholung, a.fahrzeug?.kennzeichen || a.auftragsnr, `Abholung ${a.kunde?.anzeigename || ''}`.trim(), a)
+  l.sort((x, y) => x.zeit - y.zeit || x.schluessel.localeCompare(y.schluessel))
+  const tage = {}
+  for (const e of l) (tage[isoDatum(e.zeit)] ||= []).push(e)
+  return tage
+}
+
+/** Auslastung eines Tages in Prozent (0–100), null = geschlossen */
+export function auslastung(auftraege, tag, zeiten, plaetze) {
+  const z = zeiten?.[String(((wochentag(tag) + 6) % 7) + 1)]
+  if (!z || feiertag(tag)) return null
+  const min = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m }
+  const kap = (min(z[1]) - min(z[0])) * plaetze, iso = isoDatum(tag)
+  const last = auftraege.filter((a) => a.termin && isoDatum(new Date(a.termin)) === iso).reduce((s, a) => s + Number(a.dauer_min || 60), 0)
+  return kap > 0 ? Math.min(100, Math.round((last / kap) * 100)) : 0
+}
