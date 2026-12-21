@@ -49,7 +49,7 @@ export function warenkorbAusBeleg(daten) {
   const felder = ['artikelnr', 'herstellernr', 'ean', 'bezeichnung', 'menge', 'einheit', 'ek_netto']
   const liste = Array.isArray(daten?.positionen) ? daten.positionen.filter((p) => p && typeof p === 'object') : []
   if (!liste.length) throw new Error('Keine Teile erkannt. Bitte ein schärferes Bild nehmen oder die Tabelle kopieren.')
-  const text = (v) => (typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').trim())
+  const text = (v) => (typeof v === 'number' ? String(r4(v)).replace('.', ',') : String(v ?? '').trim())
   return {
     kopf: ['Artikelnummer', 'Herstellernummer', 'EAN', 'Bezeichnung', 'Menge', 'Einheit', 'EK netto'],
     zeilen: liste.map((p) => felder.map((f) => text(p[f]))),
@@ -58,18 +58,23 @@ export function warenkorbAusBeleg(daten) {
 }
 
 const r4 = (x) => Math.round(x * 10000) / 10000
+// Nur reine Summenzeilen weglassen – „Summenrad“ oder „Versandkosten“ bleiben sichtbar
+const SUMME = /^(gesamt|gesamtsumme|gesamtbetrag|summe|zwischensumme|nettosumme|bruttosumme|netto|brutto|(zzgl\.?\s*)?(mwst|ust)\.?)(\s+(netto|brutto|eur))?[\s\d%:.,€]*$/i
+const VERSAND = /^(versand(kosten)?|fracht(kosten)?|lieferkosten)\b/i
+const mehrdeutig = (s) => /^\s*\d{1,3}\.\d{3}\s*(€|eur|stk|x|st)?\.?\s*$/i.test(s)   // 1.000 = tausend oder eins?
 
 /** Tabelle + Spaltenwahl → Positionen; jede mit `fehler` (nicht übernehmbar) oder `warnung` */
 export function warenkorbPositionen({ zeilen }, sp) {
   const f = (z, k) => (sp[k] == null || sp[k] < 0 ? '' : String(z[sp[k]] ?? '').trim())
-  return zeilen.filter((z) => !/^(gesamt|gesamtsumme|summe|zwischensumme|netto|brutto|mwst|versand)/i.test(z.find((x) => x.trim()) || '')).map((z) => {
+  return zeilen.filter((z) => !SUMME.test(z.find((x) => x.trim()) || '')).map((z) => {
     const menge = sp.menge == null || sp.menge < 0 ? 1 : deZahl(f(z, 'menge').replace(/\s*(stk|stück|x|st|l|satz)\.?$/i, ''))
     const gesamt = deZahl(f(z, 'gesamt'))
     let ek = deZahl(f(z, 'ek_netto')), warnung = null
     if (ek == null && gesamt != null && menge > 0) ek = r4(gesamt / menge)
     else if (ek != null && gesamt != null && menge > 0 && Math.abs(ek * menge - gesamt) > 0.02 + menge * 0.005) warnung = 'Menge × Preis ergibt nicht die Gesamtsumme'
     const p = { bestellnr: f(z, 'bestellnr'), herstellernr: f(z, 'herstellernr'), hersteller: f(z, 'hersteller'), ean: f(z, 'ean'), bezeichnung: f(z, 'bezeichnung'), einheit: f(z, 'einheit'), menge, ek_netto: ek, vk_netto: deZahl(f(z, 'vk_netto')) }
-    const fehler = !(menge > 0) ? 'Menge fehlt' : ek == null || ek < 0 ? 'Preis fehlt' : !p.bezeichnung && !p.bestellnr && !p.herstellernr ? 'Bezeichnung fehlt' : null
+    const fehler = !(menge > 0) ? 'Menge fehlt' : ek == null || ek < 0 ? 'Preis fehlt' : !p.bezeichnung && !p.bestellnr && !p.herstellernr ? 'Bezeichnung fehlt' : VERSAND.test(z.find((x) => x.trim()) || '') || VERSAND.test(p.bezeichnung) ? 'Versandkosten, kein Teil' : null
+    if (!warnung && gesamt == null && (mehrdeutig(f(z, 'menge')) || mehrdeutig(f(z, 'ek_netto')))) warnung = 'Punkt in der Zahl: bitte Menge und Preis prüfen'
     if (!warnung && ek === 0) warnung = 'Preis ist 0 €'
     if (!p.bezeichnung) p.bezeichnung = p.bestellnr || p.herstellernr
     return { ...p, fehler, warnung }

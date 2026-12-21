@@ -164,8 +164,19 @@ export function AuftragDetail() {
     state.reload()
   })
 
+  /** Bestellte Teile, deren Lieferung weder zugeordnet noch an der Bestellung vermerkt ist */
+  const nichtGeliefert = async () => {
+    const offen = pos.filter((p) => p.bestellposition_id && !p.wareneingang_position_id)
+    if (!offen.length) return []
+    const best = await q(supabase.from('bestellung').select('status, bestellposition(id)').eq('auftrag_id', id).in('status', ['entwurf', 'bestellt']))
+    const ids = new Set(best.flatMap((b) => b.bestellposition.map((p) => p.id)))
+    return offen.filter((p) => ids.has(p.bestellposition_id))
+  }
+
   const rechnungErstellen = () => run(async () => {
     if (!pos.length) throw new Error('Auftrag hat keine Positionen')
+    const fehlt = await nichtGeliefert()
+    if (fehlt.length && !(await dialog.confirm(`Bestellt, aber noch nicht geliefert: ${fehlt.map((p) => p.bezeichnung).join(', ')}. Trotzdem abrechnen?`, { ok: 'Rechnung erstellen' }))) return false
     if (a.status !== 'fertig') await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id))
     const rid = await rpc('rechnung_aus_auftrag', { p_auftrag: id })
     nav(`/rechnungen/${rid}`)
@@ -186,7 +197,7 @@ export function AuftragDetail() {
         {a.status === 'in_arbeit' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
         {a.status === 'fertig' && <Btn onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
         {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && !rechnungen.length &&
-          <Btn variant="danger" onClick={async () => (await dialog.confirm('Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert')} disabled={busy}>Stornieren</Btn>}
+          <Btn variant="danger" onClick={async () => { const n = (await nichtGeliefert().catch(() => [])).length; return (await dialog.confirm(n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         {entwurf ? <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>
           : !gesperrt && <Btn variant="primary" onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
       </>}>

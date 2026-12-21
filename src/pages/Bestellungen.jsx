@@ -117,13 +117,13 @@ export function BestellungDetail() {
   const status = (s, extra = {}) => q(supabase.from('bestellung').update({ status: s, ...extra }).eq('id', id))
   const perMail = () => run(async () => {
     if (!L.email) throw new Error('Beim Lieferanten ist keine E-Mail hinterlegt')
-    if (!(await dialog.confirm(`Bestellung ${b.nr} an ${L.email} schicken?`, { ok: 'Senden' }))) return
+    if (!(await dialog.confirm(`Bestellung ${b.nr} an ${L.email} schicken?`, { ok: 'Senden' }))) return false
     if (!demoMode) await mailSenden({ an: L.email, betreff, text, antwortAn: firma?.email, anhaenge: [] })
     await status('bestellt', { bestellt_am: new Date().toISOString(), gesendet_an: L.email })
     state.reload()
   }, demoMode ? 'Als bestellt markiert (Demo – keine Mail verschickt)' : 'Bestellung verschickt')
   const markieren = (s, msg) => run(async () => {
-    if (s === 'storniert' && !(await dialog.confirm('Bestellung stornieren?', { ok: 'Stornieren', danger: true }))) return
+    if (s === 'storniert' && !(await dialog.confirm('Bestellung stornieren?', { ok: 'Stornieren', danger: true }))) return false
     await status(s, s === 'bestellt' ? { bestellt_am: new Date().toISOString() } : s === 'geliefert' ? { geliefert_am: new Date().toISOString() } : {})
     if (s === 'geliefert') nav('/wareneingang')
     else state.reload()

@@ -37,13 +37,13 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
     onChange?.()
   })
   const loeschen = (z) => run(async () => {
-    if (!(await dialog.confirm(`Zeit ${tag(z.start)} ${uhrzeit(z.start)}–${z.ende ? uhrzeit(z.ende) : 'läuft'} löschen?`, { ok: 'Löschen', danger: true }))) return
+    if (!(await dialog.confirm(`Zeit ${tag(z.start)} ${uhrzeit(z.start)}–${z.ende ? uhrzeit(z.ende) : 'läuft'} löschen?`, { ok: 'Löschen', danger: true }))) return false
     await q(supabase.from('auftrag_zeit').delete().eq('id', z.id))
     state.reload(); onChange?.()
   })
   const nachtragen = () => run(async () => {
     const eingabe = await dialog.prompt('Wie lange hast du an dem Auftrag gearbeitet? (z. B. 45 oder 1:30)', { label: 'Dauer', title: 'Zeit nachtragen' })
-    if (!eingabe) return
+    if (!eingabe) return false
     const m = /^(\d+):(\d{1,2})$/.exec(eingabe.trim())
     const min = m ? Number(m[1]) * 60 + Number(m[2]) : Number(eingabe.replace(',', '.')) * (/[h,.]/.test(eingabe) && Number(eingabe.replace(',', '.')) < 12 ? 60 : 1)
     if (!(min >= 1 && min <= 24 * 60)) throw new Error('Bitte Minuten (45) oder Stunden:Minuten (1:30) eingeben')

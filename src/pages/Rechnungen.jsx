@@ -187,7 +187,7 @@ export function RechnungDetail() {
   const festschreiben = async () => {
     if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
     const plausiText = warnungen.length ? `⚠ Plausi-Wächter: ${warnungen.length} ${warnungen.length === 1 ? 'Auffälligkeit' : 'Auffälligkeiten'}\n${warnungen.map((h) => '• ' + h.text).join('\n')}\n\n` : ''
-    if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben' })) return
+    if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben' })) return false
     run(async () => {
       const neu = await rpc('rechnung_festschreiben', { p_id: id })
       // PDF sofort archivieren
@@ -212,7 +212,7 @@ export function RechnungDetail() {
 
   const stornieren = async () => {
     const grund = await dialog.prompt(`Rechnung ${r.rechnungsnr} stornieren.\nEs wird eine Stornorechnung mit negativen Beträgen erzeugt.`, { label: 'Stornogrund', title: 'Stornieren' })
-    if (!grund) return
+    if (!grund) return false
     run(async () => {
       const s = await rpc('rechnung_stornieren', { p_id: id, p_grund: grund })
       nav(`/rechnungen/${s.id}`)
@@ -220,7 +220,7 @@ export function RechnungDetail() {
   }
 
   const loeschen = async () => {
-    if (!(await dialog.confirm('Entwurf löschen?', { ok: 'Löschen', danger: true }))) return
+    if (!(await dialog.confirm('Entwurf löschen?', { ok: 'Löschen', danger: true }))) return false
     run(async () => { await q(supabase.from('rechnung').delete().eq('id', id)); nav('/rechnungen') }, 'Entwurf gelöscht')
   }
 

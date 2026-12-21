@@ -83,7 +83,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
   }, 'Gespeichert')
 
   const auslagern = async () => {
-    if (!(await dialog.confirm(`Reifen von Platz ${eintrag.lagerplatz} auslagern? Der Platz wird frei.`, { ok: 'Auslagern' }))) return
+    if (!(await dialog.confirm(`Reifen von Platz ${eintrag.lagerplatz} auslagern? Der Platz wird frei.`, { ok: 'Auslagern' }))) return false
     run(async () => {
       await q(supabase.from('reifeneinlagerung').update({ status: 'ausgelagert', ausgelagert_am: isoDatum() }).eq('id', eintrag.id))
       onSaved()

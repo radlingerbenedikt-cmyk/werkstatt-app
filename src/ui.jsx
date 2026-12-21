@@ -62,7 +62,7 @@ export function useAction() {
     setBusy(true)
     try {
       const r = await fn()
-      if (okText) toast.ok(okText)
+      if (okText && r !== false) toast.ok(okText)   // false = Rückfrage abgebrochen, nichts passiert
       return r
     } catch (e) {
       toast.err(e)

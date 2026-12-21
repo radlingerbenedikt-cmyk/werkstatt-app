@@ -69,6 +69,8 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
   const [aus, setAus] = useState({})
   const [bestellt, setBestellt] = useState(null)
   const pos = useMemo(() => (tab ? warenkorbPositionen(tab, sp) : []), [tab, sp])
+  const abgleich = useLoad(async () => (lieferant && pos.length ? rpc('warenkorb_abgleich', { p_lieferant: lieferant, p_positionen: pos.map(({ bestellnr, herstellernr, ean, hersteller }) => ({ bestellnr, herstellernr, ean, hersteller })) }) : null), [lieferant, pos])
+  const erkannt = lieferant && abgleich.data ? new Map(abgleich.data.map((x) => [x.nr - 1, x])) : null
   const gewaehlt = pos.filter((p, i) => !aus[i] && !p.fehler)
 
   const lesen = (quelle) => run(async () => {
@@ -84,7 +86,7 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
     if (!lieferant) throw new Error('Bitte den Lieferanten wählen')
     if (bestellt == null) throw new Error('Bitte angeben, ob du im Shop schon bestellt hast')
     const warn = gewaehlt.filter((p) => p.warnung).length
-    if (warn && !(await dialog.confirm(`${warn} Position(en) haben einen Hinweis zum Preis. Trotzdem übernehmen?`, { ok: 'Übernehmen' }))) return
+    if (warn && !(await dialog.confirm(`${warn} Position(en) haben einen Hinweis zum Preis. Trotzdem übernehmen?`, { ok: 'Übernehmen' }))) return false
     await rpc('warenkorb_uebernehmen', { p_ref: ref, p_auftrag: auftrag.id, p_lieferant: lieferant, p_bestellt: bestellt, p_positionen: gewaehlt.map(({ fehler: _f, warnung: _w, ...p }) => p) })
     onDone()
   })
@@ -118,7 +120,7 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
         </details>
         <Table rows={pos.map((p, i) => ({ ...p, id: i }))} cols={[
           { key: 'x', label: '', render: (p) => <input type="checkbox" disabled={!!p.fehler} checked={!aus[p.id] && !p.fehler} onChange={(e) => setAus({ ...aus, [p.id]: !e.target.checked })} aria-label={`${p.bezeichnung} übernehmen`} /> },
-          { key: 'b', label: 'Teil', render: (p) => <><b>{p.bezeichnung || '–'}</b><div className="muted">{[p.hersteller, p.bestellnr || p.herstellernr].filter(Boolean).join(' · ')}</div>{(p.fehler || p.warnung) && <Badge color={p.fehler ? 'rot' : 'orange'}>{p.fehler || p.warnung}</Badge>}</> },
+          { key: 'b', label: 'Teil', render: (p) => <><b>{p.bezeichnung || '–'}</b><div className="muted">{[p.hersteller, p.bestellnr || p.herstellernr].filter(Boolean).join(' · ')}</div>{erkannt && !p.fehler && <div className="muted">{erkannt.has(p.id) ? `→ Artikel ${erkannt.get(p.id).artikelnr} · ${erkannt.get(p.id).bezeichnung}` : '→ wird neu angelegt'}</div>}{(p.fehler || p.warnung) && <Badge color={p.fehler ? 'rot' : 'orange'}>{p.fehler || p.warnung}</Badge>}</> },
           { key: 'm', label: 'Menge', align: 'r', render: (p) => (p.menge == null ? '–' : num(p.menge)) },
           { key: 'e', label: 'EK netto', align: 'r', render: (p) => (p.ek_netto == null ? '–' : eur(p.ek_netto)) },
           { key: 's', label: 'Summe', align: 'r', render: (p) => (p.fehler ? '–' : eur(p.menge * p.ek_netto)) },

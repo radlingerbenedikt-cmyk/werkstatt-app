@@ -98,7 +98,7 @@ export default function Datenuebernahme() {
     const aktualisieren = modus === 'aktualisieren'
     const zahl = (l) => l.filter((x) => !x.vorhanden || aktualisieren).length
     const anzahl = art === 'artikel' ? zahl(p.artikel) : art === 'fahrzeug' ? zahl(p.fahrzeuge) : zahl(p.kunden) + p.kunden.reduce((s, k) => s + zahl(k.fahrzeuge), 0)
-    if (!(await dialog.confirm(`${anzahl} Datensätze ${aktualisieren ? 'anlegen bzw. aktualisieren' : 'neu anlegen'}?\nZeilen mit Fehlern (${p.fehler.length}) werden übersprungen.`, { ok: 'Übernehmen', title: 'Daten übernehmen' }))) return
+    if (!(await dialog.confirm(`${anzahl} Datensätze ${aktualisieren ? 'anlegen bzw. aktualisieren' : 'neu anlegen'}?\nZeilen mit Fehlern (${p.fehler.length}) werden übersprungen.`, { ok: 'Übernehmen', title: 'Daten übernehmen' }))) return false
     run(async () => {
       const r = { neu: 0, aktualisiert: 0, uebersprungen: 0, fahrzeugeNeu: 0, fahrzeugeAkt: 0, bestand: 0 }
       const schritt = (t, i, n) => setFortschritt({ text: t, prozent: Math.round((i / Math.max(n, 1)) * 100) })

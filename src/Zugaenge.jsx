@@ -22,7 +22,7 @@ export default function Zugaenge() {
   }
 
   const setzen = (k, frei) => run(async () => {
-    if (!frei && !(await dialog.confirm(`Zugang für ${k.email} sperren? Das Konto kann danach keine Daten mehr sehen.`, { ok: 'Sperren', danger: true }))) return
+    if (!frei && !(await dialog.confirm(`Zugang für ${k.email} sperren? Das Konto kann danach keine Daten mehr sehen.`, { ok: 'Sperren', danger: true }))) return false
     const { data, error } = await supabase.rpc('zugang_setzen', { p_user: k.id, p_frei: frei })
     if (error) throw new Error(error.message)
     setStand(data)

@@ -63,7 +63,7 @@ export default function Bank() {
   const zuordnen = (u, v) => run(async () => {
     if (u.waehrung && u.waehrung.toUpperCase() !== "EUR") throw new Error("Fremdwährung: manuelle Buchhaltungsprüfung erforderlich.")
     if (u.betrag > 0 && Number(u.betrag) > Number(v.offen)) throw new Error("Überzahlung: bitte separat klären.")
-    if (!(await dialog.confirm(`Zahlung ${eur(u.betrag)} auf ${v.rechnungsnr || v.rechnung_lieferant_nr || v.nummer} zuordnen?`, {ok: "Zuordnen"}))) return
+    if (!(await dialog.confirm(`Zahlung ${eur(u.betrag)} auf ${v.rechnungsnr || v.rechnung_lieferant_nr || v.nummer} zuordnen?`, {ok: "Zuordnen"}))) return false
     if (u.betrag > 0) await rpc('bank_zuordnen', { p_umsatz: u.id, p_rechnung: v.id })
     else await rpc('bank_lieferant_bezahlt', { p_umsatz: u.id, p_wareneingang: v.id })
     setWaehle(null)
@@ -71,7 +71,7 @@ export default function Bank() {
   }, u.betrag > 0 ? `Zahlung auf ${v.rechnungsnr} gebucht` : `${v.lieferant}: Rechnung als bezahlt markiert`)
 
   const alleSicheren = async () => {
-    if (!(await dialog.confirm(`${sicher.length} Umsätze haben eine eindeutige Zuordnung (Rechnungsnummer und Betrag passen). Alle zuordnen?`, { ok: 'Alle zuordnen' }))) return
+    if (!(await dialog.confirm(`${sicher.length} Umsätze haben eine eindeutige Zuordnung (Rechnungsnummer und Betrag passen). Alle zuordnen?`, { ok: 'Alle zuordnen' }))) return false
     run(async () => {
       try { for (const u of sicher) {
         const v = u.vorschlaege[0]
@@ -84,7 +84,7 @@ export default function Bank() {
 
   const ignorieren = async (u) => {
     const grund = await dialog.prompt(`${eur(u.betrag)} – ${u.gegenpartei || ''}\nDieser Umsatz gehört zu keiner Rechnung (z. B. Miete, Gebühren, Privatentnahme).`, { label: 'Grund / Notiz', title: 'Umsatz ignorieren' })
-    if (!grund) return
+    if (!grund) return false
     run(async () => {
       await q(supabase.from('bankumsatz').update({ status: 'ignoriert', notiz: grund }).eq('id', u.id))
       state.reload()
@@ -97,7 +97,7 @@ export default function Bank() {
       return
     }
     const grund = await dialog.prompt('Zuordnung aufheben. Die gebuchte Zahlung wird per Gegenbuchung storniert.', { label: 'Grund', title: 'Zuordnung aufheben' })
-    if (!grund) return
+    if (!grund) return false
     run(async () => { await rpc('bank_zuordnung_aufheben', { p_umsatz: u.id, p_grund: grund }); state.reload() }, 'Zuordnung aufgehoben')
   }
 

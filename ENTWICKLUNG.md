@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 434 – Teilebestellung gehärtet
+- **Migration 064, behoben:** Gleiche Bestellnummer bei zwei Händlern übernahm das falsche Teil. Entfernen einer Lieferschein-Zuordnung löschte das bestellte Teil aus dem Auftrag (`zuordnung_loesen()`). Eine belegte Artikelnummer brach das Einlesen ab.
+- **Warenkorb lesen, behoben:** Ausgelesene Preise mit mehr als vier Nachkommastellen wurden millionenfach zu hoch. Teile wie „Summenrad“ fielen als Summenzeile weg. Versandkosten und mehrdeutige Zahlen („1.000“) werden jetzt angezeigt.
+- **Behoben (ganze App):** Eine abgebrochene Rückfrage zeigte trotzdem die Erfolgsmeldung, z. B. „Bestellung verschickt“. Regel: in `run(...)` bei Abbruch `return false`; `tests/abbruch.test.js` prüft das.
+- Vor dem Übernehmen steht bei jeder Zeile, welcher Artikel erkannt wurde. Warnung beim Abrechnen oder Stornieren, wenn bestellte Teile noch fehlen.
+
 ## Stand 433 – Teile beim Großhändler bestellen
 - **Karte „Teile bestellen“ am Auftrag:** Shop des Lieferanten öffnen (`lieferant.shop_url`), Fahrgestellnummer kopieren, **Warenkorb übernehmen** (kopierte Tabelle oder CSV, `src/lib/warenkorb.js`), vorhandene Positionen bestellen, Stand je Bestellung.
 - **Migration 063:** `warenkorb_uebernehmen()` legt Artikel, Auftragspositionen und Bestellung in einem Schritt an; `import_ref` verhindert doppeltes Übernehmen. `lieferant_artikel` merkt sich die Bestellnummern der Händler, damit Lieferscheine denselben Artikel finden.

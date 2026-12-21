@@ -248,7 +248,7 @@ function KundePortal({ k, onChange }) {
   const verlauf = useLoad(() => q(supabase.from('kunde_nachricht').select('*').eq('kunde_id', k.id).order('erstellt_am', { ascending: false }).limit(20)), [k.id])
   const link = k.portal_token ? portalLink(k.portal_token) : null
   const erzeugen = async (neu) => {
-    if (neu && !(await dialog.confirm('Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr.', { ok: 'Neuer Link' }))) return
+    if (neu && !(await dialog.confirm('Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr.', { ok: 'Neuer Link' }))) return false
     run(async () => { await q(supabase.from('kunde').update({ portal_token: crypto.randomUUID() }).eq('id', k.id)); onChange() }, 'Portal-Link erstellt')
   }
   const kopieren = async () => { try { await navigator.clipboard.writeText(link); toast.ok('Link kopiert') } catch { toast.err('Kopieren nicht möglich: ' + link) } }

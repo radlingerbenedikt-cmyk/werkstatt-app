@@ -111,7 +111,7 @@ export function WareneingangDetail() {
   const zuVon = (p) => zuordnungen.filter((z) => z.wareneingang_position_id === p.id)
   const rest = (p) => Number(p.menge) - zuVon(p).reduce((s, z) => s + Number(z.menge), 0)
   const zuordnungLoesen = (z) => run(async () => {
-    await q(supabase.from('auftragsposition').delete().eq('id', z.id))
+    await rpc('zuordnung_loesen', { p_auftragsposition: z.id })
     state.reload()
   }, 'Zuordnung entfernt')
   const postBeleg = async (p) => {
@@ -155,12 +155,12 @@ export function WareneingangDetail() {
   })
 
   const buchen = async () => {
-    if (!(await dialog.confirm(`Wareneingang mit ${pos.length} Positionen ins Lager buchen?\nDanach ist er nicht mehr änderbar.`, { ok: 'Buchen' }))) return
+    if (!(await dialog.confirm(`Wareneingang mit ${pos.length} Positionen ins Lager buchen?\nDanach ist er nicht mehr änderbar.`, { ok: 'Buchen' }))) return false
     run(async () => { await rpc('wareneingang_buchen', { p_id: id }); state.reload() }, 'Wareneingang gebucht – Bestand aktualisiert')
   }
 
   const loeschen = async () => {
-    if (!(await dialog.confirm('Entwurf löschen?', { ok: 'Löschen', danger: true }))) return
+    if (!(await dialog.confirm('Entwurf löschen?', { ok: 'Löschen', danger: true }))) return false
     run(async () => { await q(supabase.from('wareneingang').delete().eq('id', id)); nav('/wareneingang') }, 'Entwurf gelöscht')
   }
 

@@ -73,7 +73,7 @@ export function InventurDetail() {
     state.reload()
   }, `${akt?.bezeichnung} gezählt`)
   const buchen = async () => {
-    if (!(await dialog.confirm(`${diff.length} Abweichung(en) im Wert von ${eur(wert)} buchen?\nDanach ist die Inventur abgeschlossen.`, { ok: 'Inventur buchen' }))) return
+    if (!(await dialog.confirm(`${diff.length} Abweichung(en) im Wert von ${eur(wert)} buchen?\nDanach ist die Inventur abgeschlossen.`, { ok: 'Inventur buchen' }))) return false
     run(async () => { await rpc('inventur_buchen', { p_id: id }); state.reload() }, 'Inventur gebucht – Bestände korrigiert')
   }
   const loeschen = (p) => run(async () => { await q(supabase.from('inventur_position').delete().eq('id', p.id)); state.reload() })

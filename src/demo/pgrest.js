@@ -126,10 +126,11 @@ import migration060 from "../../supabase/migrations/060_leihwagen_dokumente.sql?
 import migration061 from "../../supabase/migrations/061_altteil_steuersaetze.sql?raw"
 import migration062 from "../../supabase/migrations/062_ansichten_schutz.sql?raw"
 import migration063 from "../../supabase/migrations/063_teilebestellung.sql?raw"
-const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063]
+import migration064 from "../../supabase/migrations/064_teilebestellung_haerten.sql?raw"
+const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064]
 async function migrieren(db) { for (const m of MIGRATIONEN()) await db.exec(m) }
 /** Neu aufbauen: Schema → Erweiterungen → 1 Jahr Betrieb → Beispielfälle von heute */
-const DEMO_STAND = 'werkstatt-demo v6 (Teile bestellen)'
+const DEMO_STAND = 'werkstatt-demo v7 (Teile bestellen)'
 async function aufbauen(db, mitBeispiel) {
   await db.exec(schemaSql)
   await migrieren(db)

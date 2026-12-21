@@ -38,3 +38,15 @@ test('ausgelesenes Bild: Dezimalstellen stimmen, unbekannter Preis bleibt offen'
   assert.deepEqual([p.length, p[0].menge, p[0].ek_netto, p[1].fehler], [2, 1.5, 1234.567, 'Preis fehlt'])
   assert.throws(() => warenkorbAusBeleg({ positionen: [] }), /Keine Teile/)
 })
+test('Preis mit vielen Nachkommastellen wird gerundet, nicht aufgeblasen', () => {
+  const t = warenkorbAusBeleg({ positionen: [{ bezeichnung: 'x', menge: 1, ek_netto: 12.34567 }] })
+  assert.equal(warenkorbPositionen(t, t.sp)[0].ek_netto, 12.3457)
+})
+test('nur echte Summenzeilen fallen weg, Versandkosten bleiben sichtbar', () => {
+  const p = pos('Artikelnr;Bezeichnung;Menge;Preis\nSummenrad 1;Rad;1;5\nNettofix;Kleber;1;5\nVersandkosten;;1;6,90\nzzgl. MwSt. 19 %;;;3,00\nGesamtsumme netto:;;;16,90')
+  assert.deepEqual(p.map((x) => [x.bestellnr, x.fehler]), [['Summenrad 1', null], ['Nettofix', null], ['Versandkosten', 'Versandkosten, kein Teil']])
+})
+test('mehrdeutiger Punkt wird gemeldet', () => {
+  assert.match(pos('Artikelnr;Bezeichnung;Menge;Preis\n1;Filter;1.000;5')[0].warnung, /Punkt/)
+  assert.equal(pos('Artikelnr;Bezeichnung;Menge;Preis\n1;Filter;1;5,00')[0].warnung, null)
+})

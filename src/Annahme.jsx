@@ -202,12 +202,12 @@ export function FotoKarte({ auftragId, gross }) {
   }
   const teilungen = useLoad(() => q(supabase.from('portal_foto_freigabe').select('foto_id,freigegeben')), [auftragId])
   const teilen = (f, ok) => run(async () => {
-    if (!(await dialog.confirm(ok ? 'Dieses Foto im Kundenportal sichtbar machen? Bitte auf personenbezogene Daten und fremde Fahrzeuge prüfen.' : 'Portal-Freigabe widerrufen? Bereits gespeicherte Kopien bleiben beim Empfänger.', {ok: ok ? 'Freigeben' : 'Widerrufen'}))) return
+    if (!(await dialog.confirm(ok ? 'Dieses Foto im Kundenportal sichtbar machen? Bitte auf personenbezogene Daten und fremde Fahrzeuge prüfen.' : 'Portal-Freigabe widerrufen? Bereits gespeicherte Kopien bleiben beim Empfänger.', {ok: ok ? 'Freigeben' : 'Widerrufen'}))) return false
     if (!await rpc('portal_foto_setzen', {p_foto:f.id,p_freigabe:ok})) throw new Error('Foto nicht freigabefähig')
     teilungen.reload()
   })
   const loeschen = (f) => run(async () => {
-    if (!(await dialog.confirm('Foto löschen?', { ok: 'Löschen', danger: true }))) return
+    if (!(await dialog.confirm('Foto löschen?', { ok: 'Löschen', danger: true }))) return false
     await q(supabase.from('auftrag_foto').delete().eq('id', f.id))
     setZoom(null)
     fotos.reload()

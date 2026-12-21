@@ -68,7 +68,7 @@ export default function Kooperation() {
 
   const abrechnen = async () => {
     if (!d.pos.length) return
-    if (!await dialog.confirm(`Alle ${d.pos.length} Positionen (${eur(laufendUmsatz)} netto) für ${monatsName(monat + '-01')} an ${p.anzeigename} abrechnen?\nEs wird ein Rechnungsentwurf erstellt.`, { ok: 'Abrechnen' })) return
+    if (!await dialog.confirm(`Alle ${d.pos.length} Positionen (${eur(laufendUmsatz)} netto) für ${monatsName(monat + '-01')} an ${p.anzeigename} abrechnen?\nEs wird ein Rechnungsentwurf erstellt.`, { ok: 'Abrechnen' })) return false
     run(async () => {
       const [y, m] = monat.split('-').map(Number)
       const letzter = isoDatum(new Date(y, m, 0))

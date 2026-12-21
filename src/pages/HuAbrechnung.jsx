@@ -101,7 +101,7 @@ export default function HuAbrechnung() {
   const uebernehmen = async () => {
     if (offenZuordnen) return run(async () => { throw new Error(`${offenZuordnen} Prüfung(en) ohne Fahrzeug – bitte zuordnen oder „nicht berechnen“ wählen.`) })
     const berechnen = aktiv.filter((z) => z.ziel !== 'nicht')
-    if (!(await dialog.confirm(`${berechnen.length} Prüfungen mit zusammen ${eur(summeVk)} netto an die Kunden berechnen${mitWE ? ' und die Sammelrechnung als Lieferantenrechnung buchen' : ''}?`, { ok: 'Übernehmen', title: 'HU-Abrechnung' }))) return
+    if (!(await dialog.confirm(`${berechnen.length} Prüfungen mit zusammen ${eur(summeVk)} netto an die Kunden berechnen${mitWE ? ' und die Sammelrechnung als Lieferantenrechnung buchen' : ''}?`, { ok: 'Übernehmen', title: 'HU-Abrechnung' }))) return false
     run(async () => {
       let hu = (await q(supabase.from('artikel').select('*').eq('artikelnr', 'HU').limit(1)))[0]
       if (!hu) hu = await q(supabase.from('artikel').insert({ artikelnr: 'HU', bezeichnung: 'HU/AU (Prüforganisation)', kategorie: 'fremdleistung', einheit: 'pausch.', ek_netto: 0, ust_satz: 19 }).select().single())

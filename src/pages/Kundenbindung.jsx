@@ -60,7 +60,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
     onChange()
   }, kanal === 'telefon' ? 'Als angerufen vermerkt' : 'Als per WhatsApp erinnert vermerkt')
   const abmelden = async (z) => {
-    if (!(await dialog.confirm(`${z.kunde} künftig nicht mehr erinnern?`, { ok: 'Nicht mehr erinnern' }))) return
+    if (!(await dialog.confirm(`${z.kunde} künftig nicht mehr erinnern?`, { ok: 'Nicht mehr erinnern' }))) return false
     run(async () => { await q(supabase.from('kunde').update({ erinnerung_ok: false }).eq('id', z.kunde_id)); onChange() })
   }
   const toggle = (k) => setWahl((w) => { const n = new Set(w); if (n.has(k)) n.delete(k); else n.add(k); return n })

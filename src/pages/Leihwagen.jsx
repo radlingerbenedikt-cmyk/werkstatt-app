@@ -192,7 +192,7 @@ function Vertrag({ id, onClose }) {
   const drucken = () => run(async () => setPdf(await leihvertragPdf({ F: firma, v: v.status === 'reserviert' ? { ...v, bedingungen: (await q(supabase.from('dokument_vorlage').select('text').eq('id', `bedingungen_${v.art}`).single())).text } : v, fotos: d.fotos, kosten: d.kosten })))
   const verlaengern = async () => {
     const t = await dialog.prompt('Neues Rückgabedatum', { label: 'TT.MM.JJJJ HH:MM', ok: 'Verlängern' })
-    if (!t) return
+    if (!t) return false
     run(async () => {
       const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/); if (!m) throw new Error('Bitte als TT.MM.JJJJ HH:MM eingeben')
       const p2 = (x) => String(x).padStart(2, '0')

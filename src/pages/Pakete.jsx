@@ -53,7 +53,7 @@ function PaketForm({ paket, onClose, onSaved }) {
     onSaved()
   }, 'Paket gespeichert')
   const loeschen = async () => {
-    if (!(await dialog.confirm(`Paket „${paket.name}“ löschen? Bereits erstellte Aufträge bleiben unverändert.`, { ok: 'Löschen', danger: true }))) return
+    if (!(await dialog.confirm(`Paket „${paket.name}“ löschen? Bereits erstellte Aufträge bleiben unverändert.`, { ok: 'Löschen', danger: true }))) return false
     run(async () => { await q(supabase.from('paket').delete().eq('id', paket.id)); onSaved() })
   }
 

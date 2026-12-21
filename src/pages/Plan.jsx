@@ -372,7 +372,7 @@ function Anfragen({ onChange }) {
     setAntwort({ t, ja: true, auftragId })
   }, 'Termin übernommen – Auftrag angelegt')
   const ablehnen = (t) => run(async () => {
-    if (!(await dialog.confirm(`Anfrage von ${t.name} (${datum(t.start)} ${uhr(t.start)}) ablehnen?`, { ok: 'Ablehnen', danger: true }))) return
+    if (!(await dialog.confirm(`Anfrage von ${t.name} (${datum(t.start)} ${uhr(t.start)}) ablehnen?`, { ok: 'Ablehnen', danger: true }))) return false
     await q(supabase.from('termin_anfrage').update({ status: 'abgelehnt', bearbeitet_am: new Date().toISOString() }).eq('id', t.id))
     state.reload(); onChange?.()
     setAntwort({ t, ja: false })
@@ -555,8 +555,8 @@ function BuchungEinrichten() {
     daten.reload()
   }, 'Gespeichert')
   const ruheNeu = () => run(async () => {
-    const v = await dialog.prompt('Von (TT.MM.JJJJ)', { title: 'Betriebsruhe', label: 'Von' }); if (!v) return
-    const b = await dialog.prompt('Bis (TT.MM.JJJJ)', { title: 'Betriebsruhe', label: 'Bis', value: v }); if (!b) return
+    const v = await dialog.prompt('Von (TT.MM.JJJJ)', { title: 'Betriebsruhe', label: 'Von' }); if (!v) return false
+    const b = await dialog.prompt('Bis (TT.MM.JJJJ)', { title: 'Betriebsruhe', label: 'Bis', value: v }); if (!b) return false
     const iso = (x) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/.exec(x.trim()); if (!m) throw new Error('Datum bitte als TT.MM.JJJJ'); return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` }
     const grund = await dialog.prompt('Grund (optional)', { title: 'Betriebsruhe', label: 'Grund', value: 'Betriebsurlaub' })
     await q(supabase.from('betriebsruhe').insert({ von: iso(v), bis: iso(b), grund: grund || null }))
