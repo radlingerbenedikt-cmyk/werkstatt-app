@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 435 – Weitere Schutzebenen
+- **Migration 065, Zwei-Faktor:** Hat ein Konto einen bestätigten Faktor, verlangt `ist_mitarbeiter()` eine Anmeldung mit Code (`aal2`). Das wirkt in Vorprüfung, Zeilenregeln, Dateispeicher und Edge Functions. Als Pflicht für alle schaltbar, nur wenn der Chef selbst mit Code angemeldet ist.
+- **Rolle Chef:** Zugänge, Bankverbindung, Steuer- und Firmenangaben nur für Chefs (Trigger auf `firma`). Ohne eingetragenen Chef gelten alle Freigeschalteten als Chef (Notfall), wer dann verwaltet, wird es.
+- **Massenschutz:** Löschen höchstens 100, Ändern von Kunden, Fahrzeugen, Artikeln, Lieferanten und Aufträgen höchstens 500 Zeilen je Befehl. Grenze: Viele einzelne Befehle hält das nicht auf; dafür gibt es Protokoll und Sicherung.
+- **Automatisches Abmelden** je Gerät (Standard 12 Stunden), nur dieses Gerät, nicht ohne Netz.
+- **Behoben:** Erneutes Ausführen von 054, wozu die App selbst riet, schaltete gesperrte und wartende Konten wieder frei.
+
 ## Stand 434 – Teilebestellung gehärtet
 - **Migration 064, behoben:** Gleiche Bestellnummer bei zwei Händlern übernahm das falsche Teil. Entfernen einer Lieferschein-Zuordnung löschte das bestellte Teil aus dem Auftrag (`zuordnung_loesen()`). Eine belegte Artikelnummer brach das Einlesen ab.
 - **Warenkorb lesen, behoben:** Ausgelesene Preise mit mehr als vier Nachkommastellen wurden millionenfach zu hoch. Teile wie „Summenrad“ fielen als Summenzeile weg. Versandkosten und mehrdeutige Zahlen („1.000“) werden jetzt angezeigt.

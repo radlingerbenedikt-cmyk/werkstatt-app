@@ -143,7 +143,8 @@ begin
 
   -- Übergang: vorhandene Konten freischalten; erstes neues Konto automatisch freischalten
   if to_regclass('auth.users') is not null then
-    insert into mitarbeiter_zugang (user_id, email) select id, email from auth.users on conflict (user_id) do nothing;
+    insert into mitarbeiter_zugang (user_id, email) select id, email from auth.users
+      where not exists (select 1 from mitarbeiter_zugang) on conflict (user_id) do nothing;   -- nur beim ersten Mal, sonst wären gesperrte Konten wieder frei
 
     create or replace function werkstatt_intern.erstes_konto_freischalten() returns trigger
     language plpgsql security definer set search_path = public, pg_temp as $f$

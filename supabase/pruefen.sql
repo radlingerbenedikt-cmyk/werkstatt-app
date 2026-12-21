@@ -69,7 +69,7 @@ begin
     ok := exists (select 1 from pg_roles where rolname = 'authenticator'
                    and array_to_string(rolconfig, ',') like '%pgrst.db_pre_request=werkstatt_intern.zugang_pruefen%');
     ergebnis := case when ok then 'OK' else 'FEHLT' end;
-    hinweis := case when ok then '' else '054 erneut ausführen; bleibt es FEHLT, Meldung „Vorprüfung konnte nicht aktiviert werden“ beachten' end;
+    hinweis := case when ok then '' else '065_schutzebenen.sql erneut ausführen; bleibt es FEHLT, Meldung „Vorprüfung konnte nicht aktiviert werden“ beachten' end;
     return next;
 
     nr := 10; pruefung := '054 Alle Tabellen nur für Freigeschaltete';
@@ -80,6 +80,13 @@ begin
     hinweis := coalesce('Ohne Regel: ' || txt || ' → select werkstatt_intern.nur_mitarbeiter_absichern();', '');
     return next;
   end if;
+
+  -- 065 (steht am Ende der Liste)
+  nr := 14; pruefung := '065 Zwei-Faktor und Chef-Rechte';
+  ok := to_regclass('public.sicherheit') is not null and to_regprocedure('public.ist_chef()') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then 'Einrichten: Einstellungen → Zugänge und Sicherheit' else '065_schutzebenen.sql ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';

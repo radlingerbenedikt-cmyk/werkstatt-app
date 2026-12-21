@@ -19,3 +19,10 @@ test('Kontenliste: wartende zuerst', () => {
   ])
   assert.deepEqual(l.map((k) => [k.id, k.status]), [[2, 'wartet'], [3, 'freigeschaltet'], [1, 'freigeschaltet']])
 })
+
+test('Zweite Anmeldestufe: Code fehlt oder Einrichtung nötig', () => {
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: false, zwei_faktor: 'code' } }), 'code')
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: false, zwei_faktor: 'einrichten' } }), 'einrichten')
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: false, zwei_faktor: null } }), 'gesperrt')
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: true, zwei_faktor: 'ok' } }), 'frei')
+})

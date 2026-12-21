@@ -18,6 +18,8 @@ import CheckIn from './pages/CheckIn'
 import Plan from './pages/Plan'
 import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
+import { ZweiFaktorSperre } from './ZweiFaktor'
+import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, NichtFreigeschaltet } from './Zugaenge'
 import Chat, { useUngelesen } from './pages/Chat'
 
@@ -119,12 +121,38 @@ export default function App() {
   return <Angemeldet key={session.user?.id || "dev"} session={session} demo={demoMode ? demo : null} />
 }
 
+/** Meldet dieses Gerät nach langem Leerlauf ab. Ohne Netz nicht: Sonst käme man in der Halle nicht mehr hinein. */
+function useLeerlauf(aktiv, angemeldetAm) {
+  useEffect(() => {
+    if (!aktiv) return
+    let zuletzt = 0
+    const pruefen = () => {
+      if (!navigator.onLine || !leerlaufAbgelaufen({ angemeldetAm })) return false
+      cacheLeeren()
+      try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }
+      supabase.auth.signOut({ scope: 'local' })   // nur dieses Gerät
+      return true
+    }
+    const regung = () => { const t = Date.now(); if (t - zuletzt < 15000) return; if (pruefen()) return; zuletzt = t; aktivMerken(t) }
+    if (!pruefen()) regung()
+    const uhr = setInterval(pruefen, 30000)
+    const arten = ['pointerdown', 'keydown', 'scroll']
+    arten.forEach((a) => window.addEventListener(a, regung, { passive: true, capture: true }))
+    return () => { clearInterval(uhr); arten.forEach((a) => window.removeEventListener(a, regung, { capture: true })) }
+  }, [aktiv, angemeldetAm])
+}
+
 /** Nach der Anmeldung: nur freigeschaltete Konten (Migration 054) kommen in die App */
 function Angemeldet({ session, demo }) {
-  const zugang = useZugang(!demoMode && !session.dev)
+  const echt = !demoMode && !session.dev
+  const [runde, setRunde] = useState(0)
+  const zugang = useZugang(echt, runde)
+  useLeerlauf(echt, session.user?.last_sign_in_at)
+  const raus = () => { cacheLeeren(); supabase.auth.signOut() }
   if (zugang === 'pruefen') return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
+  if (zugang === 'code' || zugang === 'einrichten') return <ZweiFaktorSperre stand={zugang} onFertig={() => setRunde((r) => r + 1)} abmelden={raus} />
   if (zugang === 'gesperrt') {
-    return <NichtFreigeschaltet email={session.user?.email} abmelden={() => { cacheLeeren(); supabase.auth.signOut() }} />
+    return <NichtFreigeschaltet email={session.user?.email} abmelden={raus} />
   }
   return <Shell session={session} demo={demo} />
 }

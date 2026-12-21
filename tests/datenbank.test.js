@@ -91,8 +91,13 @@ test('054 auf bestehender Installation: vorhandene Konten bleiben freigeschaltet
     await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', datei), 'utf8'))
     await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', datei), 'utf8'))  // mehrfach ausführbar
     await db.exec(`insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000c', 'neu@example.org')`)
+    await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', datei), 'utf8'))  // erneut: wartendes Konto bleibt gesperrt
     const r = await db.query('select email from mitarbeiter_zugang order by email')
     assert.deepEqual(r.rows.map((x) => x.email), ['alt1@example.org', 'alt2@example.org'])
+    const m065 = fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', '065_schutzebenen.sql'), 'utf8')
+    await db.exec(m065)
+    await db.exec(m065)
+    assert.deepEqual((await db.query('select distinct rolle from mitarbeiter_zugang')).rows, [{ rolle: 'chef' }], 'vorhandene Konten behalten Chef-Rechte')
   } finally {
     await db.close()
   }
@@ -110,11 +115,11 @@ test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT v
     const r = await ausfuehren(voll)
     const schlecht = r.filter((x) => x.ergebnis === 'FEHLT')
     assert.deepEqual(schlecht, [], JSON.stringify(schlecht))
-    assert.equal(r.length, 13)
+    assert.equal(r.length, 14)
   } finally { await voll.close() }
   const alt = await frischeDatenbank({ bis: '053_zzz' })
   try {
     const r = await ausfuehren(alt)
-    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11])
+    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11, 14])
   } finally { await alt.close() }
 })

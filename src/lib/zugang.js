@@ -2,11 +2,13 @@
  * Auswertung von rpc('zugang_ich') (Migration 054) für die Anzeige.
  * Durchgesetzt wird der Zugang in der Datenbank; die App zeigt nur einen verständlichen Hinweis.
  * Deshalb im Zweifel 'frei': Fehlt 054 noch (PGRST202) oder ist das Gerät offline, läuft die App wie bisher.
- * @returns {'frei'|'gesperrt'}
+ * 'code' / 'einrichten': zweite Anmeldestufe fehlt (Migration 065).
+ * @returns {'frei'|'gesperrt'|'code'|'einrichten'}
  */
 export function zugangAuswerten({ data, error } = {}) {
   if (error) return error.code === '42501' ? 'gesperrt' : 'frei'
-  return data?.freigeschaltet === false ? 'gesperrt' : 'frei'
+  if (data?.freigeschaltet !== false) return 'frei'
+  return ['code', 'einrichten'].includes(data.zwei_faktor) ? data.zwei_faktor : 'gesperrt'
 }
 
 /** Kontenliste sortiert: wartende zuerst; mit lesbarem Status */
