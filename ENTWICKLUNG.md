@@ -271,6 +271,7 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Migration 063:** `warenkorb_uebernehmen()` legt Artikel, Auftragspositionen und Bestellung in einem Schritt an; `import_ref` verhindert doppeltes Übernehmen. `lieferant_artikel` merkt sich die Bestellnummern der Händler, damit Lieferscheine denselben Artikel finden.
 - **Behoben:** Ein schon eingetragenes Teil wurde beim Zuordnen des Lieferscheins ein zweites Mal auf den Auftrag gesetzt. Bestellte Positionen werden jetzt verbunden, Teillieferungen geteilt. Gilt nur für Positionen mit Bestellung; frei eingetragene Teile ohne Bestellung werden weiterhin zusätzlich angelegt.
 - Lieferscheine ohne Fahrgestellnummer werden über die Bestellung zugeordnet, wenn genau ein offener Auftrag auf das Teil wartet.
+- **WM / Stahlgruber:** Beide bieten Schnittstellen (WMKAT+, STAkis), veröffentlichen aber kein Format; nichts davon ist nachgebaut. Erkannt wird „WM-Nr.“ neben „Art-Nr.“ wie im WM-Shop. Ein Warenkorb geht auch als PDF oder Bildschirmfoto (braucht die Funktion `lieferschein-lesen`).
 - **Nicht enthalten:** Live-Preise, Verfügbarkeit und Bestellung direkt beim Händler. Dafür braucht es Zugang und Schnittstellenbeschreibung vom Händler (z. B. TecCom, TOPMOTIVE).
 
 ## Stand 432 – Leihwagen, Versicherungsdokumente, Altteilsteuer

@@ -2,7 +2,7 @@ import { deZahl, leseTabelle } from './datenuebernahme.js'
 
 /** Warenkorb eines Teile-Shops lesen: kopierte Tabelle oder CSV. Kein Händlerformat wird vorausgesetzt. */
 export const SPALTEN = [
-  { key: 'bestellnr', label: 'Bestellnummer Händler', syn: ['bestellnr', 'bestellnummer', 'artikelnr', 'artikelnummer', 'artnr', 'haendlernr', 'katalognr', 'teilenr', 'teilenummer'] },
+  { key: 'bestellnr', label: 'Bestellnummer Händler', syn: ['wmnr', 'wmnummer', 'bestellnr', 'bestellnummer', 'artikelnr', 'artikelnummer', 'artnr', 'haendlernr', 'katalognr', 'teilenr', 'teilenummer'] },
   { key: 'herstellernr', label: 'Herstellernummer', syn: ['herstellernr', 'herstellernummer', 'herstellerartikelnr', 'herstellerartikelnummer', 'oenummer'] },
   { key: 'hersteller', label: 'Hersteller', syn: ['hersteller', 'marke', 'einspeiser'] },
   { key: 'ean', label: 'EAN', syn: ['ean', 'gtin', 'barcode'] },
@@ -21,6 +21,11 @@ export function spaltenErkennen(kopf) {
     const i = n.findIndex((h, j) => h === w && !belegt.has(j))
     if (i >= 0) { aus[s.key] = i; belegt.add(i); break }
   }
+  // WM zeigt „WM-Nr.“ und „Art-Nr.“ nebeneinander: dann ist Art-Nr. die Nummer des Herstellers
+  if (/^wmn/.test(n[aus.bestellnr]) && aus.herstellernr == null) {
+    const i = n.findIndex((h, j) => !belegt.has(j) && ['artnr', 'artikelnr', 'artikelnummer'].includes(h))
+    if (i >= 0) aus.herstellernr = i
+  }
   return aus
 }
 
@@ -37,6 +42,19 @@ export function warenkorbLesen(quelle) {
   if (Object.keys(sp).length >= 2) return { ...t, sp }
   // Keine Überschriften: erste Zeile gehört zu den Daten, Spalten wählt der Mensch
   return { kopf: t.kopf.map((_, i) => `Spalte ${i + 1}`), zeilen: [t.kopf, ...t.zeilen], sp: {} }
+}
+
+/** Ausgelesenes PDF/Bildschirmfoto (Edge Function „lieferschein-lesen“) → gleiche Form wie eine Tabelle. Unbekannte Werte bleiben leer. */
+export function warenkorbAusBeleg(daten) {
+  const felder = ['artikelnr', 'herstellernr', 'ean', 'bezeichnung', 'menge', 'einheit', 'ek_netto']
+  const liste = Array.isArray(daten?.positionen) ? daten.positionen.filter((p) => p && typeof p === 'object') : []
+  if (!liste.length) throw new Error('Keine Teile erkannt. Bitte ein schärferes Bild nehmen oder die Tabelle kopieren.')
+  const text = (v) => (typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '').trim())
+  return {
+    kopf: ['Artikelnummer', 'Herstellernummer', 'EAN', 'Bezeichnung', 'Menge', 'Einheit', 'EK netto'],
+    zeilen: liste.map((p) => felder.map((f) => text(p[f]))),
+    sp: { bestellnr: 0, herstellernr: 1, ean: 2, bezeichnung: 3, menge: 4, einheit: 5, ek_netto: 6 },
+  }
 }
 
 const r4 = (x) => Math.round(x * 10000) / 10000

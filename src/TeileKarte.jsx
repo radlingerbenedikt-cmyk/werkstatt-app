@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { Badge, Btn, Card, Field, Loading, Modal, Table, useAction, useDialog, useLoad } from './ui'
 import { eur, num } from './lib/format'
-import { SPALTEN, warenkorbLesen, warenkorbPositionen } from './lib/warenkorb'
+import { kiLesen, verkleinern } from './lib/bild'
+import { SPALTEN, warenkorbAusBeleg, warenkorbLesen, warenkorbPositionen } from './lib/warenkorb'
 
 const STATUS = { entwurf: ['Entwurf', 'grau'], bestellt: ['bestellt', 'blau'], geliefert: ['geliefert', 'gruen'], storniert: ['storniert', 'rot'] }
 const BEISPIEL = 'Artikel-Nr.\tHersteller\tBezeichnung\tMenge\tEK netto\tGesamt\nGH-20417\tMusterbrems\tBremsscheibe vorn belüftet\t2\t38,90\t77,80\nGH-20433\tMusterbrems\tBremsbelagsatz vorn\t1\t31,50\t31,50\nGH-77102\tMusterfilter\tInnenraumfilter Aktivkohle\t1\t9,80\t9,80'
@@ -51,6 +52,8 @@ export default function TeileKarte({ auftrag, positionen, gesperrt, onChange }) 
   )
 }
 
+const alsDataUrl = (datei) => new Promise((ok, fehler) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => fehler(new Error('Datei konnte nicht gelesen werden')); r.readAsDataURL(datei) })
+
 function LieferantWahl({ lieferanten, wert, setWert }) {
   return <Field label="Lieferant *"><select value={wert} onChange={(e) => setWert(e.target.value)}><option value="">– wählen –</option>{lieferanten.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
 }
@@ -69,7 +72,11 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
   const gewaehlt = pos.filter((p, i) => !aus[i] && !p.fehler)
 
   const lesen = (quelle) => run(async () => {
-    const t = warenkorbLesen(quelle)
+    let t
+    if (typeof quelle === 'string') t = warenkorbLesen(quelle)
+    else if (quelle.type.startsWith('image/')) t = { ...warenkorbAusBeleg(await kiLesen(undefined, await verkleinern(quelle, 2200, 0.85))), ki: true }
+    else if (quelle.type === 'application/pdf') t = { ...warenkorbAusBeleg(await kiLesen(undefined, await alsDataUrl(quelle))), ki: true }
+    else t = warenkorbLesen(new Uint8Array(await quelle.arrayBuffer()))
     if (t.zeilen.length > 200) throw new Error('Mehr als 200 Zeilen – das ist eher eine Preisliste. Die gehört unter Artikel → Preisliste.')
     setTab(t); setSp(t.sp); setAus({})
   })
@@ -89,10 +96,10 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
         : <Btn variant="primary" onClick={() => lesen(text)} disabled={busy || !text.trim()}>Weiter</Btn>}
     </>}>
       {!tab ? <>
-        <p className="muted" style={{ marginTop: 0 }}>Im Shop die Tabelle des Warenkorbs markieren, kopieren und hier einfügen. Oder die CSV-Datei des Warenkorbs wählen.</p>
+        <p className="muted" style={{ marginTop: 0 }}>Im Shop die Tabelle des Warenkorbs markieren, kopieren und hier einfügen. Oder eine Datei wählen: CSV, PDF oder ein Bildschirmfoto des Warenkorbs.</p>
         <Field label="Warenkorb" wide><textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>
         <div className="actions" style={{ marginTop: 10 }}>
-          <input type="file" accept=".csv,.txt,text/csv" aria-label="Warenkorb-Datei" onChange={(e) => { const f = e.target.files[0]; if (f) f.arrayBuffer().then((b) => lesen(new Uint8Array(b))) }} />
+          <input type="file" accept=".csv,.txt,text/csv,application/pdf,image/*" aria-label="Warenkorb-Datei" onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) lesen(f) }} />
           {demoMode && <Btn className="small" onClick={() => setText(BEISPIEL)}>Beispiel einfügen</Btn>}
         </div>
       </> : <>
@@ -101,6 +108,7 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
           <Field label="Im Shop schon bestellt? *"><select value={bestellt == null ? '' : String(bestellt)} onChange={(e) => setBestellt(e.target.value === '' ? null : e.target.value === 'true')}>
             <option value="">– wählen –</option><option value="true">Ja, ist bestellt</option><option value="false">Nein, nur als Entwurf anlegen</option></select></Field>
         </div>
+        {tab.ki && <div className="hinweis" style={{ marginTop: 12 }}>Automatisch ausgelesen. Bitte Mengen und Preise mit dem Warenkorb vergleichen.</div>}
         <details open={pos.some((p) => p.fehler)} style={{ margin: '12px 0' }}>
           <summary>Spalten prüfen</summary>
           <div className="form" style={{ marginTop: 8 }}>

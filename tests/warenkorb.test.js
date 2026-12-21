@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { warenkorbLesen, warenkorbPositionen } from '../src/lib/warenkorb.js'
+import { warenkorbAusBeleg, warenkorbLesen, warenkorbPositionen } from '../src/lib/warenkorb.js'
 
 const pos = (q) => { const t = warenkorbLesen(q); return warenkorbPositionen(t, t.sp) }
 
@@ -27,3 +27,14 @@ test('ohne Überschriften bleibt die erste Zeile erhalten', () => {
   assert.deepEqual(p.map((x) => x.ek_netto), [9.9, 30])
 })
 test('fehlende Menge wird gemeldet, nicht geraten', () => assert.equal(pos('Artikelnr;Bezeichnung;Menge;Preis\n1;Filter;;5')[0].fehler, 'Menge fehlt'))
+test('WM: WM-Nr. ist die Bestellnummer, Art-Nr. die des Herstellers', () => {
+  const p = pos('Art-Nr.;WM-Nr.;Bezeichnung;Menge;Preis\nABC408;181.29.37;Lampe;1;12,50')[0]
+  assert.deepEqual([p.bestellnr, p.herstellernr], ['181.29.37', 'ABC408'])
+  assert.equal(pos('Art-Nr.;Bezeichnung;Menge;Preis\nX1;Lampe;1;5')[0].bestellnr, 'X1')
+})
+test('ausgelesenes Bild: Dezimalstellen stimmen, unbekannter Preis bleibt offen', () => {
+  const t = warenkorbAusBeleg({ positionen: [{ artikelnr: 'A', bezeichnung: 'Öl', menge: 1.5, ek_netto: 1234.567 }, { bezeichnung: 'Filter', menge: 1, ek_netto: null }, null] })
+  const p = warenkorbPositionen(t, t.sp)
+  assert.deepEqual([p.length, p[0].menge, p[0].ek_netto, p[1].fehler], [2, 1.5, 1234.567, 'Preis fehlt'])
+  assert.throws(() => warenkorbAusBeleg({ positionen: [] }), /Keine Teile/)
+})
