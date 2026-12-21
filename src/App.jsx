@@ -7,6 +7,7 @@ import { Btn, useAction, useDialog } from './ui'
 import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope, cacheLeeren } from './lib/offline'
 import Icon, { ThemeSchalter } from './Icon'
 import { ladeFirma } from './lib/daten'
+import DemoLeiste from './DemoLeiste'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Kunden, { KundeDetail } from './pages/Kunden'
@@ -293,7 +294,7 @@ function Shell({ session, demo }) {
           <OfflineLeiste />
           <SicherheitsWarnung />
           <MeldungenWaechter />
-          {demo && <DemoLeiste persistent={demo.persistent} />}
+          {demo && <DemoLeiste persistent={demo.persistent} Ladebild={DemoStart} />}
           {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}
           {ohneFirma ? (
             <Navigate to="/einstellungen" replace />
@@ -346,39 +347,6 @@ function Shell({ session, demo }) {
   )
 }
 
-function DemoLeiste({ persistent }) {
-  const dialog = useDialog()
-  const [run, busy] = useAction()
-  const [laedt, setLaedt] = useState(false)
-  const neu = async (mitBeispiel) => {
-    const ok = await dialog.confirm(
-      mitBeispiel
-        ? 'Alle Daten der Demo löschen und mit frischen Beispieldaten neu starten?'
-        : 'Alle Daten der Demo löschen und mit einer leeren Datenbank starten? Du trägst dann deine Firmendaten selbst ein.',
-      { ok: 'Neu starten', danger: true, title: 'Demo zurücksetzen' })
-    if (!ok) return
-    if (mitBeispiel) setLaedt(true)
-    run(async () => {
-      const m = await import('./demo/pgrest.js')
-      await m.demoZuruecksetzen(mitBeispiel)
-      window.location.hash = '#/'
-      window.location.reload()
-    })
-  }
-  if (laedt && busy) return <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)' }}><DemoStart /></div>
-  return (
-    <div className="demo-leiste">
-      <span><b>Demo</b><span className="lang"> · echte PostgreSQL-Datenbank im Browser, gleiche GoBD-Sicherungen wie später in Supabase.</span>
-        {persistent ? <span className="lang"> Deine Eingaben bleiben in diesem Browser gespeichert.</span> : ' · Eingaben gehen beim Schließen verloren.'}
-        <span className="lang"> Lieferschein-Auslesen und PDF-Archiv brauchen Supabase.</span></span>
-      <div className="actions">
-        <Btn className="small" onClick={() => neu(true)} disabled={busy}>Beispieldaten neu laden</Btn>
-        <Btn className="small" onClick={() => neu(false)} disabled={busy}>Leer starten</Btn>
-      </div>
-    </div>
-  )
-}
-
 /** Ladeanzeige der Demo mit Fortschritt und Notfall-Knöpfen */
 function DemoStart() {
   const [text, setText] = useState('Starte …')
@@ -393,20 +361,19 @@ function DemoStart() {
   const erzeugt = /Werkstattalltag|Bereite|Beispielfälle|räume auf|Richte Datenbank/.test(text)
   const breite = pz ? 10 + Number(pz[1]) * 0.85 : /Beispielfälle|räume auf/.test(text) ? 96 : Math.min(erzeugt ? 10 : 95, sek * 6)
   return (
-    <div style={{ padding: 40, maxWidth: 560 }}>
-      <h1 style={{ marginBottom: 8 }}>🔧 Werkstatt-App Demo</h1>
-      <div className="laden" style={{ padding: '8px 0' }}>{text} <span className="muted">({sek} s)</span></div>
-      <div style={{ height: 6, background: 'var(--line)', borderRadius: 3, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${breite}%`, background: 'var(--accent)', transition: 'width 1s linear' }} />
-      </div>
-      {erzeugt && <div className="muted" style={{ marginTop: 10 }}>Beim ersten Start wird ein kompletter Musterbetrieb (Kfz-Service Muster, Prien) mit einem Jahr Aufträgen, Rechnungen, Einkauf und Reifenhotel durchgespielt – inklusive GoBD-Festschreibung jeder Rechnung.</div>}
+    <main className="demo-start">
+      <div className="demo-start-marke"><Icon name="auftrag" size={30} /></div>
+      <h1>Werkstatt-App</h1>
+      <p className="demo-start-satz">{erzeugt ? 'Der Musterbetrieb wird aufgebaut: ein Jahr Aufträge, Rechnungen, Einkauf und Reifenhotel. Das passiert nur beim ersten Start.' : 'Die Demo wird geöffnet.'}</p>
+      <div className="demo-start-balken" role="progressbar" aria-label="Demo wird geladen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(breite)}><div style={{ width: `${breite}%` }} /></div>
+      <div className="demo-start-stand">{text} <span>({sek} s)</span></div>
       {sek >= (erzeugt ? 120 : 30) && (
         <div className="hinweis" style={{ marginTop: 16 }}>
           Das dauert ungewöhnlich lange. Ist die Demo noch in einem anderen Fenster oder Tab offen? Dann dieses schließen oder das andere.
           <div style={{ marginTop: 10 }}><DemoNotfall /></div>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 

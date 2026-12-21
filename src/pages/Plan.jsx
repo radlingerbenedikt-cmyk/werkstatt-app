@@ -121,7 +121,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
       {anfragenZahl > 0 && <div className="hinweis" style={{ cursor: 'pointer' }} onClick={zuAnfragen}>📅 {anfragenZahl} neue Online-{anfragenZahl === 1 ? 'Anfrage' : 'Anfragen'} – jetzt bestätigen →</div>}
       {konflikte.size > 0 && <div className="fehler">⚠ Doppelt belegt: {[...konflikte].map((id) => d.auftraege.find((a) => a.id === id)?.fahrzeug?.kennzeichen || '').filter(Boolean).join(', ')} – ziehe einen davon auf einen freien Platz.</div>}
       <Loading state={state} />
-      {d && !state.loading && !state.error && ansicht !== 'woche' && <Card title="Freie Termine finden">
+      {d && !state.loading && !state.error && ansicht !== 'woche' && <details className="card aufklapp"><summary>Freie Termine finden</summary>
         <div className="form">
           <label className="field">Arbeitsdauer (Min.)<input type="number" min="1" max="720" value={suchdauer} onChange={e => setSuchdauer(Number(e.target.value))}/></label>
           <label className="field">Puffer (Min.)<input type="number" min="0" max="120" value={suchpuffer} onChange={e => setSuchpuffer(Number(e.target.value))}/></label>
@@ -131,7 +131,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
           const slots = freieTermine({beginn:minuten(zeiten[0]), ende:minuten(zeiten[1]), dauer:suchdauer, puffer:suchpuffer, raster:Number(raster), buehnen:d.buehnen, belegt, fruehestens:isoDatum(tag) < isoDatum(new Date()) ? 1440 : isoDatum(tag) === isoDatum(new Date()) ? minutenAmTag(new Date())+1 : 0})
           return <><p className="muted">Unverbindliche Vorschläge aus geladenen Terminen. Unzugeordnete Aufträge und Online-Anfragen blockieren vorsorglich alle Bühnen. Vor Buchung erneut prüfen.</p>{!slots.length ? <p>Kein passendes Zeitfenster gefunden.</p> : <div className="chips">{slots.slice(0,12).map(s => <button key={`${s.buehne_id}-${s.start}`} className="chip" onClick={() => setNeu({termin:zeitAmTag(tag,s.start),buehne_id:s.buehne_id,dauer_min:suchdauer})}>{hm(s.start)}–{hm(s.ende)} · {s.name}</button>)}</div>}</>
         })()}
-      </Card>}
+      </details>}
       {d && ansicht === 'liste' && (
         <Card title={`Tagesagenda (${d.auftraege.length + d.anfragen.length})`}>
           <div className="agenda-liste">

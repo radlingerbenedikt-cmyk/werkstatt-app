@@ -45,6 +45,36 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     })
   }
 
+  await test.step('Rundgang von der Übersicht bis zum Ende', async () => {
+    await seiteOhneFehler(page, fehler, '/')
+    await page.getByRole('button', { name: 'Rundgang starten' }).click()
+    const leiste = page.getByRole('region', { name: 'Rundgang durch die Demo' })
+    for (const [i, ziel] of ['plan?r=anfragen', 'checkin', 'halle', 'teile-zuordnen', 'auftraege', 'rechnungen'].entries()) {
+      await expect(leiste).toContainText(`Schritt ${i + 1} von 6`)
+      await expect.poll(() => new URL(page.url()).hash).toBe('#/' + ziel)
+      await expect(page.locator('.laden')).toHaveCount(0)
+      await leiste.getByRole('button', { name: i === 5 ? 'Fertig' : 'Weiter' }).click()
+    }
+    await expect(leiste).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Heute zu tun' })).toBeVisible()
+    expect(fehler, 'Konsolenfehler im Rundgang').toEqual([])
+  })
+
+  await test.step('Am Handy ragt nichts über den Rand', async () => {
+    const groesse = page.viewportSize()
+    await page.setViewportSize({ width: 360, height: 780 })
+    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle']) {
+      await seiteOhneFehler(page, fehler, s)
+      const breite = await page.evaluate(() => ({
+        seite: document.documentElement.scrollWidth,
+        karten: Math.max(0, ...[...document.querySelectorAll('.karten')].map((e) => e.scrollWidth - e.clientWidth)),
+      }))
+      expect.soft(breite.seite, `Breite von ${s}`).toBeLessThanOrEqual(360)
+      expect.soft(breite.karten, `Liste auf ${s}`).toBeLessThanOrEqual(0)
+    }
+    if (groesse) await page.setViewportSize(groesse)
+  })
+
   await test.step('Nicht vorhandene Rechnung', async () => {
     await page.evaluate(() => { location.hash = '#/rechnungen/00000000-0000-0000-0000-000000000000' })
     await expect(page.locator('.fehler')).toContainText('Nicht gefunden')

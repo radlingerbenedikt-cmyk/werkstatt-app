@@ -34,11 +34,11 @@ export default function Kunden() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
-          { key: 'kundennr', label: 'Nr.' },
-          { key: 'anzeigename', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
-          { key: 'typ', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
-          { key: 'ort', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
-          { key: 'telefon', label: 'Telefon', render: (k) => k.mobil || k.telefon },
+          { key: 'kundennr', handy: 'r1', label: 'Nr.' },
+          { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
+          { key: 'typ', handy: 'weg', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
+          { key: 'ort', handy: 'l2', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
+          { key: 'telefon', handy: 'r2', label: 'Telefon', render: (k) => k.mobil || k.telefon },
         ]} />
       </Card>
       {neu && <KundeForm onClose={() => setNeu(false)} onSaved={(k) => nav(`/kunden/${k.id}`)} />}

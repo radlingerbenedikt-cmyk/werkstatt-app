@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 436 – Übersicht und Demo aufgeräumt
+- Übersicht: „Heute zu tun“ (`src/lib/heuteZuTun.js`) sammelt anstehende Aufgaben, Dringendes zuerst. Die doppelten Schnellzugriffe sind weg. Standardansicht ist kürzer; Skonto, Reifenangebote und Qualitätsziele lassen sich über „Anpassen“ einblenden. Gespeicherte Ansichten bleiben unverändert.
+- Demo: Rundgang in 6 Schritten (`src/lib/rundgang.js`, `src/DemoLeiste.jsx`), schmale Demo-Leiste, neues Startbild.
+- `Table`: `handy: 'l1'…'l4' | 'r1'…'r4' | 'weg'` an den Spalten zeigt die Liste am Handy als Karten (Aufträge, Rechnungen, Kunden, Übersicht). Andere Tabellen sind unverändert.
+- Halle: große Knöpfe vor den Meldungen. Terminplan: „Freie Termine finden“ ist zugeklappt.
+
 ## Stand 435 – Weitere Schutzebenen
 - **Migration 065, Zwei-Faktor:** Hat ein Konto einen bestätigten Faktor, verlangt `ist_mitarbeiter()` eine Anmeldung mit Code (`aal2`). Das wirkt in Vorprüfung, Zeilenregeln, Dateispeicher und Edge Functions. Als Pflicht für alle schaltbar, nur wenn der Chef selbst mit Code angemeldet ist.
 - **Rolle Chef:** Zugänge, Bankverbindung, Steuer- und Firmenangaben nur für Chefs (Trigger auf `firma`). Ohne eingetragenen Chef gelten alle Freigeschalteten als Chef (Notfall), wer dann verwaltet, wird es.

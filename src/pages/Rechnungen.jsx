@@ -73,13 +73,13 @@ export default function Rechnungen() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data ? rows : null} onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
-          { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr ? <b className="mono">{r.rechnungsnr}</b> : <span className="muted">—</span> },
-          { key: 'datum', label: 'Datum', render: (r) => datum(r.rechnungsdatum || r.erstellt_am) },
-          { key: 'kunde', label: 'Kunde', render: (r) => r.kunde?.anzeigename },
-          { key: 'status', label: 'Status', render: (r) => <><Badge color={r.zs.color}>{r.zs.label}</Badge>{r.versendet_am && <span title={`per E-Mail versendet am ${datumZeit(r.versendet_am)}`}> ✉️</span>}</> },
-          { key: 'ziel', label: 'Fällig', render: (r) => r.status === 'festgeschrieben' && r.typ === 'rechnung' ? datum(r.zahlungsziel) : '' },
-          { key: 'netto', label: 'Netto', align: 'r', render: (r) => eur(r.summe_netto) },
-          { key: 'brutto', label: 'Brutto', align: 'r', render: (r) => <b>{eur(r.summe_brutto)}</b> },
+          { key: 'rechnungsnr', handy: 'l2', label: 'Nr.', render: (r) => r.rechnungsnr ? <b className="mono">{r.rechnungsnr}</b> : <span className="muted">—</span> },
+          { key: 'datum', handy: 'l3', label: 'Datum', render: (r) => datum(r.rechnungsdatum || r.erstellt_am) },
+          { key: 'kunde', handy: 'l1', label: 'Kunde', render: (r) => r.kunde?.anzeigename },
+          { key: 'status', handy: 'r2', label: 'Status', render: (r) => <><Badge color={r.zs.color}>{r.zs.label}</Badge>{r.versendet_am && <span title={`per E-Mail versendet am ${datumZeit(r.versendet_am)}`}> ✉️</span>}</> },
+          { key: 'ziel', handy: 'weg', label: 'Fällig', render: (r) => r.status === 'festgeschrieben' && r.typ === 'rechnung' ? datum(r.zahlungsziel) : '' },
+          { key: 'netto', handy: 'weg', label: 'Netto', align: 'r', render: (r) => eur(r.summe_netto) },
+          { key: 'brutto', handy: 'r1', label: 'Brutto', align: 'r', render: (r) => <b>{eur(r.summe_brutto)}</b> },
         ]} />
       </Card>
       {neu && <NeueRechnung onClose={() => setNeu(false)} onSaved={(r) => nav(`/rechnungen/${r.id}`)} />}

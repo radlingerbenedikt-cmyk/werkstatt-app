@@ -87,14 +87,14 @@ export default function Halle() {
         </span>
       </div>
       {state.data?._offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}>📶 Offline – Stand von {new Date(state.data._offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Änderungen werden gespeichert und später übertragen.</div>}
-      <Meldungsliste />
       <div className="halle-knoepfe zwei">
         <Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Check-in</Btn>
         <Btn className="gross" onClick={() => setScan(true)}>📷 Scannen</Btn>
         <Btn className="gross" onClick={() => nav('/wareneingang')}>📦 Wareneingang</Btn>
         <Btn className="gross" onClick={() => nav('/inventur')}>📋 Inventur</Btn>
-        <Btn className="gross" onClick={() => nav("/leitstand")}>Leitstand</Btn>
+        <Btn className="gross" onClick={() => nav("/leitstand")}>📊 Leitstand</Btn>
       </div>
+      <Meldungsliste />
       {scan && <Scanner titel="Scannen" hinweis="Reifenetikett (QR), Barcode eines Teils oder Auftragsnummer" onClose={() => setScan(false)} onCode={gescannt} />}
       {info && <Modal title={info.art === 'reifen' ? `Reifen ${info.e.einlagerungsnr}` : info.a.bezeichnung} onClose={() => setInfo(null)}
         footer={<><Btn onClick={() => { setInfo(null); setScan(true) }}>Nächster Scan</Btn><Btn variant="primary" onClick={() => setInfo(null)}>OK</Btn></>}>

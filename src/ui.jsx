@@ -240,10 +240,12 @@ export function Txt({ f, set, k, label, rows = 3 }) {
 }
 
 /* ---------- Tabelle ---------- */
+/** handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
 export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
+  const karten = cols.some((c) => c.handy)
   if (!rows) return null
   return (
-    <div className="table-wrap">
+    <div className={`table-wrap ${karten ? 'karten' : ''}`}>
       <table>
         <thead>
           <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
@@ -255,7 +257,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
           {rows.map((r, i) => (
             <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined} className={onRow ? 'klick' : ''}>
               {cols.map((c) => (
-                <td key={c.key || c.label} className={c.align}>
+                <td key={c.key || c.label} className={[c.align, c.handy && `h-${c.handy}`].filter(Boolean).join(' ') || undefined}>
                   {c.render ? c.render(r) : r[c.key]}
                 </td>
               ))}

@@ -1,5 +1,5 @@
-export const MODULES = { tag:'Tagescockpit', zahlen:'Kennzahlen', trend:'Jahresverlauf', auftraege:'Offene Aufträge', rechnungen:'Überfällige Rechnungen', skonto:'Skonto', reifen:'Reifenangebote', lager:'Nachbestellen', hu:'HU-Erinnerungen' }
-export const PRESETS = { standard:Object.keys(MODULES), unternehmer:['tag','zahlen','trend','rechnungen','lager','skonto'], werkstatt:['auftraege','lager','tag','hu','reifen'], buero:['rechnungen','skonto','hu','auftraege','zahlen','reifen'] }
+export const MODULES = { tag:'Tagescockpit', zahlen:'Kennzahlen', trend:'Jahresverlauf', auftraege:'Offene Aufträge', rechnungen:'Überfällige Rechnungen', skonto:'Skonto', reifen:'Reifenangebote', lager:'Nachbestellen', hu:'HU-Erinnerungen', qualitaet:'Qualitätsziele heute' }
+export const PRESETS = { standard:['auftraege','rechnungen','tag','trend','zahlen','hu','lager'], unternehmer:['tag','zahlen','trend','rechnungen','lager','skonto'], werkstatt:['auftraege','lager','tag','hu','reifen'], buero:['rechnungen','skonto','hu','auftraege','zahlen','reifen'] }
 export function normalizeLayout(value) {
   if (!Array.isArray(value)) return [...PRESETS.standard]
   return [...new Set(value.filter(x=>typeof x==='string' && Object.hasOwn(MODULES,x)))]

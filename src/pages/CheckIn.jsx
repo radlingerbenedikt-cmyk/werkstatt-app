@@ -214,8 +214,9 @@ export default function CheckIn() {
             </Field>
             <div className="halle-knoepfe zwei">
               <FotoKnopf onFoto={kennzeichenFoto} className="gross">📷 Kennzeichen</FotoKnopf>
-              <p className="muted">Fahrzeugschein-Foto wird zur Erkennung an den konfigurierten externen KI-Dienst übertragen.</p><FotoKnopf onFoto={scheinFoto} className="gross">📄 Fahrzeugschein</FotoKnopf>
+              <FotoKnopf onFoto={scheinFoto} className="gross">📄 Fahrzeugschein</FotoKnopf>
             </div>
+            <p className="muted">Fahrzeugschein-Foto wird zur Erkennung an den konfigurierten externen KI-Dienst übertragen.</p>
             {busy && <div className="laden">Lese Foto …</div>}
             {schein && <div className="halle-karte">
               <b>Erkannte Daten – vor Übernahme prüfen</b>

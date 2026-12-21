@@ -52,14 +52,14 @@ export default function Auftraege() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
-          { key: 'auftragsnr', label: 'Nr.' },
-          { key: 'annahme_am', label: 'Annahme', render: (a) => datum(a.annahme_am) },
-          { key: 'termin', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },
-          { key: 'kunde', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}</> },
-          { key: 'fz', label: 'Fahrzeug', render: (a) => fahrzeugText(a.fahrzeug) },
-          { key: 'kundenwunsch', label: 'Auftrag', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 50)}</span> },
-          { key: 'status', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
-          { key: 'summe', label: 'Netto', align: 'r', render: (a) => eur(summe(a)) },
+          { key: 'auftragsnr', handy: 'l4', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
+          { key: 'annahme_am', handy: 'weg', label: 'Annahme', render: (a) => datum(a.annahme_am) },
+          { key: 'termin', handy: 'r2', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },
+          { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}</> },
+          { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => fahrzeugText(a.fahrzeug) },
+          { key: 'kundenwunsch', handy: 'l3', label: 'Auftrag', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 50)}</span> },
+          { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
+          { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
         ]} />
       </Card>
       {params.get('neu') && (
