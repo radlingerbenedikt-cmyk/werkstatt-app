@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 437 – Altteile automatisch, Teile einzeln zuordnen
+- Migration 066: Austauschteil im Wareneingang (auch Entwurf) legt einen offenen Fall unter „Rückgabe & Altteile“ an und hält ihn aktuell. Erkennung über den Haken im Artikel oder den Namen (`ist_austauschteil`). Pfand je Stück merkt sich `artikel.pfand_netto`.
+- Teile zuordnen: ein Stück je Ziehen, −/+/Alle, Meldung mit Rückgängig, zugeordnete Teile stehen am Auftrag. Mehrfaches Ziehen zählt dieselbe Zeile hoch.
+- Breite Schriften: Knöpfe in Halle und Check-in brechen am Handy um.
+
 ## Stand 436 – Übersicht und Demo aufgeräumt
 - Übersicht: „Heute zu tun“ (`src/lib/heuteZuTun.js`) sammelt anstehende Aufgaben, Dringendes zuerst. Die doppelten Schnellzugriffe sind weg. Standardansicht ist kürzer; Skonto, Reifenangebote und Qualitätsziele lassen sich über „Anpassen“ einblenden. Gespeicherte Ansichten bleiben unverändert.
 - Demo: Rundgang in 6 Schritten (`src/lib/rundgang.js`, `src/DemoLeiste.jsx`), schmale Demo-Leiste, neues Startbild.

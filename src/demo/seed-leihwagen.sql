@@ -22,3 +22,14 @@ end $$;
 -- Ein Austauschteil zum Ausprobieren der Altteilsteuer
 insert into artikel (artikelnr, bezeichnung, kategorie, einheit, ek_netto, vk_netto, ust_satz, austauschteil)
 values ('AT-LIMA', 'Austausch-Lichtmaschine 14V 140A', 'teil', 'Stk', 145, 220, 19, true) on conflict do nothing;
+
+-- Frische Lieferung: ein Austauschteil (steht dadurch unter Rückgabe) und 5 Ölfilter zum Verteilen
+do $$
+declare w uuid;
+begin
+  update artikel set pfand_netto = 45 where artikelnr = 'AT-LIMA';
+  insert into wareneingang (lieferant_id, lieferschein_nr, datum) select id, 'LS-104812', current_date from lieferant where name like 'Teile%' limit 1 returning id into w;
+  insert into wareneingang_position (wareneingang_id, pos, artikel_id, menge, ek_netto)
+  select w, case artikelnr when 'OF-N47' then 1 else 2 end, id, case artikelnr when 'OF-N47' then 5 else 1 end, ek_netto from artikel where artikelnr in ('OF-N47', 'AT-LIMA');
+  perform wareneingang_buchen(w);
+end $$;

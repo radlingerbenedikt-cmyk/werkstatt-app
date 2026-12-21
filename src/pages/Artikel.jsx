@@ -10,9 +10,9 @@ import Preisliste from '../Preisliste'
 import Lagercontrolling from './Lagercontrolling'
 
 const FELDER = ['artikelnr', 'bezeichnung', 'kategorie', 'einheit', 'hersteller', 'herstellernr', 'ean', 'lieferant_id',
-  'ek_netto', 'vk_netto', 'ust_satz', 'austauschteil', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
+  'ek_netto', 'vk_netto', 'ust_satz', 'austauschteil', 'pfand_netto', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
   'oel_spezifikation', 'aktiv']
-const ZAHLEN = ['ek_netto', 'vk_netto', 'ust_satz', 'mindestbestand']
+const ZAHLEN = ['ek_netto', 'vk_netto', 'pfand_netto', 'ust_satz', 'mindestbestand']
 
 async function ladeArtikel() {
   const [artikel, bestand] = await Promise.all([
@@ -136,7 +136,8 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
           <In f={f} set={set} k="reifen_li_si" label="LI/SI" placeholder="94W" />
         </>}
         {f.kategorie === 'oel' && <In f={f} set={set} k="oel_spezifikation" label="Spezifikation" placeholder="5W-30 LL-04" />}
-        <In f={f} set={set} k="austauschteil" type="checkbox" label="Austauschteil (Altteilsteuer auf 10 % automatisch)" />
+        <In f={f} set={set} k="austauschteil" type="checkbox" label="Austauschteil (Altteilsteuer auf 10 % und Rückgabe automatisch)" />
+        {f.austauschteil && <In f={f} set={set} k="pfand_netto" label="Altteilpfand netto je Stück (€)" inputMode="decimal" hint="Leer = beim ersten Mal unter Rückgabe eintragen" />}
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
       </div>
     </Modal>

@@ -851,7 +851,31 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
 .aufklapp > summary { cursor: pointer; font-weight: 700; min-height: 28px; }
 .aufklapp[open] > summary { margin-bottom: 14px; }
 
+/* ---------- Teile einzeln zuordnen ---------- */
+.teil-zurueck { display: none; }
+@media (max-width: 900px) { .teile-zuordnen.nur-eins .teil-karte:not(.gewaehlt) { display: none; } .teil-zurueck { display: block; color: var(--accent-text); font-size: .84rem; font-weight: 600; } .teil-karte { scroll-margin-top: 90px; } }
+.mengenwahl { display: inline-flex; align-items: center; gap: 4px; }
+.mengenwahl input { width: 52px; text-align: center; padding: 6px 4px; min-height: 34px; }
+.mengenwahl .btn.small { min-width: 36px; }
+.teile-drin { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.teile-drin .we-chip { padding: 3px 10px; white-space: normal; }
+.teile-drin .we-chip.neu { background: var(--ok-soft); color: var(--ok-text); box-shadow: inset 0 0 0 1px var(--ok-line); }
+.auftrag-ziel.neu { border-style: solid; border-color: var(--ok); }
+.zuordnung-popup { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; width: min(620px, calc(100vw - 28px)); box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--ok); box-shadow: var(--shadow-l); animation: popup-auf .2s ease-out; }
+.zuordnung-popup > div:first-child { display: grid; gap: 2px; min-width: 0; flex: 1 1 240px; }
+.zuordnung-popup small { color: var(--muted); }
+@keyframes popup-auf { from { opacity: 0; transform: translate(-50%, 14px); } }
+@media (prefers-reduced-motion: reduce) { .zuordnung-popup { animation: none; } }
+.retoure-aktion { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.card-head .actions select { width: auto; }
+
 @media (max-width: 760px) {
+  .btn { white-space: normal; max-width: 100%; }
+  .btn.gross { padding-block: 8px; }
+  .halle-knoepfe.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hallenplan > *, .hallenplan .card-head { flex-wrap: wrap; }
+  .zuordnung-popup { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .retoure-aktion { margin-top: 6px; }
   .demo-leiste { position: relative; }
   .demo-leiste:not(.rundgang) { flex-wrap: wrap; }
   .demo-leiste.rundgang { flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { Badge, Btn, Card, Loading, Page, useAction, useLoad } from '../ui'
 import { datum, eur } from '../lib/format'
+import { mengeLesen, mengeSchritt, mengeText, startmenge } from '../lib/teilemenge'
 
 /**
  * Teile aus Lieferscheinen/Rechnungen, die noch keinem Auftrag zugeordnet sind (Migration 058),
@@ -13,14 +14,23 @@ export default function TeileZuordnen() {
   const nav = useNavigate()
   const [run, busy] = useAction()
   const [gewaehlt, setGewaehlt] = useState(null)   // position_id (Tippen statt Ziehen, z. B. am Tablet)
+  const [getippt, setGetippt] = useState(false)     // am Handy dann nur dieses Teil zeigen, Aufträge direkt darunter
   const [ueber, setUeber] = useState(null)          // Auftrag, über dem gerade gezogen wird
   const [mengen, setMengen] = useState({})
   const [suche, setSuche] = useState('')
+  const [sucheA, setSucheA] = useState('')
+  const [popup, setPopup] = useState(null)          // letzte Zuordnung: was, wie viel, wohin
+
+  useEffect(() => {
+    if (!popup) return
+    const t = setTimeout(() => setPopup(null), 10000)
+    return () => clearTimeout(t)
+  }, [popup])
 
   const state = useLoad(async () => {
     const [teile, auftraege] = await Promise.all([
       rpc('teile_offen'),
-      q(supabase.from('auftrag').select('id, auftragsnr, status, termin, kundenwunsch, fahrzeug(kennzeichen, marke, modell, fin), kunde(anzeigename)')
+      q(supabase.from('auftrag').select('id, auftragsnr, status, termin, kundenwunsch, fahrzeug(kennzeichen, marke, modell, fin), kunde(anzeigename), auftragsposition(id, bezeichnung, menge, einheit, wareneingang_position_id)')
         .in('status', ['angenommen', 'in_arbeit', 'fertig']).order('termin', { ascending: true, nullsFirst: false }).limit(200)),
     ])
     return { teile: Array.isArray(teile) ? teile : [], auftraege }
@@ -31,20 +41,32 @@ export default function TeileZuordnen() {
     const s = suche.trim().toLowerCase()
     return (d?.teile || []).filter((t) => !s || [t.bezeichnung, t.artikelnr, t.fin, t.lieferant, t.beleg_nr].some((x) => (x || '').toLowerCase().includes(s)))
   }, [d, suche])
+  const auftraege = useMemo(() => {
+    const s = sucheA.trim().toLowerCase()
+    return (d?.auftraege || []).filter((a) => !s || [a.auftragsnr, a.kundenwunsch, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.fahrzeug?.marke, a.fahrzeug?.modell].some((x) => (x || '').toLowerCase().includes(s)))
+  }, [d, sucheA])
   const teil = (id) => d?.teile.find((t) => t.position_id === id)
   const aktiv = teil(gewaehlt)
+  const setMenge = (t, v) => setMengen((m) => ({ ...m, [t.position_id]: v }))
   const kz = (a) => a?.fahrzeug?.kennzeichen || a?.auftragsnr
 
-  const zuordnen = (positionId, auftrag) => run(async () => {
+  const zuordnen = (positionId, auftrag, feste) => run(async () => {
     const t = teil(positionId)
-    if (!t) return
-    const menge = Number(String(mengen[positionId] ?? t.rest).replace(',', '.'))
-    if (!(menge > 0) || menge > Number(t.rest)) throw new Error(`Menge zwischen 0 und ${t.rest} angeben`)
-    await rpc('wareneingang_zuordnen', { p_position: positionId, p_auftrag: auftrag.id, p_menge: menge })
-    setGewaehlt(null)
+    if (!t) return false
+    const menge = feste ?? mengeLesen(mengen[positionId], t.rest)
+    const id = await rpc('wareneingang_zuordnen', { p_position: positionId, p_auftrag: auftrag.id, p_menge: menge })
+    const rest = Math.round((Number(t.rest) - menge) * 1000) / 1000
+    if (rest <= 0) setGewaehlt(null)   // sonst bleibt das Teil gewählt: gleich den nächsten Auftrag antippen
     setMengen((m) => { const n = { ...m }; delete n[positionId]; return n })
+    setPopup({ nr: Date.now(), id, menge, rest, bezeichnung: t.bezeichnung, auftrag })
     state.reload()
-  }, `Zugeordnet zu ${kz(auftrag)}`)
+  })
+
+  const rueckgaengig = (p) => run(async () => {
+    await rpc('zuordnung_verringern', { p_auftragsposition: p.id, p_menge: p.menge })
+    setPopup(null)
+    state.reload()
+  }, 'Zuordnung zurückgenommen')
 
   const insLager = (t) => run(async () => {
     await q(supabase.from('wareneingang_position').update({ fuer_lager: true }).eq('id', t.position_id))
@@ -63,10 +85,10 @@ export default function TeileZuordnen() {
     <Page title="Teile zuordnen" sub="Teile aus Lieferscheinen und Rechnungen an laufende Aufträge hängen"
       actions={<><Btn onClick={() => nav('/posteingang')}>Posteingang</Btn><Btn onClick={() => state.reload()}>Aktualisieren</Btn></>}>
       {!d ? <Loading state={state} /> : (
-        <div className="teile-zuordnen">
+        <div className={`teile-zuordnen ${getippt && aktiv ? 'nur-eins' : ''}`}>
           <Card title={`Offene Teile (${teile.length})`}>
             <p className="muted" style={{ marginTop: 0, fontSize: '.84rem' }}>
-              Auf einen Auftrag ziehen – oder antippen und dann den Auftrag antippen. Teile mit eindeutiger Fahrgestellnummer sind schon zugeordnet.
+              Auf einen Auftrag ziehen, oder antippen und dann den Auftrag antippen. Jedes Mal kommt <b>ein Stück</b> dazu. Teile mit eindeutiger Fahrgestellnummer sind schon zugeordnet.
             </p>
             <input placeholder="Suchen: Bezeichnung, Nummer, FIN, Lieferant …" value={suche} onChange={(e) => setSuche(e.target.value)} style={{ width: '100%', marginBottom: 10 }} />
             {teile.length === 0 && <div className="muted">Alles zugeordnet ✔</div>}
@@ -74,23 +96,31 @@ export default function TeileZuordnen() {
               const passt = d.auftraege.find((a) => a.id === t.passender_auftrag)
               return (
                 <div key={t.position_id} className={`teil-karte ${gewaehlt === t.position_id ? 'gewaehlt' : ''}`} draggable
-                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.position_id); e.dataTransfer.effectAllowed = 'copy'; setGewaehlt(t.position_id) }}
-                  onClick={() => setGewaehlt(gewaehlt === t.position_id ? null : t.position_id)}>
+                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.position_id); e.dataTransfer.effectAllowed = 'copy'; setGetippt(false); setGewaehlt(t.position_id) }}
+                  onClick={(e) => {
+                    const el = e.currentTarget, an = gewaehlt !== t.position_id
+                    setGetippt(an); setGewaehlt(an ? t.position_id : null)
+                    if (window.matchMedia('(max-width: 900px)').matches) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }))
+                  }}>
                   <div className="teil-kopf">
                     <b>{t.bezeichnung}</b>
-                    <span className="mono">{Number(t.rest) !== Number(t.menge) ? `${t.rest} von ${t.menge}` : t.rest} × {eur(t.ek_netto)}</span>
+                    <span className="mono">{Number(t.rest) !== Number(t.menge) ? `noch ${mengeText(t.rest)} von ${mengeText(t.menge)}` : mengeText(t.rest)} × {eur(t.ek_netto)}</span>
                   </div>
                   <div className="muted" style={{ fontSize: '.8rem' }}>
                     <span className="mono">{t.artikelnr}</span> · {t.art === 'rechnung' ? 'Rechnung' : 'Lieferschein'} {t.beleg_nr || ''} · {t.lieferant || 'Lieferant ?'} · {datum(t.datum)}
                   </div>
                   {t.fin && <div style={{ fontSize: '.8rem' }}>FIN <span className="mono">{t.fin}</span>{!passt && <Badge color="orange">kein eindeutiger Auftrag</Badge>}</div>}
+                  {gewaehlt === t.position_id && getippt && <span className="teil-zurueck">Gewählt. Nochmal antippen zeigt wieder alle Teile.</span>}
                   <div className="teil-aktionen" onClick={(e) => e.stopPropagation()}>
                     {Number(t.rest) > 1 && (
-                      <label className="muted" style={{ fontSize: '.8rem' }}>Menge{' '}
-                        <input value={mengen[t.position_id] ?? t.rest} onChange={(e) => setMengen((m) => ({ ...m, [t.position_id]: e.target.value }))} style={{ width: 56, textAlign: 'right' }} />
-                      </label>
+                      <span className="mengenwahl" role="group" aria-label={`Menge je Zuordnung für ${t.bezeichnung}`}>
+                        <Btn className="small" aria-label="weniger" onClick={() => setMenge(t, mengeSchritt(mengen[t.position_id], t.rest, -1))}>−</Btn>
+                        <input aria-label="Menge" inputMode="decimal" value={mengen[t.position_id] ?? mengeText(startmenge(t.rest))} onChange={(e) => setMenge(t, e.target.value)} />
+                        <Btn className="small" aria-label="mehr" onClick={() => setMenge(t, mengeSchritt(mengen[t.position_id], t.rest, 1))}>+</Btn>
+                        <Btn className="small" onClick={() => setMenge(t, mengeText(t.rest))}>Alle {mengeText(t.rest)}</Btn>
+                      </span>
                     )}
-                    {passt && <Btn className="small" variant="primary" disabled={busy} onClick={() => zuordnen(t.position_id, passt)}>→ {kz(passt)} (FIN passt)</Btn>}
+                    {passt && <Btn className="small" variant="primary" disabled={busy} onClick={() => zuordnen(t.position_id, passt, Number(t.rest))}>{mengeText(t.rest)} × → {kz(passt)} ({t.fin ? 'FIN passt' : 'dafür bestellt'})</Btn>}
                     <Btn className="small" disabled={busy} onClick={() => insLager(t)}>Lagerware</Btn>
                     <Btn className="small" onClick={() => nav(`/wareneingang/${t.wareneingang_id}`)}>Beleg</Btn>
                   </div>
@@ -100,12 +130,14 @@ export default function TeileZuordnen() {
           </Card>
           <Card title={`Laufende Aufträge (${d.auftraege.length})`}>
             {/* fester Platz, damit die Liste beim Auswählen nicht verrutscht */}
-            <p style={{ marginTop: 0, minHeight: '1.5em' }}>{aktiv ? <><b>{aktiv.bezeichnung}</b> – jetzt den Auftrag antippen.</> : <span className="muted">Teil links wählen oder hierher ziehen.</span>}</p>
-            {d.auftraege.length === 0 && <div className="muted">Keine offenen Aufträge.</div>}
-            {d.auftraege.map((a) => {
+            <p style={{ marginTop: 0, minHeight: '1.5em' }}>{aktiv ? <><b>{mengen[aktiv.position_id] ?? mengeText(startmenge(aktiv.rest))} × {aktiv.bezeichnung}</b>: jetzt den Auftrag antippen.</> : <span className="muted">Teil links wählen oder hierher ziehen.</span>}</p>
+            <input placeholder="Suchen: Kennzeichen, Kunde, Auftrag …" aria-label="Auftrag suchen" value={sucheA} onChange={(e) => setSucheA(e.target.value)} style={{ width: '100%', marginBottom: 10 }} />
+            {auftraege.length === 0 && <div className="muted">Keine offenen Aufträge{sucheA && ' zu dieser Suche'}.</div>}
+            {auftraege.map((a) => {
+              const drin = (a.auftragsposition || []).filter((p) => p.wareneingang_position_id)
               const finPasst = aktiv?.fin && a.fahrzeug?.fin && a.fahrzeug.fin.toUpperCase() === aktiv.fin
               return (
-                <button key={a.id} className={`auftrag-ziel ${ueber === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''}`}
+                <button key={a.id} className={`auftrag-ziel ${ueber === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; if (ueber !== a.id) setUeber(a.id) }}
                   onDragLeave={() => setUeber((u) => (u === a.id ? null : u))}
                   onDrop={(e) => ablegen(e, a)}
@@ -119,12 +151,27 @@ export default function TeileZuordnen() {
                   </span>
                   {a.kundenwunsch && <span style={{ fontSize: '.8rem' }}>{a.kundenwunsch.slice(0, 70)}</span>}
                   {finPasst && <Badge color="gruen">FIN passt</Badge>}
+                  {drin.length > 0 && <span className="teile-drin">{drin.map((p) => <span key={p.id} className={`we-chip ${popup?.id === p.id ? 'neu' : ''}`}>{mengeText(p.menge)} × {p.bezeichnung}</span>)}</span>}
                 </button>
               )
             })}
           </Card>
         </div>
       )}
+      <div role="status" aria-live="polite">
+        {popup && <div className="zuordnung-popup" key={popup.nr}>
+          <div>
+            <b>{mengeText(popup.menge)} × {popup.bezeichnung}</b>
+            <span>hinzugefügt zu <b>{kz(popup.auftrag)}</b>{popup.auftrag.kunde?.anzeigename ? ` · ${popup.auftrag.kunde.anzeigename}` : ''}</span>
+            <small>{popup.rest > 0 ? `Noch ${mengeText(popup.rest)} übrig` : 'Alles davon ist zugeordnet'}</small>
+          </div>
+          <div className="actions">
+            <Btn className="small" disabled={busy} onClick={() => rueckgaengig(popup)}>Rückgängig</Btn>
+            <Btn className="small" onClick={() => nav(`/auftraege/${popup.auftrag.id}`)}>Auftrag öffnen</Btn>
+            <button type="button" className="link" aria-label="Meldung schließen" onClick={() => setPopup(null)}>✕</button>
+          </div>
+        </div>}
+      </div>
     </Page>
   )
 }

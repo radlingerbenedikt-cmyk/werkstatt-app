@@ -60,10 +60,35 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     expect(fehler, 'Konsolenfehler im Rundgang').toEqual([])
   })
 
+  await test.step('Ein Ölfilter von fünf auf einen Auftrag ziehen', async () => {
+    await seiteOhneFehler(page, fehler, '/teile-zuordnen')
+    const teil = page.locator('.teil-karte', { hasText: 'LS-104812' }).filter({ hasText: 'Ölfilter BMW N47' })
+    const ziel = page.locator('.auftrag-ziel', { hasText: 'RO-MM 123' })
+    const popup = page.locator('.zuordnung-popup')
+    for (const [rest, drin] of [[4, 1], [3, 2]]) {
+      await teil.dragTo(ziel)
+      await expect(popup).toContainText('1 × Ölfilter BMW N47')
+      await expect(popup).toContainText('RO-MM 123')
+      await expect(popup).toContainText(`Noch ${rest} übrig`)
+      await expect(ziel.locator('.we-chip.neu')).toHaveText(`${drin} × Ölfilter BMW N47`)
+    }
+    await popup.getByRole('button', { name: 'Rückgängig' }).click()
+    await expect(ziel.locator('.we-chip', { hasText: 'Ölfilter BMW N47' })).toHaveText('1 × Ölfilter BMW N47')
+    await expect(teil).toContainText('noch 4 von 5')
+  })
+
+  await test.step('Austauschteil steht von selbst unter Rückgabe', async () => {
+    await seiteOhneFehler(page, fehler, '/retouren')
+    const zeile = page.locator('tbody tr', { hasText: 'Austausch-Lichtmaschine' }).first()
+    await expect(zeile).toContainText('LS-104812')
+    await expect(zeile).toContainText('45,00')
+  })
+
   await test.step('Am Handy ragt nichts über den Rand', async () => {
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
-    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle']) {
+    await page.addStyleTag({ content: '* { letter-spacing: .06em !important }' })   // breite Schrift wie auf anderen Geräten
+    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,
@@ -72,6 +97,11 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
       expect.soft(breite.seite, `Breite von ${s}`).toBeLessThanOrEqual(360)
       expect.soft(breite.karten, `Liste auf ${s}`).toBeLessThanOrEqual(0)
     }
+    // Antippen am Handy: Aufträge stehen direkt unter dem gewählten Teil
+    await seiteOhneFehler(page, fehler, '/teile-zuordnen')
+    await page.locator('.teil-karte .teil-kopf').first().click()
+    await expect(page.locator('.teil-karte:visible')).toHaveCount(1)
+    await expect(page.locator('.auftrag-ziel').first()).toBeInViewport()
     if (groesse) await page.setViewportSize(groesse)
   })
 

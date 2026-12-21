@@ -88,6 +88,13 @@ begin
   hinweis := case when ok then 'Einrichten: Einstellungen → Zugänge und Sicherheit' else '065_schutzebenen.sql ausführen' end;
   return next;
 
+  -- 066
+  nr := 15; pruefung := '066 Altteile und Einzelzuordnung';
+  ok := to_regclass('public.v_retouren') is not null and to_regprocedure('public.zuordnung_verringern(uuid,numeric)') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '066_altteile_einzelzuordnung.sql ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

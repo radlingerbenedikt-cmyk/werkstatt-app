@@ -20,9 +20,9 @@ test('Aufgaben: Einzahl, Mehrzahl, nur heutige Termine, Dringendes zuerst', () =
 })
 
 test('Alle Ziele von Aufgaben und Rundgang gibt es als Seite', () => {
-  const alle = heuteZuTun({ tag: '2026-12-21', anfragen: [1], mahn: [{ naechste_stufe: 1 }], skonto: [{ tage_rest: 0 }], bank: [1], nachbestellen: [1], hu: [1], erinnerungen: 1, sicherungFaellig: true,
+  const alle = heuteZuTun({ tag: '2026-12-21', anfragen: [1], mahn: [{ naechste_stufe: 1 }], skonto: [{ tage_rest: 0 }], bank: [1], nachbestellen: [1], hu: [1], altteile: 1, erinnerungen: 1, sicherungFaellig: true,
     auftraege: [{ status: 'fertig' }, { status: 'angenommen', termin: '2026-12-21T09:00:00+01:00' }] })
-  assert.equal(alle.length, 10 - 0)
+  assert.equal(alle.length, 11)
   for (const x of [...alle, ...RUNDGANG]) assert.ok(gibtRoute(x.ziel), x.ziel)
 })
 
