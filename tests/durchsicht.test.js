@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { ANGEBOTE, BEREICHE, EXTRAS, PUNKTE, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nettoAus, profilStufe } from '../src/lib/durchsicht.js'
+import { ANGEBOTE, BEREICHE, EXTRAS, PUNKTE, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, geaendertePunkte, nettoAus, profilStufe } from '../src/lib/durchsicht.js'
+import { gueltig, HALTBAR } from '../src/lib/entwurf.js'
 
 test('Jeder Prüfpunkt steht genau einmal im Rundgang und hat ein Piktogramm', () => {
   const alle = BEREICHE.flatMap((b) => b.punkte)
@@ -57,4 +58,19 @@ test('Vorschläge nennen nur, was in den eigenen Daten steht', () => {
 test('Texte fürs Protokoll', () => {
   assert.equal(befundText('reifen_vl', { mm: '3.1' }), 'Reifen vorn links 3,1 mm')
   assert.equal(befundText('batterie', { notiz: ' 11,8 V ' }), 'Batterie: 11,8 V')
+})
+
+test('Zwei Handys: gesendet werden nur Änderungen, Entferntes als null', () => {
+  const vorher = { oel: { s: 'ok' }, klima: { s: 'bald' }, batterie: { s: 'jetzt' } }
+  assert.deepEqual(geaendertePunkte(vorher, { oel: { s: 'ok' }, klima: { s: 'jetzt' }, riemen: { s: 'ok' } }), { klima: { s: 'jetzt' }, riemen: { s: 'ok' }, batterie: null })
+  assert.deepEqual(geaendertePunkte(vorher, vorher), {})
+})
+
+test('Angefangener Check-in: nur eigenes Konto, höchstens 24 Stunden', () => {
+  const e = { owner: 'a', zeit: 1e12 }
+  assert.equal(gueltig(e, 'a', 1e12 + 1000), true)
+  assert.equal(gueltig(e, 'b', 1e12 + 1000), false)
+  assert.equal(gueltig({ zeit: 1e12 }, undefined, 1e12), false)
+  assert.equal(gueltig(e, 'a', 1e12 + HALTBAR), false)
+  assert.equal(gueltig(e, 'a', 1e12 - 3600000), false, 'Uhr verstellt')
 })

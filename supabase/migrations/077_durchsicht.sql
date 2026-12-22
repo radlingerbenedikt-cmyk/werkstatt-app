@@ -111,7 +111,11 @@ begin
     $x$ || '''bonus'', (select');
   end if;
   -- Schon anonymisierte Kunden nachholen
-  perform werkstatt_intern.kunde_zusatz_leeren(k.id) from kunde k where k.anonymisiert_am is not null and exists (select 1 from ticket t where t.kunde_id = k.id and t.titel <> 'gelöscht');
+  if exists (select 1 from kunde k join ticket t on t.kunde_id = k.id where k.anonymisiert_am is not null and t.titel <> 'gelöscht') then
+    perform werkstatt_intern.trigger_schalten(false);   -- sonst verbietet der Protokollschutz das Leeren
+    perform werkstatt_intern.kunde_zusatz_leeren(k.id) from kunde k where k.anonymisiert_am is not null and exists (select 1 from ticket t where t.kunde_id = k.id and t.titel <> 'gelöscht');
+    perform werkstatt_intern.trigger_schalten(true);
+  end if;
 end $$;
 
 -- ---------- Rechte ----------

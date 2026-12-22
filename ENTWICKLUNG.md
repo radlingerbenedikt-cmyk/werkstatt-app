@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 450 – Gültige Werte, Check-in ohne Verluste
+- **Migration 078:** Jede Tabelle hat die Regel `werte_gueltig`: kein `NaN`, kein unendlich, bei Zahlen und Daten. Vorher nahm die Datenbank beides an (`'NaN' > 0` ist in Postgres wahr). Neue Tabellen: Migration erneut ausführen oder Regel mitbringen; `pruefen.sql` und `test_078.sql` finden vergessene Spalten.
+- **Durchsicht:** Prüfpunkte werden geprüft und gekürzt gespeichert. Die Werkstatt schickt nur Änderungen (`geaendertePunkte`), zwei Handys überschreiben sich nicht mehr. Doppelte und fremde Angebots-IDs werden abgewiesen.
+- **Check-in:** feste IDs je Check-in. Vorher legte „Annehmen“ nach einem Fehler einen zweiten Auftrag an. Der angefangene Check-in liegt bis zu 24 Stunden auf dem Gerät (`src/lib/entwurf.js`), ohne Unterschrift, und wird beim Abmelden gelöscht.
+- **Nicht möglich:** Massenhaftes Auslesen je Konto in der Datenbank zu zählen. Lesende Anfragen laufen bei PostgREST schreibgeschützt; das ginge nur über die Protokolle von Supabase.
+
 ## Stand 449 – Durchsicht mit Piktogrammen und Zusatzangeboten
 - **Check-in in fünf Schritten:** neu ist „Prüfen“. `src/lib/durchsicht.js` hält Prüfpunkte, Arbeiten und Begründungen, `src/Piktogramm.jsx` die Bilder, `src/Durchsicht.jsx` die Oberfläche (Check-in, Auftrag, Halle, Pakete). Nicht Angekreuztes gilt als nicht geprüft und steht so im Protokoll.
 - **Migration 077:** `fahrzeugcheck` (je Auftrag einmal Annahme, einmal Werkstatt) und `zusatzangebot` (Standardpreise). Geschrieben wird nur über `check_speichern`: Ja wird eine Position, „überlegt noch“ mit Preis eine Freigabe-Anfrage, beides mit der ID des Angebots und damit wiederholbar (offline). Eine Zusage lässt sich dort nicht zurücknehmen; nach der Unterschrift steht die Annahme fest.

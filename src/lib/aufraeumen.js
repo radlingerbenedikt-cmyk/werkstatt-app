@@ -1,12 +1,14 @@
 import { cacheLeeren } from './offline.js'
+import { entwuerfeLeeren } from './entwurf.js'
 
 /**
- * Nach dem Abmelden bleibt nichts Persönliches im Browser: zwischengespeicherte Kundendaten, Assistent-Verlauf, Notizzettel.
+ * Nach dem Abmelden bleibt nichts Persönliches im Browser: zwischengespeicherte Kundendaten, angefangene Check-ins, Assistent-Verlauf, Notizzettel.
  * Die Anordnung der Übersicht bleibt; mit z = 0 gilt nach der nächsten Anmeldung der Stand aus dem Konto.
  * Noch nicht übertragene Änderungen (Offline-Warteschlange) bleiben absichtlich erhalten.
  */
 export function geraetAufraeumen(speicher = typeof localStorage === 'undefined' ? null : localStorage) {
   cacheLeeren()
+  entwuerfeLeeren().catch(() => {})
   if (!speicher) return
   try {
     speicher.removeItem('werkstatt-assistent')

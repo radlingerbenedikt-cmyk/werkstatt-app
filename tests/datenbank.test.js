@@ -115,11 +115,29 @@ test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT v
     const r = await ausfuehren(voll)
     const schlecht = r.filter((x) => x.ergebnis === 'FEHLT')
     assert.deepEqual(schlecht, [], JSON.stringify(schlecht))
-    assert.equal(r.length, 26)
+    assert.equal(r.length, 27)
   } finally { await voll.close() }
   const alt = await frischeDatenbank({ bis: '053_zzz' })
   try {
     const r = await ausfuehren(alt)
-    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26])
+    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27])
   } finally { await alt.close() }
+})
+
+test('077 holt Tickets schon anonymisierter Kunden nach, ohne den Protokollschutz offen zu lassen', async () => {
+  const db = await frischeDatenbank()
+  try {
+    await db.exec(`insert into kunde (id, typ, nachname) values ('00000000-0000-0000-0077-0000000000f1', 'privat', 'gelöscht');
+      insert into ticket (titel, beschreibung, kunde_id) values ('Frau Altlast ruft an', 'geheim', '00000000-0000-0000-0077-0000000000f1');
+      insert into auftrag (id, kunde_id) values ('00000000-0000-0000-0077-0000000000f2', '00000000-0000-0000-0077-0000000000f1');
+      insert into fahrzeugcheck (auftrag_id, art, punkte) values ('00000000-0000-0000-0077-0000000000f2', 'annahme', '{"oel":{"s":"ok","notiz":"Altlast"}}');
+      select werkstatt_intern.trigger_schalten(false);
+      update kunde set anonymisiert_am = now() where id = '00000000-0000-0000-0077-0000000000f1';
+      select werkstatt_intern.trigger_schalten(true)`)
+    assert.equal((await db.query('select titel from ticket')).rows[0].titel, 'Frau Altlast ruft an', 'Ausgangslage wie nach dem alten Löschvorgang')
+    for (const m of ['077_durchsicht.sql', '078_gueltige_werte.sql']) await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', m), 'utf8'))
+    assert.deepEqual((await db.query('select titel, beschreibung from ticket')).rows, [{ titel: 'gelöscht', beschreibung: null }])
+    assert.equal((await db.query("select count(*)::int n from audit_log where neu::text like '%Altlast%' or alt::text like '%Altlast%'")).rows[0].n, 0)
+    await assert.rejects(db.exec("update audit_log set tabelle = 'x'"), /nur angefügt/)
+  } finally { await db.close() }
 })

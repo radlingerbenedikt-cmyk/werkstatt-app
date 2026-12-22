@@ -191,6 +191,18 @@ begin
   hinweis := case when ok then '' else '077_durchsicht.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 078
+  nr := 27; pruefung := '078 Nur gültige Zahlen und Daten';
+  select count(*) into n from pg_class c join pg_attribute t on t.attrelid = c.oid
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and t.attnum > 0 and not t.attisdropped and t.attgenerated = ''
+     and t.atttypid in ('numeric'::regtype, 'date'::regtype, 'timestamptz'::regtype, 'timestamp'::regtype)
+     and not exists (select 1 from pg_constraint o where o.conrelid = c.oid and o.conname = 'werte_gueltig' and t.attnum = any(o.conkey));
+  ok := n = 0 and to_regprocedure('werkstatt_intern.punkte_pruefen(jsonb)') is not null
+        and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.check_speichern(uuid,text,jsonb,jsonb)') and p.prosrc like '%punkte_pruefen%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '078_gueltige_werte.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

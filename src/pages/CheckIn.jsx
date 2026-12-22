@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Field, useAction, useLoad } from '../ui'
-import { datum, download, eur, isoDatum, num } from '../lib/format'
+import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
 import { kiLesen } from '../lib/bild'
 import { annahmePdf, TANK } from '../lib/annahme-pdf'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
+import { entwuerfe, entwurfLoeschen, entwurfSpeichern } from '../lib/entwurf'
 import { Chips, Diktat, FotoKnopf, KONTAKT, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
 import { AngebotsListe, DurchsichtFelder, PiktoWahl, befundFotos, ladePreise, satzVon } from '../Durchsicht'
 import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus } from '../lib/durchsicht'
@@ -45,6 +46,30 @@ export default function CheckIn() {
   const [extras, setExtras] = useState([])
   const [antworten, setAntworten] = useState({})
   const [preise, setPreise] = useState({})
+
+  // Feste IDs je Check-in: Nach einem Fehler erneut „Annehmen“ ergänzt denselben Auftrag statt einen zweiten anzulegen
+  const ids = useRef(null)
+  ids.current ||= { kunde: crypto.randomUUID(), fahrzeug: crypto.randomUUID(), auftrag: crypto.randomUUID() }
+  const fotoIds = useRef(new Map())
+  const fotoId = (art, bild) => { const k = art + bild; if (!fotoIds.current.has(k)) fotoIds.current.set(k, crypto.randomUUID()); return fotoIds.current.get(k) }
+
+  // Entwurf auf dem Gerät: überlebt Neuladen und abgeräumte Seiten
+  const [angefangen, setAngefangen] = useState([])
+  useEffect(() => {
+    const t = params.get('auftrag')
+    entwuerfe().then((l) => setAngefangen(t ? l.filter((e) => e.daten.termin?.id === t) : l)).catch(() => {})
+  }, [])
+  useEffect(() => {
+    if (fertig || !(fz || neu) || (!schritt && !neu)) return
+    const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten }).catch(() => {}), 600)
+    return () => clearTimeout(t)
+  }, [schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, fertig])
+  const weitermachen = ({ daten: d }) => {
+    ids.current = d.ids
+    setFz(d.fz); setNeu(d.neu); setTermin(d.termin); setZ(d.z); setAuf(d.auf); setSigName(d.sigName)
+    setPunkte(d.punkte); setBilder(d.bilder); setExtras(d.extras); setAntworten(d.antworten)
+    setSchritt(Math.min(d.schritt, SCHRITTE.length - 1)); setAngefangen([])
+  }
 
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => ({
@@ -150,15 +175,15 @@ export default function CheckIn() {
     if (!sigName.trim()) throw new Error('Name des Unterschreibenden fehlt')
     if (!ok) throw new Error('Bitte die Bestätigung ankreuzen')
     const fotos = [
-      ...SEITEN.filter(([k]) => z.fotos[k]).map(([k, l]) => ({ id: crypto.randomUUID(), art: 'annahme', bild: z.fotos[k], notiz: l })),
-      ...(z.tacho ? [{ id: crypto.randomUUID(), art: 'tacho', bild: z.tacho, notiz: kmZahl ? `${num(kmZahl)} km` : null }] : []),
-      ...z.schaeden.filter((x) => x.bild).map((x) => ({ id: crypto.randomUUID(), art: 'schaden', bild: x.bild, x: x.x, y: x.y, notiz: x.notiz || null })),
+      ...SEITEN.filter(([k]) => z.fotos[k]).map(([k, l]) => ({ id: fotoId(k, z.fotos[k]), art: 'annahme', bild: z.fotos[k], notiz: l })),
+      ...(z.tacho ? [{ id: fotoId('tacho', z.tacho), art: 'tacho', bild: z.tacho, notiz: kmZahl ? `${num(kmZahl)} km` : null }] : []),
+      ...z.schaeden.filter((x) => x.bild).map((x, i) => ({ id: fotoId('schaden' + i, x.bild), art: 'schaden', bild: x.bild, x: x.x, y: x.y, notiz: x.notiz || null })),
       ...befundFotos(punkte, bilder, 'annahme'),
     ]
     const ohne = z.schaeden.map((x, i) => (x.bild ? null : `${i + 1}. ${x.notiz || 'markiert'}`)).filter(Boolean)
     const durchsicht = { punkte, angebote: angeboteFertig(angebote, antworten, satz) }
     const payload = {
-      ids: { kunde: crypto.randomUUID(), fahrzeug: crypto.randomUUID(), auftrag: crypto.randomUUID() },
+      ids: ids.current,
       neu, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand, kennzeichen: fz.kennzeichen, marke: fz.marke, modell: fz.modell, fin: fz.fin }, terminId: termin?.id || null,
       felder: {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
@@ -171,6 +196,7 @@ export default function CheckIn() {
       pakete: auf.pakete, sig, sigName: sigName.trim(), kmZahl, zeit: new Date().toISOString(),
     }
     const r = await versuche('checkin', payload, `Check-in ${fz?.kennzeichen || neu?.kennzeichen || ''}`)
+    entwurfLoeschen(ids.current.auftrag).catch(() => {})
     const pdfFotos = [...fotos, ...ohne.map((t) => ({ art: 'schaden', notiz: t.replace(/^\d+\. /, '') }))]
     if (r.offline) setFertig({ offline: true, K: fz?.kunde || { anzeigename: name }, FZ: fz || { kennzeichen: neu?.kennzeichen }, fotos: pdfFotos })
     else setFertig({ ...r.wert, fotos: pdfFotos, check: payload.durchsicht })
@@ -235,6 +261,16 @@ export default function CheckIn() {
 
       {schritt === 0 && (
         <>
+          {alle.data && angefangen.map((e) => (
+            <div key={e.id} className="halle-karte">
+              <b>Angefangener Check-in: {e.daten.fz?.kennzeichen || e.daten.neu?.kennzeichen || 'neues Fahrzeug'}</b>
+              <div className="muted">{datumZeit(new Date(e.zeit).toISOString())}, Schritt {e.daten.schritt + 1} von {SCHRITTE.length}</div>
+              <div className="halle-knoepfe zwei">
+                <Btn className="gross primary" onClick={() => weitermachen(e)}>Weitermachen</Btn>
+                <Btn className="gross" onClick={() => run(async () => { await entwurfLoeschen(e.id); setAngefangen((x) => x.filter((y) => y.id !== e.id)) }, 'Verworfen')}>Verwerfen</Btn>
+              </div>
+            </div>
+          ))}
           <div className="halle-karte">
             <Field label="Kennzeichen oder Name">
               <input className="gross" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />

@@ -137,6 +137,12 @@ export function angeboteFertig(liste, antworten, satz) {
   })
 }
 
+/** Nur was sich geändert hat; null = Kreuz entfernt. So überschreiben sich zwei Handys nicht. */
+export function geaendertePunkte(vorher = {}, nachher = {}) {
+  const neu = Object.entries(nachher).filter(([k, p]) => JSON.stringify(p) !== JSON.stringify(vorher[k]))
+  return Object.fromEntries([...neu, ...Object.keys(vorher).filter((k) => !(k in nachher)).map((k) => [k, null])])
+}
+
 /** Text für Protokoll und Übersicht */
 export function befundText(key, p) {
   const mm = PUNKTE[key]?.reifen && zahl(p.mm) != null ? ` ${String(zahl(p.mm)).replace('.', ',')} mm` : ''

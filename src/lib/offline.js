@@ -9,6 +9,7 @@ export function offlineScope(project, user) {
   return typeof project === 'string' && project && typeof user === 'string' && user ? JSON.stringify([project,user]) : null
 }
 export function scopedJobs(rows, owner) { return owner ? rows.filter(j => j.owner === owner) : [] }
+export const aktuellerScope = () => scope
 export function setOfflineScope(owner) {
   if (scope === owner) return
   scope = owner; anzahl = null; wartestatus = null; blockiert = false

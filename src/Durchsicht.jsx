@@ -7,7 +7,7 @@ import { versuche } from './lib/offline'
 import './lib/offline-jobs'
 import { FotoKnopf } from './Annahme'
 import Piktogramm from './Piktogramm'
-import { ANGEBOTE, BEREICHE, PUNKTE, STUFEN, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus, profilStufe } from './lib/durchsicht'
+import { ANGEBOTE, BEREICHE, PUNKTE, STUFEN, angeboteFertig, angebotsliste, befundText, bruttoAus, geaendertePunkte, nachStufe, nettoAus, profilStufe } from './lib/durchsicht'
 
 const ZEICHEN = { ok: '✓', bald: '!', jetzt: '✕' }
 export const satzVon = (firma) => (firma?.kleinunternehmer ? 0 : Number(firma?.standard_ust ?? 19))
@@ -143,6 +143,7 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
   const [run, busy] = useAction()
   const [offen, setOffen] = useState(null)   // null | 'pruefen' | 'anbieten'
   const [punkte, setPunkte] = useState({})
+  const [basis, setBasis] = useState({})     // Stand beim Öffnen: gespeichert werden nur Änderungen dazu
   const [bilder, setBilder] = useState({})
   const [antworten, setAntworten] = useState({})
   const [preise, setPreise] = useState({})
@@ -156,10 +157,10 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
   const angeboten = [...(annahme?.angebote || []), ...(werkstatt?.angebote || [])]
   const erledigt = new Set(angeboten.filter((a) => a.antwort !== 'offen').map((a) => a.punkt))
   const liste = angebotsliste(punkte).filter((a) => !erledigt.has(a.key))
-  const starten = () => { setPunkte(letzter?.punkte || {}); setBilder({}); setAntworten({}); setOffen('pruefen') }
+  const starten = () => { setBasis(letzter?.punkte || {}); setPunkte(letzter?.punkte || {}); setBilder({}); setAntworten({}); setOffen('pruefen') }
   const speichern = (weiter) => run(async () => {
     const angebote = [...(werkstatt?.angebote || []).filter((a) => erledigt.has(a.punkt)), ...(weiter ? angeboteFertig(liste, antworten, satz) : [])]
-    const r = await versuche('durchsicht', { auftrag_id: auftrag.id, punkte, angebote, fotos: befundFotos(punkte, bilder, 'freigabe') }, `Durchsicht ${auftrag.fahrzeug?.kennzeichen || auftrag.auftragsnr}`)
+    const r = await versuche('durchsicht', { auftrag_id: auftrag.id, punkte: geaendertePunkte(basis, punkte), angebote, fotos: befundFotos(punkte, bilder, 'freigabe') }, `Durchsicht ${auftrag.fahrzeug?.kennzeichen || auftrag.auftragsnr}`)
     if (!weiter && !r.offline && liste.length) { await state.reload(); setBilder({}); setOffen('anbieten'); return }
     setOffen(null)
     if (!r.offline) { await state.reload(); onChange?.() }
