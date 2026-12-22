@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `080` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `081` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -50,6 +50,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `078_gueltige_werte.sql` | Ungültige Zahlen und Daten werden überall abgewiesen; Durchsicht von mehreren Handys ohne Verluste |
 | `079_eingaben.sql` | Fotos nur als eingebettete Bilder, Texte und Daten begrenzt, E-Mail-Adressen ohne Zeilenumbrüche |
 | `080_echtheit.sql` | Freigaben und Kundennachrichten kommen nur über den Kundenlink; Zeiten für Online-Termine werden geprüft |
+| `081_abrechnung.sql` | „Abgerechnet“ nur über die Rechnung, abgerechnete Positionen fest, Zahlungen auf Datum und Betrag geprüft |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

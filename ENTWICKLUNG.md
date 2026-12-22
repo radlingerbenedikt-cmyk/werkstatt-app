@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 453 – Abrechnung und Zahlungen
+- **Migration 081:** Den Status „abgerechnet“ setzt nur noch das Festschreiben der Rechnung, zurück geht es nur über das Storno (Altfälle ohne Rechnung lassen sich öffnen). Positionen abgerechneter Aufträge sind fest, Lieferschein-Zuordnung und Einkaufspreis bleiben änderbar. Auftragsnummer fest, Kunde und Fahrzeug fest nach Unterschrift oder Abrechnung.
+- **Zahlungen:** nicht in der Zukunft, höchstens ein Jahr vor der Rechnung, zusammen höchstens doppelter Rechnungsbetrag + 100 €, nie mehr zurück als bezahlt. Überzahlungen bleiben also möglich.
+- **Grenze:** Ein Check-in ohne Netz trägt die Uhrzeit des Geräts; eine rückdatierte Unterschrift wird nicht abgewiesen, der wirkliche Speicherzeitpunkt steht im Änderungsprotokoll.
+
 ## Stand 452 – Echtheit von Freigaben und Kundennachrichten
 - **Migration 080:** `trg_echtheit` auf `freigabe` und `nachricht`. Direkt über die Schnittstelle darf ein Konto nur anfragen, zurückziehen und als Werkstatt schreiben. Zusagen, Ablehnungen und Kundennachrichten entstehen nur in den Funktionen hinter dem Kundenlink. Grenze: Wer den Link kennt, kann ihn auch öffnen, also auch Mitarbeiter.
 - **Online-Termine:** Öffnungszeiten, Vorlauf und Zeitraum werden beim Ändern geprüft; unsinnige Werte legten die Terminseite lahm.
