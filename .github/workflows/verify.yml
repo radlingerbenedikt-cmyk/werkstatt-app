@@ -27,6 +27,9 @@ jobs:
       - name: Browsertest der Demo (Playwright)
         timeout-minutes: 10
         run: npx playwright test
+      - name: Praxistests (echte App, nachgebautes Supabase)
+        timeout-minutes: 8
+        run: npm run test:praxis
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase, q, rpc } from '../supabase'
+import { supabase, q, rpc, demoMode, devJwt } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { ImpressumEinstellungen, Widerrufe } from '../Widerrufe'
@@ -78,7 +78,9 @@ function Vorgaenge() {
 function Fristen() {
   const dialog = useDialog()
   const [run, busy] = useAction()
-  const state = useLoad(() => rpc('loeschfristen_stand'))
+  // Mitarbeiterkonten bekommen einen Hinweis statt einer abgelehnten Anfrage
+  const state = useLoad(async () => (!demoMode && !devJwt && (await supabase.rpc('zugang_ich')).data?.chef === false ? 'nur-chef' : rpc('loeschfristen_stand')))
+  if (state.data === 'nur-chef') return <Card title="Löschfristen"><p className="muted" style={{ margin: 0 }}>Löschfristen sieht und ändert nur ein Chef-Konto.</p></Card>
   const liste = Object.keys(FRIST_TEXT).map((a) => (state.data || []).find((x) => x.art === a)).filter(Boolean)
   const setzen = (l, m) => run(async () => { await rpc('loeschfrist_setzen', { p_art: l.art, p_monate: m }); state.reload() }, 'Frist gespeichert')
   return (

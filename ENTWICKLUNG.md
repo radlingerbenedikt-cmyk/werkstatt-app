@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 464 – Praxistests
+- **`npm run test:praxis`** baut die echte App und spielt 24 Fälle gegen ein nachgebautes Supabase durch (`tests/praxis/supabase-nachbau.mjs`: PGlite mit allen Migrationen, Rollen aus dem Token, Vorprüfung je Anfrage, Anmeldung samt Zwei-Faktor, Dateiablage mit RLS). Alle Fälle stehen in `TESTFAELLE.md`. Die Demo-Tests prüfen dagegen ohne Rollen und Anmeldung.
+- **Gegenprobe:** Ohne Änderungssperre, Freischaltung oder frische Anmeldung schlagen B6, C1 und C4 an.
+- **Gefunden:** Ohne eingerichtete Funktion `lieferschein-lesen` kam beim Fotografieren von Tacho, Kennzeichen und Fahrzeugschein eine englische Meldung (jetzt `src/lib/auslesen.js`). Mitarbeiter sahen unter Datenschutz → Fristen einen roten Fehler statt eines Hinweises.
+- **`src/demo/postgrest-sql.js`:** Übersetzung der Anfragen in SQL, gemeinsam genutzt von Demo und Nachbau.
+
 ## Stand 463 – Server-Zugang
 - **Gefunden im echten Supabase:** Die Nachtsicherung scheiterte mit „permission denied“. Die Vorprüfung aus Migration 054 läuft mit der Rolle des Aufrufers, `service_role` durfte sie aber nicht ausführen. Betroffen war jede Edge Function, die den Service-Schlüssel nutzt.
 - **Migration 089** vergibt genau dieses eine Recht. `test_089.sql` und `tests/nachtsicherung.test.js` rufen die Vorprüfung jetzt wie PostgREST vor jedem Schritt auf.

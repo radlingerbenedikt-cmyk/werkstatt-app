@@ -1,0 +1,446 @@
+// Praxistests: ein Betrieb fängt mit leerer Datenbank an und arbeitet einen Fall komplett durch.
+// Echte App, echte Rechte (nachgebautes Supabase). Beschreibung aller Fälle: TESTFAELLE.md
+import { test, expect } from '@playwright/test'
+import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
+
+const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
+const SEITEN = ['/', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
+  '/bank', '/mahnwesen', '/nachkalkulation', '/kooperation', '/hu', '/artikel', '/bestellungen', '/retouren', '/wareneingang', '/teile-zuordnen', '/posteingang', '/lieferanten', '/inventur', '/pakete',
+  '/steuerberater', '/datenuebernahme', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/einstellungen']
+// 1×1-Pixel-JPEG reicht als Foto nicht (App verkleinert es), darum ein kleines PNG
+const BILD = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==', 'base64')
+
+test.describe.configure({ mode: 'serial' })
+/** @type {Awaited<ReturnType<typeof nachbauStarten>>} */
+let s
+let seite, kontext, fehler
+const wert = {}
+
+test.beforeAll(async () => { s = await nachbauStarten() })
+test.afterAll(async () => { await s?.beenden() })
+
+async function neuesGeraet(browser, opt = {}) {
+  const k = await browser.newContext({ baseURL: s.adresse, viewport: { width: 1360, height: 900 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', ...opt })
+  const p = await k.newPage(), f = []
+  p.on('console', (m) => { if (m.type() === 'error') f.push(m.text().slice(0, 300)) })
+  p.on('pageerror', (e) => f.push('pageerror: ' + e.message))
+  return { k, p, f }
+}
+async function anmelden(p, [mail, wort]) {
+  await p.goto('/')
+  await p.getByLabel('E-Mail').fill(mail)
+  await p.getByLabel('Passwort').fill(wort)
+  await p.getByRole('button', { name: 'Anmelden' }).click()
+}
+async function gehe(p, hash) {
+  await p.evaluate((h) => { location.hash = h }, '#' + hash)
+  await expect(p.locator('.laden')).toHaveCount(0)
+  await p.waitForTimeout(150)
+}
+const dialog = (p) => p.getByRole('dialog').last()
+const knopf = (p, name) => p.getByRole('button', { name, exact: true })
+
+test.beforeEach(async ({ browser }) => {
+  if (!kontext) ({ k: kontext, p: seite, f: fehler } = await neuesGeraet(browser))
+  fehler.length = 0; s.protokoll.length = 0
+})
+
+test('A1 Falsches Passwort: verständliche Meldung, kein Zugang', async () => {
+  await s.kontoAnlegen(...CHEF)
+  await anmelden(seite, [CHEF[0], 'falsch'])
+  await expect(seite.locator('.fehler')).toHaveText('E-Mail oder Passwort falsch.')
+})
+
+test('A2 Erstes Konto ist Chef und wird zu den Firmendaten geführt', async () => {
+  await anmelden(seite, CHEF)
+  await expect(seite.getByText('Willkommen! Bitte zuerst die Firmendaten eintragen.')).toBeVisible()
+  expect((await s.sql('select rolle from mitarbeiter_zugang'))[0].rolle).toBe('chef')
+})
+
+test('A3 Firmendaten speichern', async () => {
+  for (const [l, w] of [['Firmenname *', 'Testwerkstatt'], ['Inhaber', 'Toni Test'], ['Straße', 'Teststr. 1'], ['PLZ', '83022'], ['Ort', 'Teststadt'], ['Telefon', '08031 000000'], ['E-Mail', 'werkstatt@test.example'], ['Steuernummer', '156/000/00000'], ['IBAN', 'DE02120300000000202051'], ['Stundensatz netto (€)', '95,50']]) await seite.getByLabel(l, { exact: true }).fill(w)
+  await knopf(seite, 'Speichern').first().click()
+  await expect(seite.getByText('Firmendaten gespeichert')).toBeVisible()
+  const [f] = await s.sql('select name, stundensatz_netto, iban from firma')
+  expect(f).toEqual({ name: 'Testwerkstatt', stundensatz_netto: 95.5, iban: 'DE02120300000000202051' })
+  expect(fehler).toEqual([])
+})
+
+test('A4 Alle Seiten öffnen mit leerem Betrieb ohne Fehler', async () => {
+  for (const h of SEITEN) {
+    fehler.length = 0; s.protokoll.length = 0
+    await gehe(seite, h)
+    expect.soft(await seite.locator('.fehler').allTextContents(), `Fehleranzeige ${h}`).toEqual([])
+    expect.soft(fehler, `Konsole ${h}`).toEqual([])
+    expect.soft(s.protokoll, `Abgelehnt ${h}`).toEqual([])
+  }
+})
+
+test('B1 Kunde und Fahrzeug anlegen', async () => {
+  await gehe(seite, '/kunden')
+  await knopf(seite, '+ Neuer Kunde').click()
+  for (const [l, w] of [['Vorname', 'Petra'], ['Nachname', "O'Prüfer-Ä"], ['Straße', 'Kundenweg 2'], ['PLZ', '83022'], ['Ort', 'Teststadt'], ['Mobil', '0170 0000000'], ['E-Mail', 'kundin@test.example']]) await dialog(seite).getByLabel(l, { exact: true }).fill(w)
+  await knopf(dialog(seite), 'Speichern').click()
+  await expect(seite.getByRole('heading', { name: /O'Prüfer-Ä/ })).toBeVisible()
+  wert.kunde = seite.url().split('/').pop()
+  await knopf(seite, '+ Fahrzeug').click()
+  for (const [l, w] of [['Kennzeichen', 'RO-TP 77'], ['Marke', 'VW'], ['Modell', 'Golf'], ['FIN', 'WVWZZZ1KZAW000001'], ['km-Stand', '120000']]) await dialog(seite).getByLabel(l, { exact: true }).fill(w)
+  await knopf(dialog(seite), 'Speichern').click()
+  await expect(seite.getByText('RO-TP 77', { exact: true })).toBeVisible()
+  expect((await s.sql('select kundennr from kunde'))[0].kundennr).toBeTruthy()
+  expect(fehler).toEqual([])
+})
+
+test('B2 Artikel, Lieferant und Wareneingang: Bestand stimmt', async () => {
+  await gehe(seite, '/lieferanten')
+  await knopf(seite, '+ Neuer Lieferant').click()
+  await dialog(seite).getByLabel('Name *').fill('Teile Test GmbH')
+  await knopf(dialog(seite), 'Speichern').click()
+  await expect(seite.getByText('Teile Test GmbH')).toBeVisible()
+  await gehe(seite, '/artikel')
+  await knopf(seite, '+ Neuer Artikel').click()
+  for (const [l, w] of [['Artikelnummer *', 'T-100'], ['Bezeichnung *', 'Ölfilter Test'], ['EK netto (€)', '10,00'], ['Fester VK netto (€)', '19,99']]) await dialog(seite).getByLabel(l, { exact: true }).fill(w)
+  await knopf(dialog(seite), 'Speichern').click()
+  await expect(seite.getByText('Ölfilter Test').first()).toBeVisible()
+  await gehe(seite, '/wareneingang')
+  await knopf(seite, '+ Neuer Wareneingang').click()
+  await dialog(seite).getByLabel('Lieferant').selectOption({ label: 'Teile Test GmbH' })
+  await dialog(seite).getByLabel('Lieferschein-Nr.').fill('LS-1')
+  await knopf(dialog(seite), 'Anlegen').click()
+  await seite.getByLabel('Artikel hinzufügen').fill('Ölfilter')
+  await seite.locator('.search-select li').first().click()
+  const zeile = seite.locator('tbody tr', { hasText: 'Ölfilter Test' })
+  await zeile.locator('input').first().fill('5')
+  await zeile.locator('input').first().blur()
+  await expect.poll(async () => (await s.sql('select menge from wareneingang_position'))[0]?.menge).toBe(5)
+  await knopf(seite, 'Ins Lager buchen').click()
+  await knopf(dialog(seite), 'Buchen').click()
+  await expect(seite.getByText('Wareneingang gebucht')).toBeVisible()
+  expect((await s.sql("select bestand from v_lagerbestand where artikelnr = 'T-100'"))[0].bestand).toBe(5)
+  expect(fehler).toEqual([])
+})
+
+test('B3 Check-in am Handy mit Foto und Unterschrift', async ({ browser }) => {
+  const h = await neuesGeraet(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  await anmelden(h.p, CHEF)
+  await expect(h.p.locator('.mobil-leiste')).toBeVisible()
+  await gehe(h.p, '/checkin')
+  await h.p.getByLabel('Kennzeichen oder Name').fill('ro tp 77')
+  await h.p.locator('.trefferliste button').first().click()
+  const weiter = () => knopf(h.p, 'Weiter →').click()
+  await weiter()
+  await h.p.getByLabel(/^km-Stand/).fill('120500')
+  // Tachofoto ohne eingerichtetes Auslesen: deutscher Hinweis, von Hand geht es weiter
+  await h.p.locator('.halle-karte', { hasText: 'Tacho fotografieren' }).locator('input[type=file]').setInputFiles({ name: 'tacho.png', mimeType: 'image/png', buffer: BILD })
+  await expect(h.p.locator('.toast.err')).toContainText('Das automatische Auslesen antwortet nicht. Bitte von Hand eintragen.')
+  await expect(h.p.getByLabel(/^km-Stand/)).toHaveValue('120500')
+  h.f.length = 0
+  await h.p.locator('.rundum input[type=file]').first().setInputFiles({ name: 'vorne.png', mimeType: 'image/png', buffer: BILD })
+  await expect(h.p.locator('.rundum img').first()).toBeVisible()
+  await weiter()
+  await weiter()
+  await h.p.getByLabel('Kundenwunsch').fill('Ölwechsel bitte')
+  await weiter()
+  const c = h.p.locator('canvas.unterschrift')
+  await c.scrollIntoViewIfNeeded()
+  const r = await c.boundingBox()
+  await h.p.mouse.move(r.x + 30, r.y + 40); await h.p.mouse.down(); await h.p.mouse.move(r.x + 120, r.y + 80); await h.p.mouse.move(r.x + 180, r.y + 30); await h.p.mouse.up()
+  await h.p.getByRole('checkbox').check()
+  await h.p.getByRole('button', { name: /Annehmen/ }).click()
+  await expect(h.p.getByRole('heading', { name: 'RO-TP 77 angenommen' })).toBeVisible()
+  const [a] = await s.sql('select id, km_stand, kundenwunsch, unterschrieben_am from auftrag')
+  expect([a.km_stand, a.kundenwunsch, !!a.unterschrieben_am]).toEqual([120500, 'Ölwechsel bitte', true])
+  expect((await s.sql('select count(*)::int n from auftrag_foto where auftrag_id = $1', [a.id]))[0].n).toBe(2)
+  wert.auftrag = a.id
+  expect(s.protokoll).toEqual([]); expect(h.f).toEqual([])
+  await h.k.close()
+})
+
+test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
+  await gehe(seite, `/auftraege/${wert.auftrag}`)
+  await knopf(seite, '▶ In Arbeit').click()
+  await seite.getByLabel('Artikel / Teil hinzufügen').fill('T-100')
+  await seite.locator('.search-select li').first().click()
+  await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(1)
+  await knopf(seite, '+ Arbeitszeit').click()
+  await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(2)
+  await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
+  await knopf(seite, '✔ Fertig').click()
+  await expect(seite.getByText('✉ Kunde: abholbereit')).toBeVisible()
+  await knopf(seite, 'Rechnung erstellen').click()
+  await expect(seite).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}$/)
+  wert.rechnung = seite.url().split('/').pop()
+  // 19,99 + 95,50 = 115,49 netto, 19 % = 21,94, brutto 137,43
+  await expect(seite.locator('.summen .gesamt')).toContainText('137,43')
+  expect(fehler).toEqual([])
+})
+
+test('B5 Festschreiben: Nummer, PDF in der Ablage, Original unverändert', async () => {
+  await knopf(seite, 'Festschreiben').click()
+  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click()
+  await expect(seite.getByText('Rechnung festgeschrieben')).toBeVisible()
+  const [r] = await s.sql('select rechnungsnr, summe_brutto, pdf_pfad, pdf_sha256 from rechnung where id = $1', [wert.rechnung])
+  expect(r.summe_brutto).toBe(137.43)
+  const pdf = s.dateien.get(`belege/${r.pdf_pfad}`)
+  expect(pdf.typ).toBe('application/pdf')
+  expect(pdf.inhalt.subarray(0, 5).toString()).toBe('%PDF-')
+  await knopf(seite, 'Original prüfen').click()
+  await expect(seite.getByText('Archivoriginal: SHA-256 stimmt überein')).toBeVisible()
+  expect((await s.sql("select bestand from v_lagerbestand where artikelnr = 'T-100'"))[0].bestand).toBe(4)
+  wert.nr = r.rechnungsnr
+  // Ausgetauschte Datei fällt auf
+  const echt = pdf.inhalt
+  pdf.inhalt = Buffer.from('%PDF-1.4 gefälscht'); fehler.length = 0
+  await knopf(seite, 'Original prüfen').click()
+  await expect(seite.locator('.toast.fehler, .fehler, .toast').filter({ hasText: /Archiv|SHA|Prüfsumme/ }).first()).toBeVisible()
+  pdf.inhalt = echt
+})
+
+test('B6 Festgeschriebene Rechnung lässt sich nicht ändern oder löschen, auch nicht an der App vorbei', async () => {
+  const antwort = await seite.evaluate(async (id) => {
+    const t = JSON.parse(Object.entries(localStorage).find(([k]) => k.endsWith('-auth-token'))[1]).access_token
+    const h = { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
+    const ruf = async (m, p, b) => { const r = await fetch(`/rest/v1/${p}`, { method: m, headers: h, body: b && JSON.stringify(b) }); return [r.status, await r.text()] }
+    return [await ruf('PATCH', `rechnung?id=eq.${id}`, { kopftext: 'x', summe_brutto: 1 }), await ruf('DELETE', `rechnung?id=eq.${id}`), await ruf('DELETE', `rechnungsposition?rechnung_id=eq.${id}`)]
+  }, wert.rechnung)
+  for (const [status] of antwort) expect(status).toBeGreaterThanOrEqual(400)
+  expect((await s.sql('select summe_brutto from rechnung where id = $1', [wert.rechnung]))[0].summe_brutto).toBe(137.43)
+})
+
+test('B7 Teilzahlung, Rest und Storno', async () => {
+  await gehe(seite, '/rechnungen'); await gehe(seite, `/rechnungen/${wert.rechnung}`)
+  for (const [betrag, art] of [['100', 'bar'], [null, 'karte']]) {
+    await knopf(seite, 'Zahlung erfassen').click()
+    if (betrag) await dialog(seite).getByLabel('Betrag (€)').fill(betrag)
+    else await expect(dialog(seite).getByLabel('Betrag (€)')).toHaveValue('37,43')
+    await dialog(seite).getByLabel('Art').selectOption(art)
+    await knopf(dialog(seite), 'Speichern').click()
+    await expect(seite.getByRole('dialog')).toHaveCount(0)
+    await expect(seite.locator('tbody tr', { hasText: art === 'bar' ? 'Bar' : 'Karte' })).toBeVisible()
+  }
+  await expect(knopf(seite, 'Zahlung erfassen')).toHaveCount(0)
+  await knopf(seite, 'Stornieren').click()
+  await dialog(seite).getByLabel('Stornogrund').fill('Testfall')
+  await dialog(seite).getByRole('button', { name: /OK|Stornieren|Weiter|Speichern/ }).last().click()
+  await expect(seite.getByRole('heading', { name: /Stornorechnung/ })).toBeVisible()
+  const alle = await s.sql("select rechnungsnr, summe_brutto from rechnung where status = 'festgeschrieben' order by festgeschrieben_am")
+  expect(alle.map((x) => x.summe_brutto)).toEqual([137.43, -137.43])
+  expect(new Set(alle.map((x) => x.rechnungsnr)).size).toBe(2)
+  expect(fehler).toEqual([])
+})
+
+test('B8 Prüfung der Rechnungskette und Export', async () => {
+  await gehe(seite, '/einstellungen')
+  await knopf(seite, 'Hash-Kette prüfen').click()
+  await expect(seite.getByText('Keine Abweichung in der gespeicherten Hash-Kette')).toBeVisible()
+  const laden = seite.waitForEvent('download')
+  await knopf(seite, 'Rechnungen als CSV').click()
+  expect((await laden).suggestedFilename()).toMatch(/^rechnungen_\d{4}\.csv$/)
+  expect(fehler).toEqual([])
+})
+
+test('B9 Ablage gestört: Rechnung bleibt gültig, klare Meldung, PDF wird nachgeholt', async () => {
+  const [r] = await s.sql(`insert into rechnung (kunde_id, leistungsdatum) values ('${wert.kunde}', current_date) returning id`)
+  await s.sql("insert into rechnungsposition (rechnung_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz) values ($1, 1, 'Test', 1, 'Stk', 10, 19)", [r.id])
+  await gehe(seite, `/rechnungen/${r.id}`)
+  s.steuerung.dateiFehler = true
+  await knopf(seite, 'Festschreiben').click()
+  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click()
+  await expect(seite.getByText(/bereits festgeschrieben; PDF-Archivierung fehlgeschlagen/).first()).toBeVisible()
+  s.steuerung.dateiFehler = false
+  await knopf(seite, 'PDF ansehen').click()
+  await expect.poll(async () => !!(await s.sql('select pdf_sha256 from rechnung where id = $1', [r.id]))[0].pdf_sha256).toBe(true)
+})
+
+test('C1 Neues Konto sieht nichts, bis der Chef es freischaltet', async ({ browser }) => {
+  wert.mit = await s.kontoAnlegen(...MIT)
+  wert.g = await neuesGeraet(browser)
+  await anmelden(wert.g.p, MIT)
+  await expect(wert.g.p.getByText(/nicht freigeschaltet|wartet/i).first()).toBeVisible()
+  await expect(wert.g.p.getByText('Aufträge')).toHaveCount(0)
+  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen')
+  await seite.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: 'Freischalten' }).click()
+  await expect(seite.locator('.toast.ok', { hasText: 'Konto freigeschaltet' })).toBeVisible()
+  await wert.g.p.reload()
+  await expect(wert.g.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+})
+
+test('C2 Mitarbeiter: alle Seiten laufen, Chef-Sachen bleiben zu', async () => {
+  const { p, f } = wert.g
+  for (const h of SEITEN) {
+    f.length = 0; s.protokoll.length = 0
+    await gehe(p, h)
+    expect.soft(await p.locator('.fehler').allTextContents(), `Fehleranzeige ${h}`).toEqual([])
+    expect.soft(f, `Konsole ${h}`).toEqual([])
+    expect.soft(s.protokoll, `Abgelehnt ${h}`).toEqual([])
+  }
+  await gehe(p, '/einstellungen')
+  await expect(p.getByRole('button', { name: 'Alles sperren' })).toHaveCount(0)
+  await p.getByLabel('IBAN', { exact: true }).fill('DE89370400440532013000')
+  await knopf(p, 'Speichern').first().click()
+  await expect(p.getByText(/nur ein Chef/i).first()).toBeVisible()
+  expect((await s.sql('select iban from firma'))[0].iban).toBe('DE02120300000000202051')
+})
+
+test('C3 Zwei schreiben gleichzeitig fest: keine doppelte Nummer', async () => {
+  const ids = []
+  for (let i = 0; i < 2; i++) {
+    const [r] = await s.sql(`insert into rechnung (kunde_id, leistungsdatum) values ('${wert.kunde}', current_date) returning id`)
+    await s.sql("insert into rechnungsposition (rechnung_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz) values ($1, 1, 'Gleichzeitig', 1, 'Stk', 10, 19)", [r.id])
+    ids.push(r.id)
+  }
+  const seiten = [seite, wert.g.p]
+  await Promise.all(seiten.map(async (p, i) => { await gehe(p, `/rechnungen/${ids[i]}`); await knopf(p, 'Festschreiben').click() }))
+  await Promise.all(seiten.map((p) => dialog(p).getByRole('button', { name: /estschreiben$/ }).click()))
+  for (const p of seiten) await expect(p.getByText('Rechnung festgeschrieben')).toBeVisible()
+  const nrn = (await s.sql("select rechnungsnr from rechnung where status = 'festgeschrieben'")).map((x) => x.rechnungsnr)
+  expect(nrn.length).toBe(5)
+  expect(new Set(nrn).size).toBe(5)
+  const laufend = nrn.map((n) => Number(n.match(/\d+$/)[0])).sort((a, b) => a - b)
+  expect(laufend.at(-1) - laufend[0]).toBe(4)
+})
+
+test('C4 Heikle Aktion nach 30 Minuten fragt erneut nach dem Passwort', async ({ browser }) => {
+  const h = await neuesGeraet(browser)
+  s.steuerung.anmeldungVor = 45 * 60
+  await anmelden(h.p, CHEF)
+  await expect(h.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  s.steuerung.anmeldungVor = 0
+  await gehe(h.p, '/einstellungen')
+  await h.p.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: /^Sperren$/ }).click()
+  await knopf(dialog(h.p), 'Sperren').click()
+  await expect(h.p.getByRole('dialog', { name: 'Bist du es?' })).toBeVisible()
+  expect((await s.sql('select count(*)::int n from mitarbeiter_zugang'))[0].n).toBe(2)
+  await dialog(h.p).getByLabel(/Passwort/).fill(CHEF[1])
+  await knopf(dialog(h.p), 'Bestätigen').click()
+  await expect(h.p.getByText('Zugang gesperrt')).toBeVisible()
+  await h.k.close()
+})
+
+test('C5 Gesperrter Mitarbeiter kommt sofort an nichts mehr', async () => {
+  await wert.g.p.reload()
+  await expect(wert.g.p.getByText(/nicht freigeschaltet|wartet/i).first()).toBeVisible()
+  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen')
+  await seite.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: 'Freischalten' }).click()
+  await expect(seite.locator('.toast.ok', { hasText: 'Konto freigeschaltet' })).toBeVisible()
+})
+
+test('C6 Notsperre: Mitarbeiter und Kundenlinks zu, Chef arbeitet weiter', async ({ browser }) => {
+  await seite.getByRole('button', { name: 'Alles sperren' }).click()
+  await dialog(seite).getByRole('button', { name: 'Ändern' }).click()
+  await expect(seite.getByText('Notsperre ist an').first()).toBeVisible()
+  await wert.g.p.reload()
+  await expect(wert.g.p.getByRole('link', { name: 'Aufträge' })).toHaveCount(0)
+  const gast = await neuesGeraet(browser)
+  await gast.p.goto('/#/termin')
+  await expect(gast.p.getByText('Die Terminbuchung ist gerade nicht erreichbar. Bitte rufen Sie uns an.')).toBeVisible()
+  await gast.k.close()
+  await seite.getByRole('button', { name: 'Notsperre aufheben' }).click()
+  await dialog(seite).getByRole('button', { name: 'Ändern' }).click()
+  await expect(seite.getByRole('button', { name: 'Alles sperren' })).toBeVisible()
+})
+
+test('C7 Zwei-Faktor einrichten und beim nächsten Anmelden abfragen', async ({ browser }) => {
+  await wert.g.k.close()
+  const h = await neuesGeraet(browser)
+  await anmelden(h.p, MIT)
+  await gehe(h.p, '/einstellungen')
+  await h.p.getByRole('button', { name: /einrichten/i }).first().click()
+  await h.p.getByText('Scannen geht nicht?').click()
+  const geheim = (await h.p.locator('details p.mono').innerText()).trim()
+  await h.p.getByLabel('6-stelliger Code').fill('000000')
+  await knopf(h.p, 'Bestätigen').click()
+  await expect(h.p.getByText('Der Code stimmt nicht').first()).toBeVisible()
+  await h.p.getByLabel('6-stelliger Code').fill(code2fa(geheim))
+  await knopf(h.p, 'Bestätigen').click()
+  await expect(h.p.getByText('Zwei-Faktor-Anmeldung ist aktiv').first()).toBeVisible()
+  await h.k.close()
+  const n = await neuesGeraet(browser)
+  await anmelden(n.p, MIT)
+  await expect(n.p.getByRole('heading', { name: 'Code eingeben' })).toBeVisible()
+  await expect(n.p.getByRole('link', { name: 'Aufträge' })).toHaveCount(0)
+  await n.p.getByLabel('6-stelliger Code').fill(code2fa(geheim))
+  await knopf(n.p, 'Weiter').click()
+  await expect(n.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await n.k.close()
+})
+
+test('D1 Kunde gibt ohne Anmeldung frei, sieht aber sonst nichts', async ({ browser }) => {
+  const [a] = await s.sql(`insert into auftrag (kunde_id, kundenwunsch) values ('${wert.kunde}', 'Freigabetest') returning id`)
+  await gehe(seite, `/auftraege/${a.id}`)
+  await knopf(seite, '+ Freigabe anfragen').click()
+  await seite.getByLabel('Was ist zu tun?').fill('Bremsen vorn')
+  await seite.getByLabel('Preis netto (€)').fill('200')
+  await knopf(seite, 'Anfrage erstellen').click()
+  const [f] = await s.sql('select token from freigabe where auftrag_id = $1', [a.id])
+  const gast = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
+  await gast.p.goto(`/#/freigabe/${f.token}`)
+  await expect(gast.p.getByText('Bremsen vorn').first()).toBeVisible()
+  await gast.p.getByLabel('Ihr Name').fill('Petra Prüfer')
+  await gast.p.getByRole('button', { name: '✔ Freigeben' }).click()
+  await gast.p.getByRole('button', { name: 'Ja, kostenpflichtig beauftragen' }).click()
+  await expect.poll(async () => (await s.sql('select status from freigabe where auftrag_id = $1', [a.id]))[0].status).not.toBe('offen')
+  expect(gast.f).toEqual([])
+  const zu = await gast.p.evaluate(async () => Promise.all(['kunde', 'auftrag', 'rechnung', 'freigabe', 'firma', 'v_offene_posten'].map(async (t) => (await fetch(`/rest/v1/${t}?select=*`, { headers: { apikey: 'x' } })).status)))
+  expect(zu).toEqual([401, 401, 401, 401, 401, 401])
+  await gast.p.goto('/#/freigabe/00000000-0000-0000-0000-000000000000')
+  await expect(gast.p.getByText('Bremsen vorn')).toHaveCount(0)
+  await gast.k.close()
+})
+
+test('D2 Datensicherung mit Passwort: laden, wieder einlesen, vollständig', async () => {
+  await gehe(seite, '/einstellungen')
+  await seite.getByLabel(/^Passwort \(empfohlen\)/).fill('Sicherung-Testwort-1')
+  const laden = seite.waitForEvent('download')
+  await seite.getByRole('button', { name: /Sicherung jetzt erstellen/ }).click()
+  const datei = await laden.catch(() => { throw new Error('Keine Datei. Abgelehnt: ' + JSON.stringify(s.protokoll)) })
+  expect(datei.suggestedFilename()).toMatch(/^sicherung-testwerkstatt-.*-verschluesselt\.zip$/)
+  await expect(seite.locator('.toast.ok', { hasText: 'Sicherung erstellt' })).toBeVisible()
+  await seite.getByLabel('Sicherung prüfen').setInputFiles(await datei.path())
+  await expect(seite.getByText(/ist vollständig: \d+ Tabellen, \d+ Datensätze, \d+ /)).toBeVisible()
+  const [d] = await s.sql('select tabellen, datensaetze, verschluesselt from datensicherung')
+  expect(d.verschluesselt).toBe(true)
+  expect(d.tabellen).toBe((await s.sql("select count(*)::int n from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')"))[0].n)
+  expect(fehler).toEqual([])
+})
+
+test('D3 Ohne Netz: Halle zeigt den letzten Stand, Speichern meldet sich verständlich', async () => {
+  await gehe(seite, '/halle')
+  await expect(seite.getByText("O'Prüfer-Ä").first()).toBeVisible()
+  await gehe(seite, '/kunden')
+  await kontext.setOffline(true)
+  try {
+    await gehe(seite, '/halle')
+    await expect(seite.getByText("O'Prüfer-Ä").first()).toBeVisible()
+    await gehe(seite, '/kunden')
+    await knopf(seite, '+ Neuer Kunde').click()
+    await dialog(seite).getByLabel('Nachname', { exact: true }).fill('Ohne Netz')
+    await knopf(dialog(seite), 'Speichern').click()
+    await expect(seite.locator('.toast.err')).toContainText('Keine Verbindung zum Server')
+    await expect(dialog(seite).getByLabel('Nachname', { exact: true })).toHaveValue('Ohne Netz')
+  } finally { await kontext.setOffline(false) }
+  await knopf(dialog(seite), 'Speichern').click()
+  await expect(seite.getByRole('heading', { name: 'Ohne Netz' })).toBeVisible()
+  expect((await s.sql("select count(*)::int n from kunde where nachname = 'Ohne Netz'"))[0].n).toBe(1)
+})
+
+test('D4 Abmelden löscht zwischengespeicherte Kundendaten vom Gerät', async () => {
+  // Alles, was die App im Browser ablegt: localStorage, sessionStorage, IndexedDB und Zwischenspeicher
+  const rest = () => seite.evaluate(async () => {
+    const teile = [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]
+    for (const { name } of await indexedDB.databases()) {
+      const db = await new Promise((ok, nein) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = nein })
+      for (const st of db.objectStoreNames) teile.push(JSON.stringify(await new Promise((ok) => { const r = db.transaction(st).objectStore(st).getAll(); r.onsuccess = () => ok(r.result) })))
+      db.close()
+    }
+    return teile.join('\n')
+  })
+  await gehe(seite, '/halle')
+  await expect(seite.getByText("O'Prüfer-Ä").first()).toBeVisible()
+  await expect.poll(rest).toContain('Prüfer')     // Gegenprobe: vorher liegt etwas da
+  await seite.getByRole('button', { name: 'Abmelden' }).first().click()
+  await expect(seite.getByLabel('Passwort')).toBeVisible()
+  await expect.poll(rest).not.toContain('Prüfer')
+  await seite.reload()
+  await expect(seite.getByLabel('Passwort')).toBeVisible()
+})

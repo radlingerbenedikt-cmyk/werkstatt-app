@@ -1,3 +1,4 @@
+import { ausleseFehler } from '../lib/auslesen'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -62,7 +63,8 @@ export default function Posteingang() {
     if (demoMode) throw new Error('Das Auslesen per KI braucht Supabase. In der Demo: „Beispiel-Lieferschein mit FIN“.')
     const lesen = async (b) => {
       const { data, error } = await supabase.functions.invoke('lieferschein-lesen', { body: { modus: 'beleg', datei_base64: b.inhalt_base64, media_type: 'application/pdf' } })
-      if (error || data?.error) throw new Error(data?.error || 'Funktion „lieferschein-lesen“ nicht erreichbar')
+      const grund = await ausleseFehler(error, data)
+      if (grund) throw new Error(grund)
       return data
     }
     const r = await einordnen({ db: supabase, lesen, max: 20, nochmal: true })

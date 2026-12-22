@@ -1,0 +1,51 @@
+# Testfälle
+
+## Teil 1: automatisch (`npm run test:praxis`, etwa 1 Minute)
+
+Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenbankstruktur, dieselben Rechte, Anmeldung und Dateiablage. Es startet leer, wie ein neuer Betrieb. Deine echte Datenbank wird nicht angefasst.
+
+| Nr. | Testfall | Erwartet |
+|---|---|---|
+| A1 | Mit falschem Passwort anmelden | Verständliche Meldung, kein Zugang |
+| A2 | Erstes Konto anmelden | Ist Chef, wird zu den Firmendaten geführt |
+| A3 | Firmendaten speichern | Stehen richtig in der Datenbank |
+| A4 | Alle Seiten im leeren Betrieb öffnen | Keine Fehlermeldung |
+| B1 | Kunde und Fahrzeug anlegen | Kundennummer vergeben, Fahrzeug sichtbar |
+| B2 | 5 Ölfilter einbuchen | Bestand 5 |
+| B3 | Check-in am Handy mit Fotos und Unterschrift | Auftrag, km-Stand und Fotos gespeichert |
+| B4 | Teil und Arbeitszeit abrechnen | 115,49 € netto, 137,43 € brutto |
+| B5 | Rechnung festschreiben | Nummer vergeben, PDF abgelegt, Bestand 4, ausgetauschte Datei fällt auf |
+| B6 | Festgeschriebene Rechnung an der App vorbei ändern oder löschen | Datenbank lehnt ab |
+| B7 | 100 € bar, Rest mit Karte, dann Storno | Rest 37,43 € vorgeschlagen, Gegenrechnung mit eigener Nummer |
+| B8 | Rechnungskette prüfen, CSV laden | Keine Abweichung, Datei kommt |
+| B9 | Dateiablage fällt beim Festschreiben aus | Klare Meldung, PDF wird beim nächsten Öffnen nachgeholt |
+| C1 | Neues Mitarbeiterkonto meldet sich an | Sieht nichts, bis der Chef freischaltet |
+| C2 | Mitarbeiter öffnet alle Seiten und ändert die IBAN | Seiten laufen, IBAN bleibt unverändert |
+| C3 | Zwei Geräte schreiben direkt nacheinander fest | Keine doppelte Nummer, keine Lücke |
+| C4 | Konto sperren, Anmeldung älter als 30 Minuten | App fragt erneut nach dem Passwort |
+| C5 | Gesperrter Mitarbeiter lädt neu | Kommt nicht mehr hinein |
+| C6 | Notsperre | Mitarbeiter und Terminbuchung zu, Chef arbeitet weiter |
+| C7 | Zwei-Faktor einrichten, neu anmelden | Falscher Code abgelehnt, richtiger angenommen |
+| D1 | Kunde gibt über Link frei | Klappt ohne Anmeldung, sonst sieht er nichts |
+| D2 | Sicherung mit Passwort laden und wieder einlesen | Vollständig |
+| D3 | Ohne Netz arbeiten | Halle zeigt den letzten Stand, Eingabe bleibt beim Speicherfehler erhalten |
+| D4 | Abmelden | Keine Kundendaten mehr auf dem Gerät |
+
+Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
+
+## Teil 2: von Hand an der echten App
+
+Nur mit Testdaten. Keine Testrechnung festschreiben: Sie bekommt eine Nummer und lässt sich nicht mehr löschen.
+
+| Nr. | Schritt | Erwartet | Erledigt |
+|---|---|---|---|
+| H1 | Am Handy: Check-in für „Test Beispiel“, vier Fotos rund ums Auto, unterschreiben | „… angenommen“ erscheint | ☐ |
+| H2 | Am Rechner denselben Auftrag öffnen | Fotos und Annahmeprotokoll sind da | ☐ |
+| H3 | Rechnungsentwurf erstellen, „Vorschau“ antippen | Adresse, Beträge und Steuer stimmen | ☐ |
+| H4 | Den Entwurf wieder löschen | Entwurf ist weg | ☐ |
+| H5 | Handy in den Flugmodus, „Halle“ öffnen | Letzter Stand ist zu sehen | ☐ |
+| H6 | Einstellungen → Datensicherung | Neue automatische Sicherung von heute Nacht | ☐ |
+| H7 | Einstellungen → Angemeldete Geräte | Nur deine eigenen Geräte | ☐ |
+| H8 | Am Handy abmelden | Anmeldeseite erscheint | ☐ |
+
+Noch nicht prüfbar, weil in Supabase nicht eingerichtet: E-Mail-Versand, Abruf der Lieferscheine, automatisches Auslesen, Nachrichten aufs Handy.

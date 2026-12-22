@@ -66,11 +66,11 @@ export function sqlTestDateien() {
 // Typen so liefern wie PostgREST (JSON): Datum/Zeit als Text, numeric als Zahl
 const WIE_POSTGREST = { 1082: (v) => v, 1114: (v) => v, 1184: (v) => v, 1700: (v) => Number(v) }
 
-/** Neue Datenbank mit Supabase-Grundlage und allen Migrationen */
-export async function frischeDatenbank({ bis, rechte = 'neu' } = {}) {
+/** Neue Datenbank mit Supabase-Grundlage und allen Migrationen; vorab = zusätzliches SQL vor den Migrationen */
+export async function frischeDatenbank({ bis, rechte = 'neu', vorab = '' } = {}) {
   if (!STANDARDRECHTE[rechte]) throw new Error(`Unbekannte Rechte-Generation: ${rechte}`)
   const db = new PGlite({ parsers: WIE_POSTGREST })
-  await db.exec(SUPABASE_GRUNDLAGE + STANDARDRECHTE[rechte])
+  await db.exec(SUPABASE_GRUNDLAGE + STANDARDRECHTE[rechte] + vorab)
   for (const f of migrationsDateien()) {
     if (bis && f > bis) break
     try {

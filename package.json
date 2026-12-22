@@ -11,6 +11,7 @@
     "check:build": "node scripts/build-readiness.mjs",
     "sicherung-ueben": "node scripts/sicherung-ueben.mjs",
     "test:e2e": "playwright test",
+    "test:praxis": "sh scripts-build-praxis.sh && playwright test -c playwright.praxis.config.js",
     "check:live": "node scripts/live-pruefung.mjs"
   },
   "dependencies": {

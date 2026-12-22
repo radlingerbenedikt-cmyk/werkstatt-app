@@ -1,3 +1,4 @@
+import { ausleseFehler } from '../lib/auslesen'
 import { belegZahl, pruefeBelegZeilen } from "../lib/belegpruefung.js"
 import Rechnungspruefung from "./Rechnungspruefung"
 import SkontoWaechter from '../SkontoWaechter'
@@ -180,7 +181,8 @@ export function WareneingangDetail() {
     const { data, error } = await supabase.functions.invoke('lieferschein-lesen', {
       body: { datei_base64: btoa(bin), media_type: datei.type || 'application/pdf' },
     })
-    if (error) throw new Error('Auslesen fehlgeschlagen: ' + (error.message || error) + ' – ist die Edge Function eingerichtet?')
+    const grund = await ausleseFehler(error, data)
+    if (grund) throw new Error(grund)
     if (!Array.isArray(data?.positionen) || data.positionen.length > 200 || !data.positionen.length || data.positionen.some(p => !p || typeof p !== "object" || Array.isArray(p))) throw new Error('Keine Positionen erkannt')
     setVorschlag(data)
   })

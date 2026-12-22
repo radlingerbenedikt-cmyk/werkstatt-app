@@ -1,3 +1,4 @@
+import { ausleseFehler } from '../lib/auslesen'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -64,7 +65,8 @@ export default function HuAbrechnung() {
     let bin = ''
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     const { data, error } = await supabase.functions.invoke('lieferschein-lesen', { body: { datei_base64: btoa(bin), media_type: datei.type || 'application/pdf', modus: 'hu' } })
-    if (error || data?.error) throw new Error('Auslesen fehlgeschlagen: ' + (data?.error || error.message) + ' – ist die Funktion „lieferschein-lesen“ eingerichtet?')
+    const grund = await ausleseFehler(error, data)
+    if (grund) throw new Error(grund)
     if (!data?.pruefungen?.length) throw new Error('Keine Prüfungen in der Rechnung erkannt.')
     await abgleichen(data)
   })

@@ -1,3 +1,4 @@
+import { ausleseFehler } from './auslesen'
 import { supabase, demoMode } from '../supabase'
 
 /** Foto vom Handy verkleinern → JPEG als data-URL (spart Speicher, ~100–200 KB) */
@@ -33,7 +34,7 @@ export async function kiLesen(modus, dataUrl) {
   const { data, error } = await supabase.functions.invoke('lieferschein-lesen', {
     body: { datei_base64: daten, media_type: kopf.match(/data:([^;]+)/)?.[1] || 'image/jpeg', modus },
   })
-  const grund = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : data?.error
-  if (grund) throw new Error('Auslesen fehlgeschlagen: ' + grund)
+  const grund = await ausleseFehler(error, data)
+  if (grund) throw new Error(grund)
   return data
 }
