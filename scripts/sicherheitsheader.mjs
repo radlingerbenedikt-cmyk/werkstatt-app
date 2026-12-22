@@ -37,6 +37,18 @@ export function cspFuer({ supabaseUrl, skripte = [] }) {
   ].join('; ')
 }
 
+/**
+ * Zweite Ebene: dieselben Regeln stehen auch in der Seite selbst. Damit gelten sie auch bei einem Hoster, der _headers nicht auswertet.
+ * frame-ancestors kennt nur der Header; diese Angabe ignorieren Browser im <meta>.
+ */
+export function mitCsp(html, { supabaseUrl }) {
+  const csp = cspFuer({ supabaseUrl, skripte: inlineSkripte(html) }).split('; ').filter((r) => !r.startsWith('frame-ancestors')).join('; ')
+  const marke = /<head[^>]*>/i
+  if (!marke.test(html)) throw new Error('index.html ohne <head>')
+  if (/http-equiv="Content-Security-Policy"/i.test(html)) return html
+  return html.replace(marke, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`)
+}
+
 export function headersDatei({ supabaseUrl, html }) {
   return [
     '/*',
@@ -66,6 +78,7 @@ export function sicherheitsheader({ supabaseUrl }) {
     configResolved(c) { outDir = path.resolve(c.root, c.build.outDir) },
     closeBundle() {
       const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
+      fs.writeFileSync(path.join(outDir, 'index.html'), mitCsp(html, { supabaseUrl }))
       fs.writeFileSync(path.join(outDir, '_headers'), headersDatei({ supabaseUrl, html }))
     },
   }

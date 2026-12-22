@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { pruefe as mailPruefen } from '../supabase/functions/mail-senden/versand.js'
 import { pruefeEingabe, MAX_DATEI_BYTES } from '../supabase/functions/lieferschein-lesen/eingabe.js'
 import { endpointErlaubt, anAlle } from '../supabase/functions/push-senden/senden.js'
 
@@ -38,4 +39,16 @@ test('Push: fremde Endpunkte werden nicht aufgerufen, sondern deaktiviert', asyn
   assert.deepEqual(aufgerufen, ['https://fcm.googleapis.com/fcm/send/a'])
   assert.deepEqual(deaktiviert, [2])
   assert.equal(r.gesendet, 1)
+})
+
+test('Mailversand: Inhalt des Anhangs muss zur Endung passen', () => {
+  const b = (s) => Buffer.from(s, 'latin1').toString('base64')
+  const mail = (dateiname, base64) => mailPruefen({ an: 'a@example.org', betreff: 'x', text: 'x', anhaenge: [{ dateiname, base64 }] }, { from: 'w@example.org' })
+  assert.equal(mail('rechnung.pdf', b('%PDF-1.7 …')).anhaenge.length, 1)
+  assert.equal(mail('rechnung.xml', b('<?xml version="1.0"?><a/>')).anhaenge.length, 1)
+  assert.equal(mail('termin.ics', b('BEGIN:VCALENDAR')).anhaenge.length, 1)
+  assert.equal(mail('foto.png', b('\x89PNG\r\n\x1a\n\0\0')).anhaenge.length, 1)
+  assert.equal(mail('foto.JPG', b('\xff\xd8\xff\xe0')).anhaenge.length, 1)
+  for (const [n, s] of [['rechnung.pdf', 'MZ\x90\0'], ['rechnung.pdf', '<html>'], ['foto.jpg', '%PDF-1.7'], ['liste.csv', 'MZ\x90\0\x03\0'], ['rechnung.xml', 'PK\x03\x04\0\0']])
+    assert.throws(() => mail(n, b(s)), /passt nicht zum Dateityp/, n)
 })

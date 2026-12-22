@@ -234,6 +234,15 @@ begin
   hinweis := case when n = 14 then '' else '082_nachweise.sql (erneut) ausführen' end;
   return next;
 
+  -- 083
+  nr := 32; pruefung := '083 Verknüpfungen mit Index, Zeiten nicht in der Zukunft';
+  select count(*) into n from pg_constraint c join pg_class cl on cl.oid = c.conrelid
+   where c.contype = 'f' and cl.relkind = 'r' and cl.relnamespace = 'public'::regnamespace
+     and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indkey[0] = c.conkey[1] and i.indpred is null);
+  ergebnis := case when n = 0 and (select count(*) from pg_trigger where tgname = 'ac_zeit_nachweis' and tgenabled <> 'D') = 2 then 'OK' else 'FEHLT' end;
+  hinweis := case when ergebnis = 'OK' then '' else '083_verfuegbarkeit.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

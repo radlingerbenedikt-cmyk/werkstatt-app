@@ -13,6 +13,14 @@ const MAX_TEXT = 50000
 /** Nur was die App selbst verschickt. Mit einem gestohlenen Konto lassen sich so keine Programme oder HTML-Seiten versenden. */
 const ANHANG_TYP = { pdf: 'application/pdf', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', csv: 'text/csv', ics: 'text/calendar' }
 
+/** Der Inhalt muss zur Endung passen: sonst ließe sich ein Programm als rechnung.pdf über das Firmenpostfach verschicken */
+const ANFANG = { pdf: 'JVBER', png: 'iVBORw0KGgo', jpg: '/9j/', jpeg: '/9j/' }
+function inhaltPasst(endung, base64) {
+  if (ANFANG[endung]) return base64.startsWith(ANFANG[endung])
+  const s = base64.slice(0, 8192)
+  return !atob(s.slice(0, s.length - (s.length % 4))).includes('\0')   // Textformate enthalten keine Nullzeichen
+}
+
 function liste(x) {
   if (!x) return []
   return (Array.isArray(x) ? x : String(x).split(/[;,]/)).map((s) => s.trim()).filter(Boolean)
@@ -35,9 +43,11 @@ export function pruefe(body, cfg) {
   const anhaenge = (body?.anhaenge || []).map((a) => {
     if (!a?.dateiname || !a?.base64) throw new Error('Anhang unvollständig.')
     const dateiname = String(a.dateiname).replace(/[\\/:*?"<>|\r\n]/g, '_')
-    const typ = ANHANG_TYP[/\.([a-z]+)$/i.exec(dateiname)?.[1].toLowerCase()]
+    const endung = /\.([a-z]+)$/i.exec(dateiname)?.[1].toLowerCase()
+    const typ = ANHANG_TYP[endung]
     if (!typ) throw new Error(`Dieser Dateityp wird nicht verschickt: ${dateiname}`)
     if (typeof a.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(a.base64)) throw new Error(`Anhang ist nicht korrekt kodiert: ${dateiname}`)
+    if (!inhaltPasst(endung, a.base64)) throw new Error(`Der Inhalt passt nicht zum Dateityp: ${dateiname}`)
     gesamt += Math.floor((a.base64.length * 3) / 4)
     return { dateiname, base64: a.base64, typ }
   })

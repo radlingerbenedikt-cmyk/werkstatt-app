@@ -7,7 +7,7 @@ import { headersDatei, headersLesen } from '../scripts/sicherheitsheader.mjs'
 
 const mail = (anhaenge, mehr = {}) => pruefe({ an: 'a@example.org', betreff: 'B', text: 'T', anhaenge, ...mehr }, { from: 'w@example.org' })
 test('Mail: nur eigene Dateitypen, Typ kommt nie vom Aufrufer', () => {
-  assert.equal(mail([{ dateiname: 'R-1.PDF', base64: 'QUJD', typ: 'text/html' }]).anhaenge[0].typ, 'application/pdf')
+  assert.equal(mail([{ dateiname: 'R-1.PDF', base64: 'JVBERi0x', typ: 'text/html' }]).anhaenge[0].typ, 'application/pdf')
   for (const dateiname of ['x.exe', 'rechnung.pdf.html', 'x.js', 'ohne-endung', 'x.zip', 'x.svg']) assert.throws(() => mail([{ dateiname, base64: 'QUJD' }]), /Dateityp/, dateiname)
   assert.throws(() => mail([{ dateiname: 'a.pdf', base64: '<script>' }]), /kodiert/)
   assert.throws(() => mail(Array(11).fill({ dateiname: 'a.pdf', base64: 'QUJD' })), /Zu viele Anhänge/)

@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 455 – Erreichbar bleiben, zweite Ebene im Browser
+- **Postfach:** Mails über 40 MB werden nicht mehr geladen; unlesbare, übergroße oder von der Datenbank abgelehnte Mails bekommen einen Stern (`\\Flagged`), bleiben ungelesen und werden beim nächsten Abruf übersprungen. Vorher konnten 50 solche Mails den Abruf dauerhaft blockieren. Höchstens 20 Anhänge je Mail; Absender, Betreff, Dateiname und Datum werden bereinigt. Vorübergehende Störungen führen weiter zu einem neuen Versuch.
+- **Mailversand:** Der Inhalt eines Anhangs muss zur Endung passen.
+- **Browser:** Die Content-Security-Policy steht zusätzlich als `<meta>` in der gebauten Seite (`mitCsp`). Schutz vor Einbetten (`frame-ancestors`) geht nur über den Header.
+- **Migration 083:** Index für jede Verknüpfung (vorher fehlten 42). Neue Fremdschlüssel ohne Index meldet `pruefen.sql` Zeile 32.
+
 ## Stand 454 – Echte Zeiten und Namen in Nachweisen
 - **Migration 082:** `trg_nachweis` auf 14 Tabellen. „Gebucht“ (Wareneingang, Inventur) nur, wenn die Lagerbewegungen dazu passen; Zeit und Name setzt die Datenbank. Bankumsatz „zugeordnet“ nur mit passender Zahlung oder Lieferantenbeleg. Zeiten in der Zukunft werden auf jetzt gesetzt. Kundennummer, Anonymisierungsvermerk und Kundenangaben einer Terminanfrage sind fest.
 - **Grenze:** Ob eine E-Mail wirklich hinausging, meldet die App; das Versandprotokoll belegt nur, wer es wann eingetragen hat.

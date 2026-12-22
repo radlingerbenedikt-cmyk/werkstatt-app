@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       const { inhalt: _x, ...rest } = a
       const { error } = await db.from('posteingang').insert({ ...rest, inhalt_base64: base64(bytes), sha256: await sha256Hex(bytes), groesse: bytes.length })
       if (error && error.code === '23505') return false   // schon da
-      if (error) throw new Error(error.message)
+      if (error) throw Object.assign(new Error(error.message), { dauerhaft: /^2[23]/.test(error.code || '') })   // 22/23: Inhalt unzulässig
       return true
     }
     const r: Record<string, unknown> = await abrufen({ ImapFlow, simpleParser, cfg, speichern })
