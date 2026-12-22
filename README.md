@@ -3,7 +3,7 @@
 Rechnung, Warenwirtschaft, Aufträge, Reifenhotel und Kooperationsabrechnung für die Kfz-Werkstatt.
 React-Oberfläche plus Supabase (PostgreSQL). Die GoBD-Sicherungen sitzen direkt in der Datenbank.
 
-**Eine Installation = eine Firma.** Philipp bekommt ein eigenes Supabase-Projekt mit demselben Code.
+**Eine Installation = eine Firma.** Der Partnerbetrieb bekommt ein eigenes Supabase-Projekt mit demselben Code.
 Daten können so nie vermischt werden.
 
 ## Demo mit Musterbetrieb
@@ -34,7 +34,7 @@ Bankumsätze (CSV/CAMT) sind nicht dabei, die importierst du zum Testen selbst.
 | **Rechnungen** | Entwurf → Festschreiben (Nummer, Hash, unveränderbar), PDF nach DIN 5008, **E-Rechnung XRechnung 3.0** (offiziell validiert), Zahlungen und Teilzahlungen, Storno, Filter nach offen/überfällig/bezahlt |
 | **Bank** | Kontoauszug importieren (CAMT.053-XML oder CSV von Sparkasse, Volksbank, DKB u. a.). Zahlungseingänge werden über Rechnungsnummer, Betrag und Name den offenen Rechnungen zugeordnet und als Zahlung gebucht. Ausgänge werden Lieferantenrechnungen zugeordnet. Eindeutige Treffer lassen sich mit einem Klick übernehmen, Doppelimporte werden erkannt. Überzahlung und doppelte Zuordnung blockiert die Datenbank. Bankdaten sind unveränderbar, Zuordnungen werden per Gegenbuchung aufgehoben. |
 | **Reifenhotel** | Einlagern mit Lagerplatz, Profiltiefe je Rad, DOT, Felge, RDKS. Warnung bei knappem Profil (Verkaufschance), Auslagern |
-| **Kooperation** | Monatlicher Sammelauftrag für Philipp: Öl, Reifen, Teile (automatisch EK + Kooperationsaufschlag), deine Mitarbeitsstunden. „Monat abrechnen“ erstellt die Sammelrechnung. Verdienst je Kategorie und Verlauf |
+| **Kooperation** | Monatlicher Sammelauftrag für den Partnerbetrieb: Öl, Reifen, Teile (automatisch EK + Kooperationsaufschlag), deine Mitarbeitsstunden. „Monat abrechnen“ erstellt die Sammelrechnung. Verdienst je Kategorie und Verlauf |
 | **Kunden & Fahrzeuge** | Suche nach Name, Telefon oder Kennzeichen/FIN, Fahrzeughistorie, Aufträge, Rechnungen und Reifen je Kunde |
 | **Artikel & Lager** | Bestand live, Lagerwert, Mindestbestand, Inventur, Korrektur, Eigenverbrauch, Bewegungshistorie |
 | **Wareneingang** | **E-Rechnungen von Lieferanten importieren** (XRechnung als XML in CII oder UBL, ZUGFeRD/Factur-X als PDF): Lieferant und Artikel werden automatisch zugeordnet, Dubletten blockiert, das Original-XML wird unveränderbar archiviert. Alternativ Lieferschein von Hand erfassen oder **PDF/Foto per Claude auslesen lassen** |
@@ -161,7 +161,7 @@ Rechnungen gehen direkt aus der App raus: PDF plus E-Rechnung (XRechnung) als An
    ```bash
    supabase secrets set SMTP_HOST=smtp.gmail.com SMTP_PORT=465 \
      SMTP_USER=deine@gmail.com SMTP_PASS="abcd efgh ijkl mnop" \
-     MAIL_FROM_NAME="Radlinger KFZ GmbH"
+     MAIL_FROM_NAME="Kfz-Service Muster GmbH"
    supabase functions deploy mail-senden
    ```
    **Wichtig: Port 465 verwenden.** Supabase sperrt ausgehend die Ports 25 und 587.
@@ -171,7 +171,7 @@ Gesendete Mails liegen danach auch in deinem Gmail-Ordner „Gesendet“. Andere
 
 **Variante B – Resend** (eigene Absender-Domain, für viele Mails):
 ```bash
-supabase secrets set RESEND_API_KEY=re_... MAIL_FROM=rechnung@deine-domain.de MAIL_FROM_NAME="Radlinger KFZ GmbH"
+supabase secrets set RESEND_API_KEY=re_... MAIL_FROM=rechnung@deine-domain.de MAIL_FROM_NAME="Kfz-Service Muster GmbH"
 supabase functions deploy mail-senden
 ```
 
@@ -181,7 +181,7 @@ supabase functions deploy kunden-bestaetigung --no-verify-jwt
 ```
 Danach in der App unter Datenschutz → „Impressum und Hinweise“ einschalten. Die Texte vorher rechtlich prüfen lassen.
 
-### 8. Für Philipp
+### 8. Für den Partnerbetrieb
 Schritte 1–7 mit **seinem eigenen** Supabase-Konto wiederholen. Ist er Kleinunternehmer, setzt er in den Einstellungen den Haken „Kleinunternehmer“. Dann wird keine USt berechnet, und auf der Rechnung steht der § 19-Hinweis.
 Bei dir legst du ihn als Kunde mit Haken **Kooperationspartner** an.
 
@@ -215,9 +215,9 @@ Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei 
 
 **Lieferung kommt:** Wareneingang → **E-Rechnung importieren** (XML oder ZUGFeRD-PDF) → Zuordnung prüfen → **Ins Lager buchen**. Ohne E-Rechnung: Neu → PDF auslesen oder Artikel suchen.
 
-**Philipp bekommt deine Monatsrechnung:** Er importiert deine E-Rechnung (XML) bei sich unter Wareneingang. Öl, Reifen und Teile landen direkt in seinem Lager, deine Mitarbeitsstunden als Fremdleistung.
+**Der Partnerbetrieb bekommt deine Monatsrechnung:** Er importiert deine E-Rechnung (XML) bei sich unter Wareneingang. Öl, Reifen und Teile landen direkt in seinem Lager, deine Mitarbeitsstunden als Fremdleistung.
 
-**Philipp nimmt Öl/Reifen:** Kooperation → Artikel suchen → Menge eintragen. Der Preis ist automatisch EK + Aufschlag. Am Monatsende: **Monat abrechnen** → Festschreiben
+**Der Partnerbetrieb nimmt Öl/Reifen:** Kooperation → Artikel suchen → Menge eintragen. Der Preis ist automatisch EK + Aufschlag. Am Monatsende: **Monat abrechnen** → Festschreiben
 
 **Rechnung verschicken:** Rechnung festschreiben → **„✉️ Per E-Mail senden“** → Text prüfen → Senden. Bei Geschäftskunden hängt die E-Rechnung (XML) automatisch mit dran. Überfällige Rechnungen haben einen Knopf **„Zahlungserinnerung“**.
 

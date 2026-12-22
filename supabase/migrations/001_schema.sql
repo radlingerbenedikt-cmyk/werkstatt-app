@@ -3,7 +3,7 @@
 --  PostgreSQL 15+ / Supabase
 --
 --  Grundprinzip: EINE Datenbank = EINE Firma.
---  Für Philipp wird eine eigene Supabase-Instanz mit demselben Schema
+--  Für den Partnerbetrieb wird eine eigene Supabase-Instanz mit demselben Schema
 --  angelegt. So können die Firmen nie vermischt werden.
 --
 --  GoBD-Sicherungen direkt in der Datenbank (nicht nur in der Oberfläche):

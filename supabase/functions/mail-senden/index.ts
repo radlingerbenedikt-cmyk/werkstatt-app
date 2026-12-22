@@ -5,10 +5,10 @@
 // Einrichten – Variante A: Gmail (oder anderes Postfach) über Port 465
 //   supabase secrets set SMTP_HOST=smtp.gmail.com SMTP_PORT=465 \
 //     SMTP_USER=deine@gmail.com SMTP_PASS=dein-16-stelliges-app-passwort \
-//     MAIL_FROM_NAME="Radlinger KFZ GmbH"
+//     MAIL_FROM_NAME="Kfz-Service Muster GmbH"
 //
 // Variante B: Resend (eigene Absender-Domain, sehr zuverlässig)
-//   supabase secrets set RESEND_API_KEY=re_... MAIL_FROM=rechnung@deine-domain.de MAIL_FROM_NAME="Radlinger KFZ GmbH"
+//   supabase secrets set RESEND_API_KEY=re_... MAIL_FROM=rechnung@deine-domain.de MAIL_FROM_NAME="Kfz-Service Muster GmbH"
 //
 // Bereitstellen:
 //   supabase functions deploy mail-senden

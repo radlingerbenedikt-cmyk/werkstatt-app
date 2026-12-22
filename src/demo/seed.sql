@@ -31,7 +31,7 @@ begin
   insert into kunde (typ, firmenname, vorname, nachname, strasse, plz, ort, telefon, email, ust_id)
   values ('gewerbe', 'Bäckerei Musterhof', 'Josef', 'Musterhof', 'Dorfplatz 3', '83104', 'Tuntenhausen', '08065 000003', 'buchhaltung@musterhof-beispiel.de', 'DE111111111') returning id into k3;
   insert into kunde (typ, firmenname, vorname, nachname, strasse, plz, ort, email, ust_id, ist_kooperationspartner)
-  values ('gewerbe', 'PS Fahrzeugtechnik', 'Philipp', 'Schwerin', 'Jolling 11a', '83093', 'Bad Endorf', 'info@ps-beispiel.de', 'DE222222222', true) returning id into p;
+  values ('gewerbe', 'Partner Fahrzeugtechnik', 'Paul', 'Partner', 'Musterweg 1', '12345', 'Musterstadt', 'info@partner-beispiel.de', 'DE222222222', true) returning id into p;
 
   insert into fahrzeug (kunde_id, kennzeichen, marke, modell, fin, hsn, tsn, motorcode, erstzulassung, naechste_hu, km_stand, km_datum)
   values (k1, 'RO-MM 123', 'BMW', '320d Touring', 'WBAUX51000A000001', '0005', 'BLH', 'N47D20', '2011-04-12', current_date + 12, 145230, current_date)
@@ -83,7 +83,7 @@ begin
   insert into auftrag (kunde_id, fahrzeug_id, km_stand, kundenwunsch, termin)
   values (k3, f3, 210400, 'Winterreifen montieren, Luftdruck prüfen', now() + interval '1 day');
 
-  -- 5) Kooperation: laufender Sammelauftrag für Philipp im aktuellen Monat
+  -- 5) Kooperation: laufender Sammelauftrag für den Partnerbetrieb im aktuellen Monat
   insert into auftrag (kunde_id, kundenwunsch, status)
   values (p, 'Lieferungen ' || to_char(current_date, 'MM/YYYY'), 'in_arbeit') returning id into a;
   insert into auftragsposition (auftrag_id, pos, artikel_id, bezeichnung, menge, einheit, einzelpreis_netto, ek_netto, ust_satz)

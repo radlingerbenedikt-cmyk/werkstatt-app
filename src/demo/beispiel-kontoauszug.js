@@ -22,7 +22,7 @@ export function beispielKontoauszug(offene = [], eingang = []) {
   // 3. Lieferantenrechnung bezahlt
   if (eingang[0]) ntry(-Number(eingang[0].beleg_brutto), stamp, eingang[0].lieferant, 'DE02120300000000202051', `Rg. ${eingang[0].rechnung_lieferant_nr}`, 0)
   // 4. Kosten ohne Rechnung im Programm
-  ntry(-850, stamp, 'Hallenvermietung Beispiel', 'DE44444444444444444444', 'Miete Halle Jolling ' + heute.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }), 2)
+  ntry(-850, stamp, 'Hallenvermietung Beispiel', 'DE44444444444444444444', 'Miete Halle ' + heute.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }), 2)
   ntry(-12.9, stamp, 'Beispielbank', null, 'Kontoführungsgebühr', 0)
   // 5. Unklarer Eingang
   ntry(150, stamp, 'Josef Beispiel', 'DE55555555555555555555', 'Anzahlung Reifen', 0)

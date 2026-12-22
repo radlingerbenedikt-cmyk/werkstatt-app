@@ -21,7 +21,7 @@ end $$;
 
 -- ---------- Stammdaten ----------
 insert into firma (name, inhaber, strasse, plz, ort, steuernummer, ust_id, iban, stundensatz_netto)
-values ('Radlinger KFZ GmbH', 'Benedikt Radlinger', 'Jolling 11a', '83093', 'Bad Endorf',
+values ('Kfz-Service Muster GmbH', 'Max Muster', 'Musterweg 1', '12345', 'Musterstadt',
         '156/123/45678', 'DE123456789', 'DE00 0000 0000 0000 0000 00', 85);
 
 insert into lieferant (name) values ('Teilehändler Test');
@@ -29,7 +29,7 @@ insert into lieferant (name) values ('Teilehändler Test');
 insert into kunde (typ, vorname, nachname, strasse, plz, ort)
 values ('privat', 'Max', 'Mustermann', 'Hauptstr. 1', '83209', 'Prien');
 insert into kunde (typ, firmenname, ist_kooperationspartner, strasse, plz, ort, ust_id)
-values ('gewerbe', 'PS Fahrzeugtechnik', true, 'Jolling 11a', '83093', 'Bad Endorf', 'DE987654321');
+values ('gewerbe', 'Partner Fahrzeugtechnik', true, 'Musterweg 1', '12345', 'Musterstadt', 'DE987654321');
 
 insert into fahrzeug (kunde_id, kennzeichen, fin, hsn, tsn, marke, modell, km_stand)
 select id, 'RO-MM 123', 'WBA1234567890ABCD', '0005', 'BLH', 'BMW', '320d', 145000

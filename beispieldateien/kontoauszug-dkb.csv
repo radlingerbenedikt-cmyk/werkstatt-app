@@ -3,5 +3,5 @@
 "Kontostand vom 02.12.2026:";"5.000,00 €"
 ""
 "Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"
-"02.12.26";"02.12.26";"Gebucht";"PS Fahrzeugtechnik";"Radlinger KFZ GmbH";"Sammelrechnung 2026 00003";"Eingang";"DE22 2222 2222 2222 2222 22";"1.072,33";"";"";""
-"01.12.26";"01.12.26";"Gebucht";"Radlinger KFZ GmbH";"Teilegrosshandel Beispiel";"TG-2026-88412";"Ausgang";"DE02120300000000202051";"-693,18";"";"";""
+"02.12.26";"02.12.26";"Gebucht";"Partner Fahrzeugtechnik";"Kfz-Service Muster GmbH";"Sammelrechnung 2026 00003";"Eingang";"DE22 2222 2222 2222 2222 22";"1.072,33";"";"";""
+"01.12.26";"01.12.26";"Gebucht";"Kfz-Service Muster GmbH";"Teilegrosshandel Beispiel";"TG-2026-88412";"Ausgang";"DE02120300000000202051";"-693,18";"";"";""
