@@ -265,6 +265,14 @@ begin
   hinweis := case when n = 5 then '' else '086_nichts_doppelt.sql (erneut) ausführen' end;
   return next;
 
+  -- 087
+  nr := 36; pruefung := '087 Ganz oder gar nicht';
+  ok := to_regprocedure('public.hu_abrechnen(jsonb,jsonb)') is not null and to_regprocedure('public.menge_plus(text,uuid)') is not null and to_regprocedure('public.auftrag_notiz(uuid,text)') is not null
+    and to_regprocedure('public.pos_tauschen(text,uuid,uuid)') is not null and (select count(*) from pg_trigger where tgname = 'aa_pos_frei' and tgenabled <> 'D') = 3;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '087_ganz_oder_gar_nicht.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

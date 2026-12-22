@@ -103,53 +103,17 @@ export default function HuAbrechnung() {
     const berechnen = aktiv.filter((z) => z.ziel !== 'nicht')
     if (!(await dialog.confirm(`${berechnen.length} Prüfungen mit zusammen ${eur(summeVk)} netto an die Kunden berechnen${mitWE ? ' und die Sammelrechnung als Lieferantenrechnung buchen' : ''}?`, { ok: 'Übernehmen', title: 'HU-Abrechnung' }))) return false
     run(async () => {
-      let hu = (await q(supabase.from('artikel').select('*').eq('artikelnr', 'HU').limit(1)))[0]
-      if (!hu) hu = await q(supabase.from('artikel').insert({ artikelnr: 'HU', bezeichnung: 'HU/AU (Prüforganisation)', kategorie: 'fremdleistung', einheit: 'pausch.', ek_netto: 0, ust_satz: 19 }).select().single())
-
-      // 1. Sammelrechnung als Lieferantenrechnung
-      let weId = null
-      if (mitWE) {
-        const name = kopf.pruefstelle || 'Prüforganisation'
-        let lief = (await q(supabase.from('lieferant').select('*').ilike('name', name).limit(1)))[0]
-        if (!lief) lief = await q(supabase.from('lieferant').insert({ name, notiz: 'Automatisch aus HU-Abrechnung' }).select().single())
-        const netto = kopf.netto ? Number(kopf.netto) : summeEk
-        const we = await q(supabase.from('wareneingang').insert({
-          lieferant_id: lief.id, rechnung_lieferant_nr: kopf.rechnungsnr || null, datum: kopf.datum,
-          beleg_netto: netto, beleg_ust: kopf.ust ? Number(kopf.ust) : round2(netto * 0.19), beleg_brutto: kopf.brutto ? Number(kopf.brutto) : round2(netto * 1.19),
-          notiz: `HU-Sammelrechnung ${name} (${zeilen.length} Prüfungen)`,
-        }).select().single())
-        await q(supabase.from('wareneingang_position').insert(zeilen.map((z, n) => ({
-          wareneingang_id: we.id, pos: n + 1, artikel_id: hu.id, menge: 1, ek_netto: z.ek, bemerkung: `${z.pruefart} ${z.kennzeichen} ${datum(z.datum)}`,
-        }))))
-        await rpc('wareneingang_buchen', { p_id: we.id })
-        weId = we.id
-      }
-
-      // 2. Je Prüfung: an Auftrag hängen oder neuen Auftrag anlegen
-      for (const z of aktiv) {
-        let auftragId = null
-        if (z.ziel === 'auftrag' || z.ziel === 'neu') {
-          auftragId = z.ziel === 'auftrag' ? z.auftrag.id : (await q(supabase.from('auftrag').insert({
-            kunde_id: z.fahrzeug.kunde_id, fahrzeug_id: z.fahrzeug.id, status: 'fertig', fertig_am: new Date().toISOString(),
-            kundenwunsch: `${z.pruefart} am ${datum(z.datum)}`,
-          }).select().single())).id
-          const vorhanden = await q(supabase.from('auftragsposition').select('pos').eq('auftrag_id', auftragId))
-          const pos = vorhanden.length ? Math.max(...vorhanden.map((p) => p.pos)) + 1 : 1
-          await q(supabase.from('auftragsposition').insert({
-            auftrag_id: auftragId, pos, artikel_id: hu.id, menge: 1, einheit: 'pausch.', einzelpreis_netto: z.vk, ek_netto: z.ek, ust_satz: 19,
-            bezeichnung: `${TEXT[z.pruefart]} – ${kopf.pruefstelle || 'Prüforganisation'}, ${datum(z.datum)}${z.bericht_nr ? `, Prüfbericht ${z.bericht_nr}` : ''}`,
-          }))
-        }
-        if (z.fahrzeug && z.naechste_hu && (!z.fahrzeug.naechste_hu || z.naechste_hu > z.fahrzeug.naechste_hu)) {
-          await q(supabase.from('fahrzeug').update({ naechste_hu: z.naechste_hu }).eq('id', z.fahrzeug.id))
-        }
-        await q(supabase.from('hu_pruefung').insert({
-          pruefstelle: kopf.pruefstelle || null, sammelrechnung_nr: kopf.rechnungsnr || null, pruefdatum: z.datum,
-          kennzeichen: z.kennzeichen || null, fin: z.fin, pruefart: z.pruefart, bericht_nr: z.bericht_nr || null,
-          ek_netto: z.ek, vk_netto: z.ziel === 'nicht' ? null : z.vk, fahrzeug_id: z.fahrzeug?.id || null, kunde_id: z.fahrzeug?.kunde_id || null,
-          auftrag_id: auftragId, wareneingang_id: weId, status: z.ziel === 'nicht' ? 'nicht_berechnen' : 'berechnet',
-        }))
-      }
+      // Alles in einem Zug: Bricht das Netz ab, ist nichts halb gebucht
+      await rpc('hu_abrechnen', {
+        p_kopf: { pruefstelle: kopf.pruefstelle || null, rechnungsnr: kopf.rechnungsnr || null, datum: kopf.datum || null, buchen: mitWE,
+          netto: kopf.netto ? Number(kopf.netto) : null, ust: kopf.ust ? Number(kopf.ust) : null, brutto: kopf.brutto ? Number(kopf.brutto) : null },
+        p_zeilen: zeilen.map((z) => ({
+          an: !!z.an, ziel: z.ziel, datum: z.datum, kennzeichen: z.kennzeichen || null, fin: z.fin || null, pruefart: z.pruefart, bericht_nr: z.bericht_nr || null, ek: z.ek, vk: z.vk,
+          naechste_hu: z.naechste_hu || null, fahrzeug_id: z.fahrzeug?.id || null, auftrag_id: z.ziel === 'auftrag' ? z.auftrag.id : null,
+          wunsch: `${z.pruefart} am ${datum(z.datum)}`, bemerkung: `${z.pruefart} ${z.kennzeichen || ''} ${datum(z.datum)}`,
+          bezeichnung: `${TEXT[z.pruefart]} – ${kopf.pruefstelle || 'Prüforganisation'}, ${datum(z.datum)}${z.bericht_nr ? `, Prüfbericht ${z.bericht_nr}` : ''}`,
+        })),
+      })
       setZeilen(null); setKopf(null); setTick((t) => t + 1)
     }, 'HU-Abrechnung übernommen – die Positionen stehen in den Aufträgen')
   }

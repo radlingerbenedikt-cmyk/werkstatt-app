@@ -96,7 +96,8 @@ export default function Posteingang() {
     } catch (e) {
       if (!/keine eingebettete E-Rechnung/.test(e.message)) throw e
       // normales PDF → Wareneingang anlegen, dort per KI auslesen
-      const w = await q(supabase.from('wareneingang').insert({ notiz: `Aus Posteingang: ${voll.dateiname} (${voll.absender || ''})` }).select().single())
+      // Gleiche Kennung wie die Mail: Ein zweiter Versuch nach einem Abbruch findet den Wareneingang wieder
+      const w = (await q(supabase.from('wareneingang').select('id').eq('id', p.id)))[0] || await q(supabase.from('wareneingang').insert({ id: p.id, notiz: `Aus Posteingang: ${voll.dateiname} (${voll.absender || ''})` }).select().single())
       await q(supabase.from('posteingang').update({ status: 'importiert', wareneingang_id: w.id }).eq('id', p.id))
       nav(`/wareneingang/${w.id}`)
     }

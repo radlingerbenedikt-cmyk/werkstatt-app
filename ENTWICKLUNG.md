@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 461 – Ganz oder gar nicht
+- **Migration 087:** `hu_abrechnen` übernimmt die HU-Sammelrechnung in einer Transaktion. `menge_plus` zählt beim Scannen in der Datenbank hoch, `auftrag_notiz` hängt Notizen an, `pos_tauschen` tauscht Positionen in einem Schritt, `aa_pos_frei` vergibt bei Gleichstand die nächste freie Positionsnummer. Vorher las die App den alten Wert, rechnete und schrieb zurück.
+- **Vergessene Positionen:** Der Plausi-Wächter vergleicht vor dem Festschreiben den Rechnungsentwurf mit dem Auftrag und nennt, was erst danach dazukam oder mehr wurde.
+- **Bestellung per E-Mail:** Die Bestellung wird vor dem Senden als „bestellt“ belegt. Ein zweites Gerät kann sie nicht noch einmal schicken. Scheitert der Versand, ist sie wieder Entwurf.
+- **Belege:** Ausgelesene Positionen werden gemeinsam gespeichert. Ein Wareneingang aus dem Posteingang trägt die Kennung der Mail und entsteht nur einmal.
+- **Auftragsfelder** (Wunsch, Notiz, km, Termin) fragen nach, wenn jemand anderes sie inzwischen geändert hat.
+
 ## Stand 460 – Formulare überschreiben sich nicht mehr gegenseitig
 - **`useAendern(alt)`** (`src/useAendern.js`, Logik in `src/lib/aendern.js`): Kunde, Fahrzeug, Artikel, Lieferant, Leihwagen, Reifen, Unfall, Ticket und Einstellungen speichern nur geänderte Felder. Hat jemand anderes dasselbe Feld inzwischen anders geändert, zeigt die App beide Werte und fragt nach. Neue Formulare für bestehende Datensätze sollen denselben Weg gehen.
 - **Pakete:** Neue Positionen werden angelegt, bevor die alten gelöscht werden. Vorher konnte ein Netzabbruch ein leeres Paket hinterlassen.

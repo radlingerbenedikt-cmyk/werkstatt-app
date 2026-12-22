@@ -118,8 +118,15 @@ export function BestellungDetail() {
   const perMail = () => run(async () => {
     if (!L.email) throw new Error('Beim Lieferanten ist keine E-Mail hinterlegt')
     if (!(await dialog.confirm(`Bestellung ${b.nr} an ${L.email} schicken?`, { ok: 'Senden' }))) return false
-    if (!demoMode) await mailSenden({ an: L.email, betreff, text, antwortAn: firma?.email, anhaenge: [] })
-    await status('bestellt', { bestellt_am: new Date().toISOString(), gesendet_an: L.email })
+    // Erst belegen, dann senden: Ein zweites Gerät oder ein zweiter Klick bestellt nicht noch einmal
+    const belegt = await q(supabase.from('bestellung').update({ status: 'bestellt', bestellt_am: new Date().toISOString(), gesendet_an: L.email }).eq('id', id).eq('status', 'entwurf').select('id'))
+    if (!belegt.length) { state.reload(); throw new Error('Diese Bestellung ist schon verschickt oder storniert.') }
+    try { if (!demoMode) await mailSenden({ an: L.email, betreff, text, antwortAn: firma?.email, anhaenge: [] }) }
+    catch (e) {
+      await status('entwurf', { bestellt_am: null, gesendet_an: null }).catch(() => {})
+      state.reload()
+      throw new Error(`Nicht bestätigt: ${e.message} Vor einem neuen Versuch im Postfach unter „Gesendet“ nachsehen.`)
+    }
     state.reload()
   }, demoMode ? 'Als bestellt markiert (Demo – keine Mail verschickt)' : 'Bestellung verschickt')
   const markieren = (s, msg) => run(async () => {

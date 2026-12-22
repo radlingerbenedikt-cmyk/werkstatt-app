@@ -130,7 +130,7 @@ export function WareneingangDetail() {
   const artikelHinzu = (a) => run(async () => {
     const da = await q(supabase.from('wareneingang_position').select('id, pos, artikel_id, menge').eq('wareneingang_id', id))
     const gleich = da.find((p) => p.artikel_id === a.id)
-    if (gleich) await q(supabase.from('wareneingang_position').update({ menge: Number(gleich.menge) + 1 }).eq('id', gleich.id))
+    if (gleich) await rpc('menge_plus', { p_tabelle: 'wareneingang_position', p_id: gleich.id })
     else await q(supabase.from('wareneingang_position').insert({ wareneingang_id: id, pos: da.length ? Math.max(...da.map((p) => p.pos)) + 1 : 1, artikel_id: a.id, menge: 1, ek_netto: a.ek_netto }))
     state.reload()
   })
@@ -356,7 +356,9 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
   const uebernehmen = () => run(async () => {
     if (!pruefung.gueltig) throw new Error("Bitte ausgewählte Positionen prüfen")
     let pos = startPos
-    for (const z of zeilen.filter((x) => x.uebernehmen)) {
+    const neu = []
+    for (const [i, z] of zeilen.entries()) {
+      if (!z.uebernehmen) continue
       let artikel = z.artikel
       if (!artikel) {
         const nr = z.herstellernr || z.artikelnr || z.ean || `NEU-${Date.now().toString(36)}-${pos}`
@@ -364,12 +366,11 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
           artikelnr: nr, bezeichnung: z.bezeichnung || nr, herstellernr: z.herstellernr || null, ean: z.ean || null,
           einheit: z.einheit || 'Stk', kategorie: /^l(iter)?$/i.test(z.einheit || '') ? 'oel' : 'teil', ek_netto: belegZahl(z.ek_netto),
         }).select().single())
+        upd(i, 'artikel', artikel)   // zweiter Versuch nach einem Abbruch: nicht noch einmal anlegen
       }
-      await q(supabase.from('wareneingang_position').insert({
-        wareneingang_id: wareneingangId, pos: pos++, artikel_id: artikel.id,
-        menge: belegZahl(z.menge), ek_netto: belegZahl(z.ek_netto),
-      }))
+      neu.push({ wareneingang_id: wareneingangId, pos: pos++, artikel_id: artikel.id, menge: belegZahl(z.menge), ek_netto: belegZahl(z.ek_netto) })
     }
+    await q(supabase.from('wareneingang_position').insert(neu))   // alle auf einmal: ganz oder gar nicht
     const kopf = {}
     if (daten.lieferschein_nr) kopf.lieferschein_nr = daten.lieferschein_nr
     if (daten.datum) kopf.datum = daten.datum

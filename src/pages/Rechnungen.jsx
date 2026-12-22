@@ -12,7 +12,7 @@ import { archivOriginal, archivStatus } from '../lib/pdf-archiv'
 import { rechnungPdf } from '../lib/pdf'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
-import { pruefeRechnung } from '../lib/plausi'
+import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
 
 function zahlstatus(r, storniert) {
@@ -163,11 +163,12 @@ export function RechnungDetail() {
     ])
     const zeit = r.auftrag_id && r.status !== 'festgeschrieben'
       ? (await q(supabase.from('v_auftrag_zeit').select('minuten').eq('auftrag_id', r.auftrag_id)).catch(() => []))[0]?.minuten || 0 : 0
-    return { r, pos, zahlungen, storno, original, versand, zeit }
+    const auftragPos = r.auftrag_id && r.status !== 'festgeschrieben' ? await q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)) : []
+    return { r, pos, zahlungen, storno, original, versand, zeit, auftragPos }
   }, [id])
 
   if (!state.data) return <Page title="Rechnung"><Loading state={state} /></Page>
-  const { r, pos, zahlungen, storno, original, versand, zeit } = state.data
+  const { r, pos, zahlungen, storno, original, versand, zeit, auftragPos } = state.data
   const fest = r.status === 'festgeschrieben'
   const daten = rechnungsDaten(r, pos.map((p) => ({ ...p, artikelnr: p.artikel?.artikelnr })),
     { firma, kunde: r.kunde, fahrzeug: r.fahrzeug, original })
@@ -181,11 +182,18 @@ export function RechnungDetail() {
     state.reload()
   })
 
-  const plausi = fest ? [] : pruefeRechnung({ pos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })
+  const plausi = fest ? [] : pruefeRechnung({ pos, auftragPos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })
   const warnungen = plausi.filter((h) => h.stufe === 'warn')
 
   const festschreiben = async () => {
     if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
+    // Während die Rechnung offen war, kann in der Halle etwas dazugekommen sein
+    if (r.auftrag_id && r.typ === 'rechnung') {
+      const jetzt = await run(() => q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)))
+      if (!jetzt) return false
+      const neu = (l) => JSON.stringify(fehltAufRechnung(l, pos))
+      if (neu(jetzt) !== neu(auftragPos)) { state.reload(); return run(async () => { throw new Error('Der Auftrag hat sich gerade geändert. Bitte die Hinweise ansehen und dann festschreiben.') }) }
+    }
     const plausiText = warnungen.length ? `⚠ Plausi-Wächter: ${warnungen.length} ${warnungen.length === 1 ? 'Auffälligkeit' : 'Auffälligkeiten'}\n${warnungen.map((h) => '• ' + h.text).join('\n')}\n\n` : ''
     if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben' })) return false
     run(async () => {

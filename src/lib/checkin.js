@@ -39,8 +39,8 @@ export async function speichereCheckin(p) {
   const da = new Set((await q(supabase.from('auftrag_foto').select('id').eq('auftrag_id', a.id))).map((f) => f.id))
   const neueFotos = p.fotos.filter((f) => f.bild && !da.has(f.id))
   for (const f of neueFotos) await q(supabase.from('auftrag_foto').insert({ ...f, auftrag_id: a.id }))
-  if (p.ohneBildText && !(a.interne_notiz || '').includes(p.ohneBildText)) {
-    await q(supabase.from('auftrag').update({ interne_notiz: [a.interne_notiz, p.ohneBildText].filter(Boolean).join('\n') }).eq('id', a.id))
+  if (p.ohneBildText) {
+    await rpc('auftrag_notiz', { p_auftrag: a.id, p_zeile: p.ohneBildText })
   }
   if (p.pakete?.length) {
     const [pos, pk] = await Promise.all([

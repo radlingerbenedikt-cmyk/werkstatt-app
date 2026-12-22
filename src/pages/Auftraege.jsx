@@ -20,6 +20,7 @@ import { NachkalkKarte } from './Nachkalkulation'
 import { annahmePdf, ja, TANK } from '../lib/annahme-pdf'
 import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
+import { useAendern } from '../useAendern'
 
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
@@ -135,6 +136,7 @@ export function AuftragDetail() {
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
   const [uhrKey, setUhrKey] = useState(0)
+  const aendern = useAendern()
   const [frKey, setFrKey] = useState(0)
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
@@ -151,7 +153,7 @@ export function AuftragDetail() {
   const st = AUFTRAG_STATUS[a.status]
 
   const feld = (k, v) => run(async () => {
-    await q(supabase.from('auftrag').update({ [k]: v === '' ? null : v }).eq('id', id))
+    if (!(await aendern('auftrag', { [k]: v === '' ? null : v }, undefined, a))) { state.reload(); return false }
     if (k === 'km_stand' && a.fahrzeug_id && v) await q(supabase.from('fahrzeug').update({ km_stand: Number(v), km_datum: isoDatum() }).eq('id', a.fahrzeug_id))
     state.reload()
   })
@@ -218,11 +220,11 @@ export function AuftragDetail() {
         </Card>
         <Card title="Auftrag">
           <div className="form">
-            <Field label="km-Stand"><input defaultValue={a.km_stand ?? ''} disabled={gesperrt || unterschrieben} inputMode="numeric" onBlur={(e) => e.target.value !== String(a.km_stand ?? '') && feld('km_stand', e.target.value)} /></Field>
+            <Field label="km-Stand"><input key={`k${a.km_stand}`} defaultValue={a.km_stand ?? ''} disabled={gesperrt || unterschrieben} inputMode="numeric" onBlur={(e) => e.target.value !== String(a.km_stand ?? '') && feld('km_stand', e.target.value)} /></Field>
             <Field label="Termin"><input type="datetime-local" key={a.termin || 'leer'} defaultValue={lokalInput(a.termin)} disabled={gesperrt} onBlur={(e) => lokalInput(a.termin) !== e.target.value && feld('termin', ausLokal(e.target.value))} /></Field>
             <label className="field check"><input type="checkbox" checked={a.vermittelt} disabled={gesperrt} onChange={(e) => feld('vermittelt', e.target.checked)} /><span>vermittelt</span></label>
-            <Field label="Kundenwunsch" wide><textarea rows={2} defaultValue={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} onBlur={(e) => e.target.value !== (a.kundenwunsch || '') && feld('kundenwunsch', e.target.value)} /></Field>
-            <Field label="Interne Notiz (nicht auf Rechnung)" wide><textarea rows={2} defaultValue={a.interne_notiz || ''} onBlur={(e) => e.target.value !== (a.interne_notiz || '') && feld('interne_notiz', e.target.value)} /></Field>
+            <Field label="Kundenwunsch" wide><textarea rows={2} key={`w${a.kundenwunsch}`} defaultValue={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} onBlur={(e) => e.target.value !== (a.kundenwunsch || '') && feld('kundenwunsch', e.target.value)} /></Field>
+            <Field label="Interne Notiz (nicht auf Rechnung)" wide><textarea rows={2} key={`n${a.interne_notiz}`} defaultValue={a.interne_notiz || ''} onBlur={(e) => e.target.value !== (a.interne_notiz || '') && feld('interne_notiz', e.target.value)} /></Field>
           </div>
         </Card>
       </div>

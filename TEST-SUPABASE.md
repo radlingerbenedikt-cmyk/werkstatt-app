@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `086` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `087` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -56,6 +56,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `084_plausibel.sql` | Steuersätze und DATEV-Einstellungen nur für Chefs; Grenzen für Gebühren, Zinsen, Steuersätze und Beträge |
 | `085_vollstaendig_loeschen.sql` | Beim Löschen eines Kunden bleiben keine Reste; Löschfrist für E-Mail-Verlauf, Leihverträge und Widerrufe |
 | `086_nichts_doppelt.sql` | Auftrag nur einmal abrechnen; Zahlung, Lager, Bonus und Mahnung nicht versehentlich doppelt |
+| `087_ganz_oder_gar_nicht.sql` | HU-Abrechnung in einem Zug; Scannen und Notizen verlieren nichts bei gleichzeitiger Arbeit |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

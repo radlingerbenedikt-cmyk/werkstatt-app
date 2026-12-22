@@ -315,7 +315,7 @@ export function HalleAuftrag() {
             if (!ar) throw new Error(`Kein Artikel mit Code ${c}`)
             const da = await q(supabase.from('auftragsposition').select('id, pos, artikel_id, menge').eq('auftrag_id', id))
             const gleich = da.find((p) => p.artikel_id === ar.id)
-            if (gleich) await q(supabase.from('auftragsposition').update({ menge: Number(gleich.menge) + 1 }).eq('id', gleich.id))
+            if (gleich) await rpc('menge_plus', { p_tabelle: 'auftragsposition', p_id: gleich.id })
             else await q(supabase.from('auftragsposition').insert({ auftrag_id: id, pos: da.length ? Math.max(...da.map((p) => p.pos)) + 1 : 1, artikel_id: ar.id, bezeichnung: ar.bezeichnung, menge: 1, einheit: ar.einheit, einzelpreis_netto: await rpc('vk_preis', { p_artikel: ar.id, p_kunde: a.kunde_id }), ek_netto: ar.ek_netto, ust_satz: Number(ar.ust_satz) }))
             state.reload()
           }, `${c} hinzugefügt`)} />}

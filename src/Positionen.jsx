@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase, q } from './supabase'
+import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Btn, Card, SearchSelect, Table, useAction } from './ui'
 import { eur, num } from './lib/format'
@@ -33,7 +33,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     const da = await q(supabase.from(table).select('id, pos, artikel_id, menge').eq(fk, parentId))
     const gleich = zaehlen && da.find((p) => p.artikel_id === a.id)
     if (gleich) {
-      await q(supabase.from(table).update({ menge: Number(gleich.menge) + 1 }).eq('id', gleich.id))
+      await rpc('menge_plus', { p_tabelle: table, p_id: gleich.id })
       onChange()
       return
     }
@@ -83,10 +83,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     if (j < 0 || j >= sortiert.length) return
     const a = sortiert[i]
     const b = sortiert[j]
-    // über temporäre Nummer tauschen (unique constraint)
-    await q(supabase.from(table).update({ pos: 9999 }).eq('id', a.id))
-    await q(supabase.from(table).update({ pos: a.pos }).eq('id', b.id))
-    await q(supabase.from(table).update({ pos: b.pos }).eq('id', a.id))
+    await rpc('pos_tauschen', { p_tabelle: table, p_a: a.id, p_b: b.id })
     onChange()
   })
 

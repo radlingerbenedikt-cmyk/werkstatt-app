@@ -16,7 +16,7 @@ export const konflikte = (alt, geaendert, jetzt) => Object.keys(geaendert)
   .map((k) => ({ feld: k, dort: jetzt[k], hier: geaendert[k] }))
 
 const NAME = { plz: 'PLZ', fin: 'Fahrgestellnummer', hsn: 'HSN', tsn: 'TSN', iban: 'IBAN', bic: 'BIC', email: 'E-Mail', ust_id: 'USt-IdNr.', km_stand: 'km-Stand', naechste_hu: 'nächste HU', strasse: 'Straße', ek_netto: 'EK netto', vk_netto: 'VK netto',
-  ust_satz: 'Steuersatz', ust_saetze: 'Steuersätze', standard_ust: 'Standard-USt', prioritaet: 'Priorität', zustaendig: 'Zuständig', faellig: 'Fällig', geschaeftsfuehrer: 'Geschäftsführer', oeffnungszeiten: 'Öffnungszeiten', erklaerung: 'Erklärung' }
+  ust_satz: 'Steuersatz', ust_saetze: 'Steuersätze', standard_ust: 'Standard-USt', prioritaet: 'Priorität', zustaendig: 'Zuständig', faellig: 'Fällig', geschaeftsfuehrer: 'Geschäftsführer', oeffnungszeiten: 'Öffnungszeiten', erklaerung: 'Erklärung', interne_notiz: 'Interne Notiz' }
 const name = (k) => NAME[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ')
 const wert = (v) => {
   if (norm(v) === null) return 'leer'

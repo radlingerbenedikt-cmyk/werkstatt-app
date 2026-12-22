@@ -10,10 +10,23 @@ const txt = (p) => String(p.bezeichnung || '')
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
 const std = (min) => `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`
 
-export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinuten = 0, stundensatz = null } = {}) {
+/** Was seit dem Rechnungsentwurf im Auftrag dazukam oder mehr wurde: [{ name, menge, teilweise }] */
+export function fehltAufRechnung(auftragPos = [], pos = []) {
+  const schluessel = (p) => p.artikel_id || txt(p).trim().toLowerCase()
+  const summe = (liste) => {
+    const m = new Map()
+    for (const p of liste) { const k = schluessel(p), e = m.get(k) || { name: txt(p), menge: 0 }; e.menge += Number(p.menge); m.set(k, e) }
+    return m
+  }
+  const da = summe(pos)
+  return [...summe(auftragPos)].map(([k, e]) => ({ name: e.name, menge: Math.round((e.menge - (da.get(k)?.menge || 0)) * 1000) / 1000, teilweise: da.has(k) })).filter((e) => e.menge > 0)
+}
+
+export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinuten = 0, stundensatz = null, auftragPos = [] } = {}) {
   const h = []
   const add = (stufe, text, posNr) => h.push({ stufe, text, pos: posNr ?? null })
   if (rechnung.typ === 'storno') return h
+  for (const t of fehltAufRechnung(auftragPos, pos)) add('warn', `Steht im Auftrag, aber nicht${t.teilweise ? ' vollständig' : ''} auf der Rechnung: ${t.menge} × „${t.name}“.`)
 
   for (const p of pos) {
     const n = netto(p)

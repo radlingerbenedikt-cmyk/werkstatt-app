@@ -10,7 +10,8 @@ import { aendernMit } from './lib/aendern'
 export function useAendern(alt) {
   const dialog = useDialog()
   const basis = useRef(alt)
-  return async (tabelle, neu, immer) => {
+  return async (tabelle, neu, immer, stand) => {
+    if (stand) basis.current = stand   // für Seiten, die einzelne Felder speichern und sich dazwischen neu laden
     const id = basis.current?.id ?? alt?.id
     const r = await aendernMit({
       lesen: async () => (await q(supabase.from(tabelle).select('*').eq('id', id)))[0],
