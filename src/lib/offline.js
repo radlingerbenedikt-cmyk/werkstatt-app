@@ -30,7 +30,9 @@ export function queueStatus(liste, jetzt = Date.now()) {
   const first = liste[0]
   return { anzahl: liste.length, blockiert: liste.some(j => j.versuche >= 5),
     aeltesteMinuten: first && Number.isFinite(first.erstellt) ? Math.max(0, Math.floor((jetzt-first.erstellt)/60000)) : null,
-    ersterTyp: first?.typ || null }
+    ersterTyp: first?.typ || null,
+    // was genau festhängt: nur ein endgültig abgelehnter Vorgang lässt sich verwerfen
+    haengt: first && first.versuche >= 5 ? { id: first.id, was: String(first.beschreibung || 'Änderung'), grund: String(first.fehler || '') } : null }
 }
 
 export const simuliert = () => typeof window !== 'undefined' && !!window.__werkstattOffline
@@ -107,6 +109,19 @@ export async function synchronisiereJobs({ liste, senden, entfernen, aktualisier
     await entfernen(job.id)
   }
 }
+/**
+ * Einen endgültig abgelehnten Vorgang entfernen, damit die folgenden weiterlaufen (z. B. der Auftrag wurde inzwischen abgerechnet).
+ * Nur der vorderste, nur nach fünf Versuchen, nur aus dem eigenen Konto. true = entfernt
+ */
+export async function verwerfen(id) {
+  if (laeuft) return false
+  const erster = (await jobs(requireScope()))[0]
+  if (!erster || erster.id !== id || !(erster.versuche >= 5)) return false
+  await entfernen(id)
+  await melde()
+  void abarbeiten()
+  return true
+}
 export async function abarbeiten(manuell = false) {
   if (laeuft || istOffline() || !scope) return
   const owner = scope
@@ -125,9 +140,26 @@ export function cacheSchreiben(schluessel, daten, owner = scope) {
   if (!owner || owner !== scope) return
   try { localStorage.setItem(cacheKey(owner, schluessel), JSON.stringify({ t: Date.now(), daten })) } catch { /* voll – egal */ }
 }
+/** Gemerkte Kundendaten gelten höchstens eine Woche: ein vergessenes oder verlorenes Gerät behält sie nicht auf Dauer */
+export const CACHE_TAGE = 7
+const abgelaufen = (t, jetzt = Date.now()) => !(Number.isFinite(t) && t <= jetzt + 86400000 && jetzt - t < CACHE_TAGE * 86400000)
 export function cacheLesen(schluessel, owner = scope) {
   if (!owner || owner !== scope) return null
-  try { return JSON.parse(localStorage.getItem(cacheKey(owner, schluessel)) || 'null') } catch { return null }
+  try { const c = JSON.parse(localStorage.getItem(cacheKey(owner, schluessel)) || 'null'); return c && !abgelaufen(c.t) ? c : null } catch { return null }
+}
+/** Beim Start der App, auch ohne Anmeldung: Abgelaufenes aller Konten auf diesem Gerät löschen */
+export function cacheAblaufen(speicher = typeof localStorage !== 'undefined' ? localStorage : null, jetzt = Date.now()) {
+  if (!speicher) return 0
+  const weg = []
+  for (let i = 0; i < speicher.length; i++) {
+    const k = speicher.key(i)
+    if (!k?.startsWith('wc:')) continue
+    let t = NaN
+    try { t = JSON.parse(speicher.getItem(k)).t } catch { /* unlesbar: weg damit */ }
+    if (abgelaufen(t, jetzt)) weg.push(k)
+  }
+  for (const k of weg) speicher.removeItem(k)
+  return weg.length
 }
 /**
  * Beim Abmelden: zwischengespeicherte Anzeigedaten dieses Benutzers vom Gerät löschen
@@ -167,6 +199,7 @@ if (typeof window !== 'undefined') {
   try {
     localStorage.removeItem('werkstatt-offline-sim')   // früher dauerhaft gespeichert – das konnte die App aussperren
     if (sessionStorage.getItem('werkstatt-offline-sim')) window.__werkstattOffline = true
+    cacheAblaufen()
   } catch { /* egal */ }
   window.addEventListener('online', () => { melde(); abarbeiten() })
   window.addEventListener('offline', melde)

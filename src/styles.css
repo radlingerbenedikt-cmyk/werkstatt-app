@@ -1113,3 +1113,5 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .field.sperr-tage { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
 .sperr-tage label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
 .sperr-tage input { width: 20px; height: 20px; }
+/* Hängender Vorgang: Text in voller Breite, Tasten darunter */
+@media (max-width: 700px) { .offline-leiste { flex-wrap: wrap; } .offline-leiste > span:first-child { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; } }

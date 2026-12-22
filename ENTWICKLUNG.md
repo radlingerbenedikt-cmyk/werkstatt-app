@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 456 – Offline-Warteschlange löst sich, gemerkte Daten laufen ab
+- **Warteschlange:** Lehnt die Datenbank einen Vorgang fünfmal ab (z. B. Auftrag inzwischen abgerechnet), zeigt die Leiste Vorgang und Grund; „Verwerfen“ entfernt genau diesen nach Rückfrage, danach laufen die übrigen weiter. Vorher blieb alles Folgende dauerhaft hängen.
+- **Gemerkte Kundendaten** im Browser gelten höchstens 7 Tage und werden beim Start der App gelöscht, auch ohne Anmeldung. Nicht gesendete Änderungen bleiben erhalten.
+
 ## Stand 455 – Erreichbar bleiben, zweite Ebene im Browser
 - **Postfach:** Mails über 40 MB werden nicht mehr geladen; unlesbare, übergroße oder von der Datenbank abgelehnte Mails bekommen einen Stern (`\\Flagged`), bleiben ungelesen und werden beim nächsten Abruf übersprungen. Vorher konnten 50 solche Mails den Abruf dauerhaft blockieren. Höchstens 20 Anhänge je Mail; Absender, Betreff, Dateiname und Datum werden bereinigt. Vorübergehende Störungen führen weiter zu einem neuen Versuch.
 - **Mailversand:** Der Inhalt eines Anhangs muss zur Endung passen.

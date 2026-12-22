@@ -10,7 +10,7 @@ test('blockierter Job nur manuell erneut senden',async()=>{const {events,args}=s
 test('erfolgreiche Jobs erst nach Versand entfernen',async()=>{const {events,args}=setup(0);await synchronisiereJobs({...args,senden:async j=>events.push(['send',j.id])});assert.deepEqual(events,[['send',1],['delete',1],['send',2],['delete',2]])})
 test('Netzfehler verbraucht keinen Versuch',async()=>{const {events,args}=setup();await synchronisiereJobs({...args,senden:async()=>{throw Error('Failed to fetch')}});assert.deepEqual(events,[])})
 
-test('Offline-Wartestatus zeigt Alter und Blockierung', async()=>{const {queueStatus}=await import('../src/lib/offline.js');assert.deepEqual(queueStatus([{typ:'foto',erstellt:60000,versuche:5}],180000),{anzahl:1,blockiert:true,aeltesteMinuten:2,ersterTyp:'foto'})})
+test('Offline-Wartestatus zeigt Alter und Blockierung', async()=>{const {queueStatus}=await import('../src/lib/offline.js');assert.deepEqual(queueStatus([{id:7,typ:'foto',beschreibung:'Foto RO-A 1',fehler:'abgelehnt',erstellt:60000,versuche:5}],180000),{anzahl:1,blockiert:true,aeltesteMinuten:2,ersterTyp:'foto',haengt:{id:7,was:'Foto RO-A 1',grund:'abgelehnt'}});assert.equal(queueStatus([{id:7,typ:'foto',erstellt:1,versuche:4}],2).haengt,null)})
 test('Leere Warteschlange hat kein Alter',async()=>{const {queueStatus}=await import('../src/lib/offline.js');assert.equal(queueStatus([]).aeltesteMinuten,null)})
 test('Offline während FIFO stoppt vor nächstem Versand',async()=>{const {events,args}=setup(0);await synchronisiereJobs({...args,offline:()=>events.length>0,senden:async j=>events.push(['send',j.id])});assert.deepEqual(events,[['send',1],['delete',1]])})
 test('Unregistrierte Offline-Aktion wird abgelehnt',async()=>{const {einreihen}=await import('../src/lib/offline.js');await assert.rejects(einreihen('constructor',{},''),/nicht registriert/)})
@@ -32,4 +32,46 @@ test('Abmelden löscht nur die Anzeige-Caches des eigenen Benutzers', () => {
   assert.equal(cacheLeeren(ich, sp), 2)
   assert.deepEqual(sp.keys().sort(), [k(anderer, 'kunden'), 'andere', 'sb-p-auth-token'].sort())
   assert.equal(cacheLeeren(null, sp), 0)
+})
+
+test('Gemerkte Kundendaten laufen nach einer Woche ab, auch ohne Anmeldung', async () => {
+  const { cacheAblaufen, CACHE_TAGE } = await import('../src/lib/offline.js')
+  const jetzt = 1e12, tag = 86400000, m = new Map([
+    ['wc:v2:neu', JSON.stringify({ t: jetzt - tag, daten: 1 })], ['wc:v2:alt', JSON.stringify({ t: jetzt - (CACHE_TAGE + 1) * tag, daten: 1 })],
+    ['wc:v2:zukunft', JSON.stringify({ t: jetzt + 9 * tag })], ['wc:v2:kaputt', '{'], ['wc:uralt', '{"daten":1}'], ['werkstatt-theme', 'dunkel']])
+  const sp = { get length() { return m.size }, key: (i) => [...m.keys()][i], getItem: (k) => m.get(k), removeItem: (k) => m.delete(k) }
+  assert.equal(cacheAblaufen(sp, jetzt), 4)
+  assert.deepEqual([...m.keys()], ['wc:v2:neu', 'werkstatt-theme'])
+  assert.equal(cacheAblaufen(null), 0)
+})
+
+/** Kleinste IndexedDB für die Warteschlange */
+function falscheDb(rows) {
+  const m = new Map(rows.map((r) => [r.id, r]))
+  const spaeter = (o, f) => queueMicrotask(() => { f?.(o); o.onsuccess?.() })
+  return { m, open() {
+    const r = { result: { close() {}, transaction() {
+      const t = { objectStore: () => ({ getAll: () => ({ result: [...m.values()] }), delete: (id) => { m.delete(id) }, put: (j) => { m.set(j.id, j) } }) }
+      setTimeout(() => t.oncomplete?.(), 0)
+      return t
+    } } }
+    spaeter(r); return r
+  } }
+}
+test('Verwerfen: nur der vorderste, endgültig abgelehnte Vorgang des eigenen Kontos', async () => {
+  const o = await import('../src/lib/offline.js')
+  const ich = o.offlineScope('p', 'ich'), andere = o.offlineScope('p', 'andere')
+  const db = falscheDb([{ id: 1, owner: andere, versuche: 5 }, { id: 2, owner: ich, typ: 'nichts', versuche: 5 }, { id: 3, owner: ich, typ: 'nichts', versuche: 0 }])
+  globalThis.indexedDB = db
+  try {
+    o.setOfflineScope(ich)
+    assert.equal(await o.verwerfen(1), false, 'fremdes Konto')
+    assert.equal(await o.verwerfen(3), false, 'nicht der vorderste')
+    assert.equal(await o.verwerfen(2), true)
+    assert.deepEqual([...db.m.keys()], [1, 3])
+    await new Promise((r) => setTimeout(r, 80))   // die Übertragung der übrigen läuft von selbst an und endet
+    assert.equal(db.m.get(3).versuche, 1, 'nächster Vorgang wurde versucht')
+    assert.equal(await o.verwerfen(3), false, 'noch nicht fünfmal abgelehnt')
+    await new Promise((r) => setTimeout(r, 60))
+  } finally { o.setOfflineScope(null); await new Promise((r) => setTimeout(r, 20)); delete globalThis.indexedDB }
 })

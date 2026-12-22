@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
-import { Btn, useToast } from './ui'
+import { Btn, lesbar, useDialog, useToast } from './ui'
 import { neuesAktualisieren } from './lib/neues'
-import { abarbeiten, abonnieren, istOffline, setSimuliert } from './lib/offline'
+import { abarbeiten, abonnieren, istOffline, setSimuliert, verwerfen } from './lib/offline'
 
 const SCHLUESSEL = 'werkstatt-meldung-gelesen'
 const hoerer = new Set()
@@ -77,15 +77,23 @@ export function Meldungsliste() {
 /** Leiste oben: offline / Änderungen warten / werden übertragen */
 export function OfflineLeiste() {
   const [st, setSt] = useState({ offline: false, anzahl: 0 })
+  const dialog = useDialog()
+  const toast = useToast()
   useEffect(() => abonnieren(setSt), [])
+  const h = st.wartestatus?.haengt
+  const weg = async () => {
+    if (!(await dialog.confirm(`„${h.was}“ endgültig verwerfen? Diese Änderung wurde nicht gespeichert und muss bei Bedarf neu eingegeben werden. Die übrigen Änderungen werden danach übertragen.`, { ok: 'Verwerfen', danger: true }))) return false
+    if (!(await verwerfen(h.id))) toast.err('Der Vorgang wird gerade übertragen oder ist schon erledigt.')
+  }
   if (!st.offline && st.anzahl === 0 && !st.speicherfehler) return null
   return (
     <div role="status" aria-live="polite" className={`offline-leiste ${st.offline ? 'aus' : ''}`}>
-      {st.speicherfehler || st.anzahl == null ? <span>Lokale Warteschlange nicht lesbar – bitte App nicht zurücksetzen.</span> : st.blockiert ? <span>Übertragung gestoppt. {st.anzahl} Änderungen bleiben gespeichert.</span> : st.offline
+      {st.speicherfehler || st.anzahl == null ? <span>Lokale Warteschlange nicht lesbar – bitte App nicht zurücksetzen.</span> : st.blockiert ? <span>Übertragung gestoppt{h ? ` bei „${h.was}“: ${lesbar(h.grund) || 'unbekannter Grund'}` : '.'} · {st.anzahl} {st.anzahl === 1 ? 'Änderung bleibt' : 'Änderungen bleiben'} auf dem Gerät gespeichert.</span> : st.offline
         ? <span>📵 Offline{st.simuliert ? ' (Test)' : ''}{st.anzahl ? ` – ${st.anzahl} Änderung${st.anzahl === 1 ? '' : 'en'} warten auf Netz` : ' – Änderungen werden auf dem Gerät gespeichert'}</span>
         : <span>{st.laeuft ? '⏳ Übertrage' : '⏳'} {st.anzahl} Änderung{st.anzahl === 1 ? '' : 'en'} …</span>}
       {st.wartestatus?.aeltesteMinuten >= 1 && <span>Ältester Vorgang: {st.wartestatus.aeltesteMinuten} Min.</span>}
       {!st.offline && st.anzahl > 0 && !st.laeuft && <Btn className="small" onClick={() => abarbeiten(true)}>Jetzt senden</Btn>}
+      {!st.offline && h && !st.laeuft && <Btn className="small" onClick={weg}>Verwerfen</Btn>}
       {st.simuliert && <Btn className="small" onClick={() => { setSimuliert(false); window.location.reload() }}>Offline-Test beenden</Btn>}
     </div>
   )

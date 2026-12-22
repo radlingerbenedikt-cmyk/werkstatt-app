@@ -20,7 +20,7 @@ export function useLoad(fn, deps = []) {
 /* ---------- Meldungen ---------- */
 const ToastCtx = createContext(null)
 /** Technische Netzwerkfehler in verständliches Deutsch übersetzen */
-function lesbar(t) {
+export function lesbar(t) {
   if (/Failed to fetch|NetworkError|Load failed|fetch failed|Network request failed|ERR_INTERNET/i.test(t)) {
     const test = typeof window !== 'undefined' && window.__werkstattOffline
     return test
