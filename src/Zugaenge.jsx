@@ -4,7 +4,7 @@ import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from 
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
-import { alsUtc, geraetName, kontenAnzeige, ruht, zugangAuswerten } from './lib/zugang'
+import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText, zugangAuswerten } from './lib/zugang'
 
 /** Einstellungen → Zugänge: Konten freischalten und sperren (Migration 054) */
 export default function Zugaenge() {
@@ -48,6 +48,7 @@ export default function Zugaenge() {
         {chef && <label className="field check" style={{ marginTop: 10 }}><input type="checkbox" checked={!!daten.zwei_faktor_pflicht} disabled={busy}
           onChange={(e) => aendern('zugang_pflicht', { p_an: e.target.checked }, e.target.checked ? 'Zwei-Faktor für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie sofort einrichten.' : 'Pflicht für alle aufheben?', 'Gespeichert')} /><span>Zwei-Faktor ist Pflicht für alle Konten</span></label>}
       </div>}
+      {chef && daten?.notsperre !== undefined && <Sperren daten={daten} aendern={aendern} busy={busy} />}
       <Leerlauf />
       <Btn className="small" disabled={busy} onClick={() => run(async () => {
         if (!(await dialog.confirm('Dein Konto auf allen Geräten abmelden, auch auf diesem?', { ok: 'Überall abmelden' }))) return false
@@ -60,7 +61,7 @@ export default function Zugaenge() {
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql und 070_eigene_pruefung.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql, 070_eigene_pruefung.sql und 073_notsperre_zeiten.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
       {chef && (daten?.konten || []).some((k) => ruht(k)) && <div className="hinweis">Seit über 90 Tagen nicht neu angemeldet: {daten.konten.filter((k) => ruht(k)).map((k) => k.email).join(', ')}. Wird der Zugang noch gebraucht? Sonst bitte sperren.</div>}
       {daten?.konten && (
@@ -83,6 +84,34 @@ export default function Zugaenge() {
       {mitRollen && chef && <Protokoll />}
     </Card>
   )
+}
+
+/** Nur für Chefs: Notsperre und Zugangszeiten der Mitarbeiter (073) */
+function Sperren({ daten, aendern, busy }) {
+  const [form, setForm] = useState(null)
+  const melden = () => window.dispatchEvent(new Event('werkstatt-notsperre'))
+  const an = daten.notsperre
+  const umschalten = () => aendern('zugang_notsperre', { p_an: !an }, an
+    ? 'Notsperre aufheben? Mitarbeiter und Kundenlinks funktionieren dann wieder.'
+    : 'Notsperre einschalten? Alle anderen Konten und Geräte werden sofort abgemeldet, Mitarbeiter kommen nicht mehr hinein, Kundenlinks und Terminbuchung sind zu. Chefs können sich neu anmelden.', an ? 'Notsperre aufgehoben' : 'Notsperre ist an').then(melden)
+  const speichern = async (f) => { await aendern('zugang_zeiten', f, null, 'Zugangszeiten gespeichert'); setForm(null) }
+  return <div className="sperren">
+    <div className={an ? 'fehler' : 'sperr-zeile'}>
+      <div><b>{an ? 'Notsperre ist an' : 'Notsperre'}</b><div className="muted">{an ? 'Nur Chef-Konten kommen hinein. Ändere jetzt Passwörter und prüfe unten Geräte und Protokoll.' : 'Handy gestohlen oder etwas kommt dir verdächtig vor? Sperrt sofort alle Mitarbeiter und Kundenlinks.'}</div></div>
+      <Btn className="small" variant={an ? 'primary' : 'danger'} disabled={busy} onClick={umschalten}>{an ? 'Notsperre aufheben' : 'Alles sperren'}</Btn>
+    </div>
+    <div className="sperr-zeile">
+      <div><b>Zugang für Mitarbeiter</b><div className="muted">{zeitenText(daten)}{daten.zeit_von && '. Chefs immer.'}</div></div>
+      <Btn className="small" disabled={busy} onClick={() => setForm(form ? null : { von: daten.zeit_von || '06:00', bis: daten.zeit_bis || '20:00', tage: daten.zeit_tage || [1, 2, 3, 4, 5] })}>Ändern</Btn>
+    </div>
+    {form && <div className="form" style={{ marginTop: 10 }}>
+      <label className="field"><span>Von</span><input type="time" value={form.von} onChange={(e) => setForm({ ...form, von: e.target.value })} /></label>
+      <label className="field"><span>Bis</span><input type="time" value={form.bis} onChange={(e) => setForm({ ...form, bis: e.target.value })} /></label>
+      <div className="field wide sperr-tage" role="group" aria-label="Tage">{TAGE.map((t, i) => <label key={t}><input type="checkbox" checked={form.tage.includes(i + 1)} onChange={(e) => setForm({ ...form, tage: e.target.checked ? [...form.tage, i + 1] : form.tage.filter((x) => x !== i + 1) })} /> {t}</label>)}</div>
+      <div className="actions wide"><Btn className="small" variant="primary" disabled={busy || !form.von || !form.bis || !form.tage.length} onClick={() => speichern({ p_von: form.von, p_bis: form.bis, p_tage: form.tage })}>Speichern</Btn>
+        {daten.zeit_von && <Btn className="small" disabled={busy} onClick={() => speichern({ p_von: null, p_bis: null, p_tage: null })}>Keine Einschränkung</Btn>}</div>
+    </div>}
+  </div>
 }
 
 /** Alle angemeldeten Geräte; Mitarbeiter sehen nur die eigenen (069) */
@@ -162,6 +191,16 @@ export function useZugang(aktiv, runde = 0) {
     return () => { lebt = false; clearInterval(uhr); document.removeEventListener('visibilitychange', nachsehen) }
   }, [aktiv, runde])
   return z
+}
+
+export function Gesperrt({ grund, abmelden }) {
+  return (
+    <div style={{ maxWidth: 480, margin: '80px auto', padding: 24 }} className="card">
+      <h1 style={{ marginTop: 0 }}>{grund === 'zeit' ? 'Außerhalb der Zugangszeiten' : 'Die App ist gesperrt'}</h1>
+      <p>{grund === 'zeit' ? 'Dein Konto ist nur zu den Zeiten offen, die dein Chef eingestellt hat.' : 'Der Chef hat aus Sicherheitsgründen alle Zugänge gesperrt. Bitte sprich ihn direkt an.'}</p>
+      <div className="actions"><Btn variant="primary" onClick={() => window.location.reload()}>Nochmal prüfen</Btn><Btn onClick={abmelden}>Abmelden</Btn></div>
+    </div>
+  )
 }
 
 export function NichtFreigeschaltet({ email, abmelden }) {

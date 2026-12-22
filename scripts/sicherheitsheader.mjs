@@ -31,6 +31,9 @@ export function cspFuer({ supabaseUrl, skripte = [] }) {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "frame-src 'none'",
+    // Browser nimmt HTML und Skriptadressen nur über src/lib/fremdcode.js an
+    "require-trusted-types-for 'script'",
+    'trusted-types default',
   ].join('; ')
 }
 

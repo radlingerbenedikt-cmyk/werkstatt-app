@@ -22,7 +22,7 @@ import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
 import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
-import { useZugang, NichtFreigeschaltet } from './Zugaenge'
+import { useZugang, Gesperrt, NichtFreigeschaltet } from './Zugaenge'
 import Chat from './pages/Chat'
 import { useNeues, zahlFuer, zahlText } from './lib/neues'
 
@@ -69,6 +69,20 @@ class SeitenFehler extends Component {
     return this.props.children
   }
 }
+/** Erinnert Chefs auf jeder Seite, solange die Notsperre an ist */
+function NotsperreHinweis() {
+  const [an, setAn] = useState(false)
+  useEffect(() => {
+    if (demoMode || devJwt) return
+    let lebt = true
+    const sehen = () => supabase.rpc('zugang_ich').then(({ data }) => lebt && setAn(data?.notsperre === true), () => {})
+    sehen()
+    window.addEventListener('werkstatt-notsperre', sehen)
+    return () => { lebt = false; window.removeEventListener('werkstatt-notsperre', sehen) }
+  }, [])
+  return an ? <div className="fehler" role="alert" style={{ margin: '12px 28px 0' }}><strong>Notsperre ist an.</strong> Mitarbeiter und Kunden kommen gerade nicht hinein. <a href="#/einstellungen">Aufheben unter Einstellungen → Zugänge</a></div> : null
+}
+
 /** Warnt, wenn das Supabase-Projekt Selbstregistrierung oder anonyme Anmeldung erlaubt */
 function SicherheitsWarnung() {
   const [probleme, setProbleme] = useState([])
@@ -163,13 +177,14 @@ function Angemeldet({ session, demo }) {
   const raus = () => { geraetAufraeumen(); supabase.auth.signOut() }
   // Gesperrt oder aus der Ferne abgemeldet: zwischengespeicherte Kundendaten von diesem Gerät entfernen
   useEffect(() => {
-    if (zugang !== 'gesperrt' && zugang !== 'beendet') return
+    if (!['gesperrt', 'beendet', 'notsperre', 'zeit'].includes(zugang)) return
     geraetAufraeumen()
     if (zugang === 'beendet') supabase.auth.signOut({ scope: 'local' })
   }, [zugang])
   if (zugang === 'beendet') return <div className="laden" style={{ padding: 40 }}>Dieses Gerät wurde abgemeldet …</div>
   if (zugang === 'pruefen') return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
   if (zugang === 'code' || zugang === 'einrichten') return <ZweiFaktorSperre stand={zugang} onFertig={() => setRunde((r) => r + 1)} abmelden={raus} />
+  if (zugang === 'notsperre' || zugang === 'zeit') return <Gesperrt grund={zugang} abmelden={raus} />
   if (zugang === 'gesperrt') {
     return <NichtFreigeschaltet email={session.user?.email} abmelden={raus} />
   }
@@ -316,6 +331,7 @@ function Shell({ session, demo }) {
         <main className="main" id="hauptinhalt" tabIndex={-1}>
           <OfflineLeiste />
           <SicherheitsWarnung />
+          <NotsperreHinweis />
           <MeldungenWaechter ich={session.user?.email} />
           {demo && <DemoLeiste persistent={demo.persistent} Ladebild={DemoStart} />}
           {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}
