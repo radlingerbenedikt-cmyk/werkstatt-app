@@ -11,7 +11,7 @@ begin
        'portal_lesen', 'portal_rechnung', 'portal_erinnerungen', 'portal_nachrichten', 'portal_schreiben',
        'portal_servicehistorie', 'portal_termine', 'portal_termin_buchen', 'portal_freigaben_historie',
        'portal_fotos', 'portal_uebergaben', 'portal_reifenhotel', 'portal_zahlungsdaten', 'portal_bonus',
-       'termin_angebot', 'termin_slots', 'aktion_slots', 'termin_buchen', 'feiertag_by');
+       'termin_angebot', 'termin_slots', 'aktion_slots', 'termin_buchen', 'feiertag_by', 'datenschutz_angaben');
   if offen is not null then raise exception 'anon darf ausführen: %', offen; end if;
 
   select string_agg(c.relname, ', ' order by c.relname) into tab

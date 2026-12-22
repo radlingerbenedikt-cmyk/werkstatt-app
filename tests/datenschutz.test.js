@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { FRIST_TEXT, VERZEICHNIS, auskunftAbschnitte, hinweisAbschnitte, monateText, restzeit } from '../src/lib/datenschutz.js'
+import { zugangAuswerten } from '../src/lib/zugang.js'
+
+test('Restzeit: abgelaufen, 72 Stunden, Tage', () => {
+  const t = new Date('2026-12-01T10:00:00Z')
+  assert.equal(restzeit('2026-12-01T09:59:00Z', t).text, 'Frist abgelaufen')
+  assert.deepEqual(restzeit('2026-12-03T10:00:00Z', t), { text: 'noch 48 Std.', ton: 'rot' })
+  assert.deepEqual(restzeit('2026-12-09T10:00:00Z', t), { text: 'noch 8 Tage', ton: 'gelb' })
+  assert.deepEqual(restzeit(null, t), { text: '–', ton: 'grau' })
+})
+test('Fristen als Text; jede Frist der Datenbank hat eine Bezeichnung', () => {
+  assert.deepEqual([1, 6, 12, 36, null].map(monateText), ['1 Monat', '6 Monate', '1 Jahr', '3 Jahre', 'keine Frist'])
+  const sql = fs.readFileSync(new URL('../supabase/migrations/067_datenschutz.sql', import.meta.url), 'utf8')
+  const arten = [...sql.slice(sql.indexOf('insert into loeschfrist'), sql.indexOf('on conflict (art)')).matchAll(/\('(\w+)', \d/g)].map((m) => m[1]).sort()
+  assert.deepEqual(Object.keys(FRIST_TEXT).sort(), arten)
+})
+test('Datenschutzhinweis: Pflichtangaben, eigene Fristen, ohne leere Zeilen', () => {
+  const t = hinweisAbschnitte({ name: 'Werkstatt X', ort: 'Y', email: 'a@b.de', fristen: { terminanfragen: 3 } }).flat().join('\n')
+  for (const w of ['Werkstatt X', 'a@b.de', 'Auskunft', 'Beschwerde', 'Terminanfragen: 3 Monate', '8 Jahre', 'widerrufen']) assert.ok(t.includes(w), w)
+  assert.ok(!/undefined|null/.test(t))
+  assert.ok(VERZEICHNIS.every((v) => Object.values(v).every(Boolean)))
+})
+test('Auskunft: lesbar, leere Bereiche fehlen, Bilder nicht als Zeichensalat', () => {
+  const a = auskunftAbschnitte({ stammdaten: { anzeigename: 'Petra', email: null, erinnerung_ok: true }, fahrzeuge: [], auftraege: [{ auftragsnr: 'AU-1', annahme_am: '2026-12-01T09:00:00Z', unterschrift: 'data:image/png;base64,xx', positionen: [{ menge: 1, bezeichnung: 'Öl' }] }] })
+  assert.deepEqual(a.map((x) => x[0]), ['Stammdaten', 'Aufträge (1)'])
+  assert.equal(a[0][1][0], 'Name: Petra · Erinnerungen erlaubt: ja')
+  assert.match(a[1][1][0], /Auftrag: AU-1 .*als Bild gespeichert\n   – 1 × Öl/)
+})
+test('Fernabmeldung wird erkannt, auch vor Zwei-Faktor', () => {
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: false, sitzung: 'beendet', zwei_faktor: 'code' } }), 'beendet')
+  assert.equal(zugangAuswerten({ data: { freigeschaltet: false, sitzung: 'ok', zwei_faktor: null } }), 'gesperrt')
+})

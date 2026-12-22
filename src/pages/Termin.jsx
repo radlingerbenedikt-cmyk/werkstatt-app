@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { rpc } from '../supabase'
 import { useLoad } from '../ui'
+import { DatenschutzLink } from './Datenschutzhinweis'
 
 /** Öffentliche Buchungsseite für Kunden: Leistung → Tag → Uhrzeit → Daten → fertig */
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
@@ -134,12 +135,13 @@ export default function Termin() {
                 </div>
                 {fehler && <div className="fehler" style={{ marginTop: 12 }}>{fehler}</div>}
                 <button className="btn primary gross" style={{ width: '100%', marginTop: 14 }} disabled={sendet}>{sendet ? 'Sende …' : 'Termin anfragen'}</button>
-                <p className="muted" style={{ fontSize: '.78rem', marginBottom: 0 }}>Ihre Angaben nutzen wir nur für diesen Termin. Sie bekommen eine kurze Bestätigung von uns.</p>
+                <p className="muted" style={{ fontSize: '.78rem', marginBottom: 0 }}>Wir verwenden Ihre Angaben, um den Termin zu bestätigen und vorzubereiten. Mehr dazu im <a href="#/datenschutz-hinweis" target="_blank" rel="noreferrer noopener">Datenschutzhinweis</a>.</p>
               </form>
             )}
           </>
         )}
         {fehler && !zeit && <div className="fehler" style={{ marginTop: 12 }}>{fehler}</div>}
+        <DatenschutzLink />
       </div>
     </div>
   )

@@ -189,7 +189,7 @@ function AuditLog() {
   return (
     <Card title="Änderungsprotokoll (letzte 50)" actions={<Btn className="small" onClick={state.reload}>Aktualisieren</Btn>}>
       <Loading state={state} />
-      <Table rows={state.data} cols={[
+      <Table rows={state.data} empty="Keine Einträge. Nur Chef-Konten sehen das Protokoll." cols={[
         { key: 'zeitpunkt', label: 'Zeit', render: (r) => datumZeit(r.zeitpunkt) },
         { key: 'benutzer', label: 'Benutzer' },
         { key: 'tabelle', label: 'Tabelle' },

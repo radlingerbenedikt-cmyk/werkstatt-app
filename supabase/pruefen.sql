@@ -95,6 +95,15 @@ begin
   hinweis := case when ok then '' else '066_altteile_einzelzuordnung.sql ausführen' end;
   return next;
 
+  -- 067
+  nr := 16; pruefung := '067 Datenschutz und Sitzungen';
+  ok := to_regclass('public.loeschfrist') is not null and to_regprocedure('public.kunde_anonymisieren(uuid,text)') is not null
+        and exists (select 1 from pg_policy where polname = 'audit_log_nur_chef')
+        and exists (select 1 from pg_proc where proname = 'ist_mitarbeiter' and pronamespace = 'public'::regnamespace and prosrc like '%sitzung_gueltig%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '067_datenschutz.sql (erneut) ausführen – auch nach jedem erneuten Ausführen von 054 oder 065' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

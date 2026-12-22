@@ -10,6 +10,7 @@ import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
 import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
 import ChatThread from '../ChatThread'
+import KundeDatenschutz from '../KundeDatenschutz'
 import Fahrzeugtechnik from './Fahrzeugtechnik'
 import MaintenancePro from './MaintenancePro'
 import Betriebsstoffe from './Betriebsstoffe'
@@ -221,6 +222,7 @@ export function KundeDetail() {
       <Betriebsstoffe fahrzeuge={fahrzeuge} />
       <Technikarchiv fahrzeuge={fahrzeuge} />
       <KundePortal k={k} onChange={state.reload} />
+      <KundeDatenschutz k={k} onChange={state.reload} />
       <Card title="💬 Chat mit dem Kunden" actions={<a className="btn small" href={`#/chat?kunde=${k.id}`}>Groß öffnen</a>}><ChatThread kanal="kunde" kunde={k} hoehe={280} /></Card>
       {reifen.length > 0 && (
         <Card title="Eingelagerte Reifen">

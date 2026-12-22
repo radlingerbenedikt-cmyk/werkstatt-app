@@ -1,3 +1,4 @@
+import { DatenschutzLink } from './Datenschutzhinweis'
 import { useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Btn, useAction, useLoad } from '../ui'
@@ -68,6 +69,7 @@ export default function Freigabe({ token }) {
             {d.telefon && <p className="muted" style={{ marginTop: 20 }}>Lieber anrufen? <a href={`tel:${d.telefon.replace(/\s/g, '')}`}>{d.telefon}</a></p>}
           </>
         )}
+        <DatenschutzLink />
       </div>
     </div>
   )

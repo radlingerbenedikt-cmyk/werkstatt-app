@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 439 – Datenschutz (DSGVO) und weitere Schutzebenen
+- **Migration 067, Datenschutz:** Seite „Datenschutz“ mit Anfragen (1 Monat) und Datenpannen (72 Stunden), Löschfristen, Verarbeitungsverzeichnis als PDF und Datenschutzhinweis für Kunden (`#/datenschutz-hinweis`, verlinkt bei Termin, Portal und Freigabe).
+- **Am Kunden:** Auskunft als PDF/JSON, Einwilligungen in Werbung, Anonymisieren. Gelöschte Angaben verschwinden auch aus `audit_log`. Festgeschriebene Rechnungen und die Hash-Kette bleiben unverändert. Die Schutztrigger sind dafür nur innerhalb der einen Transaktion aus (`werkstatt_intern.trigger_schalten`, nicht über die API aufrufbar).
+- **Sitzungen:** `ist_mitarbeiter()` prüft, ob die Anmeldung noch besteht (`auth.sessions`). Abmelden wirkt sofort, Chefs können Konten auf allen Geräten abmelden. Kann die Datenbank `auth.sessions` nicht lesen, entfällt diese Prüfung.
+- **Nur Chefs:** Änderungsprotokoll, Datensicherung, Auskunft, Löschen.
+- **Grenzen:** Alte Datensicherungen enthalten gelöschte Kunden, bis sie ablaufen. Nach einer Wiederherstellung die Löschungen aus der Vorgangsliste wiederholen. Nach erneutem Ausführen von 054 oder 065 auch 067 wiederholen (`pruefen.sql` meldet es).
+
 ## Stand 438 – Kalender mit fünf Ansichten
 - Terminplan: Liste, Tag, Woche, Monat, Agenda (14 Tage). Die letzte Ansicht merkt sich das Gerät. In Woche und Monat Termine auf einen anderen Tag ziehen, Uhrzeit und Platz bleiben.
 - Leihwagen (Ausgabe, Rückgabe) und Abholzeiten stehen mit im Kalender, Platzfilter für alle Ansichten.

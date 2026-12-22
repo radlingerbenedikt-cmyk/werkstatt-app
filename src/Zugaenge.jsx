@@ -49,13 +49,18 @@ export default function Zugaenge() {
           onChange={(e) => aendern('zugang_pflicht', { p_an: e.target.checked }, e.target.checked ? 'Zwei-Faktor für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie sofort einrichten.' : 'Pflicht für alle aufheben?', 'Gespeichert')} /><span>Zwei-Faktor ist Pflicht für alle Konten</span></label>}
       </div>}
       <Leerlauf />
+      <Btn className="small" disabled={busy} onClick={() => run(async () => {
+        if (!(await dialog.confirm('Dein Konto auf allen Geräten abmelden, auch auf diesem?', { ok: 'Überall abmelden' }))) return false
+        const { error } = await supabase.auth.signOut({ scope: 'global' })
+        if (error) throw new Error(error.message)
+      })}>Alle meine Geräte abmelden</Btn>
       <p className="muted" style={{ marginTop: 0 }}>
         Nur freigeschaltete Konten sehen Daten. Neue Mitarbeiter zuerst in Supabase anlegen (Authentication → Users → Add user), dann hier freischalten.
       </p>
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte die Datei 065_schutzebenen.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
       {daten?.konten && (
         <Table rows={kontenAnzeige(daten.konten)} cols={[
@@ -69,7 +74,7 @@ export default function Zugaenge() {
           ] : []),
           { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
           { key: 'aktion', label: '', render: (k) => k.ich || !chef ? null : k.freigeschaltet
-            ? <Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn>
+            ? <span className="actions"><Btn className="small" disabled={busy} onClick={() => aendern('zugang_abmelden', { p_user: k.id }, `${k.email} auf allen Geräten abmelden? Danach ist eine neue Anmeldung nötig.`, 'Überall abgemeldet')}>Abmelden</Btn><Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn></span>
             : <Btn className="small" variant="primary" disabled={busy} onClick={() => setzen(k, true)}>Freischalten</Btn> },
         ]} />
       )}
@@ -91,7 +96,16 @@ export function useZugang(aktiv, runde = 0) {
     if (!aktiv) return
     let lebt = true
     supabase.rpc('zugang_ich').then((r) => lebt && setZ(zugangAuswerten(r)), () => lebt && setZ('frei'))
-    return () => { lebt = false }
+    // Auch während der Arbeit nachsehen: Sperre und Fernabmeldung sollen nicht erst beim nächsten Start wirken
+    let zuletzt = Date.now()
+    const nachsehen = () => {
+      if (document.hidden || !navigator.onLine || Date.now() - zuletzt < 60000) return
+      zuletzt = Date.now()
+      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && n !== 'frei') setZ(n) }, () => {})
+    }
+    const uhr = setInterval(nachsehen, 300000)
+    document.addEventListener('visibilitychange', nachsehen)
+    return () => { lebt = false; clearInterval(uhr); document.removeEventListener('visibilitychange', nachsehen) }
   }, [aktiv, runde])
   return z
 }

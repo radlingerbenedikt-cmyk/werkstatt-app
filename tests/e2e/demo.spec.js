@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
-  '/steuerberater', '/datenuebernahme', '/einstellungen', '/termin']
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/termin', '/datenschutz-hinweis']
 
 // Listen, deren erste Zeile zur Detailseite führt
 const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
@@ -105,11 +105,34 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await page.getByRole('button', { name: 'Liste', exact: true }).click()
   })
 
+  await test.step('Datenschutz: Kunde mit Einwilligung, Auskunft und Löschen', async () => {
+    await seiteOhneFehler(page, fehler, '/kunden')
+    await page.getByRole('button', { name: '+ Neuer Kunde' }).click()
+    await page.getByRole('dialog').getByLabel('Nachname').fill('Löschtest')
+    await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.getByRole('heading', { name: 'Löschtest' })).toBeVisible()
+    await page.getByRole('button', { name: '+ Einwilligung eintragen' }).click()
+    await page.getByLabel('Wie wurde sie erteilt?').fill('Formular')
+    await page.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.getByText('Werbung per E-Mail')).toBeVisible()
+    const laden = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Auskunft als PDF' }).click()
+    expect((await laden).suggestedFilename()).toMatch(/^auskunft-.*\.pdf$/)
+    await page.getByRole('button', { name: 'Kundendaten löschen …' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'Endgültig löschen' })).toBeDisabled()
+    await dialog.getByRole('checkbox').check()
+    await dialog.getByRole('button', { name: 'Endgültig löschen' }).click()
+    await expect(page.getByText(/anonymisiert\. Nur Unterlagen/)).toBeVisible()
+    await expect(page.getByText('Löschtest')).toHaveCount(0)
+    expect(fehler, 'Konsolenfehler beim Datenschutz').toEqual([])
+  })
+
   await test.step('Am Handy ragt nichts über den Rand', async () => {
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
-    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen']) {
+    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,

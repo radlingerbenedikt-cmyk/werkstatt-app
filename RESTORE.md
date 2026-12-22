@@ -1,4 +1,6 @@
 # Wiederherstellungsprobe (Anleitung, nicht ausgeführt)
+
+> **Datenschutz:** Eine Sicherung enthält auch Kunden, die danach gelöscht wurden. Nach dem Wiederherstellen die Löschungen seit dem Sicherungstag wiederholen (vorher die Liste unter „Datenschutz“ notieren).
 1. Verantwortliche Person und Wiederherstellungsziel festlegen. Pro Firma eigenes isoliertes Supabase-Testprojekt verwenden; Versand und geplante Jobs deaktivieren.
 2. Anbieter-Backup bzw. vollständigen Datenbankexport, Storage-Objekte, Auth-Konfiguration und Edge-Function-Konfiguration getrennt sichern. Geheimnisse ausschließlich im Secret-Manager halten. App-ZIP allein ist kein vollständiges Backup.
 3. Sicherungszeitpunkt, Prüfsummen, Zugriffsschutz und Vollständigkeit protokollieren. App-interne ZIP-Prüfung ist kein Nachweis einer vollständigen Wiederherstellung.

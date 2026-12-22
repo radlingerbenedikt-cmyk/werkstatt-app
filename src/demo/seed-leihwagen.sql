@@ -33,3 +33,7 @@ begin
   select w, case artikelnr when 'OF-N47' then 1 else 2 end, id, case artikelnr when 'OF-N47' then 5 else 1 end, ek_netto from artikel where artikelnr in ('OF-N47', 'AT-LIMA');
   perform wareneingang_buchen(w);
 end $$;
+
+-- Datenschutz: Einwilligungen einiger Kunden und eine offene Anfrage
+insert into einwilligung (kunde_id, zweck, quelle, erteilt_am) select id, 'werbung_email', 'Formular bei der Annahme', now() - interval '80 days' from kunde where email is not null and aktiv and erinnerung_ok and not ist_kooperationspartner order by kundennr limit 12;
+insert into datenschutz_vorgang (art, kunde_id, betreff, notiz, eingang_am) select 'auskunft', id, anzeigename || ' möchte wissen, was gespeichert ist', 'Anfrage per E-Mail', now() - interval '20 days' from kunde where nachname = 'Mustermann' limit 1;

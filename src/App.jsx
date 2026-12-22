@@ -29,6 +29,8 @@ const Artikel = lazy(() => import('./pages/Artikel'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
+const Datenschutz = lazy(() => import('./pages/Datenschutz'))
+const Datenschutzhinweis = lazy(() => import('./pages/Datenschutzhinweis'))
 const Dokumente = lazy(() => import('./pages/Dokumente'))
 const TeileZuordnen = lazy(() => import('./pages/TeileZuordnen'))
 const WareneingangDetail = lazy(() => import('./pages/Wareneingang').then(m => ({ default: m.WareneingangDetail })))
@@ -117,6 +119,7 @@ export default function App() {
   if (freigabeToken) return <SeitenLaden><Freigabe token={freigabeToken} /></SeitenLaden>
   if (portalToken) return <SeitenLaden><Portal token={portalToken} /></SeitenLaden>
   if (buchung) return <SeitenLaden><Termin /></SeitenLaden>
+  if (loc.pathname === '/datenschutz-hinweis') return <SeitenLaden><Datenschutzhinweis /></SeitenLaden>
   if (session === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
   if (!session) return <Login />
   return <Angemeldet key={session.user?.id || "dev"} session={session} demo={demoMode ? demo : null} />
@@ -150,6 +153,14 @@ function Angemeldet({ session, demo }) {
   const zugang = useZugang(echt, runde)
   useLeerlauf(echt, session.user?.last_sign_in_at)
   const raus = () => { cacheLeeren(); supabase.auth.signOut() }
+  // Gesperrt oder aus der Ferne abgemeldet: zwischengespeicherte Kundendaten von diesem Gerät entfernen
+  useEffect(() => {
+    if (zugang !== 'gesperrt' && zugang !== 'beendet') return
+    cacheLeeren()
+    try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }
+    if (zugang === 'beendet') supabase.auth.signOut({ scope: 'local' })
+  }, [zugang])
+  if (zugang === 'beendet') return <div className="laden" style={{ padding: 40 }}>Dieses Gerät wurde abgemeldet …</div>
   if (zugang === 'pruefen') return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
   if (zugang === 'code' || zugang === 'einrichten') return <ZweiFaktorSperre stand={zugang} onFertig={() => setRunde((r) => r + 1)} abmelden={raus} />
   if (zugang === 'gesperrt') {
@@ -164,7 +175,7 @@ const NAV = [
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
   { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
-  { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
+  { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/datenschutz', 'hu', 'Datenschutz'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
 ]
 const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
 
@@ -308,6 +319,7 @@ function Shell({ session, demo }) {
               <Route path="/wareneingang" element={<Wareneingaenge />} />
               <Route path="/wareneingang/:id" element={<WareneingangDetail />} />
               <Route path="/leihwagen" element={<Leihwagen />} />
+              <Route path="/datenschutz" element={<Datenschutz />} />
               <Route path="/dokumente" element={<Dokumente />} />
               <Route path="/teile-zuordnen" element={<TeileZuordnen />} />
               <Route path="/auftraege" element={<Auftraege />} />

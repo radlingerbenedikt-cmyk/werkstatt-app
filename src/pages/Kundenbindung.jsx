@@ -166,17 +166,19 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
 
 /* ---------- Aktion / Rundmail ---------- */
 function Aktion({ onChange }) {
-  const [f, setF] = useState({ art: 'alle', marke: '', reifen: 'egal', monate: 0 })
+  const [f, setF] = useState({ art: 'alle', marke: '', reifen: 'egal', monate: 0, einw: 'ja' })
   const [versand, setVersand] = useState(false)
   const [kampagne, setKampagne] = useState('oel')
   const [auswahl, setAuswahl] = useState([])
   const state = useLoad(async () => {
-    const [kunden, fz, reifen, auftraege] = await Promise.all([
+    const [kunden, fz, reifen, auftraege, einw] = await Promise.all([
       q(supabase.from('kunde').select('id, anzeigename, anrede, vorname, nachname, firmenname, typ, email, mobil, telefon, portal_token, ist_kooperationspartner').eq('aktiv', true).eq('erinnerung_ok', true)),
       q(supabase.from('fahrzeug').select('kunde_id, marke, kennzeichen').eq('aktiv', true)),
       q(supabase.from('reifeneinlagerung').select('kunde_id').eq('status', 'eingelagert')),
       q(supabase.from('auftrag').select('kunde_id, annahme_am').neq('status', 'storniert')),
+      q(supabase.from('einwilligung').select('kunde_id').eq('zweck', 'werbung_email').is('widerrufen_am', null)).catch(() => []),
     ])
+    const ja = new Set(einw.map((e) => e.kunde_id))
     const letzter = new Map()
     auftraege.forEach((a) => { if (!letzter.has(a.kunde_id) || letzter.get(a.kunde_id) < a.annahme_am) letzter.set(a.kunde_id, a.annahme_am) })
     const rs = new Set(reifen.map((r) => r.kunde_id))
@@ -184,11 +186,12 @@ function Aktion({ onChange }) {
       ...k, kunde_id: k.id, kunde: k.anzeigename, telefon: k.mobil || k.telefon,
       marken: fz.filter((x) => x.kunde_id === k.id).map((x) => x.marke || '').join(' '),
       kennzeichen: fz.find((x) => x.kunde_id === k.id)?.kennzeichen || '',
-      reifen: rs.has(k.id), letzter: letzter.get(k.id),
+      einwilligung: ja.has(k.id), reifen: rs.has(k.id), letzter: letzter.get(k.id),
     }))
   }, [])
   const liste = useMemo(() => (state.data || []).filter((k) =>
     (f.art === 'alle' || k.typ === f.art)
+    && (f.einw !== 'ja' || k.einwilligung)
     && (!f.marke || k.marken.toLowerCase().includes(f.marke.toLowerCase()))
     && (f.reifen === 'egal' || (f.reifen === 'mit') === k.reifen)
     && (!Number(f.monate) || !k.letzter || new Date(k.letzter) < new Date(Date.now() - Number(f.monate) * 30.4 * 86400000))), [state.data, f])
@@ -197,6 +200,7 @@ function Aktion({ onChange }) {
     <Card title="Aktion an ausgewählte Kunden" actions={<Btn variant="primary" disabled={!mitMail.length} onClick={() => setVersand(true)}>✉ Aktion an {mitMail.length} senden</Btn>}>
       <div className="form">
         <Field label="Kampagne"><select value={kampagne} onChange={e => { const key = e.target.value; setKampagne(key); setAuswahl([]); setF(old => ({ ...old, monate: KAMPAGNEN[key].monate, reifen: KAMPAGNEN[key].reifen })) }}>{Object.entries(KAMPAGNEN).map(([key,k]) => <option key={key} value={key}>{k.label}</option>)}</select></Field>
+        <Field label="Einwilligung in Werbung"><select value={f.einw} onChange={(e) => { setAuswahl([]); setF({ ...f, einw: e.target.value }) }}><option value="ja">nur mit Einwilligung</option><option value="egal">alle zeigen (§ 7 Abs. 3 UWG selbst prüfen)</option></select></Field>
         <Field label="Kunden"><select value={f.art} onChange={(e) => setF({ ...f, art: e.target.value })}><option value="alle">alle</option><option value="privat">nur Privat</option><option value="gewerbe">nur Gewerbe</option></select></Field>
         <Field label="Fahrzeugmarke enthält"><input value={f.marke} onChange={(e) => setF({ ...f, marke: e.target.value })} placeholder="z. B. BMW" /></Field>
         <Field label="Reifen bei uns eingelagert"><select value={f.reifen} onChange={(e) => setF({ ...f, reifen: e.target.value })}><option value="egal">egal</option><option value="mit">ja</option><option value="ohne">nein (Einlagerung anbieten!)</option></select></Field>
@@ -204,11 +208,12 @@ function Aktion({ onChange }) {
       </div>
       <Loading state={state} />
       {state.data && <p className="muted">{liste.length} Kunden passen, davon {mitMail.length} ausgewählt und mit gültiger, eindeutiger E-Mail-Adresse. Nur die ersten 50 Treffer sind auswählbar. Kunden, die Erinnerungen widersprochen haben, sind schon rausgefiltert.</p>}
-      <Table rows={liste.slice(0, 50)} empty="Kein Kunde passt" cols={[
+      <Table rows={liste.slice(0, 50)} empty="Kein Kunde passt. Einwilligungen trägst du beim Kunden unter „Datenschutz“ ein." cols={[
         { key: 'auswahl', label: 'Auswahl', render: k => <input type="checkbox" aria-label={`Auswahl ${k.kunde}`} checked={auswahl.includes(k.kunde_id)} onChange={e => setAuswahl(old => e.target.checked ? [...old, k.kunde_id] : old.filter(id => id !== k.kunde_id))} /> },
         { key: 'kunde', label: 'Kunde' },
         { key: 'marken', label: 'Fahrzeuge' },
         { key: 'email', label: 'E-Mail', render: (k) => k.email || <span className="muted">–</span> },
+        { key: 'einwilligung', label: 'Einwilligung', render: (k) => (k.einwilligung ? '✔' : <span className="muted">fehlt</span>) },
         { key: 'letzter', label: 'Letzter Besuch', render: (k) => (k.letzter ? datum(k.letzter) : '–') },
         { key: 'reifen', label: 'Einlagerung', render: (k) => (k.reifen ? '✔' : '') },
       ]} />

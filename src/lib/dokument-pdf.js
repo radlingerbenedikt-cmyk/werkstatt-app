@@ -119,3 +119,24 @@ export async function leihvertragPdf({ F, v, fotos = [], kosten }) {
   await b.bilder(fotos.filter((f) => f.phase === 'rueckgabe'), 'Fotos bei Rückgabe')
   return b.fertig()
 }
+
+/** Auskunft nach Art. 15 DSGVO: Hinweise (Zweck, Dauer, Rechte …) und alle gespeicherten Angaben */
+export async function auskunftPdf({ F, name, hinweise, abschnitte: teile }) {
+  const b = await blatt(F, 'Auskunft über gespeicherte Daten', `${name} · erstellt am ${datum(new Date())} · Art. 15 DSGVO`)
+  for (const [t, zeilen] of teile) { b.ueberschrift(t); for (const z of zeilen) b.text(z, { size: 9, abstand: 4 }) }
+  for (const [t, x] of hinweise) { b.ueberschrift(t); b.text(x, { size: 9, abstand: 2 }) }
+  return b.fertig()
+}
+
+/** Verzeichnis der Verarbeitungstätigkeiten nach Art. 30 DSGVO */
+export async function verzeichnisPdf({ F, verzeichnis, massnahmen, fristen }) {
+  const b = await blatt(F, 'Verzeichnis der Verarbeitungstätigkeiten', `Art. 30 DSGVO · Stand ${datum(new Date())} · Vorlage, vom Betrieb zu prüfen`)
+  b.text([F?.inhaber || F?.geschaeftsfuehrer, F?.datenschutz_kontakt && `Kontakt für Datenschutz: ${F.datenschutz_kontakt}`].filter(Boolean).join('\n'))
+  for (const v of verzeichnis) {
+    b.ueberschrift(v.name)
+    b.text([`Zweck: ${v.zweck}`, `Personen: ${v.personen}`, `Daten: ${v.daten}`, `Rechtsgrundlage: ${v.grundlage}`, `Empfänger: ${v.empfaenger}`, `Speicherdauer: ${v.dauer}`].join('\n'), { size: 9, abstand: 1 })
+  }
+  b.ueberschrift('Löschfristen'); b.text(fristen.join('\n'), { size: 9, abstand: 1 })
+  b.ueberschrift('Technische und organisatorische Maßnahmen (Art. 32)'); b.text(massnahmen.map((m) => `• ${m}`).join('\n'), { size: 9, abstand: 1 })
+  return b.fertig()
+}

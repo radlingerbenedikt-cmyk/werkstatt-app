@@ -3,7 +3,7 @@ import { isoDatum } from './format.js'
 const mz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`
 
 /** Aufgabenliste für den Tagesstart: nur was wirklich ansteht, Dringendes zuerst */
-export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, erinnerungen = 0, sicherungFaellig = false }) {
+export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, datenschutz = 0, erinnerungen = 0, sicherungFaellig = false }) {
   const termine = auftraege.filter((a) => a.status === 'angenommen' && a.termin && isoDatum(new Date(a.termin)) === tag).length
   const fertig = auftraege.filter((a) => a.status === 'fertig').length
   const mahnungen = mahn.filter((m) => m.naechste_stufe).length
@@ -14,6 +14,7 @@ export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], uebe
   if (mahnungen) neu(mahnungen, 'dringend', 'mahnung', mz(mahnungen, 'Mahnung', 'Mahnungen') + ' verschicken', 'Zahlungsziel überschritten', '/mahnwesen')
   else neu(ueberfaellig.length, 'dringend', 'rechnung', mz(ueberfaellig.length, 'Rechnung', 'Rechnungen') + ' überfällig', 'Zahlungseingang prüfen', '/mahnwesen')
   neu(skontoBald, 'dringend', 'lieferant', mz(skontoBald, 'Lieferantenrechnung', 'Lieferantenrechnungen') + ' mit Skonto', 'Frist endet in den nächsten 7 Tagen', '/wareneingang')
+  neu(datenschutz, 'dringend', 'hu', mz(datenschutz, 'Datenschutz-Vorgang', 'Datenschutz-Vorgänge') + ' bearbeiten', 'Frist endet in den nächsten 14 Tagen', '/datenschutz')
   neu(termine, 'normal', 'checkin', mz(termine, 'Fahrzeug', 'Fahrzeuge') + ' heute annehmen', 'Zum Check-in', '/checkin')
   neu(fertig, 'normal', 'auftrag', mz(fertig, 'Fahrzeug', 'Fahrzeuge') + ' abholbereit', 'Übergeben und abrechnen', '/halle')
   neu(bank.length, 'normal', 'bank', mz(bank.length, 'Bankbuchung', 'Bankbuchungen') + ' zuordnen', 'Zahlungen den Rechnungen zuweisen', '/bank')
