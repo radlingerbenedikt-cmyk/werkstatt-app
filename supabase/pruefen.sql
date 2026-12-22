@@ -138,6 +138,15 @@ begin
   hinweis := case when ok then '' else '071_tickets_neuigkeiten.sql (erneut) ausführen' end;
   return next;
 
+  -- 072
+  nr := 21; pruefung := '072 Löschrechte und Kontoalarm';
+  ok := to_regprocedure('werkstatt_intern.trg_konto_alarm()') is not null and not has_table_privilege('authenticated', 'public.kunde', 'DELETE')
+        and not has_table_privilege('authenticated', 'public.auftrag', 'DELETE');
+  ergebnis := case when not ok then 'FEHLT' when (select count(*) from pg_trigger where tgname = 'werkstatt_konto_alarm') = 2 then 'OK' else 'HINWEIS' end;
+  hinweis := case ergebnis when 'FEHLT' then '072_loeschrechte_kontoalarm.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration'
+                  when 'HINWEIS' then 'Kein Alarm bei Kontoänderungen (keine Rechte auf auth). Alles andere wirkt.' else '' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

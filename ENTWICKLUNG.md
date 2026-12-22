@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 444 – Löschrechte und Kontoalarm
+- **Löschrechte (Migration 072):** Angemeldete Konten dürfen nur noch in 13 statt 38 Tabellen löschen, nämlich dort, wo die App einen Löschknopf hat. `test_072.sql` vergleicht die Liste genau: Wer eine neue Löschfunktion baut, muss sie dort und in der Migration eintragen.
+- **Kontoalarm:** Geändertes Passwort, geänderte E-Mail und ein eingerichteter oder entfernter zweiter Faktor stehen im Sicherheitsprotokoll und lösen eine Meldung aus. Fehler im Alarm verhindern nie eine Anmeldung.
+- **Abmelden** (`src/lib/aufraeumen.js`) entfernt auch Notizzettel der Übersicht aus dem Browser, ebenso wenn ein anderer Tab oder der Chef das Gerät abmeldet.
+- Tickets zu einem Auftrag gehören immer zum Kunden des Auftrags.
+
 ## Stand 443 – Neuigkeiten, Tickets, Übersicht zum Selbstbauen
 - **Zähler im Menü (Migration 071):** Posteingang, Chat, Terminanfragen, Tickets und Datenschutz zeigen, wie viel offen ist (`neues_zaehler()`), dazu Browser-Tab und App-Symbol. `#/neues` listet alles Geschehene, gelesen/ungelesen je Konto (`meldung_stand`).
 - **Tickets** (`#/tickets`): Tafel mit Drag & Drop, am Handy eine Spalte je Status. Verlauf und Meldungen schreibt die Datenbank, Kommentare sind unveränderbar, Löschen gibt es nicht. Tickets stehen in der DSGVO-Auskunft und werden beim Löschen des Kunden geleert.

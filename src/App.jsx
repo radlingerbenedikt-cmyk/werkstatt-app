@@ -4,7 +4,8 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
 import { Btn, useAction, useDialog } from './ui'
-import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope, cacheLeeren } from './lib/offline'
+import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
+import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
@@ -113,7 +114,8 @@ export default function App() {
 
   useEffect(() => {
     if (devJwt) { setOfflineScope(offlineScope(url, demoMode ? 'demo' : 'dev')); return }
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'SIGNED_OUT') geraetAufraeumen()   // auch aus einem anderen Tab oder aus der Ferne abgemeldet
       setOfflineScope(offlineScope(url, s?.user?.id)); setSession(s)
     })
     return () => data.subscription.unsubscribe()
@@ -139,8 +141,7 @@ function useLeerlauf(aktiv, angemeldetAm) {
     let zuletzt = 0
     const pruefen = () => {
       if (!navigator.onLine || !leerlaufAbgelaufen({ angemeldetAm })) return false
-      cacheLeeren()
-      try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }
+      geraetAufraeumen()
       supabase.auth.signOut({ scope: 'local' })   // nur dieses Gerät
       return true
     }
@@ -159,12 +160,11 @@ function Angemeldet({ session, demo }) {
   const [runde, setRunde] = useState(0)
   const zugang = useZugang(echt, runde)
   useLeerlauf(echt, session.user?.last_sign_in_at)
-  const raus = () => { cacheLeeren(); supabase.auth.signOut() }
+  const raus = () => { geraetAufraeumen(); supabase.auth.signOut() }
   // Gesperrt oder aus der Ferne abgemeldet: zwischengespeicherte Kundendaten von diesem Gerät entfernen
   useEffect(() => {
     if (zugang !== 'gesperrt' && zugang !== 'beendet') return
-    cacheLeeren()
-    try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }
+    geraetAufraeumen()
     if (zugang === 'beendet') supabase.auth.signOut({ scope: 'local' })
   }, [zugang])
   if (zugang === 'beendet') return <div className="laden" style={{ padding: 40 }}>Dieses Gerät wurde abgemeldet …</div>
@@ -254,8 +254,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
 
 function Shell({ session, demo }) {
   const abmelden = () => {
-    cacheLeeren()
-    try { localStorage.removeItem('werkstatt-assistent') } catch { /* egal */ }   // Chat-Verlauf mit Kundendaten
+    geraetAufraeumen()
     return supabase.auth.signOut()
   }
   const [firma, setFirma] = useState(undefined)

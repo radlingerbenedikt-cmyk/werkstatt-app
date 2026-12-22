@@ -25,7 +25,7 @@ begin
   if jsonb_array_length(zugang_liste() -> 'konten') <> 1 then raise exception 'TEST: Mitarbeiter sieht fremde Konten'; end if;
   -- Massenschutz
   begin delete from kunde where nachname = 'Masse 065'; raise exception 'TEST: 101 Kunden auf einmal gelöscht';
-  exception when insufficient_privilege then if sqlerrm not like 'Schutz vor Massen%' then raise; end if; end;
+  exception when insufficient_privilege then if sqlerrm not like 'Schutz vor Massen%' and sqlerrm not like 'permission denied%' then raise; end if; end;   -- ab 072 gar kein Löschrecht mehr
   if (select count(*) from kunde where nachname = 'Masse 065') <> 101 then raise exception 'TEST: Kunden fehlen'; end if;
 end $$;
 reset role;
