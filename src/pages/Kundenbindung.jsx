@@ -186,7 +186,7 @@ function Aktion({ onChange }) {
   const [auswahl, setAuswahl] = useState([])
   const state = useLoad(async () => {
     const [kunden, fz, reifen, auftraege, einw] = await Promise.all([
-      q(supabase.from('kunde').select('id, anzeigename, anrede, vorname, nachname, firmenname, typ, email, mobil, telefon, portal_token, ist_kooperationspartner').eq('aktiv', true).eq('erinnerung_ok', true)),
+      q(supabase.from('kunde').select('id, anzeigename, anrede, vorname, nachname, firmenname, typ, email, mobil, telefon, portal_token, portal_bis, ist_kooperationspartner').eq('aktiv', true).eq('erinnerung_ok', true)),
       q(supabase.from('fahrzeug').select('kunde_id, marke, kennzeichen').eq('aktiv', true)),
       q(supabase.from('reifeneinlagerung').select('kunde_id').eq('status', 'eingelagert')),
       q(supabase.from('auftrag').select('kunde_id, annahme_am').neq('status', 'storniert')),

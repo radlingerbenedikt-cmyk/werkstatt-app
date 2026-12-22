@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 447 – Kundenlinks laufen ab
+- **Migration 075:** `kunde.portal_bis`. Neuer Link: 12 Monate. Neuer Auftrag: wieder 12 Monate. Abgelaufene Links leben nicht auf, sondern werden beim nächsten Auftrag entfernt. Bestand: 12 Monate ab letztem Auftrag, mindestens 30 Tage.
+- Die Ablaufprüfung wird in alle 13 Portal-Funktionen eingesetzt; die Migration bricht ab, wenn eine fehlt. Neue Portal-Funktionen brauchen `portal_token = p_token and portal_bis > now()`.
+- Erinnerungen lassen den Link weg, wenn er in weniger als 30 Tagen abläuft (`portalAktiv` in `src/lib/kundenlink.js`).
+
 ## Stand 446 – Wiederherstellung, vollständige Sicherung, Überschreibschutz
 - **Wiederherstellen:** `scripts/wiederherstellen.mjs` macht aus einer Sicherung ein SQL-Skript für ein leeres Projekt (alles oder nichts, Auslöser ruhen, Zähler werden nachgestellt, fehlende Verweise gemeldet). `mitarbeiter_zugang` und `sicherheit` bleiben wie im Ziel.
 - **Fehler behoben:** Die Sicherung las Tabellen seitenweise ohne feste Reihenfolge und hörte bei der ersten kürzeren Seite auf. Bei großen Tabellen oder kleinerem „Max rows“ konnten Datensätze fehlen. Jetzt in Schlüsselreihenfolge bis zur leeren Seite. Neue Tabellen mit anderem Schlüssel als `id` in `SCHLUESSEL` (kern.js) eintragen, der Test meldet sie.

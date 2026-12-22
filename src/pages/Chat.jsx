@@ -7,6 +7,7 @@ import { kundeText, sucheKunden } from '../lib/daten'
 import { frageAssistent } from '../lib/assistent'
 import { Diktat, NachrichtModal } from '../Annahme'
 import ChatThread, { autorName } from '../ChatThread'
+import { portalAktiv } from '../lib/kundenlink'
 
 export default function Chat() {
   const [params, setParams] = useSearchParams()
@@ -85,7 +86,7 @@ function KundenChats({ aktiv, waehlen }) {
   const [tick, setTick] = useState(0)
   const [neu, setNeu] = useState(false)
   const state = useLoad(async () => {
-    const n = await q(supabase.from('nachricht').select('kunde_id, von, text, gelesen_am, erstellt_am, kunde(id, anzeigename, kundennr, email, anrede, vorname, nachname, firmenname, portal_token)').eq('kanal', 'kunde').order('erstellt_am', { ascending: false }).limit(500))
+    const n = await q(supabase.from('nachricht').select('kunde_id, von, text, gelesen_am, erstellt_am, kunde(id, anzeigename, kundennr, email, anrede, vorname, nachname, firmenname, portal_token, portal_bis)').eq('kanal', 'kunde').order('erstellt_am', { ascending: false }).limit(500))
     const m = new Map()
     for (const x of n) {
       if (!m.has(x.kunde_id)) m.set(x.kunde_id, { kunde: x.kunde, letzte: x, ungelesen: 0 })
@@ -109,7 +110,7 @@ function KundenChats({ aktiv, waehlen }) {
       </Card>
       {aktiv && kunde.data && (
         <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
-          {!kunde.data.portal_token && <div className="hinweis">Der Kunde hat noch keinen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
+          {!portalAktiv(kunde.data) && <div className="hinweis">Der Kunde hat keinen gültigen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
           <ChatThread kanal="kunde" kunde={kunde.data} onGesendet={() => setTick((x) => x + 1)} />
         </Card>
       )}

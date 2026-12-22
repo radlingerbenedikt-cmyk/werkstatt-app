@@ -22,6 +22,7 @@ import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
 import { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
+import { portalAktiv } from '../lib/kundenlink'
 
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 const zeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
@@ -184,9 +185,9 @@ export function HalleAuftrag() {
       q(supabase.from('rechnung').select('id, rechnungsnr, summe_brutto, status').eq('auftrag_id', id).eq('typ', 'rechnung').eq('status', 'festgeschrieben').limit(1)).catch(() => []),
     ])
     // Für den Abholbereit-Text: Kunde bekommt Rechnung + Bezahlen über das Kundenportal
-    if (re[0] && !a.kunde.portal_token) {
+    if (re[0] && !portalAktiv(a.kunde)) {
       const token = crypto.randomUUID()
-      await q(supabase.from('kunde').update({ portal_token: token }).eq('id', a.kunde_id)).then(() => { a.kunde.portal_token = token }).catch(() => {})
+      await q(supabase.from('kunde').update({ portal_token: token }).eq('id', a.kunde_id)).then(() => { a.kunde.portal_token = token; delete a.kunde.portal_bis }).catch(() => {})
     }
     return { a, pos, rechnung: re[0] || null }
   }), [id])
@@ -219,7 +220,7 @@ export function HalleAuftrag() {
     else state.reload()
   }, 'Notiz gespeichert')
   const gesamt = summe(pos)
-  const link = rechnung && K.portal_token ? portalLink(K.portal_token) : null
+  const link = rechnung && portalAktiv(K) ? portalLink(K.portal_token) : null
   const betragText = rechnung ? `Rechnung ${rechnung.rechnungsnr}: ${eur(Number(rechnung.summe_brutto))}` : gesamt ? `Der Rechnungsbetrag liegt bei ca. ${eur(gesamt)} inkl. MwSt.` : ''
   const zeitenText = firma?.oeffnungszeiten ? `\nAbholung: ${firma.oeffnungszeiten}` : ''
   const abholText = `${anredeKurz(K)}\n\nIhr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist fertig und kann abgeholt werden.${zeitenText}${betragText ? `\n${betragText}` : ''}${link ? `\n\nRechnung ansehen und bequem per Banking-App bezahlen:\n${link}` : ''}\n\n${signatur(firma)}`

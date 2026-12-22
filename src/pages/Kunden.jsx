@@ -10,6 +10,7 @@ import { useFirma } from '../App'
 import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
 import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
+import { portalAktiv } from '../lib/kundenlink'
 import ChatThread from '../ChatThread'
 import KundeDatenschutz from '../KundeDatenschutz'
 import Fahrzeugtechnik from './Fahrzeugtechnik'
@@ -249,7 +250,12 @@ function KundePortal({ k, onChange }) {
   const [run] = useAction()
   const [mail, setMail] = useState(false)
   const verlauf = useLoad(() => q(supabase.from('kunde_nachricht').select('*').eq('kunde_id', k.id).order('erstellt_am', { ascending: false }).limit(20)), [k.id])
-  const link = k.portal_token ? portalLink(k.portal_token) : null
+  const link = portalAktiv(k) ? portalLink(k.portal_token) : null
+  const abgelaufen = k.portal_token && !link
+  const verlaengern = () => run(async () => {
+    const bis = new Date(); bis.setFullYear(bis.getFullYear() + 1)
+    await q(supabase.from('kunde').update({ portal_bis: bis.toISOString() }).eq('id', k.id)); onChange()
+  }, 'Link um 12 Monate verlängert')
   const erzeugen = async (neu) => {
     if (neu && !(await dialog.confirm('Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr.', { ok: 'Neuer Link' }))) return false
     run(async () => { await q(supabase.from('kunde').update({ portal_token: crypto.randomUUID() }).eq('id', k.id)); onChange() }, 'Portal-Link erstellt')
@@ -263,8 +269,10 @@ function KundePortal({ k, onChange }) {
         {link
           ? <><p style={{ marginTop: 0 }}>Der Kunde sieht über seinen persönlichen Link: Auto in der Werkstatt (Status), offene Freigaben, Fahrzeuge mit HU-Termin, eingelagerte Reifen und seine Rechnungen als PDF.</p>
             <div className="mono" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>{link}</div>
+            {k.portal_bis && <p className="muted" style={{ margin: '8px 0 0' }}>Gültig bis {datum(k.portal_bis)}. Jeder neue Auftrag verlängert automatisch. <button className="link" onClick={verlaengern}>Jetzt verlängern</button></p>}
             <button className="link" style={{ marginTop: 8 }} onClick={() => erzeugen(true)}>Neuen Link erzeugen (alter wird ungültig)</button>
             <button className="link" style={{ marginTop: 8 }} onClick={async () => { if (await dialog.confirm('Portal-Link widerrufen?', {ok: 'Widerrufen'})) run(async () => { await q(supabase.from('kunde').update({portal_token:null}).eq('id',k.id)); onChange() }, 'Portal-Link widerrufen') }}>Portal-Link widerrufen</button></>
+          : abgelaufen ? <p className="hinweis" style={{ margin: 0 }}>Der alte Link ist am {datum(k.portal_bis)} abgelaufen und funktioniert nicht mehr. Mit „Portal-Link erstellen“ bekommt der Kunde einen neuen.</p>
           : <p className="muted" style={{ margin: 0 }}>Noch kein Portal. Mit dem Link sieht der Kunde Status, Fahrzeuge, Reifen und Rechnungen – ohne Passwort, ohne Anruf.</p>}
       </Card>
       <Card title="Erinnerungen & Nachrichten" actions={<label className="field check" style={{ padding: 0 }}>
@@ -279,7 +287,7 @@ function KundePortal({ k, onChange }) {
       </Card>
       {mail && <NachrichtModal titel="Portal-Link senden" art="portal" an={k.email || ''} onClose={() => setMail(false)}
         betreff={`Ihr Kundenbereich bei ${firma?.name || 'uns'}`}
-        text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${link}\n\nDer Link ist persönlich – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
+        text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${link}\n\nDer Link ist persönlich und gilt 12 Monate – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
     </div>
   )
 }

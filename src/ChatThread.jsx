@@ -7,6 +7,7 @@ import './lib/offline-jobs'
 import { registriere } from './lib/offline'
 import { mailSenden, signatur } from './MailVersand'
 import { anrede, portalLink } from './lib/kundentexte'
+import { portalAktiv } from './lib/kundenlink'
 import { neuesAktualisieren } from './lib/neues'
 import { Diktat } from './Annahme'
 
@@ -58,7 +59,7 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
     else await laden()
     if (kanal === 'kunde' && mail && kunde.email && !r.offline) {
       let token = kunde.portal_token
-      if (!token) { token = crypto.randomUUID(); await q(supabase.from('kunde').update({ portal_token: token }).eq('id', kunde.id)) }
+      if (!portalAktiv(kunde)) { token = crypto.randomUUID(); await q(supabase.from('kunde').update({ portal_token: token }).eq('id', kunde.id)) }
       const betreff = `Nachricht von ${firma?.name || 'Ihrer Werkstatt'}`
       const body = `${anrede(kunde)}\n\n${t}\n\nAntworten können Sie hier: ${portalLink(token)}\n\n${signatur(firma)}`
       if (!demoMode) {

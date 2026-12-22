@@ -467,7 +467,7 @@ function Aktionstage() {
   }, 'Aktionstag gespeichert')
 
   const einladenStarten = (ak) => run(async () => {
-    const kunden = await q(supabase.from('kunde').select('id, anzeigename, anrede, vorname, nachname, firmenname, typ, email, mobil, telefon, portal_token, ist_kooperationspartner').eq('aktiv', true).eq('erinnerung_ok', true))
+    const kunden = await q(supabase.from('kunde').select('id, anzeigename, anrede, vorname, nachname, firmenname, typ, email, mobil, telefon, portal_token, portal_bis, ist_kooperationspartner').eq('aktiv', true).eq('erinnerung_ok', true))
     const fz = await q(supabase.from('fahrzeug').select('kunde_id, kennzeichen, marke, modell').eq('aktiv', true))
     const rows = kunden.filter((k) => !k.ist_kooperationspartner).map((k) => {
       const f = fz.find((x) => x.kunde_id === k.id)

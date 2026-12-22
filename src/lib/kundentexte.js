@@ -1,3 +1,4 @@
+import { portalAktiv } from './kundenlink'
 import { signatur } from '../MailVersand'
 
 export const TYPEN = {
@@ -61,7 +62,7 @@ export function fuellen(vorlage, z, firma) {
     oeffnungszeiten: firma?.oeffnungszeiten ? `Unsere Öffnungszeiten: ${firma.oeffnungszeiten}\n` : '',
     bewertung_link: firma?.bewertung_link || '(Bewertungslink in den Einstellungen eintragen)',
     signatur: signatur(firma),
-    portal: z.portal_token ? `\n\nIhre Fahrzeuge, Termine und Rechnungen online: ${portalLink(z.portal_token)}` : '',
+    portal: portalAktiv(z, 30) ? `\n\nIhre Fahrzeuge, Termine und Rechnungen online: ${portalLink(z.portal_token)}` : '',
     abmelden: '\n\n—\nSie möchten keine Erinnerungen mehr von uns? Antworten Sie kurz mit „Abmelden“.',
   }
   return vorlage.replace(/\{(\w+)\}/g, (m, k) => (k in werte ? werte[k] : m)).replace(/\n{3,}/g, '\n\n')
