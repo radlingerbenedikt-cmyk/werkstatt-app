@@ -46,6 +46,9 @@ export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinute
     }
   }
 
+  const gesamt = pos.reduce((s, p) => s + netto(p), 0)
+  if (gesamt < 0) add('warn', `Der Rechnungsbetrag ist negativ (${eur(gesamt)} netto). Für eine Gutschrift zu einer Rechnung bitte dort „Stornieren“ benutzen.`)
+
   // Doppelte Artikel
   const gesehen = new Map()
   for (const p of pos) {

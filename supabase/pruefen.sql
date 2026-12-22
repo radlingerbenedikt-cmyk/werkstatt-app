@@ -298,6 +298,14 @@ begin
   hinweis := case when ok then '' else '090_pflichtangaben_zeit.sql (erneut) ausführen' end;
   return next;
 
+  -- 091
+  nr := 40; pruefung := '091 Zuordnung und Grenzen';
+  ok := (select count(*) from pg_trigger where tgname in ('ac_zuordnung', 'ad_grenzen', 'ad_fristen') and tgenabled <> 'D') = 12
+    and coalesce((select prosrc like '%telefon_kurz%' from pg_proc where oid = to_regprocedure('public.termin_uebernehmen(uuid,uuid)')), false);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '091_zuordnung_grenzen.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

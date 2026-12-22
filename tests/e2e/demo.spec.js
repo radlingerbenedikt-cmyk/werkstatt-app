@@ -31,7 +31,9 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
   const fehler = fehlerSammler(page)
   await page.goto('/')
   // Erster Start erzeugt ein Jahr Musterbetrieb im Browser
-  await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible({ timeout: 8 * 60 * 1000 })
+  const kaputt = page.getByText('konnte in diesem Browser nicht starten')
+  await expect(page.getByRole('navigation', { name: 'Hauptnavigation' }).or(kaputt).first()).toBeVisible({ timeout: 8 * 60 * 1000 })
+  expect(await kaputt.allTextContents(), 'Demo startet nicht').toEqual([])
   expect(fehler, 'Fehler beim Aufbau der Demo').toEqual([])
 
   for (const s of SEITEN) await test.step(s, () => seiteOhneFehler(page, fehler, s))

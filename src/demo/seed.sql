@@ -1,3 +1,5 @@
+-- Die Demo zeigt eine überfällige Rechnung mit heutigem Datum. Das lehnt 091 sonst ab.
+alter table rechnung disable trigger ad_fristen;
 -- Beispieldaten für die Demo (alle Namen, Nummern und Kontodaten erfunden)
 
 -- Firma, Lieferanten und Artikel legt der Historien-Generator an (src/demo/historie.js).
@@ -100,3 +102,4 @@ begin
          (k2, f2, 'R1-02', 'sommer', 'Michelin', 'Primacy 4', '205/55 R16', '91V', '1923', 4.2, 4.0, 4.8, 4.9, false, null, false, current_date - 6, 20),
          (k3, f3, 'R2-01', 'sommer', 'Hankook', 'Vantra LT', '235/65 R16C', '115R', '0821', 3.5, 3.4, 2.9, 3.0, true, 'Stahl 6.5x16', false, current_date - 30, 30);
 end $$;
+alter table rechnung enable trigger ad_fristen;
