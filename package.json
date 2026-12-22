@@ -9,6 +9,7 @@
     "build:demo": "sh scripts-build-demo.sh",
     "test": "node --test tests/*.test.js",
     "check:build": "node scripts/build-readiness.mjs",
+    "sicherung-ueben": "node scripts/sicherung-ueben.mjs",
     "test:e2e": "playwright test",
     "check:live": "node scripts/live-pruefung.mjs"
   },

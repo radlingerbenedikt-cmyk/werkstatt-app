@@ -184,7 +184,7 @@ export function belegPfad(ziel, name) {
   return voll
 }
 
-function fragen(frage, geheim = false) {
+export function fragen(frage, geheim = false) {
   return new Promise((ok) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true })
     if (geheim) { process.stdout.write(frage); rl._writeToOutput = () => {} }

@@ -381,3 +381,40 @@ test('Warnung in der App: nie fertig, zu alt, Kopie außer Haus fehlt. Nicht ein
   assert.match(z({ seit: vor(1), nacht_am: vor(0), soll_extern: false, offen: 0, anlagen: 9 })[0], /^zuletzt [\d., :]+$/)
   assert.match(z({ seit: vor(1), nacht_am: vor(0), extern_am: vor(0), soll_extern: true, offen: 1200, anlagen: 3400 })[1], /1\.200 von 3\.400 Fotos und Belegen fehlen noch/)
 })
+
+test('Übung: heruntergeladene Sicherung öffnen und in eine Wegwerf-Datenbank einspielen', async () => {
+  const { ueben } = await import('../scripts/sicherung-ueben.mjs')
+  const { default: JSZip } = await import('jszip')
+  const db = await betrieb()
+  const u = umgebung(db)
+  await nacht(u, { extern: null })
+  const satz = [...u.intern].filter(([n]) => n.startsWith('saetze/'))
+  const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'ueben-'))
+  const lege = (n, b) => { fs.mkdirSync(path.dirname(path.join(ordner, n)), { recursive: true }); fs.writeFileSync(path.join(ordner, n), b) }
+  try {
+    await assert.rejects(ueben(ordner, PASSWORT), /keine Datei inhalt\.wbak/)
+    // lose Dateien, eine davon vom Browser umbenannt; Fotos nicht heruntergeladen
+    for (const [n, b] of satz) lege(path.basename(n).replace('inhalt.', 'inhalt (1).'), b)
+    const r = await ueben(ordner, PASSWORT)
+    assert.equal(r.zahl.kunde, 300)
+    assert.equal(r.zahl.rechnung, 2)
+    assert.ok(r.fehlt.length > 0 && r.fotos === 0)
+    await assert.rejects(ueben(ordner, 'falsches Passwort'), /Passwort passt nicht/)
+    // ein verändertes Byte fällt auf, ein fehlendes Stück wird benannt
+    const stueck = path.join(ordner, '0001.wbak'), gut = fs.readFileSync(stueck), kaputt = Buffer.from(gut)
+    kaputt[kaputt.length - 20] ^= 1
+    fs.writeFileSync(stueck, kaputt)
+    await assert.rejects(ueben(ordner, PASSWORT))
+    fs.rmSync(stueck)
+    await assert.rejects(ueben(ordner, PASSWORT), /0001\.wbak fehlt/)
+    // als ZIP mit allem, Fotos inbegriffen
+    for (const n of fs.readdirSync(ordner)) fs.rmSync(path.join(ordner, n))
+    const zip = new JSZip()
+    for (const [n, b] of u.intern) zip.file(n, b)
+    lege('sicherung.zip', await zip.generateAsync({ type: 'nodebuffer' }))
+    const z = await ueben(ordner, PASSWORT)
+    assert.ok(z.fotos > 0)
+    assert.deepEqual(z.fehlt, [])
+    assert.deepEqual(fs.readdirSync(ordner), ['sicherung.zip'], 'nichts entschlüsselt abgelegt')
+  } finally { fs.rmSync(ordner, { recursive: true }); await db.close() }
+})

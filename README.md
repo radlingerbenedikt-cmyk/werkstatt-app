@@ -250,6 +250,11 @@ Gut zu wissen:
 
 **„Sicherung jetzt erstellen“** in der App bleibt sinnvoll, etwa vor einem Update. Bei mehreren hundert MB Fotos kommt der Browser an seine Grenze, dann zählt die Nachtsicherung.
 
+#### Üben (einmal nach dem Einrichten, dann jedes Jahr)
+
+1. Supabase → **Storage → sicherung → saetze** → Ordner der Nacht öffnen, alle Dateien markieren und herunterladen.
+2. `npm run sicherung-ueben` starten und das Sicherungspasswort eingeben. Der Befehl sucht die Dateien im Ordner „Downloads“ und spielt sie in eine leere Wegwerf-Datenbank im Arbeitsspeicher ein. Es wird nichts entschlüsselt gespeichert und nichts bei Supabase verändert.
+
 #### Wiederherstellen
 
 Zurückspielen geht nur in ein **leeres** Projekt. In eine Datenbank mit Kunden, Aufträgen, Rechnungen oder Zahlungen schreibt das Skript nichts.

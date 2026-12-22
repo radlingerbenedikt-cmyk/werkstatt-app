@@ -270,6 +270,7 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - **Gefunden im echten Supabase:** Die Nachtsicherung scheiterte mit „permission denied“. Die Vorprüfung aus Migration 054 läuft mit der Rolle des Aufrufers, `service_role` durfte sie aber nicht ausführen. Betroffen war jede Edge Function, die den Service-Schlüssel nutzt.
 - **Migration 089** vergibt genau dieses eine Recht. `test_089.sql` und `tests/nachtsicherung.test.js` rufen die Vorprüfung jetzt wie PostgREST vor jedem Schritt auf.
 - **055 noch einmal ausgeführt** gab Löschrechte zurück, die 070 und 072 entzogen hatten. Die Migration überspringt sich jetzt, sobald 070 eingespielt ist. Reparatur einer betroffenen Datenbank: 070 und 072 erneut ausführen.
+- **`npm run sicherung-ueben`** öffnet eine heruntergeladene Nachtsicherung und spielt sie zur Probe in eine PGlite-Datenbank im Arbeitsspeicher ein.
 
 ## Stand 462 – In einem Zug
 - **Migration 088:** `wareneingang_anlegen` (E-Rechnung samt Lieferant, Artikeln und Posteingang), `bestellung_anlegen` und `sammelrechnung_erstellen` laufen jeweils in einer Transaktion.
