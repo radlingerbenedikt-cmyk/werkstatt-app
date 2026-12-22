@@ -175,6 +175,20 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   expect(fehler).toEqual([])
 })
 
+test('B4a Ohne Steuernummer oder Anschrift der Werkstatt kein Festschreiben', async () => {
+  const [alt] = await s.sql('select steuernummer, strasse from firma')
+  await s.sql("update firma set steuernummer = null, strasse = ' '")
+  await seite.reload()
+  await expect(seite.locator('.hinweis', { hasText: 'Straße, Steuernummer oder USt-IdNr.' })).toBeVisible()
+  await knopf(seite, 'Festschreiben').click()
+  await expect(seite.locator('.toast.err')).toContainText('Noch nicht möglich. In den Einstellungen fehlt: Straße, Steuernummer')
+  expect((await s.sql('select status from rechnung where id = $1', [wert.rechnung]))[0].status).toBe('entwurf')
+  await s.sql('update firma set steuernummer = $1, strasse = $2', [alt.steuernummer, alt.strasse])
+  await seite.reload()
+  await expect(seite.locator('.summen .gesamt')).toContainText('137,43')
+  await expect(seite.getByText('müssen auf jeder Rechnung stehen')).toHaveCount(0)
+})
+
 test('B5 Festschreiben: Nummer, PDF in der Ablage, Original unverändert', async () => {
   await knopf(seite, 'Festschreiben').click()
   await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click()

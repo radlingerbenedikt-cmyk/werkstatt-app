@@ -144,7 +144,7 @@ export async function rechnungPdf(d) {
 
   // Infoblock rechts
   const info = [
-    [`${titel}snummer`, d.nr || '(wird beim Festschreiben vergeben)'],
+    [`${titel}snummer`, d.nr || 'noch offen'],
     [`${titel}sdatum`, dat(d.datum) || dat(new Date().toISOString())],
     [d.bis ? 'Leistungszeitraum' : 'Leistungsdatum', d.bis ? `${dat(d.leistungsdatum)} – ${dat(d.bis)}` : dat(d.leistungsdatum)],
     ['Kundennummer', K.kundennr],

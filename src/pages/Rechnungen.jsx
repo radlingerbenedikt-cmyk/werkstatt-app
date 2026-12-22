@@ -1,3 +1,4 @@
+import { rechnungsAngabenFehlen } from '../lib/freigabe'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -185,8 +186,10 @@ export function RechnungDetail() {
   const plausi = fest ? [] : pruefeRechnung({ pos, auftragPos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })
   const warnungen = plausi.filter((h) => h.stufe === 'warn')
 
+  const angabenFehlen = fest || r.typ === 'storno' ? [] : rechnungsAngabenFehlen(firma)
   const festschreiben = async () => {
     if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
+    if (angabenFehlen.length) return run(async () => { throw new Error(`Noch nicht möglich. In den Einstellungen fehlt: ${angabenFehlen.join(', ')}.`) })
     // Während die Rechnung offen war, kann in der Halle etwas dazugekommen sein
     if (r.auftrag_id && r.typ === 'rechnung') {
       const jetzt = await run(() => q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)))
@@ -267,6 +270,7 @@ export function RechnungDetail() {
         </div>
       )}
 
+      {firma && angabenFehlen.length > 0 && <div className="hinweis">Diese Angaben deiner Werkstatt müssen auf jeder Rechnung stehen und fehlen noch: <b>{angabenFehlen.join(', ')}</b>. <a href="#/einstellungen">In den Einstellungen eintragen</a>, dann festschreiben.</div>}
       {!fest && plausi.length > 0 && (
         <Card title={`Plausi-Wächter · ${plausi.length} ${plausi.length === 1 ? 'Hinweis' : 'Hinweise'}`}>
           <ul className="plausi">

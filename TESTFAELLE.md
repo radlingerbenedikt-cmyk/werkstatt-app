@@ -14,6 +14,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | B2 | 5 Ölfilter einbuchen | Bestand 5 |
 | B3 | Check-in am Handy mit Fotos und Unterschrift | Auftrag, km-Stand und Fotos gespeichert |
 | B4 | Teil und Arbeitszeit abrechnen | 115,49 € netto, 137,43 € brutto |
+| B4a | Festschreiben, obwohl Anschrift oder Steuernummer der Werkstatt fehlen | Geht nicht, Hinweis nennt die fehlenden Angaben |
 | B5 | Rechnung festschreiben | Nummer vergeben, PDF abgelegt, Bestand 4, ausgetauschte Datei fällt auf |
 | B6 | Festgeschriebene Rechnung an der App vorbei ändern oder löschen | Datenbank lehnt ab |
 | B7 | 100 € bar, Rest mit Karte, dann Storno | Rest 37,43 € vorgeschlagen, Gegenrechnung mit eigener Nummer |
