@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 459 – Nichts doppelt buchen
+- **Migration 086:** Zwei Geräte konnten denselben Auftrag gleichzeitig abrechnen; jetzt sperrt die Datenbank je Auftrag und lehnt die zweite Rechnung ab, auch beim Festschreiben alter Doppelentwürfe. Nach einem Storno geht es wieder.
+- **Gleiche Zahlung, Lagerbewegung oder Bonusbuchung** innerhalb von zwei Minuten wird abgelehnt, außer die Bemerkung ist anders. Jede Mahnstufe je Rechnung nur einmal in 24 Stunden.
+- **Grenze der Tests:** PGlite hat nur eine Verbindung. Das Warten zweier echter Verbindungen aufeinander ist nicht getestet, nur die Prüfung danach.
+
 ## Stand 458 – Kundendaten vollständig löschen
 - **Migration 085:** Nach dem Löschen eines Kunden blieben Name und E-Mail in Widerrufen (der Auslöser aus 068 ruht beim Löschen), der E-Mail-Verlauf, Teamnachrichten zum Auftrag, Kennzeichen und Fahrgestellnummer in der HU-Liste und mehrere Notizen. Alles wird jetzt mit geleert, auch im Protokoll; schon gelöschte Kunden werden nachgeholt.
 - **Neue Löschfrist** „E-Mail-Verlauf, Leihverträge, Widerrufe“: Vorgabe 8 Jahre, mindestens 6. Kundenwunsch und Name an Freigaben verfallen auch ohne Foto und Unterschrift.

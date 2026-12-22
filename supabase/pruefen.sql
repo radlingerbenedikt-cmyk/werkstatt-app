@@ -258,6 +258,13 @@ begin
   hinweis := case when ok then '' else '085_vollstaendig_loeschen.sql (erneut) ausführen' end;
   return next;
 
+  -- 086
+  nr := 35; pruefung := '086 Nichts doppelt buchen';
+  select count(*) into n from pg_trigger t where not t.tgisinternal and t.tgenabled <> 'D' and t.tgname in ('ab_einmalig', 'ab_nicht_doppelt');
+  ergebnis := case when n = 5 then 'OK' else 'FEHLT' end;
+  hinweis := case when n = 5 then '' else '086_nichts_doppelt.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
