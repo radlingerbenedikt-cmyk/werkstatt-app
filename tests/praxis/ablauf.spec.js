@@ -183,6 +183,7 @@ test('B4a Ohne Steuernummer oder Anschrift der Werkstatt kein Festschreiben', as
   await knopf(seite, 'Festschreiben').click()
   await expect(seite.locator('.toast.err')).toContainText('Noch nicht möglich. In den Einstellungen fehlt: Straße, Steuernummer')
   expect((await s.sql('select status from rechnung where id = $1', [wert.rechnung]))[0].status).toBe('entwurf')
+  await expect(s.sql('select rechnung_festschreiben($1)', [wert.rechnung])).rejects.toThrow(/In den Einstellungen fehlt: Straße, Steuernummer/)
   await s.sql('update firma set steuernummer = $1, strasse = $2', [alt.steuernummer, alt.strasse])
   await seite.reload()
   await expect(seite.locator('.summen .gesamt')).toContainText('137,43')

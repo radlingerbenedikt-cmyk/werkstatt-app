@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, q, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
-import { datum, datumZeit } from '../lib/format'
+import { datum, datumZeit, isoDatum } from '../lib/format'
 import { mailSenden } from '../MailVersand'
 import { mitVermerk } from '../lib/versand'
 import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen } from '../lib/werbung'
@@ -233,7 +233,7 @@ function Aktion({ onChange }) {
         { key: 'letzter', label: 'Letzter Besuch', render: (k) => (k.letzter ? datum(k.letzter) : '–') },
         { key: 'reifen', label: 'Einlagerung', render: (k) => (k.reifen ? '✔' : '') },
       ]} />
-      {versand && <SammelVersand typ="aktion" rows={mitMail} bezug={`aktion:${new Date().toISOString().slice(0, 10)}`}
+      {versand && <SammelVersand typ="aktion" rows={mitMail} bezug={`aktion:${isoDatum()}`}
         vorlage={kampagnenVorlage(kampagne)}
         onClose={() => setVersand(false)} onDone={onChange} />}
     </Card>

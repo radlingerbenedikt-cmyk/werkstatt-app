@@ -289,6 +289,15 @@ begin
   hinweis := case when ok then '' else '089_dienst_zugang.sql (erneut) ausführen' end;
   return next;
 
+  -- 090
+  nr := 39; pruefung := '090 Pflichtangaben und deutsche Zeit';
+  ok := exists (select 1 from pg_trigger where tgname = 'ac_pflichtangaben' and tgenabled <> 'D')
+    and (select count(*) from pg_proc, unnest(proconfig) c where oid in (to_regprocedure('public.rechnung_festschreiben(uuid)'), to_regprocedure('public.nummer_intern(text)')) and lower(c) = 'timezone=europe/berlin') = 2
+    and exists (select 1 from pg_db_role_setting s, unnest(s.setconfig) c where s.setrole = 0 and s.setdatabase = (select oid from pg_database where datname = current_database()) and lower(c) = 'timezone=europe/berlin');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '090_pflichtangaben_zeit.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

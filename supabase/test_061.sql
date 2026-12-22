@@ -3,7 +3,7 @@ begin;
 do $$
 declare k uuid; a uuid; ar uuid; re rechnung; st rechnung; p record; i uuid;
 begin
-  insert into firma (name, ust_id) values ('Test', 'DE123456789') on conflict (id) do update set kleinunternehmer = false, ust_id = 'DE123456789';
+  insert into firma (name, strasse, plz, ort, ust_id) values ('Test', 'Weg 1', '83022', 'Rosenheim', 'DE123456789') on conflict (id) do update set kleinunternehmer = false, ust_id = 'DE123456789';
   insert into kunde (typ, firmenname) values ('gewerbe', 'Test 061') returning id into k;
   insert into artikel (artikelnr, bezeichnung, kategorie, ek_netto, austauschteil) values ('T061', 'Austauschmotor', 'fremdleistung', 700, true) returning id into ar;
   insert into auftrag (kunde_id) values (k) returning id into a;

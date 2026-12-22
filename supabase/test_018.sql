@@ -1,6 +1,6 @@
 -- Nach 001–018 in einer separaten Testdatenbank ausführen. Keine bleibenden Testdaten.
 begin;
-insert into firma (name) values ('Kfz-Service Muster') on conflict (id) do nothing;
+insert into firma (name, strasse, plz, ort, steuernummer) values ('Kfz-Service Muster', 'Weg 1', '83022', 'Rosenheim', '1') on conflict (id) do nothing;
 do $$
 declare k uuid; rid uuid; r rechnung; n bigint; h text;
 begin

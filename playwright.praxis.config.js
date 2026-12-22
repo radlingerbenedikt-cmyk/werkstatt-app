@@ -8,5 +8,6 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  outputDir: 'test-results/praxis',
   use: { baseURL: 'http://localhost:4189', locale: 'de-DE', timezoneId: 'Europe/Berlin', actionTimeout: 10000, trace: 'retain-on-failure', viewport: { width: 1360, height: 900 } },
 })

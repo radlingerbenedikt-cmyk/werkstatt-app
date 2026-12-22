@@ -7,6 +7,7 @@ export default defineConfig({
   expect: { timeout: 15000 },
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  outputDir: 'test-results/demo',
   use: { baseURL: 'http://localhost:4179', locale: 'de-DE', timezoneId: 'Europe/Berlin', actionTimeout: 20000, trace: 'retain-on-failure' },
   webServer: {
     // Eigener Server statt vite preview, damit die Sicherheits-Header (_headers, CSP) mitgetestet werden

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { Badge, Btn, Card, Field, Modal, useAction, useDialog, useLoad } from './ui'
 import { useFirma } from './App'
-import { datum, download } from './lib/format'
+import { datum, download, isoDatum } from './lib/format'
 import { ZWECK, auskunftAbschnitte, hinweisAbschnitte, monateText } from './lib/datenschutz'
 
 const fehlt = (e) => /PGRST20[25]|does not exist|schema cache|Unbekannte Tabelle/i.test(`${e?.code} ${e?.message}`)
@@ -21,7 +21,7 @@ export default function KundeDatenschutz({ k, onChange }) {
   const auskunft = (art) => run(async () => {
     const j = await rpc('kunde_auskunft', { p_kunde: k.id })
     j.widerrufe = await q(supabase.from('widerruf').select('name, vertrag, email, eingang_am, status, ergebnis').eq('kunde_id', k.id)).catch(() => [])
-    const name = `auskunft-${k.kundennr}-${new Date().toISOString().slice(0, 10)}`
+    const name = `auskunft-${k.kundennr}-${isoDatum()}`
     if (art === 'json') return download(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }), `${name}.json`)
     const { auskunftPdf } = await import('./lib/dokument-pdf')
     const angaben = await rpc('datenschutz_angaben')

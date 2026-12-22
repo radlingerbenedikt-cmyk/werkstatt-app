@@ -1,3 +1,5 @@
+import { isoDatum } from './format.js'
+
 /**
  * Plausi-Wächter: prüft einen Rechnungsentwurf vor dem Festschreiben auf typische
  * Fehler, die Geld kosten. Liefert Hinweise, blockiert aber nichts.
@@ -76,7 +78,7 @@ export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinute
   // Kopfdaten
   if (rechnung.fahrzeug_id && !rechnung.km_stand) add('info', 'km-Stand fehlt – wichtig für Gewährleistung und Serviceheft.')
   if (!rechnung.leistungsdatum) add('warn', 'Leistungsdatum fehlt (Pflichtangabe).')
-  else if (rechnung.leistungsdatum > new Date().toISOString().slice(0, 10)) add('info', 'Leistungsdatum liegt in der Zukunft.')
+  else if (rechnung.leistungsdatum > isoDatum()) add('info', 'Leistungsdatum liegt in der Zukunft.')
   if (!kunde.strasse || !kunde.plz || !kunde.ort) {
     const summe = pos.reduce((s, p) => s + netto(p), 0) * 1.19
     if (summe > 250) add('warn', 'Kundenadresse unvollständig – über 250 € brutto ist die vollständige Anschrift Pflicht.')

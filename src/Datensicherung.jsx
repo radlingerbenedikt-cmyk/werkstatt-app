@@ -3,7 +3,7 @@ import JSZip from 'jszip'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, Loading, Table, useAction, useLoad } from './ui'
-import { datumZeit, download } from './lib/format'
+import { datumZeit, download, isoDatum } from './lib/format'
 import { nachtProblem, nachtZeilen } from './lib/sicherungsstand'
 import { MIN_PASSWORT, belegeMitSupabase, seiteMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
 
@@ -40,7 +40,7 @@ export default function Datensicherung() {
       seite: seiteMitSupabase(supabase), JSZip, dateien: belege && !demoMode ? belegeMitSupabase(supabase) : null, passwort: passwort || null, status: setFortschritt,
       info: { firma: firma?.name || null, art: 'manuell', quelle: demoMode ? 'demo' : 'app' },
     })
-    const tag = new Date().toISOString().slice(0, 10)
+    const tag = isoDatum()
     const name = `sicherung-${(firma?.name || 'werkstatt').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '')}-${tag}${s.verschluesselt ? '-verschluesselt' : ''}.zip`
     setFortschritt('Speichere Datei …')
     const gespeichert = await download(new Blob([s.bytes], { type: 'application/zip' }), name).finally(() => setFortschritt(''))

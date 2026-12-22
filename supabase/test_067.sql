@@ -6,7 +6,7 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000067a1
 delete from mitarbeiter_zugang;
 insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-0000-0000-0000000067a1', 'chef067@example.org', 'chef'), ('00000000-0000-0000-0000-0000000067b2', 'helfer067@example.org', 'mitarbeiter');
 insert into auth.sessions (id, user_id, created_at) values ('00000000-0000-0000-0000-00000000005a', '00000000-0000-0000-0000-0000000067a1', now() - interval '1 hour'), ('00000000-0000-0000-0000-00000000005b', '00000000-0000-0000-0000-0000000067b2', now() - interval '1 hour');
-insert into firma (id, name) values (1, 'Test') on conflict (id) do nothing;
+insert into firma (id, name, strasse, plz, ort, steuernummer) values (1, 'Test', 'Weg 1', '83022', 'Rosenheim', '1') on conflict (id) do nothing;
 
 insert into kunde (id, typ, vorname, nachname, strasse, email, mobil, notiz, portal_token) values
  ('00000000-0000-0000-0067-000000000001', 'privat', 'Petra', 'Zylinderkopf', 'Geheimweg 7', 'petra@example.org', '0170 1234567', 'mag Kaffee', gen_random_uuid()),

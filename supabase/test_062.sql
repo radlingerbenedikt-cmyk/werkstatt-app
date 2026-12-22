@@ -2,7 +2,7 @@
 begin;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a6', 'chef62@example.org'), ('00000000-0000-0000-0000-0000000000b6', 'fremd62@example.org');
 insert into mitarbeiter_zugang (user_id, email) values ('00000000-0000-0000-0000-0000000000a6', 'chef62@example.org') on conflict do nothing;
-insert into firma (name) values ('Test') on conflict do nothing;
+insert into firma (name, strasse, plz, ort, steuernummer) values ('Test', 'Weg 1', '83022', 'Rosenheim', '1') on conflict do nothing;
 do $$
 declare k uuid; i uuid; fehlt text;
 begin

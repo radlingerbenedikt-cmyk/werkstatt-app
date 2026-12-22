@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 465 – Pflichtangaben und deutsche Zeit
+- **Migration 090:** `rechnung_festschreiben` lehnt Rechnungen ohne Firmenname, Anschrift und Steuernummer/USt-IdNr. der Werkstatt jetzt auch in der Datenbank ab (Trigger `ac_pflichtangaben` auf den Firmen-Schnappschuss). Stornos bleiben möglich.
+- **Zeitzone:** Supabase rechnet in UTC. Kurz nach Mitternacht galt noch der Vortag, in der Neujahrsnacht auch das alte Jahr samt Nummernkreis. Die Datenbank steht jetzt auf `Europe/Berlin` (neue Verbindungen); Festschreiben und `nummer_intern` sind zusätzlich fest darauf eingestellt.
+- **Nachtsicherung bleibt in UTC.** Ohne `eTag` leitete `sicherung_belege()` Dateinamen aus einer Uhrzeit als Text ab, je nach Aufrufer in anderer Zeitzone. Neue Funktionen, die Zeiten als Text in Prüfsummen stecken, brauchen `set timezone = 'UTC'`.
+- **Testdatenbanken** laufen nach allen Migrationen ebenfalls auf deutscher Zeit (`frischeDatenbank`).
+- **Echte App ohne Demo-Datenbank:** `vite.config.js` ersetzt `src/demo/pgrest.js` außerhalb des Demo-Modus. `dist` hat rund 4 statt 21 MB; `scripts-build-praxis.sh` bricht ab, falls die Dateien wieder auftauchen.
+
 ## Stand 464 – Praxistests
 - **`npm run test:praxis`** baut die echte App und spielt 25 Fälle gegen ein nachgebautes Supabase durch (`tests/praxis/supabase-nachbau.mjs`: PGlite mit allen Migrationen, Rollen aus dem Token, Vorprüfung je Anfrage, Anmeldung samt Zwei-Faktor, Dateiablage mit RLS). Alle Fälle stehen in `TESTFAELLE.md`. Die Demo-Tests prüfen dagegen ohne Rollen und Anmeldung.
 - **Gegenprobe:** Ohne Änderungssperre, Freischaltung oder frische Anmeldung schlagen B6, C1 und C4 an.

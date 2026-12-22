@@ -79,6 +79,7 @@ export async function frischeDatenbank({ bis, rechte = 'neu', vorab = '' } = {})
       throw new Error(`Migration ${f}: ${e.message}`)
     }
   }
+  if (!bis) await db.exec("set timezone = 'Europe/Berlin'")   // wie bei neuen Verbindungen nach Migration 090
   return db
 }
 

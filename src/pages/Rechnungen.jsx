@@ -189,7 +189,7 @@ export function RechnungDetail() {
   const angabenFehlen = fest || r.typ === 'storno' ? [] : rechnungsAngabenFehlen(firma)
   const festschreiben = async () => {
     if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
-    if (angabenFehlen.length) return run(async () => { throw new Error(`Noch nicht möglich. In den Einstellungen fehlt: ${angabenFehlen.join(', ')}.`) })
+    if (angabenFehlen.length) return run(async () => { throw new Error(`Noch nicht möglich. In den Einstellungen fehlt: ${angabenFehlen.join(', ')}`) })
     // Während die Rechnung offen war, kann in der Halle etwas dazugekommen sein
     if (r.auftrag_id && r.typ === 'rechnung') {
       const jetzt = await run(() => q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)))

@@ -13,7 +13,12 @@ export default defineConfig(({command, mode}) => {
   }
   return {
   // Demo: Datenbank läuft im Browser, keine externen Verbindungen
-  plugins: [react(), sicherheitsheader({ supabaseUrl: mode === 'demo' ? null : env.VITE_SUPABASE_URL }),
+  plugins: [react(),
+    // Echte App: Demo-Datenbank nicht mit ausliefern (rund 17 MB, nie benutzt)
+    command === 'build' && mode !== 'demo' && { name: 'ohne-demo', enforce: 'pre',
+      resolveId: (id) => (/\/demo\/pgrest\.js$/.test(id) ? '\0ohne-demo' : null),
+      load: (id) => (id === '\0ohne-demo' ? "throw new Error('Demo ist hier nicht enthalten')" : null) },
+    sicherheitsheader({ supabaseUrl: mode === 'demo' ? null : env.VITE_SUPABASE_URL }),
     // Die öffentliche Demo soll nicht in Suchmaschinen auftauchen
     mode === 'demo' && { name: 'demo-noindex', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }] }],
   base: './',
