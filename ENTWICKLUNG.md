@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 440 – Impressum, Widerruf, Werbung nur mit Einwilligung
+- **Impressum** (`#/impressum`) aus den Firmendaten, auf allen Kundenseiten verlinkt. „Datenschutz → Impressum und Hinweise“ zeigt fehlende Pflichtangaben. Die Steuernummer wird nie veröffentlicht.
+- **Migration 068, Online-Widerruf** (§ 356a BGB): Belehrung bei der Freigabe, `#/widerruf` ohne Anmeldung, Liste und Aufgabe in der Werkstatt. **Ausgeschaltet**, bis `firma.widerruf_online` gesetzt wird. In der Demo eingeschaltet.
+- **Edge Function `kunden-bestaetigung`** (ohne JWT-Prüfung): schickt Auftrags- und Eingangsbestätigung. Der Aufrufer nennt nur eine Kennung, Text und Empfänger kommen aus der Datenbank, jede Mail geht einmal raus. Fehlt sie, bestätigt die Werkstatt per Knopf.
+- **Werbung:** Bewertungsanfragen gehen nur an Kunden mit Einwilligung. Erinnerungen, Aktionen und Einladungen zu Aktionstagen gehen ohne Einwilligung nur nach ausdrücklicher Bestätigung (§ 7 Abs. 3 UWG) raus.
+- **Offen:** Die Rechtstexte sind Vorlagen (amtliche Muster) und nicht anwaltlich geprüft. Ob eine Erweiterung eines Werkstattauftrags ein Fernabsatzvertrag ist, muss ein Anwalt beurteilen.
+
 ## Stand 439 – Datenschutz (DSGVO) und weitere Schutzebenen
 - **Migration 067, Datenschutz:** Seite „Datenschutz“ mit Anfragen (1 Monat) und Datenpannen (72 Stunden), Löschfristen, Verarbeitungsverzeichnis als PDF und Datenschutzhinweis für Kunden (`#/datenschutz-hinweis`, verlinkt bei Termin, Portal und Freigabe).
 - **Am Kunden:** Auskunft als PDF/JSON, Einwilligungen in Werbung, Anonymisieren. Gelöschte Angaben verschwinden auch aus `audit_log`. Festgeschriebene Rechnungen und die Hash-Kette bleiben unverändert. Die Schutztrigger sind dafür nur innerhalb der einen Transaktion aus (`werkstatt_intern.trigger_schalten`, nicht über die API aufrufbar).

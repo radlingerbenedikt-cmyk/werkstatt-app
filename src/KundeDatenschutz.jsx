@@ -20,6 +20,7 @@ export default function KundeDatenschutz({ k, onChange }) {
 
   const auskunft = (art) => run(async () => {
     const j = await rpc('kunde_auskunft', { p_kunde: k.id })
+    j.widerrufe = await q(supabase.from('widerruf').select('name, vertrag, email, eingang_am, status, ergebnis').eq('kunde_id', k.id)).catch(() => [])
     const name = `auskunft-${k.kundennr}-${new Date().toISOString().slice(0, 10)}`
     if (art === 'json') return download(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }), `${name}.json`)
     const { auskunftPdf } = await import('./lib/dokument-pdf')

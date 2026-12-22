@@ -1,8 +1,9 @@
-import { DatenschutzLink } from './Datenschutzhinweis'
+import { Belehrung, RechtLinks, bestaetigungAnstossen } from './Rechtliches'
 import { useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Btn, useAction, useLoad } from '../ui'
-import { eur } from '../lib/format'
+import { datum, eur } from '../lib/format'
+import { SOFORT_TEXT } from '../../supabase/functions/_shared/recht.js'
 
 /** Öffentliche Seite für den Kunden – ohne Anmeldung, nur über den Link mit Token */
 export default function Freigabe({ token }) {
@@ -13,9 +14,17 @@ export default function Freigabe({ token }) {
   const [frage_, setFrage_] = useState(null)
   const state = useLoad(() => rpc('freigabe_lesen', { p_token: token }), [token])
   const d = state.data
+  // Widerruf und Bestätigung (Migration 068); null, solange sie fehlt
+  const vertrag = useLoad(() => rpc('freigabe_vertrag_lesen', { p_token: token }).catch(() => null), [token])
+  const v = vertrag.data
+  const [sofort, setSofort] = useState(false)
   const entscheiden = (ok) => run(async () => {
     if (!name.trim()) throw new Error('Bitte Ihren Namen eingeben')
-    await rpc('freigabe_entscheiden', { p_token: token, p_ok: ok, p_name: name.trim() })
+    if (ok && v?.aktiv) {
+      await rpc('freigabe_beauftragen', { p_token: token, p_name: name.trim(), p_sofort: sofort })
+      if (v.hat_email) await bestaetigungAnstossen('auftrag', token).catch(() => false)
+      vertrag.reload()
+    } else await rpc('freigabe_entscheiden', { p_token: token, p_ok: ok, p_name: name.trim() })
     setFrage_(null)
     state.reload()
   })
@@ -35,6 +44,7 @@ export default function Freigabe({ token }) {
             <p style={{ fontSize: '1.1rem' }}>{d.text}</p>
             <div className="freigabe-preis">{eur(d.brutto)} <span className="muted">inkl. {Number(d.ust_satz)} % MwSt.</span></div>
 
+            {v?.aktiv && <Belehrung />}
             {d.status === 'offen' && !d.abgelaufen && (
               <>
                 <label className="field"><span>Ihr Name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" aria-label="Ihr Name" /></label>
@@ -46,6 +56,7 @@ export default function Freigabe({ token }) {
                 ) : (
                   <div className="hinweis">
                     {frage_ === 'ja' ? `Arbeit für ${eur(d.brutto)} verbindlich beauftragen?` : 'Arbeit ablehnen?'}
+                    {frage_ === 'ja' && v?.aktiv && <label className="field check" style={{ margin: '12px 0' }}><input type="checkbox" checked={sofort} onChange={(e) => setSofort(e.target.checked)} /><span>{SOFORT_TEXT}<br /><small className="muted">Freiwillig. Ohne Haken beginnen wir erst nach 14 Tagen.</small></span></label>}
                     <div className="freigabe-knoepfe" style={{ marginTop: 10 }}>
                       <Btn variant="primary" className="gross" onClick={() => entscheiden(frage_ === 'ja')} disabled={busy}>{frage_ === 'ja' ? 'Ja, kostenpflichtig beauftragen' : 'Ja, ablehnen'}</Btn>
                       <Btn className="gross" onClick={() => setFrage_(null)}>Zurück</Btn>
@@ -55,7 +66,9 @@ export default function Freigabe({ token }) {
               </>
             )}
             {d.status === 'offen' && d.abgelaufen && <div className="hinweis">Der Link ist abgelaufen. Bitte rufen Sie uns an{d.telefon ? `: ${d.telefon}` : '.'}</div>}
-            {d.status === 'freigegeben' && <div className="info">✔ Danke! Sie haben die Arbeit am {new Date(d.entschieden_am).toLocaleString('de-DE')} freigegeben ({d.entschieden_von}). Wir legen los.</div>}
+            {d.status === 'freigegeben' && <div className="info">✔ Danke! Sie haben die Arbeit am {new Date(d.entschieden_am).toLocaleString('de-DE')} freigegeben ({d.entschieden_von}).{(!v?.aktiv || v.sofort_beginn) && !v?.widerrufen_am && ' Wir legen los.'}</div>}
+            {d.status === 'freigegeben' && v?.aktiv && !v.widerrufen_am && <p>{!v.sofort_beginn && `Wir beginnen nach dem ${datum(v.frist_bis)}. Soll es schneller gehen, rufen Sie uns bitte an. `}{demoMode ? 'Demo: Die Bestätigung würde per E-Mail kommen.' : v.bestaetigt ? 'Die Auftragsbestätigung haben wir Ihnen per E-Mail geschickt.' : 'Die Auftragsbestätigung bekommen Sie noch von uns.'}</p>}
+            {v?.widerrufen_am && <div className="hinweis">Ihr Widerruf ist am {new Date(v.widerrufen_am).toLocaleString('de-DE')} Uhr eingegangen.</div>}
             {d.status === 'abgelehnt' && <div className="hinweis">Sie haben die Arbeit am {new Date(d.entschieden_am).toLocaleString('de-DE')} abgelehnt. Wir führen sie nicht aus.</div>}
             {d.status === 'zurueckgezogen' && <div className="hinweis">Diese Anfrage ist nicht mehr aktuell.</div>}
             <div className="freigabe-frage">
@@ -69,7 +82,7 @@ export default function Freigabe({ token }) {
             {d.telefon && <p className="muted" style={{ marginTop: 20 }}>Lieber anrufen? <a href={`tel:${d.telefon.replace(/\s/g, '')}`}>{d.telefon}</a></p>}
           </>
         )}
-        <DatenschutzLink />
+        <RechtLinks token={v?.aktiv && d?.status === 'freigegeben' ? token : undefined} />
       </div>
     </div>
   )

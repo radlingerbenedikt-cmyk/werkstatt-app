@@ -3,21 +3,23 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { ImpressumEinstellungen, Widerrufe } from '../Widerrufe'
 import { ausLokal, datum, datumZeit, download, lokalInput } from '../lib/format'
 import { DIENSTLEISTER, FRIST_TEXT, MASSNAHMEN, VERZEICHNIS, VORGANG, monateText, restzeit } from '../lib/datenschutz'
 
-const REITER = [['vorgaenge', 'Anfragen und Pannen'], ['fristen', 'Löschfristen'], ['verzeichnis', 'Verzeichnis'], ['angaben', 'Hinweis für Kunden']]
+const REITER = [['vorgaenge', 'Anfragen und Pannen'], ['fristen', 'Löschfristen'], ['verzeichnis', 'Verzeichnis'], ['widerruf', 'Widerrufe'], ['angaben', 'Impressum und Hinweise']]
 
 export default function Datenschutz() {
   const [params, setParams] = useSearchParams()
   const r = params.get('r') || 'vorgaenge'
   return (
-    <Page title="Datenschutz" sub="DSGVO: Anfragen, Löschfristen und Nachweise">
+    <Page title="Datenschutz" sub="DSGVO, Impressum und Widerruf">
       <div className="reiter">{REITER.map(([k, l]) => <button key={k} className={r === k ? 'an' : ''} onClick={() => setParams(k === 'vorgaenge' ? {} : { r: k })}>{l}</button>)}</div>
       {r === 'vorgaenge' && <Vorgaenge />}
       {r === 'fristen' && <Fristen />}
       {r === 'verzeichnis' && <Verzeichnis />}
-      {r === 'angaben' && <Angaben />}
+      {r === 'widerruf' && <Widerrufe />}
+      {r === 'angaben' && <><ImpressumEinstellungen /><Angaben /></>}
     </Page>
   )
 }

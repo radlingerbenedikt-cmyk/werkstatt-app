@@ -22,7 +22,7 @@ declare
     'portal_lesen', 'portal_rechnung', 'portal_erinnerungen', 'portal_nachrichten', 'portal_schreiben',
     'portal_servicehistorie', 'portal_termine', 'portal_termin_buchen', 'portal_freigaben_historie',
     'portal_fotos', 'portal_uebergaben', 'portal_reifenhotel', 'portal_zahlungsdaten', 'portal_bonus',
-    'termin_angebot', 'termin_slots', 'aktion_slots', 'termin_buchen', 'feiertag_by', 'datenschutz_angaben'];
+    'termin_angebot', 'termin_slots', 'aktion_slots', 'termin_buchen', 'feiertag_by', 'datenschutz_angaben', 'impressum_angaben', 'freigabe_vertrag_lesen', 'freigabe_beauftragen', 'widerruf_erklaeren'];
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then return; end if;
 

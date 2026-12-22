@@ -77,9 +77,9 @@ export const DIENSTLEISTER = [
 ]
 
 const NAMEN = { fahrzeuge: 'Fahrzeuge', auftraege: 'Aufträge', freigaben: 'Kostenfreigaben', rechnungen: 'Rechnungen', zahlungen: 'Zahlungen', mahnungen: 'Mahnungen', versand: 'Verschickte Belege', erinnerungen: 'Erinnerungen und Nachrichten',
-  chat: 'Chat', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', bonus: 'Bonuspunkte', einwilligungen: 'Einwilligungen' }
+  chat: 'Chat', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', bonus: 'Bonuspunkte', einwilligungen: 'Einwilligungen', widerrufe: 'Widerrufe von Verträgen' }
 const FELD = { anzeigename: 'Name', kundennr: 'Kundennummer', auftragsnr: 'Auftrag', rechnungsnr: 'Rechnung', annahme_am: 'Annahme', erstellt_am: 'erstellt', eingelagert_am: 'eingelagert', ausgelagert_am: 'ausgelagert', kundenwunsch: 'Kundenwunsch', interne_notiz: 'Notiz', strasse: 'Straße', plz: 'PLZ', email: 'E-Mail',
-  fin: 'Fahrgestellnummer', km_stand: 'km-Stand', naechste_hu: 'nächste HU', erinnerung_ok: 'Erinnerungen erlaubt', brutto: 'Betrag', erteilt_am: 'erteilt', widerrufen_am: 'widerrufen', fahrer_geburtsdatum: 'Geburtsdatum', fuehrerschein_nr: 'Führerschein', gesendet_am: 'gesendet', empfaenger: 'Empfänger', unterschrieben_am: 'unterschrieben' }
+  fin: 'Fahrgestellnummer', km_stand: 'km-Stand', naechste_hu: 'nächste HU', erinnerung_ok: 'Erinnerungen erlaubt', brutto: 'Betrag', eingang_am: 'Eingang', erteilt_am: 'erteilt', widerrufen_am: 'widerrufen', fahrer_geburtsdatum: 'Geburtsdatum', fuehrerschein_nr: 'Führerschein', gesendet_am: 'gesendet', empfaenger: 'Empfänger', unterschrieben_am: 'unterschrieben' }
 const lesbar = (k, v) => {
   if (v === true) return 'ja'
   if (v === false) return 'nein'

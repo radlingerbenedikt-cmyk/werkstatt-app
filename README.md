@@ -100,7 +100,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `067_datenschutz.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `068_impressum_widerruf.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -174,6 +174,12 @@ Gesendete Mails liegen danach auch in deinem Gmail-Ordner „Gesendet“. Andere
 supabase secrets set RESEND_API_KEY=re_... MAIL_FROM=rechnung@deine-domain.de MAIL_FROM_NAME="Radlinger KFZ GmbH"
 supabase functions deploy mail-senden
 ```
+
+**Bestätigungen an Kunden** (Online-Freigabe und Widerruf, nutzt dieselben Mail-Secrets):
+```bash
+supabase functions deploy kunden-bestaetigung --no-verify-jwt
+```
+Danach in der App unter Datenschutz → „Impressum und Hinweise“ einschalten. Die Texte vorher rechtlich prüfen lassen.
 
 ### 8. Für Philipp
 Schritte 1–7 mit **seinem eigenen** Supabase-Konto wiederholen. Ist er Kleinunternehmer, setzt er in den Einstellungen den Haken „Kleinunternehmer“. Dann wird keine USt berechnet, und auf der Rechnung steht der § 19-Hinweis.

@@ -115,11 +115,11 @@ test('Prüfskript supabase/pruefen.sql: alles OK nach allen Migrationen, FEHLT v
     const r = await ausfuehren(voll)
     const schlecht = r.filter((x) => x.ergebnis === 'FEHLT')
     assert.deepEqual(schlecht, [], JSON.stringify(schlecht))
-    assert.equal(r.length, 16)
+    assert.equal(r.length, 17)
   } finally { await voll.close() }
   const alt = await frischeDatenbank({ bis: '053_zzz' })
   try {
     const r = await ausfuehren(alt)
-    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11, 14, 15, 16])
+    assert.deepEqual(r.filter((x) => x.ergebnis === 'FEHLT').map((x) => x.nr), [7, 11, 14, 15, 16, 17])
   } finally { await alt.close() }
 })

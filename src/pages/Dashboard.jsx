@@ -1,3 +1,4 @@
+import { einwilligungen } from '../lib/werbung'
 import { useState } from 'react'
 import { MODULES, PRESETS, normalizeLayout, moveModule, readLayout } from '../lib/dashboardLayout'
 import { zielstand } from '../lib/cockpit'
@@ -38,7 +39,7 @@ export default function Dashboard({ userId }) {
   const in30 = isoDatum(new Date(Date.now() + 30 * 86400000))
 
   const state = useLoad(async () => {
-    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz] = await Promise.all([
+    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
       q(supabase.from('v_lagerbestand').select('*')),
@@ -58,8 +59,10 @@ export default function Dashboard({ userId }) {
       rpc('cockpit_tag', { p_tag: tag }).catch(() => null),
       q(supabase.from('retourenfall').select('id').eq('art', 'altteilpfand').eq('status', 'offen').limit(1000)).catch(() => []),
       q(supabase.from('datenschutz_vorgang').select('id').eq('status', 'offen').lte('frist', new Date(Date.now() + 14 * 86400000).toISOString())).catch(() => []),
+      q(supabase.from('widerruf').select('id').eq('status', 'offen')).catch(() => []),
+      q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)).catch(() => []),
     ])
-    return { umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz }
+    return { umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -95,7 +98,7 @@ export default function Dashboard({ userId }) {
   }
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
-  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig })
+  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig })
 
   return (
     <Page title="Übersicht" sub={heute.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}

@@ -6,19 +6,21 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit } from '../lib/format'
 import { mailSenden } from '../MailVersand'
+import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen } from '../lib/werbung'
 import { TYPEN, VORLAGEN, fuellen, kurzFuerWhatsApp, waNr } from '../lib/kundentexte'
 
 import { KAMPAGNEN, kampagnenVorlage, kampagnenEmpfaenger } from '../lib/servicekampagnen'
 
 const REITER = [['erinnerungen', 'Erinnerungen'], ['bewertung', 'Bewertungen'], ['aktion', 'Aktion / Rundmail'], ['verlauf', 'Verlauf'], ['bonus', 'Bonus']]
+const einwLaden = () => q(supabase.from('einwilligung').select('kunde_id, zweck, widerrufen_am').is('widerrufen_am', null)).catch(() => []).then(einwilligungen)
 const protokoll = (zeilen) => q(supabase.from('kunde_nachricht').insert(zeilen))
 
 export default function Kundenbindung() {
   const [reiter, setReiter] = useState('erinnerungen')
   const [tick, setTick] = useState(0)
   const zahlen = useLoad(async () => {
-    const [e, b] = await Promise.all([q(supabase.from('v_erinnerungen').select('typ')), q(supabase.from('v_bewertung_offen').select('kunde_id'))])
-    return { e, b }
+    const [e, b, einw] = await Promise.all([q(supabase.from('v_erinnerungen').select('typ')), q(supabase.from('v_bewertung_offen').select('kunde_id')), einwLaden()])
+    return { e, b: b.filter((x) => einw.mail.has(x.kunde_id)) }
   }, [tick])
   const neu = () => setTick((t) => t + 1)
   return (
@@ -50,8 +52,12 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
   const dialog = useDialog()
   const [wahl, setWahl] = useState(new Set())
   const [versand, setVersand] = useState(null)
+  const einw = useLoad(einwLaden, [tick])
+  const darf = (z, weg) => !!einw.data?.[weg].has(z.kunde_id)
+  const gesperrt = (z, weg) => NUR_MIT_EINWILLIGUNG.includes(z.typ) && !darf(z, weg)
   const state = useLoad(() => q(supabase.from(quelle).select('*')), [tick])
   const rows = (state.data || []).map((z, i) => ({ ...z, typ: festTyp || z.typ, schluessel: `${z.bezug || z.rechnung_id}-${i}`, bezug: z.bezug || (festTyp === 'bewertung' ? `bew:${z.rechnung_id}` : null) }))
+    .sort((x, y) => (festTyp === 'bewertung' ? (darf(y, 'mail') || darf(y, 'telefon')) - (darf(x, 'mail') || darf(x, 'telefon')) : 0))
   const gruppen = festTyp ? [[festTyp, rows]] : Object.keys(TYPEN).map((t) => [t, rows.filter((r) => r.typ === t)]).filter(([, l]) => l.length)
 
   const erledigt = (z, kanal) => run(async () => {
@@ -69,28 +75,30 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
     <>
       <Loading state={state} />
       {state.data && !rows.length && <Card><p className="muted" style={{ margin: 0 }}>{festTyp === 'bewertung' ? 'Gerade niemand – Kunden erscheinen hier ein paar Tage nach der Rechnung.' : 'Gerade niemand zu erinnern 👍 (HU-Termine, Reifenwechsel im Frühjahr/Herbst, Kunden ohne Besuch seit einem Jahr).'}</p></Card>}
+      {festTyp === 'bewertung' && rows.length > 0 && <div className="info">Die Bitte um eine Bewertung gilt als Werbung. Sie geht deshalb nur an Kunden mit Einwilligung. Die trägst du beim Kunden unter „Datenschutz“ ein.</div>}
       {festTyp === 'bewertung' && !firma?.bewertung_link && rows.length > 0 && <div className="hinweis">Trage in den Einstellungen deinen Google-Bewertungslink ein (Google Unternehmensprofil → „Bewertungen erhalten“).</div>}
       {gruppen.map(([typ, liste]) => {
-        const mitMail = liste.filter((z) => z.email)
-        const gew = mitMail.filter((z) => wahl.has(z.schluessel))
+        const mitMail = liste.filter((z) => z.email && darf(z, 'mail'))
+        const gew = liste.filter((z) => z.email && !gesperrt(z, 'mail') && wahl.has(z.schluessel))
         return (
-          <Card key={typ} title={`${TYPEN[typ].icon} ${TYPEN[typ].label} (${liste.length})`} actions={mitMail.length > 0 && <>
-            <Btn className="small" onClick={() => setWahl((w) => { const n = new Set(w); const alle = mitMail.every((z) => n.has(z.schluessel)); mitMail.forEach((z) => (alle ? n.delete(z.schluessel) : n.add(z.schluessel))); return n })}>Alle mit E-Mail</Btn>
+          <Card key={typ} title={`${TYPEN[typ].icon} ${TYPEN[typ].label} (${liste.length})`} actions={liste.some((z) => z.email && !gesperrt(z, 'mail')) && <>
+            <Btn className="small" disabled={!mitMail.length} onClick={() => setWahl((w) => { const n = new Set(w); const alle = mitMail.every((z) => n.has(z.schluessel)); mitMail.forEach((z) => (alle ? n.delete(z.schluessel) : n.add(z.schluessel))); return n })}>Alle mit Einwilligung</Btn>
             <Btn className="small" variant="primary" disabled={!gew.length} onClick={() => setVersand({ typ, rows: gew })}>✉ {gew.length || ''} per E-Mail</Btn>
           </>}>
             {liste.map((z) => {
               const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma))
               return (
                 <div key={z.schluessel} className="freigabe-zeile">
-                  <input type="checkbox" aria-label={`${z.kunde} auswählen`} disabled={!z.email} checked={wahl.has(z.schluessel)} onChange={() => toggle(z.schluessel)} style={{ width: 18 }} />
+                  <input type="checkbox" aria-label={`${z.kunde} auswählen`} disabled={!z.email || gesperrt(z, 'mail')} checked={wahl.has(z.schluessel) && !gesperrt(z, 'mail')} onChange={() => toggle(z.schluessel)} style={{ width: 18 }} />
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <b>{z.kunde}</b>{z.kennzeichen && ` · ${z.kennzeichen}`}{z.fahrzeug && <span className="muted"> {z.fahrzeug}</span>}
                     <div className="muted" style={{ fontSize: '.85rem' }}>{z.info || (z.rechnungsnr && `Rechnung ${z.rechnungsnr} vom ${datum(z.rechnungsdatum)}`)} · {z.email || <i>keine E-Mail</i>}{z.telefon && ` · ${z.telefon}`}</div>
+                    {einw.data && !darf(z, 'mail') && <a href={`#/kunden/${z.kunde_id}`} style={{ fontSize: '.85rem' }}>Keine Einwilligung für E-Mail-Werbung</a>}
                   </div>
                   <div className="actions">
-                    {z.telefon && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">💬 WhatsApp öffnen</a>}
-                    {z.telefon && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
-                    {z.telefon && <Btn className="small" onClick={() => erledigt(z, 'telefon')}>📞 angerufen</Btn>}
+                    {z.telefon && !gesperrt(z, 'telefon') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">💬 WhatsApp öffnen</a>}
+                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
+                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}>📞 angerufen</Btn>}
                     <Btn className="small" title="Kunde möchte keine Erinnerungen" onClick={() => abmelden(z)}>🚫</Btn>
                   </div>
                 </div>
@@ -112,16 +120,20 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
   const [text, setText] = useState(vorlage?.text ?? VORLAGEN[typ].text)
   const [stand, setStand] = useState(null)
   const [freigabe, setFreigabe] = useState(false)
-  const empf = typ === 'aktion' ? kampagnenEmpfaenger(rows) : rows.filter((z) => z.email)
+  const einw = useLoad(einwLaden)
+  const mitMail = typ === 'aktion' ? kampagnenEmpfaenger(rows) : rows.filter((z) => z.email)
+  const { senden: empf, ohne, erweiterbar } = empfaengerTeilen(typ, mitMail, einw.data?.mail || new Set(), freigabe)
   const bsp = empf[0]
 
   const senden = () => run(async () => {
-    if (typ === 'aktion' && (!freigabe || !text.includes('{abmelden}'))) throw new Error('Werberechtsgrundlage bestätigen und Abmeldehinweis erhalten.')
+    if (!text.includes('{abmelden}')) throw new Error('Der Platzhalter {abmelden} muss im Text bleiben. Kunden müssen sich abmelden können.')
     if (typ === 'aktion' && /…/.test(text)) throw new Error('Bitte den Text der Aktion ausfüllen (statt „…“).')
     const ergebnis = { ok: 0, fehler: [] }
-    for (let i = 0; i < empf.length; i++) {
-      const z = empf[i]
-      setStand({ i: i + 1, n: empf.length })
+    // Frisch prüfen: Einwilligungen können inzwischen widerrufen sein
+    const jetzt = empfaengerTeilen(typ, mitMail, (await einwLaden()).mail, freigabe).senden
+    for (let i = 0; i < jetzt.length; i++) {
+      const z = jetzt[i]
+      setStand({ i: i + 1, n: jetzt.length })
       const b = fuellen(betreff, z, firma)
       const t = fuellen(text, z, firma)
       const log = { kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ, bezug: z.bezug || bezug || null, kanal: 'email', empfaenger: z.email, betreff: b, text: t }
@@ -148,8 +160,9 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
   }
   return (
     <Modal title={`${TYPEN[typ].icon} ${TYPEN[typ].label}: ${empf.length} E-Mail${empf.length === 1 ? '' : 's'}`} onClose={onClose} wide
-      footer={<><Btn onClick={onClose} disabled={busy}>Abbrechen</Btn><Btn variant="primary" onClick={senden} disabled={busy || !empf.length || (typ === 'aktion' && !freigabe)}>{busy && stand ? `Sende ${stand.i}/${stand.n} …` : demoMode ? `An ${empf.length} senden (Demo)` : `An ${empf.length} senden`}</Btn></>}>
-      {rows.length > empf.length && <div className="hinweis">{rows.length - empf.length} ohne E-Mail-Adresse – die bitte per WhatsApp oder Telefon.</div>}
+      footer={<><Btn onClick={onClose} disabled={busy}>Abbrechen</Btn><Btn variant="primary" onClick={senden} disabled={busy || !empf.length}>{busy && stand ? `Sende ${stand.i}/${stand.n} …` : demoMode ? `An ${empf.length} senden (Demo)` : `An ${empf.length} senden`}</Btn></>}>
+      {rows.length > mitMail.length && <div className="hinweis">{rows.length - mitMail.length} ohne gültige oder mit doppelter E-Mail-Adresse.</div>}
+      {einw.data && ohne.length > 0 && !freigabe && <div className="hinweis">{ohne.length} ohne Einwilligung in Werbung – sie bekommen keine E-Mail.</div>}
       <div className="form">
         <Field label="Betreff" wide><input value={betreff} onChange={(e) => setBetreff(e.target.value)} /></Field>
         <Field label="Text – Platzhalter wie {anrede}, {kennzeichen}, {fahrzeug} werden je Kunde ersetzt" wide><textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} /></Field>
@@ -158,8 +171,8 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
         <div className="label">Vorschau für {bsp.kunde}</div>
         <pre className="mail-text"><b>{fuellen(betreff, bsp, firma)}</b>{'\n\n'}{fuellen(text, bsp, firma)}</pre>
       </>}
-      {typ === 'aktion' && <label><input type="checkbox" checked={freigabe} onChange={e => setFreigabe(e.target.checked)} /> Ich habe für alle Empfänger eine gültige Einwilligung oder sämtliche Voraussetzungen des § 7 Abs. 3 UWG geprüft.</label>}
-      <p className="muted">Ein fehlender Widerspruch allein erlaubt keine Werbung. Rechtsgrundlage und Abmeldehinweis vor Versand prüfen.</p>
+      {erweiterbar && ohne.length > 0 && <label className="field check"><input type="checkbox" checked={freigabe} onChange={e => setFreigabe(e.target.checked)} /><span>Auch an {ohne.length} ohne Einwilligung senden. Ich habe für sie alle Voraussetzungen des § 7 Abs. 3 UWG geprüft.</span></label>}
+      <p className="muted">Ein fehlender Widerspruch allein erlaubt keine Werbung. Auch Erinnerungen können Werbung sein.</p>
     </Modal>
   )
 }

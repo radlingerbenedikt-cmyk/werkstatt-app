@@ -30,6 +30,8 @@ const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
+const Impressum = lazy(() => import('./pages/Rechtliches').then((m) => ({ default: m.Impressum })))
+const Widerruf = lazy(() => import('./pages/Rechtliches').then((m) => ({ default: m.Widerruf })))
 const Datenschutzhinweis = lazy(() => import('./pages/Datenschutzhinweis'))
 const Dokumente = lazy(() => import('./pages/Dokumente'))
 const TeileZuordnen = lazy(() => import('./pages/TeileZuordnen'))
@@ -119,6 +121,8 @@ export default function App() {
   if (freigabeToken) return <SeitenLaden><Freigabe token={freigabeToken} /></SeitenLaden>
   if (portalToken) return <SeitenLaden><Portal token={portalToken} /></SeitenLaden>
   if (buchung) return <SeitenLaden><Termin /></SeitenLaden>
+  if (loc.pathname === '/impressum') return <SeitenLaden><Impressum /></SeitenLaden>
+  if (/^\/widerruf(\/|$)/.test(loc.pathname)) return <SeitenLaden><Widerruf token={loc.pathname.match(/^\/widerruf\/([0-9a-f-]{36})$/i)?.[1]} /></SeitenLaden>
   if (loc.pathname === '/datenschutz-hinweis') return <SeitenLaden><Datenschutzhinweis /></SeitenLaden>
   if (session === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
   if (!session) return <Login />

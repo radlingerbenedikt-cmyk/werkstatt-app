@@ -1,4 +1,4 @@
-import { DatenschutzLink } from './Datenschutzhinweis'
+import { RechtLinks } from './Rechtliches'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Modal, useAction, useLoad } from '../ui'
@@ -205,7 +205,7 @@ export default function Portal({ token }) {
             ? <>Wir erinnern Sie an HU und Reifenwechsel. <button className="link" onClick={() => erinnerungen(false)}>Keine Erinnerungen mehr</button></>
             : <>Sie bekommen keine Erinnerungen. <button className="link" onClick={() => erinnerungen(true)}>Wieder erinnern</button></>}
         </p>
-        <DatenschutzLink />
+        <RechtLinks />
       </div>
       {zahlen && <Modal title={`Rechnung ${zahlen.r.rechnungsnr} bezahlen`} onClose={() => setZahlen(null)}
         footer={<button className="btn primary" onClick={() => setZahlen(null)}>Fertig</button>}>

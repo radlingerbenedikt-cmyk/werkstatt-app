@@ -980,3 +980,6 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
   .karten .h-l1 { font-weight: 650; font-size: 1rem; }
   .karten .h-l3, .karten .h-l4, .karten .h-r2, .karten .h-r3 { color: var(--muted); }
 }
+.recht-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 22px 0 0; font-size: .9rem; }
+.recht-links a { padding: 8px 0; }
+.freigabe-box .field.check input { flex: 0 0 24px; width: 24px; height: 24px; padding: 0; }

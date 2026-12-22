@@ -4,7 +4,7 @@ import { fotoTeilbar } from "./lib/portalfotos"
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, Modal, useAction, useDialog, useLoad, useToast } from './ui'
-import { datumZeit, eur } from './lib/format'
+import { datum, datumZeit, eur, isoDatum } from './lib/format'
 import { verkleinern } from './lib/bild'
 import { mailSenden, signatur } from './MailVersand'
 import { abonnieren, mitCache, versuche } from './lib/offline'
@@ -250,6 +250,12 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
   const [senden, setSenden] = useState(null)
   const liste = useLoad(() => mitCache(`freigaben-${auftrag.id}`, async () => ({ l: await q(supabase.from('freigabe').select('*').eq('auftrag_id', auftrag.id).order('erstellt_am', { ascending: false })) })).then((x) => x.l), [auftrag.id])
   const gesperrt = ['abgerechnet', 'storniert'].includes(auftrag.status)
+  const ids = (liste.data || []).filter((x) => x.status === 'freigegeben').map((x) => x.id)
+  const vertraege = useLoad(async () => {
+    if (!ids.length) return {}
+    const [v, w] = await Promise.all([q(supabase.from('freigabe_vertrag').select('*').in('freigabe_id', ids)), q(supabase.from('widerruf').select('freigabe_id, eingang_am').in('freigabe_id', ids))]).catch(() => [[], []])
+    return Object.fromEntries(v.map((x) => [x.freigabe_id, { ...x, widerrufen: w.find((y) => y.freigabe_id === x.freigabe_id)?.eingang_am }]))
+  }, [ids.join()])
 
   const kopieren = async (fr) => {
     try { await navigator.clipboard.writeText(freigabeLink(fr.token)); toast.ok('Link kopiert – z. B. per WhatsApp schicken') } catch { toast.err('Kopieren nicht möglich: ' + freigabeLink(fr.token)) }
@@ -273,6 +279,8 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
               </div>
             </div>
             <Badge color={col}>{lab}</Badge>
+            {vertraege.data?.[fr.id]?.widerrufen ? <Badge color="rot">widerrufen {datum(vertraege.data[fr.id].widerrufen)}</Badge>
+              : vertraege.data?.[fr.id] && !vertraege.data[fr.id].sofort_beginn && isoDatum() <= vertraege.data[fr.id].frist_bis && <Badge color="gelb">erst nach dem {datum(vertraege.data[fr.id].frist_bis)} beginnen</Badge>}
             {fr.status === 'offen' && (
               <div className="actions">
                 <Btn className="small" onClick={() => kopieren(fr)}>Link kopieren</Btn>

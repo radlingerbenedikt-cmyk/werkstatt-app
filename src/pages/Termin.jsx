@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { rpc } from '../supabase'
 import { useLoad } from '../ui'
-import { DatenschutzLink } from './Datenschutzhinweis'
+import { RechtLinks } from './Rechtliches'
 
 /** Öffentliche Buchungsseite für Kunden: Leistung → Tag → Uhrzeit → Daten → fertig */
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
@@ -141,7 +141,7 @@ export default function Termin() {
           </>
         )}
         {fehler && !zeit && <div className="fehler" style={{ marginTop: 12 }}>{fehler}</div>}
-        <DatenschutzLink />
+        <RechtLinks />
       </div>
     </div>
   )

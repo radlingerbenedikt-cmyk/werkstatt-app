@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
-  '/steuerberater', '/datenuebernahme', '/einstellungen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/termin', '/datenschutz-hinweis']
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
 
 // Listen, deren erste Zeile zur Detailseite führt
 const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
@@ -128,11 +128,49 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     expect(fehler, 'Konsolenfehler beim Datenschutz').toEqual([])
   })
 
+  await test.step('Freigabe beauftragen, widerrufen und in der Werkstatt sehen', async () => {
+    await seiteOhneFehler(page, fehler, '/auftraege')
+    await page.locator('table tbody tr', { hasText: 'Mustermann' }).first().click()
+    await page.getByRole('button', { name: '+ Freigabe anfragen' }).click()
+    await page.getByLabel('Was ist zu tun?').fill('Widerrufstest Bremse')
+    await page.getByLabel('Preis netto (€)').fill('100')
+    await page.getByRole('button', { name: 'Anfrage erstellen' }).click()
+    await page.getByRole('dialog', { name: 'Freigabe-Anfrage an den Kunden' }).getByRole('button', { name: 'Schließen' }).first().click()
+    const auftrag = new URL(page.url()).hash.slice(1)
+    await page.locator('.freigabe-zeile', { hasText: 'Widerrufstest' }).getByRole('button', { name: 'Als Kunde öffnen' }).click()
+    await expect(page.getByText('Widerrufsbelehrung für Verbraucher')).toBeVisible()
+    await page.getByLabel('Ihr Name').fill('Max Mustermann')
+    await page.getByRole('button', { name: '✔ Freigeben' }).click()
+    await expect(page.getByText('Freiwillig. Ohne Haken')).toBeVisible()
+    await page.getByRole('button', { name: 'Ja, kostenpflichtig beauftragen' }).click()
+    await expect(page.getByText(/Wir beginnen nach dem/)).toBeVisible()
+    await page.getByRole('link', { name: 'Vertrag widerrufen' }).click()
+    await expect(page.getByLabel('Welcher Vertrag?')).toHaveValue(/Widerrufstest Bremse/)
+    await page.getByLabel('E-Mail für die Eingangsbestätigung').fill('max@beispiel.example')
+    await page.getByRole('button', { name: 'Weiter' }).click()
+    await page.getByRole('button', { name: 'Widerruf bestätigen' }).click()
+    await expect(page.getByText(/Ihr Widerruf ist am .* eingegangen/)).toBeVisible()
+    await seiteOhneFehler(page, fehler, auftrag)
+    await expect(page.locator('.freigabe-zeile', { hasText: 'Widerrufstest' }).getByText(/^widerrufen/)).toBeVisible()
+    await seiteOhneFehler(page, fehler, '/datenschutz?r=widerruf')
+    const zeile = page.locator('.dok-zeile', { hasText: 'Auftrag' }).filter({ hasText: 'Widerrufstest Bremse' }).first()
+    await zeile.getByRole('button', { name: 'Eingang bestätigen' }).click()
+    await expect(zeile.getByRole('button', { name: 'Eingang bestätigen' })).toHaveCount(0)
+    expect(fehler, 'Konsolenfehler beim Widerruf').toEqual([])
+  })
+
+  await test.step('Bewertungen nur mit Einwilligung', async () => {
+    await seiteOhneFehler(page, fehler, '/kundenbindung')
+    await page.getByRole('button', { name: 'Bewertungen' }).click()
+    const ohne = page.locator('.freigabe-zeile', { hasText: 'Keine Einwilligung für E-Mail-Werbung' }).first()
+    await expect(ohne.getByRole('checkbox')).toBeDisabled()
+  })
+
   await test.step('Am Handy ragt nichts über den Rand', async () => {
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
-    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis']) {
+    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,
