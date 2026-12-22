@@ -62,7 +62,7 @@ export async function ueben(ort, passwort) {
 
 async function main([ort = path.join(os.homedir(), 'Downloads')]) {
   if (!fs.existsSync(ort)) throw new Error(`„${ort}“ gibt es nicht.`)
-  console.log(`Suche die Sicherung in „${ort}“. Beim Tippen des Passworts bleibt die Zeile leer.`)
+  console.log(`Suche die Sicherung in „${ort}“.\n\n>>> JETZT das Sicherungspasswort tippen und Enter drücken. Man sieht beim Tippen nichts. <<<`)
   const r = await ueben(ort, await fragen('Sicherungspasswort: ', true))
   console.log(`\nGESCHAFFT: Die Sicherung vom ${new Date(r.manifest.erstellt_am).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })} Uhr lässt sich öffnen und vollständig zurückspielen.`)
   console.log(`  ${r.manifest.tabellen.length} Tabellen, ${r.manifest.datensaetze} Datensätze, darunter ${r.zahl.kunde} Kunden, ${r.zahl.fahrzeug} Fahrzeuge, ${r.zahl.auftrag} Aufträge, ${r.zahl.rechnung} Rechnungen`)
