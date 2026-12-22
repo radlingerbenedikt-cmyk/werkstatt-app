@@ -14,7 +14,7 @@ test('Restzeit: abgelaufen, 72 Stunden, Tage', () => {
 test('Fristen als Text; jede Frist der Datenbank hat eine Bezeichnung', () => {
   assert.deepEqual([1, 6, 12, 36, null].map(monateText), ['1 Monat', '6 Monate', '1 Jahr', '3 Jahre', 'keine Frist'])
   const sql = fs.readFileSync(new URL('../supabase/migrations/067_datenschutz.sql', import.meta.url), 'utf8')
-  const arten = [...sql.slice(sql.indexOf('insert into loeschfrist'), sql.indexOf('on conflict (art)')).matchAll(/\('(\w+)', \d/g)].map((m) => m[1]).sort()
+  const arten = [...sql.slice(sql.indexOf('insert into loeschfrist'), sql.indexOf('on conflict (art)')).matchAll(/\('(\w+)', \d/g)].map((m) => m[1]).concat('schriftverkehr' /* 085 */).sort()
   assert.deepEqual(Object.keys(FRIST_TEXT).sort(), arten)
 })
 test('Datenschutzhinweis: Pflichtangaben, eigene Fristen, ohne leere Zeilen', () => {

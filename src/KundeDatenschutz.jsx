@@ -60,13 +60,13 @@ export default function KundeDatenschutz({ k, onChange }) {
         {loeschen.hindernisse.length > 0
           ? <><p style={{ marginTop: 0 }}>Das geht im Moment noch nicht:</p><ul>{loeschen.hindernisse.map((h) => <li key={h}>{h}</li>)}</ul></>
           : <>
-            <p style={{ marginTop: 0 }}><b>Sofort weg:</b> Name, Anschrift, Telefon, E-Mail, Notizen, Kennzeichen, Fahrgestellnummer, Chat, Erinnerungen, Terminanfragen und Portal-Link. Auch im Änderungsprotokoll.</p>
+            <p style={{ marginTop: 0 }}><b>Sofort weg:</b> Name, Anschrift, Telefon, E-Mail, Notizen, Kennzeichen, Fahrgestellnummer, Chat, Teamnachrichten zum Auftrag, E-Mail-Verlauf, Erinnerungen, Terminanfragen und Portal-Link. Auch im Änderungsprotokoll.</p>
             <p><b>Bleibt vorerst:</b></p>
             <ul>
-              <li>{loeschen.rechnungen} Rechnungen mit Name und Anschrift (gesetzliche Aufbewahrung)</li>
+              <li>{loeschen.rechnungen} Rechnungen mit Name und Anschrift, dazu die E-Mails mit diesen Rechnungen (gesetzliche Aufbewahrung)</li>
               {loeschen.fotos > 0 && <li>{loeschen.fotos} Fotos und Unterschriften am Auftrag, Löschfrist: {monateText(loeschen.fristen.auftragsbeweise)}</li>}
               {loeschen.dokumente + loeschen.unfaelle > 0 && <li>{loeschen.dokumente} Dokumente und {loeschen.unfaelle} Unfallakten, Löschfrist: {monateText(loeschen.fristen.dokumente)}</li>}
-              {loeschen.leihvertraege > 0 && <li>{loeschen.leihvertraege} Leihwagen-Verträge</li>}
+              {loeschen.leihvertraege > 0 && <li>{loeschen.leihvertraege} Leihwagen-Verträge, Löschfrist: {monateText(loeschen.fristen.schriftverkehr)}</li>}
             </ul>
             <Field label="Grund" wide><input value={loeschen.grund} maxLength={500} onChange={(e) => setLoeschen({ ...loeschen, grund: e.target.value })} /></Field>
             <label className="field check" style={{ marginTop: 10 }}><input type="checkbox" checked={!!loeschen.sicher} onChange={(e) => setLoeschen({ ...loeschen, sicher: e.target.checked })} /><span>Mir ist klar, dass sich das nicht rückgängig machen lässt.</span></label>

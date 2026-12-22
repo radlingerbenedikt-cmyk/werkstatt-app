@@ -16,6 +16,7 @@ export const FRIST_TEXT = {
   nachrichten: ['Verschickte Erinnerungen', 'nach dem Versand'],
   auftragsbeweise: ['Fotos und Unterschriften am Auftrag', 'nach Ende des Jahres der Fertigstellung'],
   dokumente: ['Unfalldaten und unterschriebene Dokumente', 'nach Ende des Jahres'],
+  schriftverkehr: ['E-Mail-Verlauf, Leihwagen-Verträge und Widerrufe', 'nach Ende des Jahres'],
   kunden: ['Kunden ohne neuen Kontakt anonymisieren', 'nach Ende des Jahres mit dem letzten Kontakt'],
 }
 export const monateText = (m) => m == null ? 'keine Frist' : m % 12 === 0 ? (m === 12 ? '1 Jahr' : `${m / 12} Jahre`) : m === 1 ? '1 Monat' : `${m} Monate`
@@ -79,7 +80,7 @@ export const DIENSTLEISTER = [
 ]
 
 const NAMEN = { fahrzeuge: 'Fahrzeuge', auftraege: 'Aufträge', freigaben: 'Kostenfreigaben', rechnungen: 'Rechnungen', zahlungen: 'Zahlungen', mahnungen: 'Mahnungen', versand: 'Verschickte Belege', erinnerungen: 'Erinnerungen und Nachrichten',
-  chat: 'Chat', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', tickets: 'Tickets', bonus: 'Bonuspunkte', einwilligungen: 'Einwilligungen', widerrufe: 'Widerrufe von Verträgen' }
+  chat: 'Chat', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', tickets: 'Tickets', widerrufe: 'Widerrufe', bonus: 'Bonuspunkte', einwilligungen: 'Einwilligungen', widerrufe: 'Widerrufe von Verträgen' }
 const FELD = { anzeigename: 'Name', kundennr: 'Kundennummer', auftragsnr: 'Auftrag', rechnungsnr: 'Rechnung', annahme_am: 'Annahme', erstellt_am: 'erstellt', eingelagert_am: 'eingelagert', ausgelagert_am: 'ausgelagert', kundenwunsch: 'Kundenwunsch', interne_notiz: 'Notiz', strasse: 'Straße', plz: 'PLZ', email: 'E-Mail',
   fin: 'Fahrgestellnummer', km_stand: 'km-Stand', naechste_hu: 'nächste HU', erinnerung_ok: 'Erinnerungen erlaubt', brutto: 'Betrag', eingang_am: 'Eingang', erteilt_am: 'erteilt', widerrufen_am: 'widerrufen', fahrer_geburtsdatum: 'Geburtsdatum', fuehrerschein_nr: 'Führerschein', gesendet_am: 'gesendet', empfaenger: 'Empfänger', unterschrieben_am: 'unterschrieben' }
 const lesbar = (k, v) => {

@@ -250,6 +250,14 @@ begin
   hinweis := case when n = 6 then '' else '084_plausibel.sql (erneut) ausführen' end;
   return next;
 
+  -- 085
+  nr := 34; pruefung := '085 Kundendaten vollständig löschen';
+  ok := exists (select 1 from pg_proc p where p.oid = to_regprocedure('werkstatt_intern.kunde_leeren(uuid)') and p.prosrc like '%kunde_rest_leeren%')
+        and exists (select 1 from pg_proc p where p.oid = to_regprocedure('public.loeschfrist_ausfuehren(text)') and p.prosrc like '%schriftverkehr%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '085_vollstaendig_loeschen.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
