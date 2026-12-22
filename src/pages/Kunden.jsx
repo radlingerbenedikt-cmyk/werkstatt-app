@@ -19,6 +19,7 @@ import Betriebsstoffe from './Betriebsstoffe'
 import Wartungsintervalle from './Wartungsintervalle'
 import { clean, datum, eur, num, pick } from '../lib/format'
 import { AUFTRAG_STATUS, sucheKunden } from '../lib/daten'
+import { useAendern } from '../useAendern'
 
 const KUNDE_FELDER = ['typ', 'anrede', 'vorname', 'nachname', 'firmenname', 'strasse', 'plz', 'ort', 'land', 'telefon',
   'mobil', 'email', 'ust_id', 'leitweg_id', 'ist_kooperationspartner', 'aufschlag_prozent', 'zahlungsziel_tage', 'notiz', 'aktiv', 'alt_nr']
@@ -71,14 +72,16 @@ function KennzeichenSuche() {
 }
 
 export function KundeForm({ kunde, onClose, onSaved }) {
+  const aendern = useAendern(kunde)
   const [f, set] = useForm(kunde || { typ: 'privat', land: 'DE', aktiv: true })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     if (!f.nachname && !f.firmenname) throw new Error('Name oder Firmenname angeben')
     const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
     const r = kunde
-      ? await q(supabase.from('kunde').update(d).eq('id', kunde.id).select().single())
+      ? await aendern('kunde', d)
       : await q(supabase.from('kunde').insert(d).select().single())
+    if (!r) return false
     onSaved?.(r)
     onClose()
   }, 'Kunde gespeichert')
@@ -114,6 +117,7 @@ const FAHRZEUG_FELDER = ['kunde_id', 'kennzeichen', 'fin', 'hsn', 'tsn', 'marke'
   'erstzulassung', 'naechste_hu', 'km_stand', 'km_datum', 'notiz', 'aktiv']
 
 export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
+  const aendern = useAendern(fahrzeug)
   const [f, set] = useForm(fahrzeug || { kunde_id: kundeId, aktiv: true })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
@@ -122,8 +126,9 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
     if (d.fin) d.fin = d.fin.toUpperCase().replace(/\s/g, '')
     if (d.fin && d.fin.length !== 17) throw new Error('FIN muss 17 Zeichen haben')
     const r = fahrzeug
-      ? await q(supabase.from('fahrzeug').update(d).eq('id', fahrzeug.id).select().single())
+      ? await aendern('fahrzeug', d)
       : await q(supabase.from('fahrzeug').insert(d).select().single())
+    if (!r) return false
     onSaved?.(r)
     onClose()
   }, 'Fahrzeug gespeichert')

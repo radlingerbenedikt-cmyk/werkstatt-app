@@ -11,6 +11,7 @@ import Datensicherung from '../Datensicherung'
 import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
 import { saetzeLesen, ustSaetze } from '../lib/steuer'
+import { useAendern } from '../useAendern'
 
 const ARBEITSTAGE = ['mo','di','mi','do','fr','sa','so']
 const ARBEITSFELDER = ARBEITSTAGE.map(d => `arbeitszeit_${d}`)
@@ -25,6 +26,7 @@ const ZAHLEN = ['standard_ust', 'standard_zahlungsziel_tage', 'stundensatz_netto
 
 export default function Einstellungen() {
   const { firma, reloadFirma } = useFirma()
+  const aendern = useAendern(firma)
   const [f, set] = useForm(firma || {
     standard_ust: 19, standard_zahlungsziel_tage: 14, aufschlag_teile_prozent: 30, aufschlag_kooperation_prozent: 15,
   })
@@ -43,10 +45,11 @@ export default function Einstellungen() {
       if (f[k] != null && f[k] !== '' && (!Number.isFinite(v) || v < 0 || (k === 'plan_arbeitswochen_jahr' && (v <= 0 || v > 52)))) throw new Error('Bitte gültige Planwerte eingeben (Arbeitswochen über 0 bis 52).')
     }
     const saetze = Array.isArray(f.ust_saetze) || f.ust_saetze == null ? ustSaetze(firma) : saetzeLesen(f.ust_saetze)
-    const daten = { ...clean(pick(f, FELDER), ZAHLEN), ust_saetze: saetze, geaendert_am: new Date().toISOString() }
+    const daten = { ...clean(pick(f, FELDER), ZAHLEN), ust_saetze: saetze }
     for (const k of [...ARBEITSFELDER, ...PLANFELDER]) if (f[k] == null || f[k] === '') daten[k] = null
-    if (firma) await q(supabase.from('firma').update(daten).eq('id', 1))
-    else await q(supabase.from('firma').insert({ ...daten, id: 1 }))
+    const stand = { geaendert_am: new Date().toISOString() }
+    if (firma) { if (!(await aendern('firma', daten, stand))) return false }
+    else await q(supabase.from('firma').insert({ ...daten, ...stand, id: 1 }))
     await reloadFirma()
   }, 'Firmendaten gespeichert')
 

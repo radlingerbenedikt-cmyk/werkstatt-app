@@ -8,6 +8,7 @@ import { KATEGORIEN, katLabel } from '../lib/daten'
 import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
 import Lagercontrolling from './Lagercontrolling'
+import { useAendern } from '../useAendern'
 
 const FELDER = ['artikelnr', 'bezeichnung', 'kategorie', 'einheit', 'hersteller', 'herstellernr', 'ean', 'lieferant_id',
   'ek_netto', 'vk_netto', 'ust_satz', 'austauschteil', 'pfand_netto', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
@@ -100,6 +101,7 @@ export default function Artikel() {
 }
 
 export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
+  const aendern = useAendern(artikel)
   const [f, set] = useForm(artikel || { kategorie: 'teil', einheit: 'Stk', ust_satz: 19, ek_netto: 0, mindestbestand: 0, aktiv: true, ...vorgabe })
   const { firma } = useFirma()
   const lieferanten = useLoad(() => q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')))
@@ -108,8 +110,9 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
     if (!f.artikelnr || !f.bezeichnung) throw new Error('Artikelnummer und Bezeichnung sind Pflicht')
     const d = clean(pick(f, FELDER), ZAHLEN)
     const r = artikel
-      ? await q(supabase.from('artikel').update(d).eq('id', artikel.id).select().single())
+      ? await aendern('artikel', d)
       : await q(supabase.from('artikel').insert(d).select().single())
+    if (!r) return false
     onSaved?.(r)
     onClose()
   }, 'Artikel gespeichert')

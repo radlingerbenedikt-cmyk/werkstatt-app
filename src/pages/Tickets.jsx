@@ -8,6 +8,7 @@ import { neuesAktualisieren } from '../lib/neues'
 import { useZiehen } from '../lib/ziehen'
 import { autorName } from '../ChatThread'
 import { T_ART, T_PRIO, T_STATUS, filtern, sortiert, ticketNr, ueberfaellig } from '../lib/tickets'
+import { useAendern } from '../useAendern'
 
 const SPALTEN = 'id, nr, titel, beschreibung, art, prioritaet, status, zustaendig, faellig, kunde_id, auftrag_id, erledigt_am, erstellt_am, erstellt_von, kunde(anzeigename), auftrag(auftragsnr)'
 export const ticketsLaden = () => Promise.all([
@@ -85,6 +86,7 @@ function TicketLaden({ id, team, onClose, onDone }) {
 }
 
 function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
+  const aendern = useAendern(t)
   const [run, busy] = useAction()
   const [f, set, setF] = useForm(t ? { ...t, beschreibung: t.beschreibung || '', zustaendig: t.zustaendig || '', faellig: t.faellig || '' }
     : { titel: vorgabe.get('titel') || '', beschreibung: vorgabe.get('text') || '', art: vorgabe.get('art') || 'aufgabe', prioritaet: 'normal', status: 'neu', zustaendig: '', faellig: '', kunde_id: vorgabe.get('kunde'), auftrag_id: vorgabe.get('auftrag') })
@@ -101,7 +103,7 @@ function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
   const kommentar = async () => { if (kom.trim()) { await q(supabase.from('ticket_eintrag').insert({ ticket_id: t.id, text: kom.trim() })); setKom('') } }
   const speichern = () => run(async () => {
     if (!f.titel.trim()) throw new Error('Bitte kurz schreiben, worum es geht')
-    if (t) { await q(supabase.from('ticket').update(satz()).eq('id', t.id)); await kommentar() } else await q(supabase.from('ticket').insert(satz()))
+    if (t) { if (!(await aendern('ticket', satz()))) return false; await kommentar() } else await q(supabase.from('ticket').insert(satz()))
     onDone(); onClose()
   }, t ? 'Gespeichert' : 'Ticket angelegt')
   const senden = () => run(async () => { await kommentar(); verlauf.reload(); onDone() })

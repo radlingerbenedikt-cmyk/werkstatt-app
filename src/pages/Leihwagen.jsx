@@ -10,6 +10,7 @@ import { leihvertragPdf } from '../lib/dokument-pdf'
 import { FotoKnopf, Unterschrift } from '../Annahme'
 import PdfViewer from '../PdfViewer'
 import { Vorlagen } from './Dokumente'
+import { useAendern } from '../useAendern'
 
 const VOLL = '*, kunde(id, typ, anzeigename, telefon, mobil, strasse, plz, ort), leihwagen(*), auftrag(id, auftragsnr, status)'
 const STATUS = { reserviert: ['blau', 'reserviert'], ausgegeben: ['orange', 'unterwegs'], zurueck: ['gruen', 'zurück'], storniert: ['grau', 'storniert'] }
@@ -116,6 +117,7 @@ function Vertraege({ d, onVertrag }) {
 }
 
 function WagenForm({ wagen, onClose, onSaved }) {
+  const aendern = useAendern(wagen)
   const [f, set] = useForm({ kennzeichen: '', marke: '', modell: '', fin: '', kraftstoff: '', km_stand: 0, naechste_hu: '', versicherung: '', vermietfahrzeug: false, tagessatz_brutto: 0, km_frei_tag: '', mehrkm_brutto: 0, kaution: 0, selbstbeteiligung: '', schaeden: '', notiz: '', aktiv: true, ...wagen })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
@@ -123,7 +125,7 @@ function WagenForm({ wagen, onClose, onSaved }) {
     const { id, erstellt_am: _e, ...rest } = f
     const z = clean({ ...rest, kennzeichen: f.kennzeichen.trim().toUpperCase(), fin: (f.fin || '').trim().toUpperCase() }, ['km_stand', 'tagessatz_brutto', 'km_frei_tag', 'mehrkm_brutto', 'kaution', 'selbstbeteiligung'])
     for (const k of ['km_stand', 'tagessatz_brutto', 'mehrkm_brutto', 'kaution']) z[k] = z[k] || 0
-    await q(id ? supabase.from('leihwagen').update(z).eq('id', id) : supabase.from('leihwagen').insert(z))
+    if (id) { if (!(await aendern('leihwagen', z))) return false } else await q(supabase.from('leihwagen').insert(z))
     onSaved()
   }, 'Leihwagen gespeichert')
   const p = { f, set }

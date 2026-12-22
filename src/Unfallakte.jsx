@@ -9,6 +9,7 @@ import { dokumentPdf } from './lib/dokument-pdf'
 import { NachrichtModal, Unterschrift } from './Annahme'
 import { signatur } from './MailVersand'
 import PdfViewer from './PdfViewer'
+import { useAendern } from './useAendern'
 
 const LEER = { art: 'haftpflicht', unfall_am: '', unfall_ort: '', hergang: '', polizei_az: '', versicherung: '', versicherung_email: '', schadennummer: '', versicherungsnr: '', gegner_name: '', gegner_kennzeichen: '', gutachter: '', gutachten_nr: '', anwalt: '', selbstbeteiligung: '', vorsteuerabzug: false }
 const ARTEN = [{ value: 'haftpflicht', label: 'Haftpflicht (Gegner zahlt)' }, { value: 'vollkasko', label: 'Vollkasko' }, { value: 'teilkasko', label: 'Teilkasko' }]
@@ -57,12 +58,14 @@ export default function Unfallakte({ auftrag, positionen = [] }) {
 }
 
 function UnfallForm({ auftragId, u, onClose, onSaved }) {
+  const aendern = useAendern(u)
   const [f, set] = useForm({ ...LEER, ...Object.fromEntries(Object.entries(u || {}).map(([k, v]) => [k, v ?? ''])) })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     const { id, erstellt_am: _e, auftrag_id: _a, ...rest } = f
     const z = clean(rest, ['selbstbeteiligung'])
-    await q(id ? supabase.from('unfall').update(z).eq('id', id) : supabase.from('unfall').insert({ ...z, auftrag_id: auftragId })); onSaved()
+    if (id) { if (!(await aendern('unfall', z))) return false } else await q(supabase.from('unfall').insert({ ...z, auftrag_id: auftragId }))
+    onSaved()
   }, 'Schadendaten gespeichert')
   const p = { f, set }, kasko = f.art !== 'haftpflicht'
   return <Modal title="Schadendaten" onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>

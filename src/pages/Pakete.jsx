@@ -48,10 +48,12 @@ function PaketForm({ paket, onClose, onSaved }) {
     if (!pos.length) throw new Error('Mindestens eine Position')
     const daten = { name: k.name.trim(), beschreibung: k.beschreibung.trim() || null, festpreis_netto: zahl(k.festpreis), aktiv: k.aktiv }
     const p = paket ? await q(supabase.from('paket').update(daten).eq('id', paket.id).select().single()) : await q(supabase.from('paket').insert(daten).select().single())
-    if (paket) await q(supabase.from('paket_position').delete().eq('paket_id', p.id))
+    // Erst die neuen anlegen, dann die alten löschen: Bricht das Netz dazwischen ab, ist das Paket nicht leer
+    const alte = paket ? (await q(supabase.from('paket_position').select('id').eq('paket_id', p.id))).map((x) => x.id) : []
     await q(supabase.from('paket_position').insert(pos.map((x, i) => ({
       paket_id: p.id, pos: i + 1, artikel_id: x.artikel_id || null, bezeichnung: x.bezeichnung.trim() || 'Position', menge: zahl(x.menge) || 1, einheit: x.einheit || 'Stk', einzelpreis_netto: zahl(x.einzelpreis_netto),
     }))))
+    if (alte.length) await q(supabase.from('paket_position').delete().in('id', alte))
     onSaved()
   }, 'Paket gespeichert')
   const loeschen = async () => {

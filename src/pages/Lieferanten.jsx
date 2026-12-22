@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, In, Loading, Modal, Page, Table, Txt, useAction, useForm, useLoad } from '../ui'
 import { clean, pick } from '../lib/format'
+import { useAendern } from '../useAendern'
 
 const FELDER = ['name', 'kundennr_bei_lieferant', 'strasse', 'plz', 'ort', 'telefon', 'email', 'ust_id', 'steuernummer', 'notiz', 'aktiv', 'skonto_prozent', 'skonto_tage', 'zahlungsziel_tage', 'shop_url']
 
@@ -28,6 +29,7 @@ export default function Lieferanten() {
 }
 
 export function LieferantForm({ lieferant, onClose, onSaved }) {
+  const aendern = useAendern(lieferant)
   const [f, set] = useForm(lieferant || { aktiv: true })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
@@ -35,8 +37,9 @@ export function LieferantForm({ lieferant, onClose, onSaved }) {
     if (f.shop_url && !/^https:\/\/\S+$/i.test(f.shop_url.trim())) throw new Error('Die Shop-Adresse muss mit https:// beginnen')
     const d = clean(pick(f, FELDER), ['skonto_prozent', 'skonto_tage', 'zahlungsziel_tage'])
     const r = lieferant
-      ? await q(supabase.from('lieferant').update(d).eq('id', lieferant.id).select().single())
+      ? await aendern('lieferant', d)
       : await q(supabase.from('lieferant').insert(d).select().single())
+    if (!r) return false
     onSaved?.(r)
     onClose()
   }, 'Lieferant gespeichert')

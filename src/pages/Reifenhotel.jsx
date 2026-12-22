@@ -6,6 +6,7 @@ import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import ReifenAngebote from '../ReifenAngebote'
 import PdfViewer from '../PdfViewer'
 import { useFirma } from '../App'
+import { useAendern } from '../useAendern'
 
 const FELDER = ['kunde_id', 'fahrzeug_id', 'lagerplatz', 'saison', 'hersteller', 'profil', 'dimension', 'li_si', 'dot',
   'profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'mit_felge', 'felgen_info', 'runflat', 'rdks', 'zustand_notiz',
@@ -63,6 +64,7 @@ export default function Reifenhotel() {
 }
 
 function EinlagerungForm({ eintrag, onClose, onSaved }) {
+  const aendern = useAendern(eintrag)
   const [f, set] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
   const [kunde, setKunde] = useState(eintrag?.kunde ? { ...eintrag.kunde, id: eintrag.kunde_id } : null)
   const [etikett, setEtikett] = useState(null)
@@ -76,7 +78,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
     if (!kunde) throw new Error('Kunde wählen')
     if (!f.lagerplatz) throw new Error('Lagerplatz angeben')
     const d = clean(pick({ ...f, kunde_id: kunde.id }, FELDER), ZAHLEN)
-    if (eintrag) await q(supabase.from('reifeneinlagerung').update(d).eq('id', eintrag.id))
+    if (eintrag) { if (!(await aendern('reifeneinlagerung', d))) return false }
     else await q(supabase.from('reifeneinlagerung').insert(d))
     onSaved()
     onClose()

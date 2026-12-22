@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 460 – Formulare überschreiben sich nicht mehr gegenseitig
+- **`useAendern(alt)`** (`src/useAendern.js`, Logik in `src/lib/aendern.js`): Kunde, Fahrzeug, Artikel, Lieferant, Leihwagen, Reifen, Unfall, Ticket und Einstellungen speichern nur geänderte Felder. Hat jemand anderes dasselbe Feld inzwischen anders geändert, zeigt die App beide Werte und fragt nach. Neue Formulare für bestehende Datensätze sollen denselben Weg gehen.
+- **Pakete:** Neue Positionen werden angelegt, bevor die alten gelöscht werden. Vorher konnte ein Netzabbruch ein leeres Paket hinterlassen.
+- **Grenze:** Zwischen Nachsehen und Speichern liegen Sekundenbruchteile, in denen eine Änderung am selben Feld noch durchrutschen kann.
+
 ## Stand 459 – Nichts doppelt buchen
 - **Migration 086:** Zwei Geräte konnten denselben Auftrag gleichzeitig abrechnen; jetzt sperrt die Datenbank je Auftrag und lehnt die zweite Rechnung ab, auch beim Festschreiben alter Doppelentwürfe. Nach einem Storno geht es wieder.
 - **Gleiche Zahlung, Lagerbewegung oder Bonusbuchung** innerhalb von zwei Minuten wird abgelehnt, außer die Bemerkung ist anders. Jede Mahnstufe je Rechnung nur einmal in 24 Stunden.
