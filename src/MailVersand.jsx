@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { supabase, q, demoMode } from './supabase'
 import { useFirma } from './App'
-import { Btn, Field, Modal, useAction } from './ui'
+import { Btn, Field, Modal, useAction, useToast } from './ui'
 import { datum, eur } from './lib/format'
+import { OHNE_VERMERK, mitVermerk } from './lib/versand'
 import { xrechnungFehlend, xrechnungXml } from './lib/xrechnung'
 
 const b64 = (bytes) => {
@@ -59,6 +60,7 @@ export async function mailSenden(body) {
     try { msg = (await error.context.json()).error } catch { /* keine JSON-Antwort */ }
     if (msg) throw Object.assign(new Error(msg), { grenze: status === 429 })
     if (status === 404 || /Failed to send a request/i.test(error.message)) {
+      if (status !== 404) throw new Error('Keine Antwort vom Versand. Vielleicht ist die E-Mail trotzdem raus: Bitte im Postfach unter „Gesendet“ nachsehen, bevor du noch einmal sendest. Klappt es nie, ist die Funktion „mail-senden“ in Supabase noch nicht eingerichtet.')
       throw new Error('Die Versand-Funktion „mail-senden“ ist in Supabase noch nicht eingerichtet (siehe Anleitung, Abschnitt E-Mail-Versand).')
     }
     if (status === 401 || status === 403) throw new Error('Nicht berechtigt – bitte neu anmelden.')
@@ -75,6 +77,7 @@ export async function mailSenden(body) {
 export default function MailModal({ art, rechnung, daten, offen, pdfBytes, onClose, onSent }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
+  const toast = useToast()
   const kundeMail = daten.K.email || ''
   const gewerbe = daten.K.typ === 'gewerbe'
   const [an, setAn] = useState(kundeMail)
@@ -109,15 +112,10 @@ export default function MailModal({ art, rechnung, daten, offen, pdfBytes, onClo
       return
     }
     const log = { rechnung_id: rechnung.id, art, empfaenger: empf, cc, betreff, text, anhaenge: anhaenge.map((a) => a.dateiname) }
-    try {
-      const r = await mailSenden({ an: empf, cc, betreff, text, antwortAn: firma?.email, anhaenge })
-      await q(supabase.from('rechnung_versand').insert({ ...log, status: 'gesendet', nachricht_id: r.id || null }))
-    } catch (e) {
-      await q(supabase.from('rechnung_versand').insert({ ...log, status: 'fehler', fehler: e.message })).catch(() => {})
-      throw e
-    }
+    const { vermerkt } = await mitVermerk(() => mailSenden({ an: empf, cc, betreff, text, antwortAn: firma?.email, anhaenge }), (v) => q(supabase.from('rechnung_versand').insert({ ...log, ...v })))
+    if (!vermerkt) toast.err(new Error(OHNE_VERMERK))
     if (speichern && empf !== kundeMail && rechnung.kunde_id) {
-      await q(supabase.from('kunde').update({ email: empf }).eq('id', rechnung.kunde_id))
+      await q(supabase.from('kunde').update({ email: empf }).eq('id', rechnung.kunde_id)).catch(() => toast.err(new Error('Die E-Mail ist verschickt. Nur die neue Adresse ließ sich nicht beim Kunden speichern.')))
     }
     onSent?.()
     onClose()
@@ -175,13 +173,8 @@ export function TestMailButton() {
     if (demoMode) throw new Error('In der Demo werden keine E-Mails verschickt.')
     const betreff = 'Test-Mail aus der Werkstatt-App'
     const text = `Hallo,\n\nwenn du diese E-Mail liest, funktioniert der Rechnungsversand.\n\n${signatur(firma)}`
-    try {
-      const r = await mailSenden({ an: firma.email, betreff, text, anhaenge: [] })
-      await q(supabase.from('rechnung_versand').insert({ art: 'test', empfaenger: firma.email, betreff, text, status: 'gesendet', nachricht_id: r.id || null }))
-    } catch (e) {
-      await q(supabase.from('rechnung_versand').insert({ art: 'test', empfaenger: firma.email, betreff, text, status: 'fehler', fehler: e.message })).catch(() => {})
-      throw e
-    }
+    const log = { art: 'test', empfaenger: firma.email, betreff, text }
+    await mitVermerk(() => mailSenden({ an: firma.email, betreff, text, anhaenge: [] }), (v) => q(supabase.from('rechnung_versand').insert({ ...log, ...v })))
   }, `Test-Mail an ${firma?.email} gesendet – bitte Postfach prüfen`)
   return <Btn onClick={test} disabled={busy}>Test-Mail an mich senden</Btn>
 }

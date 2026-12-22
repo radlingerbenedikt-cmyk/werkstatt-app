@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 462 – In einem Zug
+- **Migration 088:** `wareneingang_anlegen` (E-Rechnung samt Lieferant, Artikeln und Posteingang), `bestellung_anlegen` und `sammelrechnung_erstellen` laufen jeweils in einer Transaktion.
+- **Versand:** `mitVermerk` in `src/lib/versand.js` trennt Versand und Protokoll. Ist die Mail raus und nur der Vermerk scheitert, meldet die App keinen Fehler mehr, der zum zweiten Senden verleitet.
+- **Datenübernahme:** `blockweise` in `src/lib/bloecke.js` macht nach einem Abbruch dort weiter, wo es aufgehört hat. Der Anfangsbestand richtet sich nach dem Bestand zum Zeitpunkt der Buchung.
+
 ## Stand 461 – Ganz oder gar nicht
 - **Migration 087:** `hu_abrechnen` übernimmt die HU-Sammelrechnung in einer Transaktion. `menge_plus` zählt beim Scannen in der Datenbank hoch, `auftrag_notiz` hängt Notizen an, `pos_tauschen` tauscht Positionen in einem Schritt, `aa_pos_frei` vergibt bei Gleichstand die nächste freie Positionsnummer. Vorher las die App den alten Wert, rechnete und schrieb zurück.
 - **Vergessene Positionen:** Der Plausi-Wächter vergleicht vor dem Festschreiben den Rechnungsentwurf mit dem Auftrag und nennt, was erst danach dazukam oder mehr wurde.

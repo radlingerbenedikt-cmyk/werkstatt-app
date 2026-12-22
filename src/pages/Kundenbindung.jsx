@@ -6,6 +6,7 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit } from '../lib/format'
 import { mailSenden } from '../MailVersand'
+import { mitVermerk } from '../lib/versand'
 import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen } from '../lib/werbung'
 import { TYPEN, VORLAGEN, fuellen, kurzFuerWhatsApp, waNr } from '../lib/kundentexte'
 
@@ -138,11 +139,12 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
       const t = fuellen(text, z, firma)
       const log = { kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ, bezug: z.bezug || bezug || null, kanal: 'email', empfaenger: z.email, betreff: b, text: t }
       try {
-        if (!demoMode) await mailSenden({ an: z.email, betreff: b, text: t, antwortAn: firma?.email, anhaenge: [] })
-        await protokoll([{ ...log, status: 'gesendet' }])
+        const { vermerkt } = await mitVermerk(async () => demoMode ? null : mailSenden({ an: z.email, betreff: b, text: t, antwortAn: firma?.email, anhaenge: [] }),
+          ({ status, fehler }) => protokoll([{ ...log, status, ...(fehler ? { fehler } : {}) }]))
         ergebnis.ok++
+        // Ohne Vermerk stünde der Kunde beim nächsten Mal wieder auf der Liste
+        if (!vermerkt) { ergebnis.fehler.push(`${z.kunde}: E-Mail ist verschickt, aber nicht vermerkt. Versand angehalten, ${jetzt.length - i - 1} E-Mails sind noch offen.`); break }
       } catch (e) {
-        await protokoll([{ ...log, status: 'fehler', fehler: e.message }]).catch(() => {})
         ergebnis.fehler.push(`${z.kunde}: ${e.message}`)
         if (e.grenze) { ergebnis.fehler.push(`Versand angehalten. ${jetzt.length - i} E-Mails sind noch offen.`); break }
       }

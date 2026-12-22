@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { supabase, q, demoMode } from '../supabase'
+import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Loading, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, num } from '../lib/format'
@@ -41,9 +41,8 @@ function Vorschlag() {
     if (!g.id) throw new Error('Diesen Artikeln ist kein Lieferant zugeordnet – bitte im Artikelstamm eintragen.')
     const pos = g.rows.filter((r) => !aus[r.artikel_id] && wert(r) > 0)
     if (!pos.length) throw new Error('Keine Position ausgewählt')
-    const b = await q(supabase.from('bestellung').insert({ lieferant_id: g.id }).select().single())
-    await q(supabase.from('bestellposition').insert(pos.map((r) => ({ bestellung_id: b.id, artikel_id: r.artikel_id, bezeichnung: r.bezeichnung, artikelnr: r.artikelnr, menge: wert(r), einheit: r.einheit, ek_netto: r.ek_netto }))))
-    nav(`/bestellungen/${b.id}`)
+    const id = await rpc('bestellung_anlegen', { p_lieferant: g.id, p_positionen: pos.map((r) => ({ artikel_id: r.artikel_id, bezeichnung: r.bezeichnung, artikelnr: r.artikelnr, menge: wert(r), einheit: r.einheit, ek_netto: r.ek_netto })) })
+    nav(`/bestellungen/${id}`)
   }, 'Bestellung angelegt')
 
   return (

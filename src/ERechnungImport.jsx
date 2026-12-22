@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase, q } from './supabase'
+import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Loading, Modal, SearchSelect, Table, useAction, useLoad } from './ui'
 import { datum, eur, num } from './lib/format'
@@ -72,56 +72,18 @@ export default function ERechnungImport({ daten, onClose, onSaved }) {
   const anlegen = () => run(async () => {
     if (gutschrift) throw new Error('Gutschriften bitte als Retoure im Lager buchen.')
     if (!gewaehlt.length) throw new Error('Keine Position ausgewählt')
-    // 1. Lieferant
-    let lieferant = info.lieferant
-    if (!lieferant) {
-      const L = daten.lieferant
-      lieferant = await q(supabase.from('lieferant').insert({
-        name: L.name || 'Unbekannter Lieferant', ust_id: L.ust_id, steuernummer: L.steuernummer,
-        strasse: L.strasse, plz: L.plz, ort: L.ort, email: L.email, telefon: L.telefon,
-        notiz: 'Automatisch aus E-Rechnung angelegt',
-      }).select().single())
-    }
-    // 2. Fehlende Artikel anlegen
-    const artikelIds = []
-    for (const z of gewaehlt) {
-      if (z.artikel) { artikelIds.push(z.artikel.id); continue }
-      let nr = z.artikelnr || z.ean || `${(lieferant.name || 'LF').slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}${artikelIds.length}`
-      const existiert = await q(supabase.from('artikel').select('id').eq('artikelnr', nr).limit(1))
-      if (existiert.length) nr = `${nr}-${lieferant.name.slice(0, 3).toUpperCase()}`
-      const a = await q(supabase.from('artikel').insert({
-        artikelnr: nr, bezeichnung: z.bezeichnung, kategorie: z.kategorie, einheit: z.einheit,
-        ean: z.ean, herstellernr: z.kaeufer_artikelnr, lieferant_id: lieferant.id, ek_netto: z.ek_netto,
-        ust_satz: z.ust_satz ?? 19,
-      }).select().single())
-      artikelIds.push(a.id)
-    }
-    // 3. Wareneingang mit Original-Beleg
-    let w
-    try {
-      w = await q(supabase.from('wareneingang').insert({
-        lieferant_id: lieferant.id,
-        rechnung_lieferant_nr: daten.nr,
-        datum: daten.lieferdatum || daten.datum,
-        beleg_xml: daten.xml,
-        beleg_format: daten.format,
-        beleg_netto: daten.netto,
-        beleg_ust: daten.ust,
-        beleg_brutto: daten.brutto,
-        faellig_am: daten.faellig,
-        skonto_prozent: skontoAusXml(daten.xml, daten.datum)?.skonto_prozent ?? null,
-        skonto_bis: skontoAusXml(daten.xml, daten.datum)?.skonto_bis ?? null,
-        notiz: `Import aus E-Rechnung (${daten.quelle})`,
-      }).select().single())
-    } catch (e) {
-      if (/duplicate|unique|lieferantenrechnung/i.test(e.message)) throw new Error(`Rechnung ${daten.nr} von ${lieferant.name} wurde bereits importiert.`)
-      throw e
-    }
-    // 4. Positionen
-    await q(supabase.from('wareneingang_position').insert(gewaehlt.map((z, i) => ({
-      wareneingang_id: w.id, pos: i + 1, artikel_id: artikelIds[i], menge: z.menge, ek_netto: z.ek_netto,
-      bemerkung: z.artikelnr ? `Lief.-Nr. ${z.artikelnr}` : null,
-    }))))
+    // Lieferant, Artikel, Beleg und Positionen in einem Zug: Bricht das Netz ab, ist nichts halb angelegt
+    const skonto = skontoAusXml(daten.xml, daten.datum)
+    const L = daten.lieferant
+    const id = await rpc('wareneingang_anlegen', {
+      p_lieferant: info.lieferant ? { id: info.lieferant.id } : { name: L.name, ust_id: L.ust_id, steuernummer: L.steuernummer, strasse: L.strasse, plz: L.plz, ort: L.ort, email: L.email, telefon: L.telefon },
+      p_kopf: { rechnung_lieferant_nr: daten.nr, datum: daten.lieferdatum || daten.datum, beleg_xml: daten.xml, beleg_format: daten.format, beleg_netto: daten.netto, beleg_ust: daten.ust, beleg_brutto: daten.brutto,
+        faellig_am: daten.faellig, skonto_prozent: skonto?.skonto_prozent ?? null, skonto_bis: skonto?.skonto_bis ?? null, notiz: `Import aus E-Rechnung (${daten.quelle})` },
+      p_positionen: gewaehlt.map((z) => ({ artikel_id: z.artikel?.id || null, artikelnr: z.artikelnr || null, ean: z.ean || null, herstellernr: z.kaeufer_artikelnr || null, bezeichnung: z.bezeichnung, kategorie: z.kategorie, einheit: z.einheit,
+        ust_satz: z.ust_satz ?? 19, menge: z.menge, ek_netto: z.ek_netto, bemerkung: z.artikelnr ? `Lief.-Nr. ${z.artikelnr}` : null })),
+      p_posteingang: daten.posteingangId || null,
+    })
+    const w = { id }
     onSaved(w)
   }, 'E-Rechnung importiert – bitte prüfen und ins Lager buchen')
 

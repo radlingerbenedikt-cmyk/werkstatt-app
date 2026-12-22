@@ -7,6 +7,7 @@ import { Badge, Btn, Card, Field, Modal, useAction, useDialog, useLoad, useToast
 import { datum, datumZeit, eur, isoDatum } from './lib/format'
 import { verkleinern } from './lib/bild'
 import { mailSenden, signatur } from './MailVersand'
+import { OHNE_VERMERK, mitVermerk } from './lib/versand'
 import { abonnieren, mitCache, versuche } from './lib/offline'
 import './lib/offline-jobs'
 
@@ -133,6 +134,7 @@ export function Chips({ werte, aktiv, onToggle }) {
 export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart = '', betreff: bStart, text: tStart, anhaenge, onClose, onSent }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
+  const toast = useToast()
   const [an, setAn] = useState(anStart)
   const [betreff, setBetreff] = useState(bStart)
   const [text, setText] = useState(tStart)
@@ -142,13 +144,8 @@ export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart 
     const anh = anhaenge ? await anhaenge() : []
     if (demoMode) { setVorschau({ an: empf, anh: anh.map((a) => a.dateiname) }); return }
     const log = { auftrag_id: auftragId || null, rechnung_id: rechnungId || null, art, empfaenger: empf, betreff, text, anhaenge: anh.map((a) => a.dateiname) }
-    try {
-      const r = await mailSenden({ an: empf, betreff, text, antwortAn: firma?.email, anhaenge: anh })
-      await q(supabase.from('rechnung_versand').insert({ ...log, status: 'gesendet', nachricht_id: r.id || null }))
-    } catch (e) {
-      await q(supabase.from('rechnung_versand').insert({ ...log, status: 'fehler', fehler: e.message })).catch(() => {})
-      throw e
-    }
+    const { vermerkt } = await mitVermerk(() => mailSenden({ an: empf, betreff, text, antwortAn: firma?.email, anhaenge: anh }), (v) => q(supabase.from('rechnung_versand').insert({ ...log, ...v })))
+    if (!vermerkt) toast.err(new Error(OHNE_VERMERK))
     onSent?.()
     onClose()
   }, demoMode ? undefined : `Nachricht an ${an.trim()} gesendet`)

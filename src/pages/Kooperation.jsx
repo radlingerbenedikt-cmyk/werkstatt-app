@@ -72,13 +72,8 @@ export default function Kooperation() {
     run(async () => {
       const [y, m] = monat.split('-').map(Number)
       const letzter = isoDatum(new Date(y, m, 0))
-      await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: new Date().toISOString() }).eq('id', d.sammel.id))
-      const rid = await rpc('rechnung_aus_auftrag', { p_auftrag: d.sammel.id })
-      await q(supabase.from('rechnung').update({
-        leistungsdatum: `${monat}-01`,
-        leistungszeitraum_bis: letzter < heute ? letzter : heute,
-        kopftext: `Sammelrechnung ${monatsName(monat + '-01')}: Lieferungen und Leistungen gemäß Kooperationsvereinbarung.`,
-      }).eq('id', rid))
+      const rid = await rpc('sammelrechnung_erstellen', { p_auftrag: d.sammel.id, p_von: `${monat}-01`, p_bis: letzter < heute ? letzter : heute,
+        p_text: `Sammelrechnung ${monatsName(monat + '-01')}: Lieferungen und Leistungen gemäß Kooperationsvereinbarung.` })
       nav(`/rechnungen/${rid}`)
     }, 'Rechnungsentwurf erstellt – bitte prüfen und festschreiben')
   }

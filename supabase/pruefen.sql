@@ -273,6 +273,14 @@ begin
   hinweis := case when ok then '' else '087_ganz_oder_gar_nicht.sql (erneut) ausführen' end;
   return next;
 
+  -- 088
+  nr := 37; pruefung := '088 In einem Zug';
+  ok := to_regprocedure('public.wareneingang_anlegen(jsonb,jsonb,jsonb,uuid)') is not null and to_regprocedure('public.bestellung_anlegen(uuid,jsonb)') is not null
+    and to_regprocedure('public.sammelrechnung_erstellen(uuid,date,date,text)') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '088_in_einem_zug.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

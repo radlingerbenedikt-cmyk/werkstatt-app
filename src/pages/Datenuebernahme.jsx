@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Page, Stat, Table, useAction, useDialog } from '../ui'
 import { FELDER, autoZuordnung, kundenSchluessel, leseTabelle, teileName, wandleZeile } from '../lib/datenuebernahme'
+import { bestandsDifferenz, blockweise } from '../lib/bloecke'
 
 const ARTEN = {
   kunde: { titel: 'Kunden (mit Fahrzeugen)', typen: ['kunde', 'fahrzeug'], text: 'Eine Zeile je Kunde oder je Fahrzeug. Stehen Fahrzeugspalten in der Datei, werden die Fahrzeuge gleich mit angelegt.' },
@@ -11,6 +12,10 @@ const ARTEN = {
 const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
 const nur = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''))
 const BLOCK = 100
+const tabelle = (t) => ({
+  vorhandene: async (ids) => (await q(supabase.from(t).select('id').in('id', ids))).map((x) => x.id),
+  einfuegen: (zeilen) => q(supabase.from(t).insert(zeilen)),
+})
 
 export default function Datenuebernahme() {
   const dialog = useDialog()
@@ -104,40 +109,27 @@ export default function Datenuebernahme() {
       const schritt = (t, i, n) => setFortschritt({ text: t, prozent: Math.round((i / Math.max(n, 1)) * 100) })
 
       if (art === 'kunde') {
-        const neuK = p.kunden.filter((k) => !k.vorhanden)
-        for (let i = 0; i < neuK.length; i += BLOCK) {
-          schritt('Lege Kunden an …', i, neuK.length)
-          const teil = neuK.slice(i, i + BLOCK)
-          const angelegt = await q(supabase.from('kunde').insert(teil.map((k) => nur(k.daten))).select('id'))
-          teil.forEach((k, j) => { k.id = angelegt[j].id })
-          r.neu += teil.length
-        }
+        r.neu = await blockweise(p.kunden.filter((k) => !k.vorhanden), (k) => nur(k.daten), tabelle('kunde'), { block: BLOCK, fortschritt: (i, n) => schritt('Lege Kunden an …', i, n) })
         for (const k of p.kunden.filter((x) => x.vorhanden)) {
           k.id = k.vorhanden.id
           if (aktualisieren) { await q(supabase.from('kunde').update(nur({ ...k.daten, typ: undefined })).eq('id', k.id)); r.aktualisiert++ } else r.uebersprungen++
         }
-        const fz = p.kunden.flatMap((k) => k.fahrzeuge.map((f) => ({ ...f, kunde_id: k.id })))
+        const fz = p.kunden.flatMap((k) => k.fahrzeuge.map((f) => Object.assign(f, { kunde_id: k.id })))
         await fahrzeugeSchreiben(fz, aktualisieren, r, schritt)
       }
 
       if (art === 'fahrzeug') await fahrzeugeSchreiben(p.fahrzeuge, aktualisieren, r, schritt)
 
       if (art === 'artikel') {
-        const neuA = p.artikel.filter((a) => !a.vorhanden)
-        for (let i = 0; i < neuA.length; i += BLOCK) {
-          schritt('Lege Artikel an …', i, neuA.length)
-          const teil = neuA.slice(i, i + BLOCK)
-          const angelegt = await q(supabase.from('artikel').insert(teil.map((a) => nur(a.daten))).select('id'))
-          teil.forEach((a, j) => { a.id = angelegt[j].id })
-          r.neu += teil.length
-        }
+        r.neu = await blockweise(p.artikel.filter((a) => !a.vorhanden), (a) => nur(a.daten), tabelle('artikel'), { block: BLOCK, fortschritt: (i, n) => schritt('Lege Artikel an …', i, n) })
         for (const a of p.artikel.filter((x) => x.vorhanden)) {
           a.id = a.vorhanden.id
           if (aktualisieren) { await q(supabase.from('artikel').update(nur({ ...a.daten, kategorie: undefined })).eq('id', a.id)); r.aktualisiert++ } else r.uebersprungen++
         }
+        const ist = new Map((await q(supabase.from('v_lagerbestand').select('id, bestand').limit(50000))).map((b) => [b.id, b.bestand]))
         const buchungen = p.artikel
           .filter((a) => a.bestand !== undefined && (!a.vorhanden || aktualisieren) && !['arbeit', 'fremdleistung', 'gebuehr'].includes(a.daten.kategorie))
-          .map((a) => ({ artikel_id: a.id, menge: Math.round((a.bestand - (a.vorhanden ? a.istBestand : 0)) * 1000) / 1000, art: 'inventur', ek_netto: a.daten.ek_netto, bemerkung: `Anfangsbestand aus Datenübernahme (${datei})` }))
+          .map((a) => ({ artikel_id: a.id, menge: bestandsDifferenz(a.bestand, ist.get(a.id)), art: 'inventur', ek_netto: a.daten.ek_netto, bemerkung: `Anfangsbestand aus Datenübernahme (${datei})` }))
           .filter((b) => b.menge !== 0)
         for (let i = 0; i < buchungen.length; i += BLOCK) {
           schritt('Buche Anfangsbestände …', i, buchungen.length)
@@ -151,12 +143,7 @@ export default function Datenuebernahme() {
   }
 
   async function fahrzeugeSchreiben(liste, aktualisieren, r, schritt) {
-    const neuF = liste.filter((f) => !f.vorhanden)
-    for (let i = 0; i < neuF.length; i += BLOCK) {
-      schritt('Lege Fahrzeuge an …', i, neuF.length)
-      await q(supabase.from('fahrzeug').insert(neuF.slice(i, i + BLOCK).map((f) => ({ ...nur(f.daten), kunde_id: f.kunde_id }))))
-      r.fahrzeugeNeu += neuF.slice(i, i + BLOCK).length
-    }
+    r.fahrzeugeNeu = await blockweise(liste.filter((f) => !f.vorhanden), (f) => ({ ...nur(f.daten), kunde_id: f.kunde_id }), tabelle('fahrzeug'), { block: BLOCK, fortschritt: (i, n) => schritt('Lege Fahrzeuge an …', i, n) })
     for (const f of liste.filter((x) => x.vorhanden)) {
       if (aktualisieren) { await q(supabase.from('fahrzeug').update(nur(f.daten)).eq('id', f.vorhanden.id)); r.fahrzeugeAkt++ }
     }

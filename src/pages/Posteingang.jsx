@@ -141,7 +141,7 @@ export default function Posteingang() {
       </Card>
       <p className="muted" style={{ fontSize: '.85rem' }}>Lass Lieferanten ihre Rechnungen an eine eigene Adresse schicken (z. B. rechnung@deine-firma.de). Die App holt alle PDF- und XML-Anhänge ab; E-Rechnungen werden direkt eingelesen, normale PDFs per KI. Die Original-Anhänge bleiben gespeichert und unveränderbar (GoBD).</p>
       {importDaten && <ERechnungImport daten={importDaten} onClose={() => setImportDaten(null)}
-        onSaved={async (w) => { await q(supabase.from('posteingang').update({ status: 'importiert', wareneingang_id: w.id }).eq('id', importDaten.posteingangId)); nav(`/wareneingang/${w.id}`) }} />}
+        onSaved={(w) => nav(`/wareneingang/${w.id}`)} />}
       {ansicht?.pdf && <PdfViewer bytes={ansicht.pdf} titel={ansicht.titel} onClose={() => setAnsicht(null)} />}
       {ansicht?.text && <Modal title={ansicht.titel} onClose={() => setAnsicht(null)} wide><pre style={{ whiteSpace: 'pre-wrap', fontSize: '.75rem', maxHeight: '60vh', overflow: 'auto' }}>{ansicht.text}</pre></Modal>}
     </Page>
