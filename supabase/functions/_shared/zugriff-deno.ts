@@ -8,7 +8,7 @@ const CORS = {
 }
 
 /** Liefert null, wenn der Aufruf erlaubt ist, sonst eine Fehlerantwort. grenze: zählt den Aufruf je Konto (Migration 069) */
-export async function nurAngemeldet(req: Request, { service = false, grenze = '' }: { service?: boolean; grenze?: '' | 'mail' | 'ki' } = {}): Promise<Response | null> {
+export async function nurAngemeldet(req: Request, { service = false, grenze = '' }: { service?: boolean; grenze?: '' | 'mail' | 'ki' | 'push' | 'postfach' } = {}): Promise<Response | null> {
   const url = Deno.env.get('SUPABASE_URL')!
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!
   const z = await pruefeZugriff(req.headers.get('authorization'), {
@@ -29,6 +29,7 @@ export async function nurAngemeldet(req: Request, { service = false, grenze = ''
       const sb = createClient(url, anon, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } })
       const { data, error } = await sb.rpc('verbrauch_buchen', { p_art: grenze })
       if (error?.code === 'PGRST202') return null   // 069 noch nicht eingespielt
+      if (/Unbekannte Art/.test(error?.message || '')) return null   // 070 noch nicht eingespielt
       if (error) throw new Error(error.message)
       return data === true
     } : undefined,

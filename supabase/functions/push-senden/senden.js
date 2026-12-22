@@ -34,5 +34,8 @@ export async function anAlle({ webpush, abos, nachricht, vapid, deaktivieren }) 
 /** Aus Database-Webhook ({type, record}) oder direktem Aufruf ({titel, text, link}) */
 export function nachrichtAus(body) {
   const r = body?.record || body || {}
-  return { titel: r.titel || 'Werkstatt', text: r.text || '', link: r.link || '#/halle', art: r.art || null }
+  const t = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '')
+  // Nur Seiten der App – eine Nachricht darf nie auf fremde Adressen führen
+  const link = /^#\/[a-zA-Z0-9_/?=&%.-]*$/.test(r.link || '') ? r.link : '#/halle'
+  return { titel: t(r.titel, 120) || 'Werkstatt', text: t(r.text, 500), link, art: t(r.art, 40) || null }
 }

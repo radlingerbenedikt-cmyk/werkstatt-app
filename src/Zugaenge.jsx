@@ -4,7 +4,7 @@ import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from 
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
-import { alsUtc, geraetName, kontenAnzeige, zugangAuswerten } from './lib/zugang'
+import { alsUtc, geraetName, kontenAnzeige, ruht, zugangAuswerten } from './lib/zugang'
 
 /** Einstellungen → Zugänge: Konten freischalten und sperren (Migration 054) */
 export default function Zugaenge() {
@@ -60,8 +60,9 @@ export default function Zugaenge() {
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql und 069_alarm_grenzen.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql und 070_eigene_pruefung.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
+      {chef && (daten?.konten || []).some((k) => ruht(k)) && <div className="hinweis">Seit über 90 Tagen nicht neu angemeldet: {daten.konten.filter((k) => ruht(k)).map((k) => k.email).join(', ')}. Wird der Zugang noch gebraucht? Sonst bitte sperren.</div>}
       {daten?.konten && (
         <Table rows={kontenAnzeige(daten.konten)} cols={[
           { key: 'email', label: 'Konto', handy: 'l1', render: (k) => <>{k.email}{k.ich && <span className="muted"> (du)</span>}</> },

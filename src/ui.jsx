@@ -27,6 +27,8 @@ function lesbar(t) {
       ? 'Der Offline-Test ist eingeschaltet – deshalb wird nichts gespeichert. Oben in der roten Leiste „Offline-Test beenden“ tippen.'
       : 'Keine Verbindung zum Server. Bitte Internet prüfen und nochmal versuchen.'
   }
+  if (/firma_bewertung_link_https/.test(t)) return 'Der Bewertungslink muss mit https:// beginnen.'
+  if (/firma_kunden_url_https/.test(t)) return 'Die Adresse der App muss mit https:// beginnen.'
   return t
 }
 

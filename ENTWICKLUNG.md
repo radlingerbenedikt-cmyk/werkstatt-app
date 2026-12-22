@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 442 – Zweite Reihe
+- **Lücke geschlossen (Migration 070):** 13 Funktionen mit erhöhten Rechten (z. B. Rechnung festschreiben, Bonus buchen) prüften das Konto nicht selbst, sondern verließen sich auf die Vorprüfung der API. War die nicht aktiv, konnte sie ein nicht freigeschaltetes Konto aufrufen. `test_070.sql` verlangt die Prüfung jetzt für alle solchen Funktionen, auch für künftige.
+- **Urheber:** Wer etwas erfasst hat, setzt die Datenbank (`aa_urheber`), bei unveränderbaren Aufzeichnungen auch den Zeitpunkt.
+- **Meldungen und Sicherungsprotokoll** kann kein Konto mehr löschen, verändern oder erfinden. Freigabe-Links zeigen 180 Tage nach Fristende nichts mehr.
+- **Alarm** bei der ersten neuen Anmeldung nach 90 Tagen Pause, Hinweis auf lange ungenutzte Konten.
+- **Functions:** `mail-senden` verschickt nur PDF, XML, CSV, ICS und Bilder. Push-Nachrichten führen nur auf Seiten der App. Obergrenzen auch für Push (20/Stunde) und Postfach (30/Stunde).
+- **Header:** HSTS (ein Jahr nur noch https), Cross-Origin-Resource-Policy.
+
 ## Stand 441 – Alarm, Geräte, Bestätigung, Obergrenzen
 - **Fehler behoben:** „Sicherung jetzt erstellen“ hätte auf Supabase vier für die App gesperrte Tabellen ohne Hinweis weggelassen (`kundenbonus`, `kundenbonus_buchung`, `mitarbeiter_zugang`, `sicherheit`). Chefs lesen sie jetzt über `sicherung_geschuetzt`. Die automatische Sicherung war nicht betroffen.
 - **Migration 069:** Heikle Chef-Aktionen verlangen eine Anmeldung, die höchstens 30 Minuten alt ist. Die App fragt nach Code oder Passwort und wiederholt die Aktion (`src/lib/anmeldung.js`). Dazu Geräteliste mit Einzelabmeldung, Alarm bei neuem Gerät, Sicherheitsprotokoll für Chefs (12 Monate) und Obergrenzen je Konto (E-Mail 150/Stunde und 400/Tag, KI 80/Stunde und 400/Tag). Telefon, Links und Rechtsangaben der Firma ändern nur Chefs.

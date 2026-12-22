@@ -18,7 +18,7 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
-  const verboten = await nurAngemeldet(req, { service: true })
+  const verboten = await nurAngemeldet(req, { service: true, grenze: 'push' })
   if (verboten) return verboten
   try {
     const vapid = { publicKey: Deno.env.get('VAPID_PUBLIC_KEY'), privateKey: Deno.env.get('VAPID_PRIVATE_KEY'), subject: Deno.env.get('VAPID_SUBJECT') || 'mailto:info@example.com' }

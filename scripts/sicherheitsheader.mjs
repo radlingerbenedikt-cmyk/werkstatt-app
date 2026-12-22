@@ -30,6 +30,7 @@ export function cspFuer({ supabaseUrl, skripte = [] }) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    "frame-src 'none'",
   ].join('; ')
 }
 
@@ -42,6 +43,9 @@ export function headersDatei({ supabaseUrl, html }) {
     '  Referrer-Policy: no-referrer',
     '  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     '  Cross-Origin-Opener-Policy: same-origin',
+    '  Cross-Origin-Resource-Policy: same-origin',
+    '  X-Permitted-Cross-Domain-Policies: none',
+    '  Strict-Transport-Security: max-age=31536000',   // ein Jahr nur noch verschlüsselt
     '/sw.js',
     '  Cache-Control: no-cache',
     '/index.html',

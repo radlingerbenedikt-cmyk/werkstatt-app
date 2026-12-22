@@ -29,3 +29,6 @@ export function geraetName(ua) {
 }
 /** Zeiten der Anmeldetabelle kommen teils ohne Zeitzone; gemeint ist dann UTC */
 export const alsUtc = (z) => (!z ? null : /(Z|[+-]\d\d(:?\d\d)?)$/.test(z) ? z : `${z}Z`)
+
+/** Freigeschaltete Konten, die sich seit 90 Tagen nicht angemeldet haben: vergessene Zugänge sind ein beliebter Einstieg */
+export const ruht = (k, jetzt = Date.now()) => !!k.freigeschaltet && !k.ich && jetzt - Date.parse(k.letzte_anmeldung || k.freigeschaltet_am || '') > 90 * 86400000

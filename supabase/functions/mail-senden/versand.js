@@ -9,6 +9,9 @@
 
 const EMAIL = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]{2,}$/
 const MAX_ANHANG_BYTES = 15 * 1024 * 1024
+const MAX_TEXT = 50000
+/** Nur was die App selbst verschickt. Mit einem gestohlenen Konto lassen sich so keine Programme oder HTML-Seiten versenden. */
+const ANHANG_TYP = { pdf: 'application/pdf', xml: 'application/xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', csv: 'text/csv', ics: 'text/calendar' }
 
 function liste(x) {
   if (!x) return []
@@ -22,16 +25,21 @@ export function pruefe(body, cfg) {
   if (!an.length) throw new Error('Kein Empfänger angegeben.')
   for (const a of [...an, ...cc]) if (!EMAIL.test(a)) throw new Error(`Ungültige E-Mail-Adresse: ${a}`)
   if (an.length + cc.length > 10) throw new Error('Zu viele Empfänger (max. 10).')
-  const betreff = String(body?.betreff || '').replace(/[\r\n]+/g, ' ').trim()
+  const betreff = String(body?.betreff || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 300)
   if (!betreff) throw new Error('Betreff fehlt.')
   const text = String(body?.text || '').trim()
   if (!text) throw new Error('Nachrichtentext fehlt.')
+  if (text.length > MAX_TEXT) throw new Error('Nachrichtentext zu lang.')
   let gesamt = 0
+  if ((body?.anhaenge || []).length > 10) throw new Error('Zu viele Anhänge (max. 10).')
   const anhaenge = (body?.anhaenge || []).map((a) => {
     if (!a?.dateiname || !a?.base64) throw new Error('Anhang unvollständig.')
     const dateiname = String(a.dateiname).replace(/[\\/:*?"<>|\r\n]/g, '_')
+    const typ = ANHANG_TYP[/\.([a-z]+)$/i.exec(dateiname)?.[1].toLowerCase()]
+    if (!typ) throw new Error(`Dieser Dateityp wird nicht verschickt: ${dateiname}`)
+    if (typeof a.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(a.base64)) throw new Error(`Anhang ist nicht korrekt kodiert: ${dateiname}`)
     gesamt += Math.floor((a.base64.length * 3) / 4)
-    return { dateiname, base64: a.base64, typ: a.typ || 'application/octet-stream' }
+    return { dateiname, base64: a.base64, typ }
   })
   if (gesamt > MAX_ANHANG_BYTES) throw new Error('Anhänge zu groß (max. 15 MB).')
   const absender = cfg.from || cfg.user
