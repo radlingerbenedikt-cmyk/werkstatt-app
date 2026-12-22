@@ -187,8 +187,9 @@ export function belegPfad(ziel, name) {
 export function fragen(frage, geheim = false) {
   return new Promise((ok) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true })
-    if (geheim) { process.stdout.write(frage); rl._writeToOutput = () => {} }
+    if (geheim) rl._writeToOutput = () => {}
     rl.question(geheim ? '' : frage, (p) => { rl.close(); if (geheim) process.stdout.write('\n'); ok(p.trim()) })
+    if (geheim) process.stdout.write(frage)   // erst jetzt: question() löscht die Zeile
   })
 }
 
