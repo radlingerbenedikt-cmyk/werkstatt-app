@@ -25,6 +25,16 @@ test('Migrationen lassen sich ein zweites Mal ausführen', async () => {
   await db.close()
 })
 
+test('055 noch einmal ausgeführt gibt keine entzogenen Rechte zurück', async () => {
+  const { rechteStand } = await import('../scripts/rechte-erzeugen.mjs')
+  const db = await frischeDatenbank()
+  try {
+    const vorher = await rechteStand(db)
+    await db.exec(fs.readFileSync(path.join(SUPABASE_DIR, 'migrations', '055_rechte_ausdruecklich.sql'), 'utf8'))
+    assert.deepEqual(await rechteStand(db), vorher)
+  } finally { await db.close() }
+})
+
 // Jeder SQL-Test läuft für neue Supabase-Projekte (keine automatischen Rechte) und für ältere (alles automatisch)
 for (const rechte of ['neu', 'alt']) {
   for (const datei of sqlTestDateien()) {

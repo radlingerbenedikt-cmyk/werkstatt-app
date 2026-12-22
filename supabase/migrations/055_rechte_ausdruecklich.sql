@@ -26,6 +26,12 @@ declare r record;
 begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then return; end if;  -- Browser-Demo
 
+  -- Später noch einmal ausgeführt, gäbe 055 Löschrechte zurück, die 070 und 072 entzogen haben
+  if to_regprocedure('werkstatt_intern.nur_freigeschaltet()') is not null then
+    raise notice '055 übersprungen: Neuere Updates sind schon eingespielt.';
+    return;
+  end if;
+
   -- Nie über die API nötig
   for r in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm') loop
     execute format('revoke truncate, trigger, references on public.%I from anon, authenticated', r.relname);
