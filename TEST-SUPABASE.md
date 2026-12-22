@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `083` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `084` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -53,6 +53,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `081_abrechnung.sql` | „Abgerechnet“ nur über die Rechnung, abgerechnete Positionen fest, Zahlungen auf Datum und Betrag geprüft |
 | `082_nachweise.sql` | Buchungen, Unterschriften und Versand tragen die echte Zeit und den echten Namen; Bankzuordnung nur mit passender Zahlung |
 | `083_verfuegbarkeit.sql` | Index für jede Verknüpfung (schnell auch mit vielen Daten); Arbeitszeiten und Fotos nicht in der Zukunft |
+| `084_plausibel.sql` | Steuersätze und DATEV-Einstellungen nur für Chefs; Grenzen für Gebühren, Zinsen, Steuersätze und Beträge |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

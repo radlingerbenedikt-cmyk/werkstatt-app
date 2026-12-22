@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 457 – Steuereinstellungen und Beträge
+- **Migration 084:** Steuersätze und DATEV-Einstellungen ändert nur ein Chef-Konto. Grenzen: Mahngebühr bis 100 €, Basiszins −5 bis 20 %, Steuersatz 0 bis 30 %, Zahlungsziel bis 365 Tage, Position bis 1.000.000 €. Geprüft wird nur, was sich ändert; Altbestand bleibt bearbeitbar.
+- **Bewusst offen:** Stundensatz, Aufschläge, Mahngebühren und Paketpreise darf weiterhin jedes Mitarbeiterkonto ändern (innerhalb der Grenzen, mit Eintrag im Änderungsprotokoll).
+
 ## Stand 456 – Offline-Warteschlange löst sich, gemerkte Daten laufen ab
 - **Warteschlange:** Lehnt die Datenbank einen Vorgang fünfmal ab (z. B. Auftrag inzwischen abgerechnet), zeigt die Leiste Vorgang und Grund; „Verwerfen“ entfernt genau diesen nach Rückfrage, danach laufen die übrigen weiter. Vorher blieb alles Folgende dauerhaft hängen.
 - **Gemerkte Kundendaten** im Browser gelten höchstens 7 Tage und werden beim Start der App gelöscht, auch ohne Anmeldung. Nicht gesendete Änderungen bleiben erhalten.

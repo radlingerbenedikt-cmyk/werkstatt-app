@@ -243,6 +243,13 @@ begin
   hinweis := case when ergebnis = 'OK' then '' else '083_verfuegbarkeit.sql (erneut) ausführen' end;
   return next;
 
+  -- 084
+  nr := 33; pruefung := '084 Steuereinstellungen und Betragsgrenzen';
+  select count(*) into n from pg_trigger t where not t.tgisinternal and t.tgenabled <> 'D' and t.tgname = 'ad_plausibel';
+  ergebnis := case when n = 6 then 'OK' else 'FEHLT' end;
+  hinweis := case when n = 6 then '' else '084_plausibel.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
