@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 452 – Echtheit von Freigaben und Kundennachrichten
+- **Migration 080:** `trg_echtheit` auf `freigabe` und `nachricht`. Direkt über die Schnittstelle darf ein Konto nur anfragen, zurückziehen und als Werkstatt schreiben. Zusagen, Ablehnungen und Kundennachrichten entstehen nur in den Funktionen hinter dem Kundenlink. Grenze: Wer den Link kennt, kann ihn auch öffnen, also auch Mitarbeiter.
+- **Online-Termine:** Öffnungszeiten, Vorlauf und Zeitraum werden beim Ändern geprüft; unsinnige Werte legten die Terminseite lahm.
+- Geprüft und in Ordnung: alle 27 öffentlichen Funktionen mit leeren, riesigen und unendlichen Werten; Bankverbindung, Kundenlink-Adresse, Löschungen und Push-Ziele aus Sicht eines Mitarbeiterkontos.
+
 ## Stand 451 – Eingaben begrenzt
 - **Migration 079:** Regel `eingaben_gueltig` je Tabelle. Fotos und Unterschriften nur als eingebettetes JPEG, PNG oder WebP (vorher auch fremde Adressen und SVG), Texte bis 100.000 Zeichen, Belege bis 40 Millionen, E-Mail und Betreff ohne Steuerzeichen, Datum 1800 bis 2199. Ausgenommen ist nur `audit_log`. Neue Bildspalten `bild` oder `unterschrift` nennen, dann greift die Regel beim erneuten Ausführen.
 - **Check-in:** Nach einem Fehler berichtigte Angaben eines neuen Kunden kommen beim zweiten Anlauf an.

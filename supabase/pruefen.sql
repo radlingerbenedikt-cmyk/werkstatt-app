@@ -213,6 +213,13 @@ begin
   hinweis := case when n = 0 then '' else '079_eingaben.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 080
+  nr := 29; pruefung := '080 Echtheit von Freigaben und Nachrichten';
+  select count(*) into n from pg_trigger t where not t.tgisinternal and t.tgenabled <> 'D' and t.tgname in ('ab_echtheit', 'terminzeiten') and t.tgrelid in (to_regclass('public.freigabe'), to_regclass('public.nachricht'), to_regclass('public.firma'));
+  ergebnis := case when n = 3 then 'OK' else 'FEHLT' end;
+  hinweis := case when n = 3 then '' else '080_echtheit.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
