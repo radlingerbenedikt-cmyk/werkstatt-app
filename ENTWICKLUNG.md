@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 448 – Nachtsicherung in Schritten, Kopie außer Haus
+- **Migration 076 und `datensicherung/nacht.js`:** Jeder Aufruf sichert ein Stück und merkt sich den Stand in der Datenbank (Grenze bei Supabase: 2 Sekunden Rechenzeit). Bricht ein Aufruf ab, macht der nächste mit kleineren Stücken weiter. Der Zeitplan ruft nachts alle zwei Minuten auf.
+- **Außer Haus:** beliebiger S3-Speicher (`_shared/s3.js`, ohne Fremdpaket), nur verschlüsselt. Fotos und Belege liegen einmal unter ihrer Prüfsumme und werden nach 90 Tagen erneuert. Anderes Passwort oder anderer Bucket: alles geht noch einmal hinaus.
+- **Fehler behoben:** Die Sicherung las Beträge als JavaScript-Zahlen, aus `165.40` wurde `165.4`. Nach dem Zurückspielen meldete `pruefe_hashkette()` deshalb alle Rechnungen als verändert. Daten bleiben jetzt Text (Format 2 und 3); Sicherungen davor behalten den Fehler.
+- **Protokoll:** Unveränderte Texte über 4000 Zeichen (Fotos, Unterschriften) stehen als `sha256:…` im Änderungsprotokoll, voll nur beim Ändern oder Löschen.
+- **Wiederherstellen:** auch direkt aus dem Speicher (`--speicher`) oder aus einem Ordner. Überschriebene Dateien holt das Skript aus älteren Fassungen.
+- Tests: `test_076.sql`, `tests/nachtsicherung.test.js`, `tests/sicherung.test.js`. Grenze: nicht gegen echtes Supabase oder einen echten Speicheranbieter getestet.
+
 ## Stand 447 – Kundenlinks laufen ab
 - **Migration 075:** `kunde.portal_bis`. Neuer Link: 12 Monate. Neuer Auftrag: wieder 12 Monate. Abgelaufene Links leben nicht auf, sondern werden beim nächsten Auftrag entfernt. Bestand: 12 Monate ab letztem Auftrag, mindestens 30 Tage.
 - Die Ablaufprüfung wird in alle 13 Portal-Funktionen eingesetzt; die Migration bricht ab, wenn eine fehlt. Neue Portal-Funktionen brauchen `portal_token = p_token and portal_bis > now()`.

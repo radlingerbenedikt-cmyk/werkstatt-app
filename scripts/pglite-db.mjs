@@ -46,7 +46,8 @@ create schema storage;
 -- Wie bei Supabase: Größen-/Typgrenzen am Bucket (durchgesetzt von der Storage-API), RLS auf objects
 create table storage.buckets (id text primary key, name text, public boolean default false,
   file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid,
+  created_at timestamptz default now(), updated_at timestamptz default now(), metadata jsonb);
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects to anon, authenticated, service_role;

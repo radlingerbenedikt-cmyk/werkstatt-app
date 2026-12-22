@@ -171,6 +171,17 @@ begin
   hinweis := case when ok then '' else '075_kundenlink_ablauf.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 076
+  nr := 25; pruefung := '076 Nachtsicherung';
+  ok := to_regprocedure('public.sicherung_nacht(text, jsonb)') is not null and not has_function_privilege('authenticated', 'public.sicherung_nacht(text, jsonb)', 'EXECUTE')
+        and exists (select 1 from pg_proc where proname = 'trg_audit' and prosrc like '%protokoll_kurz%');
+  n := null;
+  if ok then execute 'select ceil(extract(epoch from now() - max(satz_am)) / 86400) from werkstatt_intern.sicherung_lauf' into n; end if;
+  ergebnis := case when not ok then 'FEHLT' when n <= 2 then 'OK' else 'HINWEIS' end;
+  hinweis := case ergebnis when 'FEHLT' then '076_nachtsicherung.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration'
+                  when 'HINWEIS' then 'In den letzten zwei Tagen ist keine Nachtsicherung fertig geworden. Einrichten: README, Abschnitt 9' else '' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

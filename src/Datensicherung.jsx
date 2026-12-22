@@ -1,19 +1,27 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import JSZip from 'jszip'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
-import { Badge, Btn, Card, Field, Table, useAction, useLoad } from './ui'
+import { Badge, Btn, Card, Field, Loading, Table, useAction, useLoad } from './ui'
 import { datumZeit, download } from './lib/format'
-import { MIN_PASSWORT, belegeMitSupabase, ladenMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
+import { nachtProblem, nachtZeilen } from './lib/sicherungsstand'
+import { MIN_PASSWORT, belegeMitSupabase, seiteMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
 
 const groesse = (b) => (b == null ? '–' : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
 
-/** Wie alt ist die letzte Sicherung? (für Erinnerung auf der Übersicht) */
-export function useSicherungStand() {
-  const state = useLoad(() => q(supabase.from('datensicherung').select('erstellt_am, art').order('erstellt_am', { ascending: false }).limit(1)).catch(() => null))
-  if (!state.data) return null
-  const letzte = state.data[0]
-  return { letzte, tage: letzte ? Math.floor((Date.now() - new Date(letzte.erstellt_am)) / 86400000) : null }
+function Nachtsicherung() {
+  const stand = useLoad(() => rpc('sicherung_stand'))
+  if (demoMode) return <p className="muted">In der echten App läuft zusätzlich jede Nacht eine Sicherung, auf Wunsch auch zu einem zweiten Anbieter außer Haus. In der Demo gibt es sie nicht.</p>
+  if (!stand.data) return <Loading state={stand} />
+  const problem = nachtProblem(stand.data)
+  const { fehler, seit, soll_extern: aussen } = stand.data
+  return (
+    <>
+      <dl className="kv" style={{ marginBottom: 14 }}>{nachtZeilen(stand.data).map(([name, text]) => <Fragment key={name}><dt>{name}</dt><dd>{text}</dd></Fragment>)}</dl>
+      {(problem || fehler) && <div className="hinweis" role="alert">⚠ {[problem, fehler].filter(Boolean).join(' ')}</div>}
+      {!(seit && aussen) && <p className="muted">Einrichten: Anleitung (README), Abschnitt 9.</p>}
+    </>
+  )
 }
 
 export default function Datensicherung() {
@@ -28,10 +36,8 @@ export default function Datensicherung() {
 
   const sichern = () => run(async () => {
     if (passwort && passwort.length < MIN_PASSWORT) throw new Error(`Passwort bitte mit mindestens ${MIN_PASSWORT} Zeichen – oder leer lassen`)
-    const roh = await rpc('sicherung_tabellen')
-    const tabellen = roh.map((t) => (typeof t === 'string' ? t : Object.values(t)[0]))
     const s = await sicherungErstellen({
-      tabellen, laden: ladenMitSupabase(supabase), JSZip, dateien: belege && !demoMode ? belegeMitSupabase(supabase) : null, passwort: passwort || null, status: setFortschritt,
+      seite: seiteMitSupabase(supabase), JSZip, dateien: belege && !demoMode ? belegeMitSupabase(supabase) : null, passwort: passwort || null, status: setFortschritt,
       info: { firma: firma?.name || null, art: 'manuell', quelle: demoMode ? 'demo' : 'app' },
     })
     const tag = new Date().toISOString().slice(0, 10)
@@ -52,13 +58,12 @@ export default function Datensicherung() {
     setPruefung({ name: f.name, ...(await sicherungPruefen({ bytes, passwort, JSZip })) })
   })
 
-  const automatisch = (log.data || []).find((l) => l.art === 'automatisch')
   return (
     <Card title="Datensicherung" actions={<Btn variant="primary" onClick={sichern} disabled={busy}>{busy && fortschritt ? fortschritt : '⬇ Sicherung jetzt erstellen'}</Btn>}>
       <p className="muted" style={{ marginTop: 0 }}>
         Alle Daten (Kunden, Fahrzeuge, Rechnungen, Lager, Protokolle …) in einer Datei. Am besten an einem zweiten Ort aufbewahren: USB-Stick, Cloud oder beim Steuerberater.
-        {automatisch ? <> Automatische Sicherung zuletzt am {datumZeit(automatisch.erstellt_am)}.</> : !demoMode && <> Tägliche automatische Sicherung: siehe Anleitung, Abschnitt „Datensicherung“.</>}
       </p>
+      <Nachtsicherung />
       <div className="form">
         <Field label="Passwort (empfohlen)" hint="Mindestens 12 Zeichen. Verschlüsselt die Datei (AES-256). Ohne Passwort kommt niemand mehr an die Daten – gut aufheben!">
           <input type="password" value={passwort} onChange={(e) => setPasswort(e.target.value)} autoComplete="new-password" />
@@ -78,7 +83,7 @@ export default function Datensicherung() {
       {(log.data || []).length > 0 && (
         <Table rows={log.data} cols={[
           { key: 'erstellt_am', label: 'Zeit', render: (l) => datumZeit(l.erstellt_am) },
-          { key: 'art', label: 'Art', render: (l) => <Badge color={l.art === 'automatisch' ? 'blau' : 'grau'}>{l.art}</Badge> },
+          { key: 'art', label: 'Art', render: (l) => <><Badge color={l.art === 'automatisch' ? 'blau' : 'grau'}>{l.art}</Badge>{l.ausser_haus && <> <Badge color="gruen">außer Haus</Badge></>}</> },
           { key: 'datei', label: 'Datei', render: (l) => <span className="mono">{l.datei}{l.verschluesselt && ' 🔒'}</span> },
           { key: 'datensaetze', label: 'Datensätze', align: 'r', render: (l) => Number(l.datensaetze || 0).toLocaleString('de-DE') },
           { key: 'bytes', label: 'Größe', align: 'r', render: (l) => groesse(l.bytes) },

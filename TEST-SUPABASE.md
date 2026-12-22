@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `075` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `076` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -45,6 +45,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `073_notsperre_zeiten.sql` | Notsperre für alle Zugänge, Zugangszeiten für Mitarbeiter |
 | `074_ueberschreibschutz.sql` | Bremse gegen massenhaftes Überschreiben für alle Tabellen |
 | `075_kundenlink_ablauf.sql` | Kundenlinks gelten 12 Monate, neue Aufträge verlängern |
+| `076_nachtsicherung.sql` | Nachtsicherung in kleinen Schritten, auf Wunsch mit Kopie außer Haus; Fotos nicht mehr doppelt im Protokoll |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.
@@ -75,7 +76,8 @@ supabase functions deploy kunden-bestaetigung --no-verify-jwt
 Dazu prüfen:
 - **Cron `postfach-abrufen`:** Header `Authorization: Bearer <service_role-Schlüssel>` gesetzt.
 - **Webhook `meldung` → `push-senden`:** „Add auth header with service key“ gewählt.
-- **Secret `SICHERUNG_KEY`:** mindestens 32 Zeichen. Neu erzeugen mit `openssl rand -hex 24`, dann im Secret **und** im Cron-Job der Datensicherung ersetzen.
+- **Secret `SICHERUNG_KEY`:** mindestens 32 Zeichen. Neu erzeugen mit `openssl rand -hex 24`, dann im Secret **und** dort ersetzen, wo der Cron-Job ihn liest (README, Abschnitt 9).
+- **Cron `datensicherung`:** ab Migration 076 alle zwei Minuten in der Nacht statt einmal. Den alten Zeitplan durch den aus README, Abschnitt 9, ersetzen.
 
 ## 3. App bauen und hochladen
 
@@ -115,8 +117,10 @@ Den Ordner `dist` bei Netlify hochladen (er enthält jetzt `_headers` mit den Si
 - [ ] Datensicherung einmal von Hand auslösen:
 
 ```bash
-curl -X POST https://<DEIN-PROJEKT>.supabase.co/functions/v1/datensicherung -H "x-sicherung-key: <SICHERUNG_KEY>"
+while curl -s -w '\n' -X POST https://<DEIN-PROJEKT>.supabase.co/functions/v1/datensicherung -H "x-sicherung-key: <SICHERUNG_KEY>" | tee /dev/tty | grep -q '"ok":true,"fertig":false'; do sleep 5; done
 ```
+
+Am Ende muss `"fertig":true` stehen, mit Kopie außer Haus auch `"ausser_haus":true`.
 
 Danach unter Einstellungen → Datensicherung „zuletzt am …“ prüfen.
 

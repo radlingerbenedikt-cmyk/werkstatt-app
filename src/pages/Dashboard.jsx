@@ -7,6 +7,7 @@ import { T_PRIO, sortiert, ticketNr } from '../lib/tickets'
 import { zielstand } from '../lib/cockpit'
 import Icon from '../Icon'
 import { heuteZuTun } from '../lib/heuteZuTun'
+import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
 import { useFirma } from '../App'
@@ -36,7 +37,7 @@ export default function Dashboard({ userId }) {
   const in30 = isoDatum(new Date(Date.now() + 30 * 86400000))
 
   const state = useLoad(async () => {
-    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw] = await Promise.all([
+    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
       q(supabase.from('v_lagerbestand').select('*')),
@@ -51,15 +52,17 @@ export default function Dashboard({ userId }) {
       q(supabase.from('v_erinnerungen').select('typ')).catch(() => []),
       q(supabase.from('v_bewertung_offen').select('kunde_id')).catch(() => []),
       q(supabase.from('v_nachkalkulation').select('rohertrag, ist_minuten, stundenertrag').gte('rechnungsdatum', isoDatum(new Date(Date.now() - 30 * 86400000)))).catch(() => []),
-      q(supabase.from('datensicherung').select('erstellt_am').order('erstellt_am', { ascending: false }).limit(1)).catch(() => null),
+      // Eine Sicherung nur bei Supabase zählt nicht: Ist das Konto weg, ist sie mit weg
+      q(supabase.from('datensicherung').select('erstellt_am').or('art.eq.manuell,ausser_haus.is.true').order('erstellt_am', { ascending: false }).limit(1)).catch(() => null),
       q(supabase.from('termin_anfrage').select('id').eq('status', 'neu')).catch(() => []),
       rpc('cockpit_tag', { p_tag: tag }).catch(() => null),
       q(supabase.from('retourenfall').select('id').eq('art', 'altteilpfand').eq('status', 'offen').limit(1000)).catch(() => []),
       q(supabase.from('datenschutz_vorgang').select('id').eq('status', 'offen').lte('frist', new Date(Date.now() + 14 * 86400000).toISOString())).catch(() => []),
       q(supabase.from('widerruf').select('id').eq('status', 'offen')).catch(() => []),
       q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)).catch(() => []),
+      rpc('sicherung_stand').catch(() => null),
     ])
-    return { umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe }
+    return { umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -95,7 +98,7 @@ export default function Dashboard({ userId }) {
   }
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
-  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig })
+  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht) })
 
   const kz = {
     kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />,

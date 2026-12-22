@@ -1,10 +1,12 @@
 /**
- * Datensicherung – gemeinsamer Kern für App (Browser) und Edge Function (Deno).
- * Ergebnis: ZIP mit einer JSON-Datei je Tabelle + manifest.json (Anzahl + SHA-256 je Datei).
- * Optional mit Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2-SHA256).
+ * Datensicherung – gemeinsamer Kern für App (Browser), Edge Function (Deno) und scripts/wiederherstellen.mjs (Node).
  *
- * Verschlüsselt: die ZIP wird mit AES verschlüsselt („sicherung.wbak“:  "WBAK2\n" | salt (16) | iv (12) | Chiffretext)
- * und zusammen mit einer Erklärung wieder in eine normale ZIP gepackt – so lässt sie sich überall speichern.
+ * Sicherung von Hand: ZIP mit einer JSON-Datei je Tabelle (eine Zeile je Datensatz) + manifest.json (Anzahl + SHA-256 je Datei).
+ * Nachtsicherung: viele kleine Dateien, siehe nacht.js.
+ * Die Datensätze bleiben Text und werden nie als Zahl gelesen: Aus 165.40 würde sonst 165.4, und die Prüfkette der Rechnungen passte nicht mehr.
+ *
+ * Verschlüsselt mit AES-256-GCM, Schlüssel per PBKDF2-SHA256:  "WBAK2\n" | salt (16) | iv (12) | Chiffretext.
+ * Eine verschlüsselte ZIP steckt als „sicherung.wbak“ mit einer Erklärung wieder in einer normalen ZIP – so lässt sie sich überall speichern.
  */
 const MAGIC = new TextEncoder().encode('WBAK2\n')
 const ITER = { 1: 310000, 2: 600000 }     // WBAK1 = Sicherungen vor Migration 074, bleiben lesbar
@@ -16,17 +18,19 @@ export async function sha256(daten) {
   return hex(await crypto.subtle.digest('SHA-256', bytes))
 }
 
-async function schluessel(passwort, salt, stufe) {
-  const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(passwort), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER[stufe], hash: 'SHA-256' }, basis, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+/** Schlüssel aus dem Passwort. Das kostet mit Absicht Rechenzeit: einmal ableiten, dann für viele Dateien verwenden. */
+export async function geheimschluessel(passwort, salz = crypto.getRandomValues(new Uint8Array(16)), stufe = 2) {
+  const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(passwort), 'PBKDF2', false, ['deriveBits'])
+  const roh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salz, iterations: ITER[stufe], hash: 'SHA-256' }, basis, 256))
+  // kennung: daran lässt sich ein geändertes Passwort erkennen, aber kein Schlüssel zurückrechnen
+  return { salz, key: await crypto.subtle.importKey('raw', roh, 'AES-GCM', false, ['encrypt', 'decrypt']), kennung: await sha256(new Uint8Array([...roh, 1])) }
 }
 
-export async function verschluesseln(bytes, passwort) {
-  const salt = crypto.getRandomValues(new Uint8Array(16))
+export async function verschluesseln(bytes, { salz, key }) {
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await schluessel(passwort, salt, 2), bytes))
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes))
   const out = new Uint8Array(MAGIC.length + 28 + ct.length)
-  out.set(MAGIC, 0); out.set(salt, MAGIC.length); out.set(iv, MAGIC.length + 16); out.set(ct, MAGIC.length + 28)
+  out.set(MAGIC, 0); out.set(salz, MAGIC.length); out.set(iv, MAGIC.length + 16); out.set(ct, MAGIC.length + 28)
   return out
 }
 
@@ -37,16 +41,45 @@ function stufeVon(bytes) {
 }
 export const istVerschluesselt = (bytes) => stufeVon(bytes) > 0
 
-export async function entschluesseln(bytes, passwort) {
-  if (!istVerschluesselt(bytes)) return bytes
-  if (!passwort) throw new Error('Die Sicherung ist verschlüsselt – bitte Passwort angeben.')
-  const salt = bytes.slice(MAGIC.length, MAGIC.length + 16)
-  const iv = bytes.slice(MAGIC.length + 16, MAGIC.length + 28)
-  try {
-    return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await schluessel(passwort, salt, stufeVon(bytes)), bytes.slice(MAGIC.length + 28)))
-  } catch {
-    throw new Error('Passwort falsch oder Datei beschädigt.')
+/** Liefert eine Funktion, die Dateien mit diesem Passwort öffnet. Unverschlüsselte gibt sie unverändert zurück. */
+export function entschluessler(passwort) {
+  const bekannt = new Map()
+  return async (bytes) => {
+    const stufe = stufeVon(bytes)
+    if (!stufe) return bytes
+    if (!passwort) throw new Error('Die Sicherung ist verschlüsselt – bitte Passwort angeben.')
+    const salz = bytes.slice(MAGIC.length, MAGIC.length + 16)
+    const name = stufe + hex(salz)
+    if (!bekannt.has(name)) bekannt.set(name, geheimschluessel(passwort, salz, stufe))
+    try {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(MAGIC.length + 16, MAGIC.length + 28) }, (await bekannt.get(name)).key, bytes.slice(MAGIC.length + 28)))
+    } catch {
+      throw new Error('Passwort falsch oder Datei beschädigt.')
+    }
   }
+}
+export const entschluesseln = (bytes, passwort) => entschluessler(passwort)(bytes)
+
+const strom = async (bytes, wandler) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(wandler)).arrayBuffer())
+/** Eine Datei der Nachtsicherung: komprimiert (außer sie ist es schon) und verschlüsselt (falls es ein Passwort gibt) */
+export async function packen(inhalt, schluessel = null, dicht = false) {
+  let bytes = typeof inhalt === 'string' ? new TextEncoder().encode(inhalt) : inhalt
+  if (!dicht) bytes = await strom(bytes, new CompressionStream('gzip'))
+  return schluessel ? verschluesseln(bytes, schluessel) : bytes
+}
+export async function auspacken(bytes, oeffnen) {
+  const b = await oeffnen(bytes)
+  return b[0] === 0x1f && b[1] === 0x8b ? strom(b, new DecompressionStream('gzip')) : b
+}
+
+/** Seite aus der Datenbankfunktion sicherung_seite zerlegen: „=tabelle“, danach je Zeile ein Datensatz */
+export function bloecke(text) {
+  const alle = []
+  for (const z of text ? text.split('\n') : []) {
+    if (z[0] === '=') alle.push({ tabelle: z.slice(1), zeilen: [] })
+    else alle[alle.length - 1].zeilen.push(z)
+  }
+  return alle
 }
 
 const LIESMICH = `Datensicherung der Werkstatt-App
@@ -62,23 +95,27 @@ Aufbewahren: an einem zweiten Ort (USB-Stick, Cloud, Steuerberater).
 `
 
 /**
- * tabellen: Liste der Tabellennamen; laden: async (tabelle) => Datensätze[];
- * JSZip: JSZip-Klasse (Browser: import, Deno: npm:jszip)
- * @param {{ tabellen: string[], laden: (t: string) => Promise<any[]>, JSZip: any, info?: Record<string, unknown>,
+ * seite: async (ab) => { text, weiter } (Datenbankfunktion sicherung_seite); JSZip: JSZip-Klasse
+ * @param {{ seite: (ab: any) => Promise<{ text: string, weiter: any }>, JSZip: any, info?: Record<string, unknown>,
  *           dateien?: { liste: () => Promise<string[]>, laden: (name: string) => Promise<Uint8Array> } | null,
  *           passwort?: string | null, status?: (text: string) => void }} o
  */
-export async function sicherungErstellen({ tabellen, laden, JSZip, info = {}, dateien = null, passwort = null, status = () => {} }) {
+export async function sicherungErstellen({ seite, JSZip, info = {}, dateien = null, passwort = null, status = () => {} }) {
   const zip = new JSZip()
   /** @type {Record<string, any> & { tabellen: any[] }} */
-  const manifest = { format: 'werkstatt-sicherung', version: 1, erstellt_am: new Date().toISOString(), ...info, tabellen: [] }
-  let i = 0
-  for (const t of tabellen) {
-    status(`Sichere ${t} (${++i}/${tabellen.length}) …`)
-    const rows = await laden(t)
-    const json = JSON.stringify(rows)
-    zip.file(`daten/${t}.json`, json)
-    manifest.tabellen.push({ name: t, datensaetze: rows.length, bytes: json.length, sha256: await sha256(json) })
+  const manifest = { format: 'werkstatt-sicherung', version: 2, erstellt_am: new Date().toISOString(), ...info, tabellen: [] }
+  const daten = new Map()
+  let ab = null
+  do {
+    status(ab ? `Sichere ${ab.tabelle} …` : 'Sichere Daten …')
+    const s = await seite(ab)
+    for (const b of bloecke(s.text)) daten.set(b.tabelle, (daten.get(b.tabelle) || []).concat(b.zeilen))
+    ab = s.weiter
+  } while (ab)
+  for (const [name, zeilen] of daten) {
+    const json = `[\n${zeilen.join(',\n')}\n]`
+    zip.file(`daten/${name}.json`, json)
+    manifest.tabellen.push({ name, datensaetze: zeilen.length, bytes: json.length, sha256: await sha256(json) })
   }
   manifest.datensaetze = manifest.tabellen.reduce((s, t) => s + t.datensaetze, 0)
   if (dateien) {
@@ -98,7 +135,7 @@ export async function sicherungErstellen({ tabellen, laden, JSZip, info = {}, da
   if (passwort) {
     status('Verschlüssele …')
     const aussen = new JSZip()
-    aussen.file('sicherung.wbak', await verschluesseln(bytes, passwort))
+    aussen.file('sicherung.wbak', await verschluesseln(bytes, await geheimschluessel(passwort)))
     aussen.file('LIESMICH.txt', `Verschlüsselte Datensicherung der Werkstatt-App (${manifest.firma || ''}, ${manifest.erstellt_am}).\n` +
       'Die Daten stecken in sicherung.wbak (AES-256). Öffnen und prüfen: App → Einstellungen → Datensicherung → „Sicherung prüfen“, mit dem Passwort.\n')
     bytes = await aussen.generateAsync({ type: 'uint8array', compression: 'STORE' })
@@ -145,38 +182,11 @@ export async function sicherungPruefen({ bytes, passwort, JSZip }) {
   return { ok: fehler.length === 0, fehler, manifest, zip }
 }
 
-/** Tabellen, deren Schlüssel nicht einfach „id“ heißt (Abgleich mit der Datenbank in tests/sicherung.test.js) */
-export const SCHLUESSEL = {
-  fahrzeuguebergabe: ['auftrag_id'], freigabe_vertrag: ['freigabe_id'], lieferant_artikel: ['lieferant_id', 'bestellnr'], loeschfrist: ['art'],
-  meldung_stand: ['benutzer'], mitarbeiter_zugang: ['user_id'], nummernkreis: ['typ'], portal_foto_freigabe: ['foto_id'], uebersicht: ['benutzer'],
-}
-
-/**
- * Alle Zeilen einer Tabelle seitenweise holen (supabase-js).
- * Immer in Schlüsselreihenfolge: Ohne feste Reihenfolge darf die Datenbank jede Seite anders sortieren, Zeilen fehlen dann oder kommen doppelt.
- * Ende erst bei leerer Seite: Der Server kann weniger Zeilen je Seite liefern als verlangt („Max rows“ in Supabase).
- */
-export function ladenMitSupabase(supabase, seite = 1000) {
-  return async (t) => {
-    const alle = []
-    const spalten = SCHLUESSEL[t] || ['id']
-    for (;;) {
-      let anfrage = supabase.from(t).select('*')
-      for (const s of spalten) anfrage = anfrage.order(s, { ascending: true })
-      // Ein Schlüssel: hinter der letzten Zeile weiterlesen, so stören gleichzeitige Änderungen nicht
-      if (spalten.length === 1 && alle.length) anfrage = anfrage.gt(spalten[0], alle[alle.length - 1][spalten[0]])
-      const von = spalten.length === 1 ? 0 : alle.length
-      const { data, error } = await anfrage.range(von, von + seite - 1)
-      if (error?.code === '42501') {   // für die App gesperrte Tabelle: eigener Weg nur für Chefs (Migration 069)
-        const g = await supabase.rpc('sicherung_geschuetzt', { p_tabelle: t })
-        if (g.error) throw new Error(`${t}: ${g.error.code === 'PGRST202' ? 'Bitte zuerst Migration 069 einspielen.' : g.error.message}`)
-        return g.data
-      }
-      if (error) throw new Error(`${t}: ${error.message}`)
-      if (!data.length) return alle
-      alle.push(...data)
-    }
-  }
+/** Alle Tabellen seitenweise als Text holen, auch die für die App gesperrten (nur Chef-Konten, Migration 076) */
+export const seiteMitSupabase = (supabase) => async (ab) => {
+  const { data, error } = await supabase.rpc('sicherung_seite', { p_ab: ab })
+  if (error) throw new Error(error.code === 'PGRST202' ? 'Bitte zuerst Migration 076 einspielen.' : error.message)
+  return data
 }
 
 /** Belege und Rechnungs-PDFs aus dem Speicherbereich „belege“ */

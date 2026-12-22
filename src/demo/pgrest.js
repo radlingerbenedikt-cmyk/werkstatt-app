@@ -138,11 +138,12 @@ import migration072 from "../../supabase/migrations/072_loeschrechte_kontoalarm.
 import migration073 from "../../supabase/migrations/073_notsperre_zeiten.sql?raw"
 import migration074 from "../../supabase/migrations/074_ueberschreibschutz.sql?raw"
 import migration075 from "../../supabase/migrations/075_kundenlink_ablauf.sql?raw"
+import migration076 from "../../supabase/migrations/076_nachtsicherung.sql?raw"
 import seedTickets from "./seed-tickets.sql?raw"
-const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070, migration071, migration072, migration073, migration074, migration075]
+const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070, migration071, migration072, migration073, migration074, migration075, migration076]
 async function migrieren(db) { for (const m of MIGRATIONEN()) await db.exec(m) }
 /** Neu aufbauen: Schema → Erweiterungen → 1 Jahr Betrieb → Beispielfälle von heute */
-const DEMO_STAND = 'werkstatt-demo v19 (Kundenlinks laufen ab)'
+const DEMO_STAND = 'werkstatt-demo v20 (Sicherung ohne Verlust)'
 async function aufbauen(db, mitBeispiel) {
   await db.exec(schemaSql)
   await migrieren(db)

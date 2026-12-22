@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { bestaetigungAnmelden, mitBestaetigung, sitzungsId } from '../src/lib/anmeldung.js'
 import { alsUtc, geraetName } from '../src/lib/zugang.js'
 import { pruefeZugriff } from '../supabase/functions/_shared/zugriff.js'
-import { ladenMitSupabase } from '../supabase/functions/datensicherung/kern.js'
 
 const abgelehnt = (hint) => new Response(JSON.stringify({ code: '42501', hint }), { status: 403 })
 const server = () => { const s = { rufe: [] }; s.f = async (u, o) => { const t = new Headers(o.headers).get('Authorization'); s.rufe.push([t, o.body]); return t === 'Bearer neu' ? new Response('"ok"') : abgelehnt('ANMELDUNG_ERNEUERN') }; return s }
@@ -50,9 +49,4 @@ test('Obergrenze: 429, bei Störung gesperrt, vor 069 und für den Dienst ohne W
   assert.equal((await mit(async () => null)).ok, true)
   assert.equal((await mit(async () => { throw new Error('x') })).status, 503)
   assert.equal((await mit(async () => false, 'svc')).ok, true)
-})
-test('Sicherung: gesperrte Tabellen kommen über den Chef-Weg, andere Fehler brechen ab', async () => {
-  const sb = (code) => ({ from: () => ({ select: () => ({ order() { return this }, range: async () => ({ data: null, error: { code, message: 'nein' } }) }) }), rpc: async (n, a) => ({ data: [{ n, t: a.p_tabelle }], error: null }) })
-  assert.deepEqual(await ladenMitSupabase(sb('42501'))('sicherheit'), [{ n: 'sicherung_geschuetzt', t: 'sicherheit' }])
-  await assert.rejects(ladenMitSupabase(sb('57014'))('kunde'), /kunde: nein/)
 })

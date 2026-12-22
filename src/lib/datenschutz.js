@@ -65,7 +65,8 @@ export const MASSNAHMEN = [
   'Zwei-Faktor-Anmeldung, für alle als Pflicht einstellbar',
   'Rollen Chef und Mitarbeiter; Protokoll, Sicherung, Auskunft und Löschung nur für Chefs',
   'Abmeldung nach Leerlauf, Fernabmeldung verlorener Geräte',
-  'Verschlüsselte Übertragung (HTTPS), auf Wunsch verschlüsselte Datensicherung',
+  'Verschlüsselte Übertragung (HTTPS)',
+  'Datensicherung jede Nacht, auf Wunsch zusätzlich verschlüsselt bei einem zweiten Anbieter. Gelöschte Daten verschwinden dort nach 180 Tagen (Einrichtung laut Anleitung)',
   'Änderungsprotokoll und unveränderbare Rechnungen mit Hash-Kette',
   'Schutz vor Massenlöschung, begrenzte öffentliche Formulare, private Dateiablage',
   'Löschfristen und Anonymisierung mit Nachweis',
@@ -74,6 +75,7 @@ export const MASSNAHMEN = [
 export const DIENSTLEISTER = [
   ['Supabase', 'Datenbank, Anmeldung, Dateien', true], ['Netlify oder anderer Webspace', 'liefert die App aus', true],
   ['E-Mail-Anbieter, z. B. Google', 'Versand und Lieferschein-Postfach', true], ['Anthropic', 'liest Lieferscheine aus, nur wenn eingerichtet', false],
+  ['Speicher außer Haus, z. B. Backblaze oder Hetzner', 'verschlüsselte Kopie der Nachtsicherung, nur wenn eingerichtet', false],
 ]
 
 const NAMEN = { fahrzeuge: 'Fahrzeuge', auftraege: 'Aufträge', freigaben: 'Kostenfreigaben', rechnungen: 'Rechnungen', zahlungen: 'Zahlungen', mahnungen: 'Mahnungen', versand: 'Verschickte Belege', erinnerungen: 'Erinnerungen und Nachrichten',

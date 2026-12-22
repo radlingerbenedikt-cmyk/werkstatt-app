@@ -64,7 +64,7 @@ Bankumsätze (CSV/CAMT) sind nicht dabei, die importierst du zum Testen selbst.
 | **🛡 Plausi-Wächter** | Prüft jeden Rechnungsentwurf: Verkauf unter EK, 0-€-Teile, vergessene Altöl-/Altreifen-Entsorgung, gestoppte Zeit ohne berechnete Arbeit, doppelte Positionen, fehlender km-Stand, unvollständige Adresse über 250 €. Warnungen erscheinen auch im Festschreiben-Dialog. |
 | **📱 GiroCode** | QR-Code zum Überweisen auf jeder offenen Rechnung (PDF, Bildschirm, Kundenportal mit „Jetzt bezahlen“ und Kopier-Knöpfen). Kunde scannt mit der Banking-App – Betrag und Rechnungsnummer stimmen immer. |
 | **✉ Abholbereit** | Ein Tipp in der Halle: E-Mail, WhatsApp oder SMS mit Öffnungszeiten, genauem Rechnungsbetrag und Link zum Bezahlen im Kundenportal. |
-| **💾 Datensicherung** | Alle Tabellen als ZIP (optional AES-256-verschlüsselt) mit Prüfsummen; „Sicherung prüfen“ öffnet eine Datei und vergleicht jede Tabelle. Erinnerung auf der Übersicht, wenn die letzte Sicherung zu alt ist. Täglich automatisch per Edge Function (siehe Einrichtung, Schritt 9). |
+| **💾 Datensicherung** | Alle Tabellen als ZIP (optional AES-256-verschlüsselt) mit Prüfsummen; „Sicherung prüfen“ öffnet eine Datei und vergleicht jede Tabelle. Erinnerung auf der Übersicht, wenn die letzte Sicherung zu alt ist. Jede Nacht automatisch, auf Wunsch mit verschlüsselter Kopie bei einem zweiten Anbieter (siehe Einrichtung, Schritt 9). |
 | **🌙 Darstellung** | Hell, Dunkel oder automatisch wie das Gerät (Schalter unten in der Navigation, in der Halle oben und unter Einstellungen). Alle Farben kommen aus Variablen in `src/styles.css`; Knöpfe: genau eine orange Hauptaktion je Bereich, immer rechts. |
 | **📅 Terminplan** | Tagesplan mit einer Spalte je Hebebühne/Reifenplatz, Aufträge per Ziehen verschieben (am Handy: antippen → Zeit/Platz wählen), Doppelbelegung wird rot markiert. Wochenansicht mit Auslastung je Tag. „Ohne Platz“-Liste für Aufträge, die noch eingeplant werden müssen. |
 | **🌐 Online-Terminbuchung** | Öffentliche Seite `#/termin` (Link + QR-Code unter Terminplan → Buchung einrichten): Kunde wählt Leistung, Tag, Uhrzeit. Nur wirklich freie Zeiten (Öffnungszeiten, Takt, Vorlauf, bayerische Feiertage, Betriebsruhe, freie Plätze). Kommt als Anfrage rein – ein Klick „Übernehmen“ legt Kunde, Fahrzeug und Auftrag an und wählt einen freien Platz; Bestätigung per WhatsApp/SMS/E-Mail vorformuliert. Spam-Schutz und Begrenzung je Telefonnummer. |
@@ -100,7 +100,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `075_kundenlink_ablauf.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `076_nachtsicherung.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -187,37 +187,82 @@ Bei dir legst du ihn als Kunde mit Haken **Kooperationspartner** an.
 
 ---
 
-### 9. Tägliche Datensicherung (empfohlen)
+### 9. Nächtliche Datensicherung
 
-Die Sicherung landet jede Nacht im privaten Speicherbereich `sicherung` deines Supabase-Projekts (90 Tage aufbewahrt).
+Jede Nacht entsteht eine vollständige Sicherung im privaten Speicherbereich `sicherung` deines Supabase-Projekts (90 Tage aufbewahrt). Dort hilft sie aber nicht, wenn das Supabase-Konto weg ist. Deshalb zusätzlich die **Kopie außer Haus** einrichten.
 
-1. Function hochladen: `supabase functions deploy datensicherung --no-verify-jwt`
+> Noch nicht gegen ein echtes Supabase-Projekt und einen echten Speicheranbieter getestet. Nach dem Einrichten Schritt 5 und einmal das Wiederherstellen ausprobieren.
+
+1. Migration 076 einspielen, dann hochladen: `supabase functions deploy datensicherung --no-verify-jwt`
 2. Secrets setzen (Supabase → Edge Functions → Secrets):
-   - `SICHERUNG_KEY` = ein langes Zufallswort, **mindestens 32 Zeichen** (schützt den Aufruf). Erzeugen z. B. im Terminal mit `openssl rand -hex 24`. Ist er kürzer, verweigert die Function jeden Aufruf (Antwort 503) – dann Schlüssel verlängern und im Cron-Job ebenfalls ersetzen.
-   - `SICHERUNG_PASSWORT` = empfohlen, mindestens 12 Zeichen, verschlüsselt die Dateien (gut aufheben – ohne Passwort keine Wiederherstellung)
-   - `SICHERUNG_TAGE` = optional, Standard 90
-3. Zeitplan im SQL-Editor (Erweiterungen `pg_cron` und `pg_net` unter Database → Extensions einschalten):
+   - `SICHERUNG_KEY`: langes Zufallswort, **mindestens 32 Zeichen**, schützt den Aufruf. Erzeugen mit `openssl rand -hex 24`. Ist er kürzer, verweigert die Function jeden Aufruf (Antwort 503).
+   - `SICHERUNG_PASSWORT`: mindestens 12 Zeichen, verschlüsselt die Dateien. **Getrennt aufbewahren** (Passwortmanager und Ausdruck im Tresor). Ohne Passwort gibt es keine Wiederherstellung. Für die Kopie außer Haus ist es Pflicht.
+   - `SICHERUNG_TAGE`: optional, Standard 90
+3. Erweiterungen `pg_cron` und `pg_net` einschalten (Database → Extensions). Den Schlüssel im SQL-Editor verschlüsselt ablegen und die Abfrage danach löschen, damit er nicht im Verlauf stehen bleibt:
    ```sql
-   select cron.schedule('datensicherung', '17 2 * * *', $$
+   select vault.create_secret('<SICHERUNG_KEY>', 'sicherung_key');
+   ```
+4. Zeitplan anlegen. Er ersetzt einen älteren mit demselben Namen:
+   ```sql
+   select cron.schedule('datensicherung', '*/2 0-4 * * *', $$
      select net.http_post(
        url := 'https://<DEIN-PROJEKT>.supabase.co/functions/v1/datensicherung',
-       headers := jsonb_build_object('x-sicherung-key', '<SICHERUNG_KEY>'),
+       headers := jsonb_build_object('x-sicherung-key', (select decrypted_secret from vault.decrypted_secrets where name = 'sicherung_key')),
        timeout_milliseconds := 120000)
    $$);
    ```
-4. Kontrolle: Einstellungen → Datensicherung zeigt „Automatische Sicherung zuletzt am …“. Schlägt sie fehl, kommt eine Meldung (und Push).
+   Der Aufruf kommt nachts alle zwei Minuten, weil Supabase einer Function nur zwei Sekunden Rechenzeit gibt. Jeder Aufruf sichert ein Stück. Ist die Nacht fertig, tun die übrigen nichts. **Ein alter Zeitplan mit nur einem Aufruf je Nacht reicht nicht mehr.**
+5. Einmal von Hand ausprobieren (im Terminal):
+   ```bash
+   while curl -s -w '\n' -X POST https://<DEIN-PROJEKT>.supabase.co/functions/v1/datensicherung -H "x-sicherung-key: <SICHERUNG_KEY>" | tee /dev/tty | grep -q '"ok":true,"fertig":false'; do sleep 5; done
+   ```
+   Am Ende steht `"fertig":true`, sonst der Grund. War die Sicherung heute schon fertig, beginnt ein einzelner Aufruf mit `?neu=1` hinter der Adresse eine neue; danach den Befehl oben wiederholen.
+6. Kontrolle: **Einstellungen → Datensicherung** zeigt die letzte Nacht und die letzte Kopie außer Haus. Bleibt eine aus oder schlägt fehl, erscheint eine Meldung und eine Aufgabe auf der Übersicht.
 
-Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei außer Haus aufbewahren (USB-Stick, Cloud). Eine Sicherung bei Supabase allein reicht nicht – wenn das Konto weg ist, ist auch die Sicherung weg. Nur diese Datei enthält auch die **Rechnungs-PDFs und Belege**; die nächtliche Sicherung enthält nur die Daten.
+#### Kopie außer Haus
+
+Die Dateien werden verschlüsselt, bevor sie Supabase verlassen. Der Anbieter sieht nur unlesbare Daten. Es geht jeder Speicher mit S3-Schnittstelle, zum Beispiel **Backblaze B2**:
+
+1. Konto anlegen und dabei die Region **EU Central** wählen. Sie lässt sich später nicht ändern. Zwei-Faktor-Anmeldung einschalten, ein anderes Passwort als bei Supabase nehmen und eine Kostengrenze mit Warnung setzen.
+2. Bucket anlegen: **Private**, **Object Lock** einschalten. Danach eine Standard-Aufbewahrung von 30 Tagen eintragen, erst sie schützt die Dateien. In dieser Zeit kann niemand sie löschen, auch du nicht.
+3. Lifecycle-Regel: Dateien nach 180 Tagen verstecken, einen Tag später löschen. Damit verschwinden auch gelöschte Kundendaten.
+4. Application Key anlegen, nur für diesen Bucket, Zugriff **Write Only**. So kann ein gestohlener Schlüssel nichts lesen.
+5. Diese Secrets bei Supabase eintragen:
+
+   | Secret | Inhalt |
+   |---|---|
+   | `SICHERUNG_S3_ADRESSE` | Endpoint des Buckets mit `https://` davor, z. B. `https://s3.eu-central-003.backblazeb2.com` |
+   | `SICHERUNG_S3_BUCKET` | Name des Buckets |
+   | `SICHERUNG_S3_ID` | `keyID` |
+   | `SICHERUNG_S3_SCHLUESSEL` | `applicationKey` (wird nur einmal angezeigt) |
+   | `SICHERUNG_S3_REGION` | nur nötig, wenn die Region nicht in der Adresse steht |
+
+6. Vertrag zur Auftragsverarbeitung mit dem Anbieter abschließen und ihn in deine Datenschutz-Unterlagen aufnehmen.
+
+Backblaze ist ein US-Unternehmen mit Rechenzentrum in der EU. Wer einen deutschen Anbieter möchte, nimmt z. B. Hetzner Object Storage. Dort gelten Schlüssel für das ganze Projekt, also ein eigenes Projekt nur für die Sicherung anlegen.
+
+Gut zu wissen:
+- **Aufbewahrung:** Sicherungen der letzten 90 Tage sind vollständig. Älteren (bis 180 Tage) können Fotos oder Belege fehlen.
+- **Fotos und Belege:** Sie gehen nur einmal hinaus und werden rechtzeitig erneuert. Ist die Kopie außer Haus eingerichtet, liegen sie nicht noch einmal im Bereich `sicherung`. Ohne sie sichert die Nacht die Rechnungs-PDFs und Belege aus dem Speicherbereich `belege` **nicht**.
+- **Neues Passwort oder neuer Bucket:** Alles geht von selbst noch einmal hinaus. Ältere Sicherungen brauchen weiter das alte Passwort, also beide aufheben.
+- **Bucket von Hand geleert:** Im SQL-Editor `delete from werkstatt_intern.sicherung_kopie;` ausführen, sonst fehlen die Fotos.
+
+**„Sicherung jetzt erstellen“** in der App bleibt sinnvoll, etwa vor einem Update. Bei mehreren hundert MB Fotos kommt der Browser an seine Grenze, dann zählt die Nachtsicherung.
 
 #### Wiederherstellen
 
 Zurückspielen geht nur in ein **leeres** Projekt. In eine Datenbank mit Kunden, Aufträgen, Rechnungen oder Zahlungen schreibt das Skript nichts.
 
 1. Neues Supabase-Projekt anlegen und alle Migrationen einspielen (Schritte 1–3 oben), eigenes Konto anlegen.
-2. Im Projektordner: `node scripts/wiederherstellen.mjs <sicherung.zip>`. Das Skript prüft die Datei, fragt nach dem Passwort und schreibt den Ordner `wiederherstellung/`.
-3. Einspielen mit `psql` (Mac: `brew install libpq`). Die Adresse steht in Supabase unter **Connect**: `psql "<Verbindungsadresse>" -v ON_ERROR_STOP=1 -f wiederherstellung/daten.sql`. Entweder kommt alles an oder nichts.
+2. Im Projektordner das Skript starten. Es prüft die Dateien, fragt nach dem Passwort und schreibt den Ordner `wiederherstellung/`:
+   - Datei aus der App: `node scripts/wiederherstellen.mjs <sicherung.zip>`
+   - Kopie außer Haus: `node scripts/wiederherstellen.mjs --speicher`. Dafür beim Anbieter einen eigenen Schlüssel mit Leserecht anlegen und danach wieder löschen. Das Skript zeigt die letzten zehn Nächte zur Auswahl. Steht die Region nicht in der Adresse, `SICHERUNG_S3_REGION=<Region>` davorschreiben.
+   - Heruntergeladener Bereich `sicherung`: `node scripts/wiederherstellen.mjs <ordner>`. Im Ordner müssen `saetze/` und `anlagen/` liegen.
+3. Einspielen mit `psql` (Mac: `brew install libpq`). Die Adresse steht in Supabase unter **Connect**: `psql "<Verbindungsadresse>" -v ON_ERROR_STOP=1 -f wiederherstellung/daten.sql`. Entweder kommt alles an oder nichts. Am Ende steht, ob die Prüfkette der Rechnungen stimmt.
 4. Belege: die Ordner aus `wiederherstellung/belege/` in Supabase unter **Storage → belege** hochladen, Ordnernamen beibehalten.
 5. Den Ordner `wiederherstellung/` löschen, er enthält unverschlüsselte Kundendaten.
+
+**Sicherungen von vor Migration 076** haben Beträge wie `165.40` als `165.4` gespeichert. Die Werte stimmen, aber nach dem Zurückspielen meldet die Prüfkette die Rechnungen als verändert. Deshalb nach dem Update eine neue Sicherung machen.
 
 Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter neu anlegen und freischalten, Zwei-Faktor-Pflicht und Zugangszeiten neu setzen. Einmal im Jahr mit einem Testprojekt üben.
 
@@ -287,7 +332,7 @@ Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter 
 
 **Musst du organisatorisch erledigen:**
 1. **Verfahrensdokumentation** schreiben (2–5 Seiten: wer erfasst was, wie wird gesichert). Diese README ist die technische Grundlage.
-2. **Backups:** Je nach Supabase-Tarif gibt es automatische Backups. Zusätzlich einmal im Monat in Supabase unter Database → Backups sichern bzw. per `pg_dump` exportieren und den CSV-Export aufheben. Aufbewahrungsfrist: 10 Jahre.
+2. **Backups:** Nachtsicherung mit Kopie außer Haus einrichten (Einrichtung, Schritt 9). Je nach Supabase-Tarif gibt es automatische Backups. Zusätzlich einmal im Monat in Supabase unter Database → Backups sichern bzw. per `pg_dump` exportieren und den CSV-Export aufheben. Aufbewahrungsfrist: 10 Jahre.
 3. **Barzahlungen:** Ins Kassenbuch eintragen. Die App ist **keine Kasse**. Wer elektronisch bar kassiert, braucht eine TSE.
 4. **Steuerberater** einmal draufschauen lassen, bevor die erste echte Rechnung rausgeht.
 5. **E-Rechnung:** Für Geschäftskunden auf „E-Rechnung (XML)“ klicken und die XML mitschicken. Ab 2028 ist das bei B2B Pflicht. Dafür braucht der Kunde eine E-Mail-Adresse in den Stammdaten.
