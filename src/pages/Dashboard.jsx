@@ -1,6 +1,9 @@
 import { einwilligungen } from '../lib/werbung'
-import { useState } from 'react'
-import { MODULES, PRESETS, normalizeLayout, moveModule, readLayout } from '../lib/dashboardLayout'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { artVon, lesen, normalisieren } from '../lib/dashboardLayout'
+import { MeldungZeile, meldungenLaden } from './Neues'
+import { ticketsLaden } from './Tickets'
+import { T_PRIO, sortiert, ticketNr } from '../lib/tickets'
 import { zielstand } from '../lib/cockpit'
 import Icon from '../Icon'
 import { heuteZuTun } from '../lib/heuteZuTun'
@@ -15,20 +18,14 @@ import SkontoWaechter from '../SkontoWaechter'
 import ReifenAngebote from '../ReifenAngebote'
 import { QUALITAETSZIELE, ladeQualitaetsstand, schalteQualitaetsziel } from '../lib/qualitaetsmission'
 
-const HALB = new Set(['auftraege', 'rechnungen', 'lager', 'hu'])
+const Umbau = lazy(() => import('../DashboardUmbau'))
 
 export default function Dashboard({ userId }) {
   const nav = useNavigate()
   const { firma } = useFirma()
-  const storageKey = `werkstatt.dashboard.v1:${userId}`
-  const [layout, setLayout] = useState(() => { try { return readLayout(localStorage, storageKey) } catch { return normalizeLayout(null) } })
+  const [stand, setStand, speicherFehler] = useUebersicht(userId)
   const [edit, setEdit] = useState(false)
-  const [saveError, setSaveError] = useState(false)
-  const updateLayout = value => {
-    const next = normalizeLayout(value)
-    setLayout(next)
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); setSaveError(false) } catch { setSaveError(true) }
-  }
+  const ansicht = stand.ansichten.find((a) => a.id === stand.aktiv)
   const heute = new Date()
   const tag = isoDatum(heute)
   const qualitaetsKey = `werkstatt.qualitaet.v1:${userId}:${tag}`
@@ -100,28 +97,40 @@ export default function Dashboard({ userId }) {
 
   const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig })
 
-  return (
-    <Page title="Übersicht" sub={heute.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-      actions={<><Btn className="small" onClick={() => setEdit(!edit)}>Anpassen</Btn>{d.kette == null ? <Badge color="rot">Hash-Prüfung nicht verfügbar</Badge> : (d.kette.length === 0
-        ? <Badge color="gruen">✔ Belege unverändert</Badge>
-        : <Badge color="rot">⚠ {d.kette.length} Integritätsproblem(e) – siehe Einstellungen</Badge>)}</>}>
-      {demoMode && <RundgangKarte />}
-      <section className="cockpit-schnell" aria-label="Schnellzugriffe">
-        {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
-      </section>
-      <Card title="Heute zu tun" className="heute-karte">
+  const kz = {
+    kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />,
+    kz_ertrag: () => <Stat label="Rohertrag (Monat)" value={eur(akt.rohertrag)} sub="Umsatz − Wareneinsatz" color="gut" />,
+    kz_op: () => <Stat label="Offene Posten" value={eur(opSumme)} sub={ueberfaellig.length ? `${ueberfaellig.length} überfällig` : 'nichts überfällig'} color={ueberfaellig.length ? 'warn' : ''} />,
+    kz_koop: () => <Stat label="Kooperation (Monat)" value={eur(koop)} sub="Verdienst inkl. laufend" />,
+    kz_lager: () => <Stat label="Lagerwert (EK)" value={eur(lagerwert)} sub={nachbestellen.length ? `${nachbestellen.length} nachbestellen` : ''} />,
+    kz_mahn: () => <Verweis ziel='/mahnwesen'><Stat label="Mahnungen fällig" value={d.mahn.filter((m) => m.naechste_stufe).length} sub={d.mahn.filter((m) => m.naechste_stufe).length ? 'jetzt erstellen →' : 'nichts zu tun'} color={d.mahn.filter((m) => m.naechste_stufe).length ? 'warn' : 'gut'} /></Verweis>,
+    kz_skonto: () => <Verweis ziel='/wareneingang'><Stat label="Skonto möglich" value={eur(d.skonto.filter((x) => x.tage_rest >= 0).reduce((s, x) => s + Number(x.skonto_betrag), 0))} sub={d.skonto.filter((x) => x.tage_rest >= 0 && x.tage_rest <= 3).length ? `${d.skonto.filter((x) => x.tage_rest >= 0 && x.tage_rest <= 3).length} läuft in ≤ 3 Tagen ab` : 'nichts dringend'} color="gut" /></Verweis>,
+    kz_erinnern: () => <Verweis ziel='/kundenbindung'><Stat label="Kunden erinnern" value={d.erinn.length + d.bew.length} sub={d.erinn.length + d.bew.length ? `${d.erinn.length} Erinnerungen · ${d.bew.length} Bewertungen →` : 'alles erledigt'} color={d.erinn.length + d.bew.length ? 'warn' : 'gut'} /></Verweis>,
+    kz_stunde: () => <Verweis ziel='/nachkalkulation'><Stat label="€ je Stunde (30 Tage)" value={stundenertrag != null ? eur(stundenertrag) : '–'} sub={stundenertrag == null ? 'Zeiten in der Halle stoppen →' : unterKosten ? `${unterKosten} Aufträge unter Kosten →` : 'alles über Kosten'} color={stundenertrag != null && stundenertrag < kosten ? 'warn' : unterKosten ? 'warn' : 'gut'} /></Verweis>,
+    kz_bank: () => <Verweis ziel='/bank'><Stat label="Bank: offene Umsätze" value={d.bank.length} sub={d.bank.length ? 'jetzt zuordnen →' : 'alles zugeordnet'} color={d.bank.length ? 'warn' : 'gut'} /></Verweis>,
+  }
+  const heuteTermine = d.auftraege.filter((a) => a.termin && isoDatum(new Date(a.termin)) === tag).sort((a, b) => a.termin.localeCompare(b.termin))
+  const inhalte = {
+    ...kz,
+heute: () => (<Card title="Heute zu tun" className="heute-karte">
         {aufgaben.length ? <ul className="heute-liste">{aufgaben.map((a) => (
           <li key={a.text}><button type="button" className={a.ton} onClick={() => nav(a.ziel)}>
             <Icon name={a.icon} size={20} /><span><b>{a.text}</b><small>{a.sub}</small></span><i aria-hidden="true">›</i>
           </button></li>))}</ul> : <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
-      </Card>
-      {edit && <Card title="Übersicht anpassen" actions={<Btn onClick={() => setEdit(false)}>Schließen</Btn>}>
-        {saveError && <p className="hinweis">Einstellungen konnten nicht gespeichert werden.</p>}
-        <p className="muted">Ansicht nur auf diesem Gerät und für dieses Konto. Keine Änderung von Zugriffsrechten.</p>
-          <div className="actions">{Object.entries(PRESETS).map(([id,items])=><button type="button" className="btn small" key={id} onClick={()=>updateLayout(items)}>{({standard:'Standard',unternehmer:'Unternehmer',werkstatt:'Werkstatt',buero:'Büro'})[id]}</button>)}</div>
-          {[...layout,...Object.keys(MODULES).filter(id=>!layout.includes(id))].map(id=><div key={id} className="dashboard-option"><label><input type="checkbox" checked={layout.includes(id)} onChange={e=>updateLayout(e.target.checked?[...layout,id]:layout.filter(x=>x!==id))}/> {MODULES[id]}</label><button type="button" aria-label={`${MODULES[id]} nach oben`} disabled={layout.indexOf(id)<=0} onClick={()=>updateLayout(moveModule(layout,id,-1))}>↑</button><button type="button" aria-label={`${MODULES[id]} nach unten`} disabled={!layout.includes(id)||layout.indexOf(id)===layout.length-1} onClick={()=>updateLayout(moveModule(layout,id,1))}>↓</button></div>)}
-      </Card>}
-      <div className="dash-raster">{layout.map(id => <section key={id} className={HALB.has(id) ? 'halb' : ''}>{({
+      </Card>),
+schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe">
+        {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
+      </section>),
+neues: () => <NeuesKarte />,
+tickets: () => <TicketKarte />,
+posteingang: () => <PostKarte />,
+termine: () => (<Card title="Termine heute" actions={<Btn className="small" onClick={() => nav('/plan')}>Terminplan</Btn>}>
+        {heuteTermine.map((a) => <button key={a.id} type="button" className="neues-zeile" onClick={() => nav(`/auftraege/${a.id}`)}>
+          <time dateTime={a.termin}>{new Date(a.termin).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time>
+          <span><b>{a.fahrzeug?.kennzeichen || a.auftragsnr}</b><small>{a.kunde?.anzeigename}</small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
+        </button>)}
+        {!heuteTermine.length && <p className="muted">Heute keine Termine.</p>}
+      </Card>),
 qualitaet: () => (<Card title="Qualitätsziele heute" className="qualitaetskarte">
         <div className="qualitaetskopf"><b>{qualitaetsPunkte} XP</b><span>{qualitaetsstand.length}/{QUALITAETSZIELE.length} Qualitätsziele</span></div>
         <progress max="100" value={qualitaetsFortschritt} aria-label={`Qualitätsziele: ${qualitaetsFortschritt} Prozent`} />
@@ -149,18 +158,7 @@ tag: () => (<Card title="Tagescockpit" actions={<Btn className="small" onClick={
           {Number(d.tageswerte.ohne_ek)>0 && <div className="hinweis">Materialpositionen ohne Einkaufspreis: Rohertrag möglicherweise zu hoch.</div>}
         </> : <div className="hinweis">Tageswerte konnten nicht geladen werden. Bitte Verbindung und Datenbankstand prüfen.</div>}
       </Card>),
-zahlen: () => (<div className="stats">
-        <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />
-        <Stat label="Rohertrag (Monat)" value={eur(akt.rohertrag)} sub="Umsatz − Wareneinsatz" color="gut" />
-        <Stat label="Offene Posten" value={eur(opSumme)} sub={ueberfaellig.length ? `${ueberfaellig.length} überfällig` : 'nichts überfällig'} color={ueberfaellig.length ? 'warn' : ''} />
-        <Stat label="Kooperation (Monat)" value={eur(koop)} sub="Verdienst inkl. laufend" />
-        <Stat label="Lagerwert (EK)" value={eur(lagerwert)} sub={nachbestellen.length ? `${nachbestellen.length} nachbestellen` : ''} />
-        <div onClick={() => nav('/mahnwesen')} style={{ cursor: 'pointer' }}><Stat label="Mahnungen fällig" value={d.mahn.filter((m) => m.naechste_stufe).length} sub={d.mahn.filter((m) => m.naechste_stufe).length ? 'jetzt erstellen →' : 'nichts zu tun'} color={d.mahn.filter((m) => m.naechste_stufe).length ? 'warn' : 'gut'} /></div>
-        <div onClick={() => nav('/wareneingang')} style={{ cursor: 'pointer' }}><Stat label="Skonto möglich" value={eur(d.skonto.filter((x) => x.tage_rest >= 0).reduce((s, x) => s + Number(x.skonto_betrag), 0))} sub={d.skonto.filter((x) => x.tage_rest >= 0 && x.tage_rest <= 3).length ? `${d.skonto.filter((x) => x.tage_rest >= 0 && x.tage_rest <= 3).length} läuft in ≤ 3 Tagen ab` : 'nichts dringend'} color="gut" /></div>
-        <div onClick={() => nav('/kundenbindung')} style={{ cursor: 'pointer' }}><Stat label="Kunden erinnern" value={d.erinn.length + d.bew.length} sub={d.erinn.length + d.bew.length ? `${d.erinn.length} Erinnerungen · ${d.bew.length} Bewertungen →` : 'alles erledigt'} color={d.erinn.length + d.bew.length ? 'warn' : 'gut'} /></div>
-        <div onClick={() => nav('/nachkalkulation')} style={{ cursor: 'pointer' }}><Stat label="€ je Stunde (30 Tage)" value={stundenertrag != null ? eur(stundenertrag) : '–'} sub={stundenertrag == null ? 'Zeiten in der Halle stoppen →' : unterKosten ? `${unterKosten} Aufträge unter Kosten →` : 'alles über Kosten'} color={stundenertrag != null && stundenertrag < kosten ? 'warn' : unterKosten ? 'warn' : 'gut'} /></div>
-        <div onClick={() => nav('/bank')} style={{ cursor: 'pointer' }}><Stat label="Bank: offene Umsätze" value={d.bank.length} sub={d.bank.length ? 'jetzt zuordnen →' : 'alles zugeordnet'} color={d.bank.length ? 'warn' : 'gut'} /></div>
-      </div>),
+zahlen: () => <div className="stats">{Object.entries(kz).map(([id, f]) => <Fragment key={id}>{f()}</Fragment>)}</div>,
 trend: () => (<Card title="Umsatz & Rohertrag – letzte 12 Monate">
         <div className="bars">
           {monate.map((x) => (
@@ -209,10 +207,86 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (f) => f.kunde?.anzeigename },
             { key: 'tel', handy: 'r2', label: 'Telefon', render: (f) => f.kunde?.mobil || f.kunde?.telefon },
           ]} />
-        </Card>)})[id]()}</section>)}</div>
-      {!layout.length && <p className="muted">Keine Module ausgewählt. Unter Anpassen kannst du Module hinzufügen.</p>}
+        </Card>)
+  }
+  const zeigen = (x) => artVon(x.id) === 'notiz' ? <Notiz text={x.t} onChange={(t) => setStand((s) => ({ ...s, ansichten: s.ansichten.map((a) => ({ ...a, b: a.id === stand.aktiv ? a.b.map((y) => y.id === x.id ? { ...y, t } : y) : a.b })) }))} /> : inhalte[x.id]()
+
+  return (
+    <Page title={stand.ansichten.length > 1 ? ansicht.name : 'Übersicht'} sub={heute.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+      actions={<>{!edit && <Btn className="small" onClick={() => setEdit(true)}><Icon name="griff" size={16} /> Übersicht umbauen</Btn>}{d.kette == null ? <Badge color="rot">Hash-Prüfung nicht verfügbar</Badge> : (d.kette.length === 0
+        ? <Badge color="gruen">✔ Belege unverändert</Badge>
+        : <Badge color="rot">⚠ {d.kette.length} Integritätsproblem(e) – siehe Einstellungen</Badge>)}</>}>
+      {speicherFehler && <p className="hinweis" role="alert">Deine Übersicht konnte gerade nicht im Konto gespeichert werden. Auf diesem Gerät bleibt sie erhalten.</p>}
+      {demoMode && !edit && <RundgangKarte />}
+      {!edit && stand.ansichten.length > 1 && <div className="dash-ansichten" role="group" aria-label="Ansicht wählen">
+        {stand.ansichten.map((a) => <button key={a.id} type="button" aria-pressed={a.id === stand.aktiv} onClick={() => setStand((s) => ({ ...s, aktiv: a.id }))}>{a.name}</button>)}
+      </div>}
+      {edit ? <Suspense fallback={<div className="laden">Lädt …</div>}><Umbau stand={stand} setStand={setStand} zeigen={zeigen} fertig={() => setEdit(false)} /></Suspense>
+        : <div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div>}
+      {!edit && !ansicht.b.length && <Card><p>Diese Ansicht ist noch leer.</p><Btn variant="primary" onClick={() => setEdit(true)}>Bausteine hinzufügen</Btn></Card>}
     </Page>
   )
+}
+
+/** Eigene Übersicht: sofort auf dem Gerät, dann im Konto (gleich auf PC und Handy). Der neuere Stand gilt. */
+function useUebersicht(userId) {
+  const neu = `werkstatt.dashboard.v2:${userId}`, alt = `werkstatt.dashboard.v1:${userId}`
+  const [stand, set] = useState(() => lesen({ getItem: (k) => localStorage.getItem(k) }, neu, alt))
+  const [fehler, setFehler] = useState(false)
+  const jetzt = useRef(stand), uhr = useRef()
+  const lokal = (s) => { jetzt.current = s; set(s); try { localStorage.setItem(neu, JSON.stringify(s)) } catch { /* dann nur im Konto */ } }
+  const senden = () => { clearTimeout(uhr.current); uhr.current = null; rpc('uebersicht_speichern', { p_daten: jetzt.current }).then(() => setFehler(false)).catch(() => setFehler(true)) }
+  useEffect(() => {
+    let aus = false
+    rpc('uebersicht_lesen').then((s) => { if (!aus && s && Number(s.z) > jetzt.current.z) lokal(normalisieren(s)) }).catch(() => { /* offline: Stand vom Gerät */ })
+    return () => { aus = true; if (uhr.current) senden() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const setStand = (f) => {
+    lokal({ ...normalisieren(typeof f === 'function' ? f(jetzt.current) : f), z: Date.now() })
+    clearTimeout(uhr.current); uhr.current = setTimeout(senden, 1200)
+  }
+  return [stand, setStand, fehler]
+}
+
+function Notiz({ text = '', onChange }) {
+  return <Card title="Notizzettel" className="dash-notiz"><textarea aria-label="Notizzettel" rows={5} maxLength={2000} value={text} onChange={(e) => onChange(e.target.value)} placeholder="Nur für dich sichtbar" /></Card>
+}
+
+function NeuesKarte() {
+  const nav = useNavigate()
+  const s = useLoad(() => meldungenLaden(6))
+  return <Card title="Neuigkeiten" actions={<Btn className="small" onClick={() => nav('/neues')}>Alle zeigen</Btn>}>
+    {(s.data?.liste || []).map((m) => <MeldungZeile key={m.id} m={m} neu={m.id > s.data.bis} />)}
+    {s.data && !s.data.liste.length && <p className="muted">Noch nichts passiert.</p>}
+  </Card>
+}
+
+function TicketKarte() {
+  const nav = useNavigate()
+  const s = useLoad(ticketsLaden)
+  const l = sortiert((s.data || []).filter((t) => t.status !== 'erledigt'))
+  return <Card title={`Tickets (${l.length} offen)`} actions={<><Btn className="small" onClick={() => nav('/tickets?neu=1')}>+ Neu</Btn><Btn className="small" onClick={() => nav('/tickets')}>Alle zeigen</Btn></>}>
+    {l.slice(0, 6).map((t) => <button key={t.id} type="button" className="neues-zeile" onClick={() => nav(`/tickets?id=${t.id}`)}>
+      <Icon name="ticket" size={20} /><span><b>{t.titel}</b><small>{ticketNr(t)}{t.faellig && ` · bis ${datum(t.faellig)}`}</small></span>{t.prioritaet !== 'normal' && <Badge color={T_PRIO[t.prioritaet][1]}>{T_PRIO[t.prioritaet][0]}</Badge>}
+    </button>)}
+    {s.data && !l.length && <p className="muted">Keine offenen Tickets.</p>}
+  </Card>
+}
+
+function PostKarte() {
+  const nav = useNavigate()
+  const s = useLoad(() => q(supabase.from('posteingang').select('id, betreff, absender, dateiname, empfangen_am').eq('status', 'neu').order('empfangen_am', { ascending: false }).limit(50)))
+  const l = s.data || []
+  return <Card title={`Posteingang (${l.length} neu)`} actions={<Btn className="small" onClick={() => nav('/posteingang')}>Öffnen</Btn>}>
+    {l.slice(0, 6).map((p) => <button key={p.id} type="button" className="neues-zeile" onClick={() => nav('/posteingang')}><Icon name="posteingang" size={20} /><span><b>{p.betreff || p.dateiname}</b><small>{p.absender}</small></span></button>)}
+    {s.data && !l.length && <p className="muted">Nichts Neues.</p>}
+  </Card>
+}
+
+/** Kennzahl, die beim Anklicken weiterführt */
+function Verweis({ ziel, children }) {
+  const nav = useNavigate()
+  return <div role="link" tabIndex={0} className="stat-link" onClick={() => nav(ziel)} onKeyDown={(e) => e.key === 'Enter' && nav(ziel)}>{children}</div>
 }
 
 function ZielStat({ label, ist, ziel, format }) {

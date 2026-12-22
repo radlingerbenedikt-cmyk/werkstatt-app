@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 443 – Neuigkeiten, Tickets, Übersicht zum Selbstbauen
+- **Zähler im Menü (Migration 071):** Posteingang, Chat, Terminanfragen, Tickets und Datenschutz zeigen, wie viel offen ist (`neues_zaehler()`), dazu Browser-Tab und App-Symbol. `#/neues` listet alles Geschehene, gelesen/ungelesen je Konto (`meldung_stand`).
+- **Tickets** (`#/tickets`): Tafel mit Drag & Drop, am Handy eine Spalte je Status. Verlauf und Meldungen schreibt die Datenbank, Kommentare sind unveränderbar, Löschen gibt es nicht. Tickets stehen in der DSGVO-Auskunft und werden beim Löschen des Kunden geleert.
+- **Übersicht** (`src/DashboardUmbau.jsx`, `src/lib/dashboardLayout.js`): Bausteine ziehen, Größe wählen, mehrere Ansichten, Vorlagen, Rückgängig. Gespeichert im Konto (`uebersicht`, nur über Funktionen lesbar), die alte Einstellung vom Gerät wird übernommen. Neuer Baustein: Eintrag in `MODULES` und in `inhalte` (`Dashboard.jsx`).
+- `src/lib/ziehen.js`: Ziehen mit Maus, Finger und Stift ohne Zusatzpaket.
+
 ## Stand 442 – Zweite Reihe
 - **Lücke geschlossen (Migration 070):** 13 Funktionen mit erhöhten Rechten (z. B. Rechnung festschreiben, Bonus buchen) prüften das Konto nicht selbst, sondern verließen sich auf die Vorprüfung der API. War die nicht aktiv, konnte sie ein nicht freigeschaltetes Konto aufrufen. `test_070.sql` verlangt die Prüfung jetzt für alle solchen Funktionen, auch für künftige.
 - **Urheber:** Wer etwas erfasst hat, setzt die Datenbank (`aa_urheber`), bei unveränderbaren Aufzeichnungen auch den Zeitpunkt.

@@ -130,6 +130,14 @@ begin
   hinweis := case when ok then '' else '070_eigene_pruefung.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 071
+  nr := 20; pruefung := '071 Tickets und Neuigkeiten';
+  ok := to_regclass('public.ticket') is not null and to_regprocedure('public.neues_zaehler()') is not null
+        and not has_table_privilege('authenticated', 'public.uebersicht', 'SELECT') and not has_table_privilege('authenticated', 'public.ticket', 'DELETE');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '071_tickets_neuigkeiten.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

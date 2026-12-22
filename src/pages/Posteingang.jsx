@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad } from '../ui'
+import { neuesAktualisieren } from '../lib/neues'
 import { datumZeit } from '../lib/format'
 import { leseERechnungDatei } from '../lib/erechnung-import'
 import ERechnungImport from '../ERechnungImport'
@@ -21,6 +22,7 @@ export default function Posteingang() {
   const [abrufbericht, setAbrufbericht] = useState(null)
   const [suche, setSuche] = useState('')
   const [alle, setAlle] = useState(false)
+  const neuLaden = () => { state.reload(); neuesAktualisieren().catch(() => {}) }   // Zahl im Menü sofort anpassen
   const [importDaten, setImportDaten] = useState(null)
   const [ansicht, setAnsicht] = useState(null)
   const state = useLoad(() => {
@@ -39,7 +41,7 @@ export default function Posteingang() {
       throw new Error(m || 'Postfach-Funktion nicht erreichbar – ist „postfach-abrufen“ eingerichtet?')
     }
     setAbrufbericht(data)
-    state.reload()
+    neuLaden()
     return data
   })
   const simulieren = () => run(async () => {
@@ -52,7 +54,7 @@ export default function Posteingang() {
       nachricht_id: `demo-${Date.now()}@teilehandel.example`, absender: 'Teilegroßhandel Beispiel <rechnung@teilehandel.example>',
       betreff: 'Ihre Rechnung', dateiname: 'rechnung.xml', mime_typ: 'application/xml', inhalt_base64: btoa(bin), groesse: b.length,
     }))
-    state.reload()
+    neuLaden()
   }, 'Beispiel-Mail ist angekommen')
 
   // Alle neuen PDF-Belege jetzt auslesen (Rechnung/Lieferschein, FIN) und einordnen – wie der automatische Abruf
@@ -65,7 +67,7 @@ export default function Posteingang() {
     }
     const r = await einordnen({ db: supabase, lesen, max: 20, nochmal: true })
     setAbrufbericht((b) => ({ ...(b || {}), einordnen: r }))
-    state.reload()
+    neuLaden()
   })
   // Demo: Lieferschein mit der FIN eines offenen Auftrags → Teil hängt sofort am Auftrag
   const beispielLieferschein = () => run(async () => {
@@ -83,7 +85,7 @@ export default function Posteingang() {
         { artikelnr: 'WISCH-600', bezeichnung: 'Scheibenwischer 600 mm', menge: 4, einheit: 'Stk', ek_netto: 7.2 },
       ] } })
     setAbrufbericht((b) => ({ ...(b || {}), einordnen: { eingeordnet: 1, zugeordnet: Number(r?.zugeordnet ?? r?.beleg_einlesen?.zugeordnet ?? 0), fehlgeschlagen: 0, kz: mitFin?.fahrzeug.kennzeichen } }))
-    state.reload()
+    neuLaden()
   }, 'Beispiel-Lieferschein eingeordnet')
 
   const importieren = (p) => run(async () => {
@@ -99,7 +101,7 @@ export default function Posteingang() {
       nav(`/wareneingang/${w.id}`)
     }
   })
-  const ignorieren = (p) => run(async () => { await q(supabase.from('posteingang').update({ status: 'ignoriert' }).eq('id', p.id)); state.reload() })
+  const ignorieren = (p) => run(async () => { await q(supabase.from('posteingang').update({ status: 'ignoriert' }).eq('id', p.id)); neuLaden() })
   const zeigen = (p) => run(async () => {
     const voll = await laden(p)
     const bytes = bytesAus(voll.inhalt_base64)

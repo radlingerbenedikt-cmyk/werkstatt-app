@@ -1,3 +1,4 @@
+import { neuesTicket } from '../lib/tickets'
 import { fahrzeugCode } from '../lib/mobilepro'
 import { qrDataUrl } from '../lib/girocode'
 import Technikarchiv from './Technikarchiv'
@@ -175,7 +176,7 @@ export function KundeDetail() {
   return (
     <Page title={k.anzeigename} sub={`${k.kundennr} · ${k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat'}${k.ist_kooperationspartner ? ' · Kooperationspartner' : ''}`}
       back="/kunden"
-      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn></>}>
+      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn><Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn></>}>
       <div className="grid2">
         <Card title="Kontakt">
           <dl className="kv">

@@ -1,3 +1,4 @@
+import { neuesTicket } from '../lib/tickets'
 import Uebergabe from '../Uebergabe'
 import Unfallakte from '../Unfallakte'
 import TeileKarte from '../TeileKarte'
@@ -193,6 +194,7 @@ export function AuftragDetail() {
     <Page title={`Auftrag ${a.auftragsnr}`} back="/auftraege"
       sub={<><Badge color={st.color}>{st.label}</Badge> · angenommen {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
       actions={<>
+        <Btn onClick={() => nav(neuesTicket({ auftrag: id, kunde: a.kunde_id }))}>+ Ticket</Btn>
         {a.status === 'angenommen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
         {a.status === 'in_arbeit' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
         {a.status === 'fertig' && <Btn onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}

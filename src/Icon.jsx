@@ -3,6 +3,9 @@ import { aufTheme, setTheme, themeWahl } from './lib/theme'
 
 /** Schlichte Linien-Symbole (24×24), Farbe = Textfarbe */
 const P = {
+  glocke: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  ticket: 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2',
+  griff: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10',
   handy: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2',
   chat: 'M4 5h16v11H9l-5 4z',

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
 import { Btn, useToast } from './ui'
+import { neuesAktualisieren } from './lib/neues'
 import { abarbeiten, abonnieren, istOffline, setSimuliert } from './lib/offline'
 
 const SCHLUESSEL = 'werkstatt-meldung-gelesen'
@@ -22,7 +23,7 @@ export async function geraeteHinweis(titel, text, link) {
 }
 
 /** Fragt regelmäßig neue Meldungen ab (Freigaben, Posteingang …) und zeigt sie an */
-export function MeldungenWaechter({ intervall = 20000 }) {
+export function MeldungenWaechter({ intervall = 20000, ich }) {
   const toast = useToast()
   const toastRef = useRef(toast)
   toastRef.current = toast
@@ -37,7 +38,9 @@ export function MeldungenWaechter({ intervall = 20000 }) {
         const zuletzt = lesen()
         const frisch = neu.filter((m) => m.id > zuletzt).reverse()
         if (zuletzt === 0) { merken(neu[0]?.id ?? -1); return }   // erster Start: nicht alles alte melden
+        if (frisch.length) neuesAktualisieren().catch(() => {})
         for (const m of frisch) {
+          if (ich && m.von === ich) continue   // selbst ausgelöst
           toastRef.current.ok(`🔔 ${m.titel}`)
           if (document.hidden) geraeteHinweis(m.titel, m.text, m.link)
         }
@@ -47,7 +50,7 @@ export function MeldungenWaechter({ intervall = 20000 }) {
     holen()
     const t = setInterval(holen, intervall)
     return () => { aus = true; clearInterval(t) }
-  }, [intervall])
+  }, [intervall, ich])
   return null
 }
 

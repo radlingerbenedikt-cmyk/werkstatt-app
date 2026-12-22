@@ -7,6 +7,7 @@ import './lib/offline-jobs'
 import { registriere } from './lib/offline'
 import { mailSenden, signatur } from './MailVersand'
 import { anrede, portalLink } from './lib/kundentexte'
+import { neuesAktualisieren } from './lib/neues'
 import { Diktat } from './Annahme'
 
 registriere('nachricht', async (n) => {
@@ -40,6 +41,7 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
       setListe(l)
       if (kanal === 'kunde' && l.some((n) => n.von === 'kunde' && !n.gelesen_am)) {
         await q(supabase.from('nachricht').update({ gelesen_am: new Date().toISOString() }).eq('kunde_id', kunde.id).eq('von', 'kunde').is('gelesen_am', null))
+        neuesAktualisieren().catch(() => {})
       }
     } catch { setListe((x) => x || []) }
   }

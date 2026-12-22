@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
-  '/steuerberater', '/datenuebernahme', '/einstellungen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
 
 // Listen, deren erste Zeile zur Detailseite führt
 const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
@@ -170,7 +170,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
-    for (const s of ['/', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
+    for (const s of ['/', '/neues', '/tickets', '/tickets?neu=1', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,
@@ -191,6 +191,30 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await expect(page.locator('.teil-karte:visible')).toHaveCount(1)
     await expect(page.locator('.auftrag-ziel').first()).toBeInViewport()
     if (groesse) await page.setViewportSize(groesse)
+  })
+
+  await test.step('Zähler, Tickets und selbst gebaute Übersicht', async () => {
+    await page.setViewportSize({ width: 1360, height: 900 })
+    await expect(page.locator('.side a[href="#/posteingang"] .nav-zahl')).toContainText('1')
+    await seiteOhneFehler(page, fehler, '/tickets?neu=1')
+    await page.getByLabel('Worum geht es?').fill('Testticket E2E')
+    await page.getByRole('button', { name: 'Anlegen', exact: true }).click()
+    const spalte = (n) => page.getByRole('region', { name: n, exact: true })
+    const karte = (n) => spalte(n).locator('.ticket-karte', { hasText: 'Testticket E2E' })
+    await karte('Neu').dragTo(spalte('Wartet'))
+    await expect(karte('Wartet')).toBeVisible()
+
+    await seiteOhneFehler(page, fehler, '/')
+    await page.getByRole('button', { name: 'Übersicht umbauen' }).click()
+    await page.locator('.baustein', { hasText: 'Termine heute' }).dragTo(page.locator('[data-baustein=heute]'), { targetPosition: { x: 80, y: 20 } })
+    const reihe = () => page.locator('[data-baustein]').evaluateAll((l) => l.map((x) => x.dataset.baustein).slice(0, 3))
+    await expect.poll(reihe).toEqual(['schnell', 'termine', 'heute'])
+    await page.getByRole('button', { name: 'Rückgängig' }).click()
+    await expect.poll(reihe).toEqual(['schnell', 'heute', 'neues'])
+    await page.getByLabel('Größe von Heute zu tun').selectOption('6')
+    await page.getByRole('button', { name: 'Fertig', exact: true }).click()
+    await expect(page.locator('.dash-raster > section').nth(1)).toHaveClass(/g6/)
+    expect(fehler, 'Konsolenfehler bei Tickets und Übersicht').toEqual([])
   })
 
   await test.step('Nicht vorhandene Rechnung', async () => {

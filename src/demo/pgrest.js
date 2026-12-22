@@ -133,10 +133,12 @@ import migration067 from "../../supabase/migrations/067_datenschutz.sql?raw"
 import migration068 from "../../supabase/migrations/068_impressum_widerruf.sql?raw"
 import migration069 from "../../supabase/migrations/069_alarm_grenzen.sql?raw"
 import migration070 from "../../supabase/migrations/070_eigene_pruefung.sql?raw"
-const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070]
+import migration071 from "../../supabase/migrations/071_tickets_neuigkeiten.sql?raw"
+import seedTickets from "./seed-tickets.sql?raw"
+const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070, migration071]
 async function migrieren(db) { for (const m of MIGRATIONEN()) await db.exec(m) }
 /** Neu aufbauen: Schema → Erweiterungen → 1 Jahr Betrieb → Beispielfälle von heute */
-const DEMO_STAND = 'werkstatt-demo v13 (Eigene Prüfung)'
+const DEMO_STAND = 'werkstatt-demo v14 (Tickets und Neuigkeiten)'
 async function aufbauen(db, mitBeispiel) {
   await db.exec(schemaSql)
   await migrieren(db)
@@ -156,6 +158,11 @@ async function aufbauen(db, mitBeispiel) {
   await db.exec(seedKapazitaet)
   await db.exec(seedLeihwagen)
   await db.exec(seedUnternehmer)
+  await db.exec(seedTickets)
+  // Eine ungelesene Rechnung im Posteingang, damit der Zähler im Menü zu sehen ist
+  const { beispielERechnung } = await import('./beispiel-erechnung.js')
+  const xml = beispielERechnung()
+  await db.query("insert into posteingang (nachricht_id, absender, betreff, dateiname, mime_typ, inhalt_base64, groesse) values ('demo-start@teilehandel.example', 'Teilegroßhandel Beispiel <rechnung@teilehandel.example>', 'Ihre Rechnung', 'rechnung.xml', 'application/xml', encode(convert_to($1::text, 'UTF8'), 'base64'), octet_length($1::text))", [xml])
   status('Optimiere Datenbank …')
   await db.exec('vacuum analyze')
 }

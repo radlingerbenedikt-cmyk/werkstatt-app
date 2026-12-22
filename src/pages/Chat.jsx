@@ -1,3 +1,4 @@
+import { neuesTicket } from '../lib/tickets'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
@@ -107,7 +108,7 @@ function KundenChats({ aktiv, waehlen }) {
         ))}
       </Card>
       {aktiv && kunde.data && (
-        <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
+        <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
           {!kunde.data.portal_token && <div className="hinweis">Der Kunde hat noch keinen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
           <ChatThread kanal="kunde" kunde={kunde.data} onGesendet={() => setTick((x) => x + 1)} />
         </Card>
@@ -153,17 +154,4 @@ function TeamChats({ aktiv, waehlen }) {
       )}
     </div>
   )
-}
-
-/** Zahl ungelesener Kundennachrichten (für die Navigation) */
-export function useUngelesen() {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    let aus = false
-    const holen = () => q(supabase.from('nachricht').select('id').eq('von', 'kunde').is('gelesen_am', null)).then((l) => !aus && setN(l.length)).catch(() => {})
-    holen()
-    const t = setInterval(holen, 20000)
-    return () => { aus = true; clearInterval(t) }
-  }, [])
-  return n
 }

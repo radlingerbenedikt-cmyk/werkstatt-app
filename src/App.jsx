@@ -22,12 +22,15 @@ import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
 import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, NichtFreigeschaltet } from './Zugaenge'
-import Chat, { useUngelesen } from './pages/Chat'
+import Chat from './pages/Chat'
+import { useNeues, zahlFuer, zahlText } from './lib/neues'
 
 const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
+const Tickets = lazy(() => import('./pages/Tickets'))
+const Neues = lazy(() => import('./pages/Neues'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
 const Impressum = lazy(() => import('./pages/Rechtliches').then((m) => ({ default: m.Impressum })))
@@ -175,7 +178,7 @@ function Angemeldet({ session, demo }) {
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
 const NAV = [
-  { links: [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat']] },
+  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
   { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
@@ -183,8 +186,13 @@ const NAV = [
 ]
 const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
 
+/** Zahl neben einem Menüpunkt */
+function NavZahl({ n }) {
+  return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} offen</span></span> : null
+}
+
 /** Handy: feste Leiste unten (4 Hauptbereiche + Mehr) und eine aufgeräumte „Mehr“-Seite */
-function MobilNav({ ungelesen, abmelden, firma, suchen }) {
+function MobilNav({ neues, abmelden, firma, suchen }) {
   const loc = useLocation()
   const [offen, setOffen] = useState(false)
   const [navSuche, setNavSuche] = useState('')
@@ -198,16 +206,17 @@ function MobilNav({ ungelesen, abmelden, firma, suchen }) {
   const aktiv = (to) => navAktiv(loc.pathname, to)
   const gruppen = navFiltern(NAV, navSuche)
   const inMehr = !UNTEN.some(([to]) => aktiv(to))
+  const verborgen = NAV.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !UNTEN.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
   return (
     <>
       <nav className="mobil-leiste" aria-label="Hauptnavigation">
         {UNTEN.map(([to, icon, text]) => (
           <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) && !offen ? 'active' : ''}>
-            <Icon name={icon} size={22} /><span>{text}</span>
+            <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} /></span><span>{text}</span>
           </NavLink>
         ))}
         <button type="button" className={offen || inMehr ? 'active' : ''} onClick={() => setOffen((o) => !o)} aria-expanded={offen}>
-          <span className="mehr-icon"><Icon name="mehr" size={22} />{ungelesen > 0 && <i className="punkt" />}</span><span>Mehr</span>
+          <span className="mehr-icon"><Icon name="mehr" size={22} />{verborgen > 0 ? <NavZahl n={verborgen} /> : zahlFuer(neues, '/neues') > 0 && <i className="punkt" />}</span><span>Mehr</span>
         </button>
       </nav>
       {offen && (
@@ -226,7 +235,7 @@ function MobilNav({ ungelesen, abmelden, firma, suchen }) {
                 {g.links.map(([to, icon, text]) => (
                   <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) ? 'active' : ''}>
                     <Icon name={icon} size={24} /><span>{text}</span>
-                    {to === '/chat' && ungelesen > 0 && <span className="nav-zahl">{ungelesen}</span>}
+                    <NavZahl n={zahlFuer(neues, to)} />
                   </NavLink>
                 ))}
               </div>
@@ -256,7 +265,7 @@ function Shell({ session, demo }) {
   const reloadFirma = () => mitCache('firma', async () => ({ f: await ladeFirma() }))
     .then((r) => { setFirmaFehler(null); setFirma(r.f ?? null) })
     .catch((e) => { setFirmaFehler(e); setFirma((alt) => (alt === undefined ? undefined : alt)) })
-  const ungelesen = useUngelesen()
+  const neues = useNeues(loc.pathname)
   const [suche, setSuche] = useState(false)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
@@ -294,7 +303,7 @@ function Shell({ session, demo }) {
             <Fragment key={g.gruppe || 'start'}>
               {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
               {g.links.map(([to, icon, text]) => (
-                <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{text}{to === '/chat' && ungelesen > 0 && <span className="nav-zahl">{ungelesen}</span>}</NavLink>
+                <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} /></NavLink>
               ))}
             </Fragment>
           ))}
@@ -303,12 +312,12 @@ function Shell({ session, demo }) {
             {!session.dev && <button className="link" onClick={abmelden}><Icon name="abmelden" size={16} />Abmelden</button>}
           </div>
         </nav>
-        <MobilNav ungelesen={ungelesen} abmelden={session.dev ? null : abmelden} firma={firma} suchen={() => setSuche(true)} />
+        <MobilNav neues={neues} abmelden={session.dev ? null : abmelden} firma={firma} suchen={() => setSuche(true)} />
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
           <OfflineLeiste />
           <SicherheitsWarnung />
-          <MeldungenWaechter />
+          <MeldungenWaechter ich={session.user?.email} />
           {demo && <DemoLeiste persistent={demo.persistent} Ladebild={DemoStart} />}
           {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}
           {ohneFirma ? (
@@ -337,6 +346,8 @@ function Shell({ session, demo }) {
               <Route path="/mobil" element={<MobilePro />} />
               <Route path="/halle" element={<Halle />} />
               <Route path="/leitstand" element={<Leitstand key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
+              <Route path="/tickets" element={<Tickets />} />
+              <Route path="/neues" element={<Neues />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/mahnwesen" element={<Mahnwesen />} />
               <Route path="/nachkalkulation" element={<Nachkalkulation />} />
