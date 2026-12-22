@@ -40,3 +40,11 @@ test('CI: nur feste Prüfsummen und ausdrücklich begrenzte Rechte', () => {
     assert.match(s, /^permissions:\n  contents: read$/m, f)
   }
 })
+test('Jeder GitHub-Ablauf hat eine Zeitgrenze, ein hängender hält die Demo nicht auf', () => {
+  const ordner = new URL('../.github/workflows/', import.meta.url)
+  for (const d of fs.readdirSync(ordner)) {
+    const s = fs.readFileSync(new URL(d, ordner), 'utf8')
+    assert.equal((s.match(/^    timeout-minutes: \d+$/gm) || []).length, (s.match(/^    runs-on:/gm) || []).length, d)
+  }
+  assert.match(fs.readFileSync(new URL('demo.yml', ordner), 'utf8'), /cancel-in-progress: true/)
+})
