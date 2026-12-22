@@ -52,7 +52,7 @@ test('Obergrenze: 429, bei Störung gesperrt, vor 069 und für den Dienst ohne W
   assert.equal((await mit(async () => false, 'svc')).ok, true)
 })
 test('Sicherung: gesperrte Tabellen kommen über den Chef-Weg, andere Fehler brechen ab', async () => {
-  const sb = (code) => ({ from: () => ({ select: () => ({ range: async () => ({ data: null, error: { code, message: 'nein' } }) }) }), rpc: async (n, a) => ({ data: [{ n, t: a.p_tabelle }], error: null }) })
+  const sb = (code) => ({ from: () => ({ select: () => ({ order() { return this }, range: async () => ({ data: null, error: { code, message: 'nein' } }) }) }), rpc: async (n, a) => ({ data: [{ n, t: a.p_tabelle }], error: null }) })
   assert.deepEqual(await ladenMitSupabase(sb('42501'))('sicherheit'), [{ n: 'sicherung_geschuetzt', t: 'sicherheit' }])
   await assert.rejects(ladenMitSupabase(sb('57014'))('kunde'), /kunde: nein/)
 })

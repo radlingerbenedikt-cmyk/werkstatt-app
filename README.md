@@ -100,7 +100,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `073_notsperre_zeiten.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `074_ueberschreibschutz.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -194,7 +194,7 @@ Die Sicherung landet jede Nacht im privaten Speicherbereich `sicherung` deines S
 1. Function hochladen: `supabase functions deploy datensicherung --no-verify-jwt`
 2. Secrets setzen (Supabase → Edge Functions → Secrets):
    - `SICHERUNG_KEY` = ein langes Zufallswort, **mindestens 32 Zeichen** (schützt den Aufruf). Erzeugen z. B. im Terminal mit `openssl rand -hex 24`. Ist er kürzer, verweigert die Function jeden Aufruf (Antwort 503) – dann Schlüssel verlängern und im Cron-Job ebenfalls ersetzen.
-   - `SICHERUNG_PASSWORT` = optional, verschlüsselt die Dateien (gut aufheben – ohne Passwort keine Wiederherstellung)
+   - `SICHERUNG_PASSWORT` = empfohlen, mindestens 12 Zeichen, verschlüsselt die Dateien (gut aufheben – ohne Passwort keine Wiederherstellung)
    - `SICHERUNG_TAGE` = optional, Standard 90
 3. Zeitplan im SQL-Editor (Erweiterungen `pg_cron` und `pg_net` unter Database → Extensions einschalten):
    ```sql
@@ -207,7 +207,19 @@ Die Sicherung landet jede Nacht im privaten Speicherbereich `sicherung` deines S
    ```
 4. Kontrolle: Einstellungen → Datensicherung zeigt „Automatische Sicherung zuletzt am …“. Schlägt sie fehl, kommt eine Meldung (und Push).
 
-Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei außer Haus aufbewahren (USB-Stick, Cloud). Eine Sicherung bei Supabase allein reicht nicht – wenn das Konto weg ist, ist auch die Sicherung weg.
+Zusätzlich ab und zu **„Sicherung jetzt erstellen“** klicken und die Datei außer Haus aufbewahren (USB-Stick, Cloud). Eine Sicherung bei Supabase allein reicht nicht – wenn das Konto weg ist, ist auch die Sicherung weg. Nur diese Datei enthält auch die **Rechnungs-PDFs und Belege**; die nächtliche Sicherung enthält nur die Daten.
+
+#### Wiederherstellen
+
+Zurückspielen geht nur in ein **leeres** Projekt. In eine Datenbank mit Kunden, Aufträgen, Rechnungen oder Zahlungen schreibt das Skript nichts.
+
+1. Neues Supabase-Projekt anlegen und alle Migrationen einspielen (Schritte 1–3 oben), eigenes Konto anlegen.
+2. Im Projektordner: `node scripts/wiederherstellen.mjs <sicherung.zip>`. Das Skript prüft die Datei, fragt nach dem Passwort und schreibt den Ordner `wiederherstellung/`.
+3. Einspielen mit `psql` (Mac: `brew install libpq`). Die Adresse steht in Supabase unter **Connect**: `psql "<Verbindungsadresse>" -v ON_ERROR_STOP=1 -f wiederherstellung/daten.sql`. Entweder kommt alles an oder nichts.
+4. Belege: die Ordner aus `wiederherstellung/belege/` in Supabase unter **Storage → belege** hochladen, Ordnernamen beibehalten.
+5. Den Ordner `wiederherstellung/` löschen, er enthält unverschlüsselte Kundendaten.
+
+Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter neu anlegen und freischalten, Zwei-Faktor-Pflicht und Zugangszeiten neu setzen. Einmal im Jahr mit einem Testprojekt üben.
 
 ## Täglicher Ablauf
 

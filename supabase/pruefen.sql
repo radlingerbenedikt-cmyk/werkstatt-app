@@ -155,6 +155,14 @@ begin
   hinweis := case when ok then '' else '073_notsperre_zeiten.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 074
+  nr := 23; pruefung := '074 Überschreibschutz für alle Tabellen';
+  ok := not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'mitarbeiter_zugang'
+                      and not exists (select 1 from pg_trigger where tgrelid = c.oid and tgname = 'massenaenderung'));
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '074_ueberschreibschutz.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

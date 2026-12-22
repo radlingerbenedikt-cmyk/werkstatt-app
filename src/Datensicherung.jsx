@@ -4,7 +4,7 @@ import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, Table, useAction, useLoad } from './ui'
 import { datumZeit, download } from './lib/format'
-import { ladenMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
+import { MIN_PASSWORT, belegeMitSupabase, ladenMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
 
 const groesse = (b) => (b == null ? '–' : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
 
@@ -20,17 +20,18 @@ export default function Datensicherung() {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [passwort, setPasswort] = useState('')
+  const [belege, setBelege] = useState(true)
   const [fortschritt, setFortschritt] = useState('')
   const [pruefung, setPruefung] = useState(null)
   const datei = useRef()
   const log = useLoad(() => q(supabase.from('datensicherung').select('*').order('erstellt_am', { ascending: false }).limit(10)))
 
   const sichern = () => run(async () => {
-    if (passwort && passwort.length < 8) throw new Error('Passwort bitte mit mindestens 8 Zeichen – oder leer lassen')
+    if (passwort && passwort.length < MIN_PASSWORT) throw new Error(`Passwort bitte mit mindestens ${MIN_PASSWORT} Zeichen – oder leer lassen`)
     const roh = await rpc('sicherung_tabellen')
     const tabellen = roh.map((t) => (typeof t === 'string' ? t : Object.values(t)[0]))
     const s = await sicherungErstellen({
-      tabellen, laden: ladenMitSupabase(supabase), JSZip, passwort: passwort || null, status: setFortschritt,
+      tabellen, laden: ladenMitSupabase(supabase), JSZip, dateien: belege && !demoMode ? belegeMitSupabase(supabase) : null, passwort: passwort || null, status: setFortschritt,
       info: { firma: firma?.name || null, art: 'manuell', quelle: demoMode ? 'demo' : 'app' },
     })
     const tag = new Date().toISOString().slice(0, 10)
@@ -59,17 +60,18 @@ export default function Datensicherung() {
         {automatisch ? <> Automatische Sicherung zuletzt am {datumZeit(automatisch.erstellt_am)}.</> : !demoMode && <> Tägliche automatische Sicherung: siehe Anleitung, Abschnitt „Datensicherung“.</>}
       </p>
       <div className="form">
-        <Field label="Passwort (optional)" hint="Verschlüsselt die Datei (AES-256). Ohne Passwort kommt niemand mehr an die Daten – gut aufheben!">
+        <Field label="Passwort (empfohlen)" hint="Mindestens 12 Zeichen. Verschlüsselt die Datei (AES-256). Ohne Passwort kommt niemand mehr an die Daten – gut aufheben!">
           <input type="password" value={passwort} onChange={(e) => setPasswort(e.target.value)} autoComplete="new-password" />
         </Field>
         <Field label="Vorhandene Sicherung prüfen" hint="Öffnet die Datei und vergleicht jede Tabelle mit ihrer Prüfsumme.">
           <input ref={datei} type="file" accept=".zip,.wbak,application/zip" onChange={(e) => { if (e.target.files[0]) pruefen(e.target.files[0]); e.target.value = '' }} aria-label="Sicherung prüfen" />
         </Field>
+        {!demoMode && <label className="field check wide"><input type="checkbox" checked={belege} onChange={(e) => setBelege(e.target.checked)} /><span>Rechnungs-PDFs und Belege mitsichern (größere Datei)</span></label>}
       </div>
       {pruefung && (
         <div className={pruefung.ok ? 'info' : 'hinweis'} style={{ marginTop: 12 }}>
           {pruefung.ok
-            ? <>✔ <b>{pruefung.name}</b> ist vollständig: {pruefung.manifest.tabellen.length} Tabellen, {pruefung.manifest.datensaetze.toLocaleString('de-DE')} Datensätze, erstellt {datumZeit(pruefung.manifest.erstellt_am)}{pruefung.manifest.firma ? ` · ${pruefung.manifest.firma}` : ''}.</>
+            ? <>✔ <b>{pruefung.name}</b> ist vollständig: {pruefung.manifest.tabellen.length} Tabellen, {pruefung.manifest.datensaetze.toLocaleString('de-DE')} Datensätze{pruefung.manifest.dateien ? `, ${pruefung.manifest.dateien.length.toLocaleString('de-DE')} Belege` : ', ohne Belege'}, erstellt {datumZeit(pruefung.manifest.erstellt_am)}{pruefung.manifest.firma ? ` · ${pruefung.manifest.firma}` : ''}.</>
             : <>⚠ <b>{pruefung.name}</b> ist beschädigt: {pruefung.fehler.join(', ')}</>}
         </div>
       )}

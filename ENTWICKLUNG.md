@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 446 – Wiederherstellung, vollständige Sicherung, Überschreibschutz
+- **Wiederherstellen:** `scripts/wiederherstellen.mjs` macht aus einer Sicherung ein SQL-Skript für ein leeres Projekt (alles oder nichts, Auslöser ruhen, Zähler werden nachgestellt, fehlende Verweise gemeldet). `mitarbeiter_zugang` und `sicherheit` bleiben wie im Ziel.
+- **Fehler behoben:** Die Sicherung las Tabellen seitenweise ohne feste Reihenfolge und hörte bei der ersten kürzeren Seite auf. Bei großen Tabellen oder kleinerem „Max rows“ konnten Datensätze fehlen. Jetzt in Schlüsselreihenfolge bis zur leeren Seite. Neue Tabellen mit anderem Schlüssel als `id` in `SCHLUESSEL` (kern.js) eintragen, der Test meldet sie.
+- Manuelle Sicherung enthält auf Wunsch den Speicherbereich `belege`; Format WBAK2 (PBKDF2 mit 600.000 Runden), WBAK1 bleibt lesbar; Passwort ab 12 Zeichen.
+- **Migration 074:** höchstens 500 Änderungen je Befehl in allen Tabellen (bisher fünf); vier weitere Tabellen im Änderungsprotokoll.
+- Grenze: Zurückspielen in ein echtes Supabase-Projekt ist nicht getestet, nur in PGlite.
+
 ## Stand 445 – Notsperre, Zugangszeiten, Trusted Types
 - **Notsperre (Migration 073):** Ein Chef sperrt unter Einstellungen → Zugänge alle Mitarbeiterkonten, Kundenlinks und die Terminbuchung und beendet alle anderen Anmeldungen. Impressum, Datenschutzhinweis und Widerruf bleiben offen. Kundenlinks sperrt die Vorprüfung (`zugang_pruefen`), Konten zusätzlich jede Zeilenregel.
 - **Zugangszeiten:** Mitarbeiter nur an gewählten Tagen und Uhrzeiten (deutsche Zeit), Chefs immer. Ohne Chef-Konto gilt beides nicht. Notausgang im SQL-Editor: `update sicherheit set notsperre = false, zeit_von = null, zeit_bis = null;`
