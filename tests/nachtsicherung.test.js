@@ -89,7 +89,7 @@ function umgebung(db, speicher = nachbau()) {
   return {
     speicher, intern, db,
     schritt: (name, p = {}) => db.transaction(async (tx) => {
-      await tx.exec('set local role service_role')
+      await tx.exec('set local role service_role; select werkstatt_intern.zugang_pruefen()')   // wie PostgREST vor jeder Anfrage
       return (await tx.query('select sicherung_nacht($1, $2) j', [name, JSON.stringify(p)])).rows[0].j
     }),
     lager: {

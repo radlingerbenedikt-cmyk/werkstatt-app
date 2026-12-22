@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 463 – Server-Zugang
+- **Gefunden im echten Supabase:** Die Nachtsicherung scheiterte mit „permission denied“. Die Vorprüfung aus Migration 054 läuft mit der Rolle des Aufrufers, `service_role` durfte sie aber nicht ausführen. Betroffen war jede Edge Function, die den Service-Schlüssel nutzt.
+- **Migration 089** vergibt genau dieses eine Recht. `test_089.sql` und `tests/nachtsicherung.test.js` rufen die Vorprüfung jetzt wie PostgREST vor jedem Schritt auf.
+
 ## Stand 462 – In einem Zug
 - **Migration 088:** `wareneingang_anlegen` (E-Rechnung samt Lieferant, Artikeln und Posteingang), `bestellung_anlegen` und `sammelrechnung_erstellen` laufen jeweils in einer Transaktion.
 - **Versand:** `mitVermerk` in `src/lib/versand.js` trennt Versand und Protokoll. Ist die Mail raus und nur der Vermerk scheitert, meldet die App keinen Fehler mehr, der zum zweiten Senden verleitet.

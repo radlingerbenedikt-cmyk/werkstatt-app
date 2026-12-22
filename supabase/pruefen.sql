@@ -281,6 +281,14 @@ begin
   hinweis := case when ok then '' else '088_in_einem_zug.sql (erneut) ausführen' end;
   return next;
 
+  -- 089
+  nr := 38; pruefung := '089 Server-Zugang (Nachtsicherung, Postfach)';
+  ok := to_regprocedure('werkstatt_intern.zugang_pruefen()') is not null and has_schema_privilege('service_role', 'werkstatt_intern', 'usage')
+    and has_function_privilege('service_role', 'werkstatt_intern.zugang_pruefen()', 'execute');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '089_dienst_zugang.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')
