@@ -24,10 +24,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:demo
-      - name: Browsertest – nur eine funktionierende Demo geht online
-        run: |
-          npx playwright install --with-deps chromium
-          npx playwright test
+      - name: Browser für den Test laden
+        timeout-minutes: 7
+        # ohne --with-deps: Die Systempakete sind auf dem Rechner schon da, und die Paketquellen blieben öfter hängen
+        run: timeout 180 npx playwright install chromium || timeout 180 npx playwright install chromium
+      - name: Browsertest der Demo (Playwright)
+        timeout-minutes: 10
+        run: npx playwright test
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: dist-demo
