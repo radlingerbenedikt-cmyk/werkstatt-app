@@ -19,24 +19,24 @@ begin
   begin update leihvertrag set status = 'ausgegeben', ausgabe_km = 1000, fahrer_name = 'X' where id = v;
     raise exception 'TEST: Ausgabe ohne Unterschrift';
   exception when raise_exception then if sqlerrm not like 'Unterschrift%' then raise; end if; end;
-  begin update leihvertrag set status = 'ausgegeben', ausgabe_km = 1000, fahrer_name = 'X', unterschrift = 'data:x', unterschrift_name = 'X' where id = v;
+  begin update leihvertrag set status = 'ausgegeben', ausgabe_km = 1000, fahrer_name = 'X', unterschrift = 'data:image/png;base64,AAAA', unterschrift_name = 'X' where id = v;
     raise exception 'TEST: Ausgabe ohne Führerschein';
   exception when raise_exception then if sqlerrm not like 'Führerschein%' then raise; end if; end;
   begin update leihvertrag set status = 'zurueck', rueckgabe_km = 2000 where id = v;
     raise exception 'TEST: Reservierung direkt zurück';
   exception when raise_exception then if sqlerrm not like '%nicht möglich%' then raise; end if; end;
-  insert into leihvertrag_foto (leihvertrag_id, phase, bild) values (v, 'ausgabe', 'data:x');
+  insert into leihvertrag_foto (leihvertrag_id, phase, bild) values (v, 'ausgabe', 'data:image/png;base64,AAAA');
   update leihvertrag set status = 'ausgegeben', ausgabe_am = t0, ausgabe_km = 1000, ausgabe_tank = 8, fahrer_name = 'X', fuehrerschein_geprueft_am = now(),
-         unterschrift = 'data:x', unterschrift_name = 'X' where id = v;
+         unterschrift = 'data:image/png;base64,AAAA', unterschrift_name = 'X' where id = v;
   begin update leihvertrag set tagessatz_brutto = 99 where id = v; raise exception 'TEST: unterschriebener Vertrag änderbar';
   exception when raise_exception then if sqlerrm not like '%unterschrieben%' then raise; end if; end;
-  begin insert into leihvertrag_foto (leihvertrag_id, phase, bild) values (v, 'ausgabe', 'data:y'); raise exception 'TEST: Ausgabefoto nachgereicht';
+  begin insert into leihvertrag_foto (leihvertrag_id, phase, bild) values (v, 'ausgabe', 'data:image/png;base64,BBBB'); raise exception 'TEST: Ausgabefoto nachgereicht';
   exception when raise_exception then if sqlerrm not like 'Fotos nur%' then raise; end if; end;
   begin delete from leihvertrag_foto where leihvertrag_id = v; raise exception 'TEST: Foto löschbar';
   exception when raise_exception then if sqlerrm not like '%bleiben erhalten%' then raise; end if; end;
   begin update leihvertrag set verlaengert_bis = now() + interval '30 hours' where id = v; raise exception 'TEST: Verlängerung in nächste Reservierung';
   exception when raise_exception then if sqlerrm not like '%schon vergeben%' then raise; end if; end;
-  begin update leihvertrag set status = 'ausgegeben', ausgabe_km = 1000, fahrer_name = 'Y', fuehrerschein_geprueft_am = now(), unterschrift = 'data:x', unterschrift_name = 'Y' where id = v2;
+  begin update leihvertrag set status = 'ausgegeben', ausgabe_km = 1000, fahrer_name = 'Y', fuehrerschein_geprueft_am = now(), unterschrift = 'data:image/png;base64,AAAA', unterschrift_name = 'Y' where id = v2;
     raise exception 'TEST: Wagen zweimal unterwegs';
   exception when raise_exception then if sqlerrm not like '%noch unterwegs%' then raise; end if; end;
   begin delete from leihvertrag where id = v; raise exception 'TEST: Vertrag löschbar';
@@ -59,7 +59,7 @@ begin
   insert into unfall (auftrag_id, unfall_am) values (a, current_date);
   insert into dokument (auftrag_id, vorlage_id, titel, text) values (a, 'abtretung', 'A', 'Text') returning id into d;
   update dokument set text = 'Text 2' where id = d;
-  update dokument set unterschrift = 'data:x', unterschrift_name = 'X', unterschrieben_am = now() where id = d;
+  update dokument set unterschrift = 'data:image/png;base64,AAAA', unterschrift_name = 'X', unterschrieben_am = now() where id = d;
   begin update dokument set text = 'anders' where id = d; raise exception 'TEST: unterschriebenes Dokument änderbar';
   exception when raise_exception then if sqlerrm not like '%nicht geändert%' then raise; end if; end;
   begin delete from dokument where id = d; raise exception 'TEST: unterschriebenes Dokument löschbar';

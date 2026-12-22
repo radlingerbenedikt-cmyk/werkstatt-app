@@ -10,21 +10,27 @@ const gibt = async (tabelle, id) => (await q(supabase.from(tabelle).select('*').
 export async function speichereCheckin(p) {
   let K = p.kunde
   let FZ = p.fahrzeug
+  const auftragId = p.terminId || p.ids.auftrag
+  let a = await gibt('auftrag', auftragId)
   if (p.neu) {
-    K = (await gibt('kunde', p.ids.kunde)) || await q(supabase.from('kunde').insert({
-      id: p.ids.kunde, typ: p.neu.firmenname ? 'gewerbe' : 'privat', nachname: p.neu.nachname || null, vorname: p.neu.vorname || null, firmenname: p.neu.firmenname || null,
-      strasse: p.neu.strasse || null, plz: p.neu.plz || null, ort: p.neu.ort || null, mobil: p.neu.mobil || null, email: p.neu.email || null,
-    }).select().single())
-    FZ = (await gibt('fahrzeug', p.ids.fahrzeug)) || await q(supabase.from('fahrzeug').insert({
-      id: p.ids.fahrzeug, kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: p.neu.fin?.length === 17 ? p.neu.fin.toUpperCase() : null,
+    // Zweiter Anlauf nach einem Fehler: inzwischen berichtigte Angaben übernehmen
+    const anlegen = async (tabelle, id, werte) => {
+      const da = await gibt(tabelle, id)
+      if (da && a?.unterschrieben_am) return da
+      return q(da ? supabase.from(tabelle).update(werte).eq('id', id).select().single() : supabase.from(tabelle).insert({ id, ...werte }).select().single())
+    }
+    K = await anlegen('kunde', p.ids.kunde, {
+      typ: p.neu.firmenname ? 'gewerbe' : 'privat', nachname: p.neu.nachname || null, vorname: p.neu.vorname || null, firmenname: p.neu.firmenname || null,
+      strasse: p.neu.strasse || null, plz: p.neu.plz || null, ort: p.neu.ort || null, mobil: p.neu.mobil || null, email: p.neu.email?.trim() || null,
+    })
+    FZ = await anlegen('fahrzeug', p.ids.fahrzeug, {
+      kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: p.neu.fin?.length === 17 ? p.neu.fin.toUpperCase() : null,
       hsn: p.neu.hsn?.length === 4 ? p.neu.hsn : null, tsn: p.neu.tsn?.slice(0, 3).length === 3 ? p.neu.tsn.slice(0, 3) : null,
       marke: p.neu.marke || null, modell: p.neu.modell || null, kraftstoff: p.neu.kraftstoff || null,
       erstzulassung: p.neu.erstzulassung || null, naechste_hu: p.neu.naechste_hu || null,
-    }).select().single())
+    })
   }
   const felder = { ...p.felder, kunde_id: K.id, fahrzeug_id: FZ.id }
-  const auftragId = p.terminId || p.ids.auftrag
-  let a = await gibt('auftrag', auftragId)
   if (a?.unterschrieben_am) return { auftrag: a, K, FZ }          // schon komplett gespeichert
   if (!a) a = await q(supabase.from('auftrag').insert({ ...felder, id: auftragId, annahme_am: p.zeit }).select().single())
   else a = await q(supabase.from('auftrag').update({ ...felder, annahme_am: p.zeit }).eq('id', auftragId).select().single())

@@ -203,6 +203,16 @@ begin
   hinweis := case when ok then '' else '078_gueltige_werte.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
   return next;
 
+  -- 079
+  nr := 28; pruefung := '079 Eingaben begrenzt';
+  select count(*) into n from pg_class c join pg_attribute t on t.attrelid = c.oid
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname <> 'audit_log' and t.attnum > 0 and not t.attisdropped and t.attgenerated = ''
+     and t.atttypid in ('text'::regtype, 'varchar'::regtype, 'date'::regtype, 'timestamptz'::regtype, 'timestamp'::regtype)
+     and not exists (select 1 from pg_constraint o where o.conrelid = c.oid and o.conname = 'eingaben_gueltig' and t.attnum = any(o.conkey));
+  ergebnis := case when n = 0 then 'OK' else 'FEHLT' end;
+  hinweis := case when n = 0 then '' else '079_eingaben.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

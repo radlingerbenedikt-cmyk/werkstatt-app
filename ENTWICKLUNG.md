@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 451 – Eingaben begrenzt
+- **Migration 079:** Regel `eingaben_gueltig` je Tabelle. Fotos und Unterschriften nur als eingebettetes JPEG, PNG oder WebP (vorher auch fremde Adressen und SVG), Texte bis 100.000 Zeichen, Belege bis 40 Millionen, E-Mail und Betreff ohne Steuerzeichen, Datum 1800 bis 2199. Ausgenommen ist nur `audit_log`. Neue Bildspalten `bild` oder `unterschrift` nennen, dann greift die Regel beim erneuten Ausführen.
+- **Check-in:** Nach einem Fehler berichtigte Angaben eines neuen Kunden kommen beim zweiten Anlauf an.
+
 ## Stand 450 – Gültige Werte, Check-in ohne Verluste
 - **Migration 078:** Jede Tabelle hat die Regel `werte_gueltig`: kein `NaN`, kein unendlich, bei Zahlen und Daten. Vorher nahm die Datenbank beides an (`'NaN' > 0` ist in Postgres wahr). Neue Tabellen: Migration erneut ausführen oder Regel mitbringen; `pruefen.sql` und `test_078.sql` finden vergessene Spalten.
 - **Durchsicht:** Prüfpunkte werden geprüft und gekürzt gespeichert. Die Werkstatt schickt nur Änderungen (`geaendertePunkte`), zwei Handys überschreiben sich nicht mehr. Doppelte und fremde Angebots-IDs werden abgewiesen.

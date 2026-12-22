@@ -6,21 +6,21 @@ delete from mitarbeiter_zugang;
 insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-0000-0000-0000000076a1', 'chef076@example.org', 'chef'), ('00000000-0000-0000-0000-0000000076a2', 'helfer076@example.org', 'mitarbeiter');
 insert into firma (id, name) values (1, 'Test') on conflict (id) do nothing;
 insert into kunde (id, typ, nachname) values ('00000000-0000-0000-0076-000000000001', 'privat', 'Test076');
-insert into auftrag (id, kunde_id, unterschrift) values ('00000000-0000-0000-0076-000000000002', '00000000-0000-0000-0076-000000000001', repeat('ä', 5000));
-insert into auftrag_foto (id, auftrag_id, bild) values ('00000000-0000-0000-0076-000000000003', '00000000-0000-0000-0076-000000000002', repeat('f', 5000));
+insert into auftrag (id, kunde_id, unterschrift) values ('00000000-0000-0000-0076-000000000002', '00000000-0000-0000-0076-000000000001', 'data:image/png;base64,' || repeat('a', 5000));
+insert into auftrag_foto (id, auftrag_id, bild) values ('00000000-0000-0000-0076-000000000003', '00000000-0000-0000-0076-000000000002', 'data:image/png;base64,' || repeat('f', 5000));
 
 -- 1) Protokoll: Prüfsumme, solange der Inhalt noch in der Tabelle steht; voller Inhalt, wenn er sonst weg wäre
 update auftrag set km_stand = 1 where id = '00000000-0000-0000-0076-000000000002';
-update auftrag set unterschrift = repeat('b', 5000) where id = '00000000-0000-0000-0076-000000000002';
+update auftrag set unterschrift = 'data:image/png;base64,' || repeat('b', 5000) where id = '00000000-0000-0000-0076-000000000002';
 delete from auftrag_foto where id = '00000000-0000-0000-0076-000000000003';
 do $$
-declare summe text := 'sha256:' || encode(sha256(convert_to(repeat('ä', 5000), 'UTF8')), 'hex'); a record;
+declare summe text := 'sha256:' || encode(sha256(convert_to('data:image/png;base64,' || repeat('a', 5000), 'UTF8')), 'hex'); a record;
 begin
   select array_agg(neu ->> 'unterschrift' order by id) neu, array_agg(alt ->> 'unterschrift' order by id) alt into a from audit_log where tabelle = 'auftrag' and datensatz_id = '00000000-0000-0000-0076-000000000002';
   if a.neu[1] is distinct from summe or a.neu[2] is distinct from summe or a.alt[2] is distinct from summe then raise exception 'TEST: Unterschrift doppelt im Protokoll'; end if;
-  if a.alt[3] is distinct from repeat('ä', 5000) then raise exception 'TEST: überschriebene Unterschrift ist verloren'; end if;
+  if a.alt[3] is distinct from ('data:image/png;base64,' || repeat('a', 5000)) then raise exception 'TEST: überschriebene Unterschrift ist verloren'; end if;
   if a.neu[3] !~ '^sha256:' then raise exception 'TEST: neue Unterschrift doppelt im Protokoll'; end if;
-  if (select alt ->> 'bild' from audit_log where tabelle = 'auftrag_foto' and aktion = 'DELETE') is distinct from repeat('f', 5000) then raise exception 'TEST: gelöschtes Foto ist verloren'; end if;
+  if (select alt ->> 'bild' from audit_log where tabelle = 'auftrag_foto' and aktion = 'DELETE') is distinct from ('data:image/png;base64,' || repeat('f', 5000)) then raise exception 'TEST: gelöschtes Foto ist verloren'; end if;
   if (select neu ->> 'bild' from audit_log where tabelle = 'auftrag_foto' and aktion = 'INSERT') !~ '^sha256:' then raise exception 'TEST: Foto doppelt im Protokoll'; end if;
 end $$;
 

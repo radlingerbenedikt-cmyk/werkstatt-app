@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `078` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `079` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -48,6 +48,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `076_nachtsicherung.sql` | Nachtsicherung in kleinen Schritten, auf Wunsch mit Kopie außer Haus; Fotos nicht mehr doppelt im Protokoll |
 | `077_durchsicht.sql` | Durchsicht beim Check-in mit Zusatzangeboten; Tickets werden beim Anonymisieren eines Kunden jetzt mit geleert |
 | `078_gueltige_werte.sql` | Ungültige Zahlen und Daten werden überall abgewiesen; Durchsicht von mehreren Handys ohne Verluste |
+| `079_eingaben.sql` | Fotos nur als eingebettete Bilder, Texte und Daten begrenzt, E-Mail-Adressen ohne Zeilenumbrüche |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

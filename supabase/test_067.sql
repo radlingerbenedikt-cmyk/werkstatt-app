@@ -14,9 +14,9 @@ insert into kunde (id, typ, vorname, nachname, strasse, email, mobil, notiz, por
 update kunde set notiz = 'mag Tee' where id = '00000000-0000-0000-0067-000000000001';
 insert into fahrzeug (id, kunde_id, kennzeichen, fin) values ('00000000-0000-0000-0067-0000000000f1', '00000000-0000-0000-0067-000000000001', 'TS-ZK 67', 'WVWZZZ1KZ6W067067');
 insert into auftrag (id, kunde_id, fahrzeug_id, interne_notiz, unterschrift, unterschrift_name, unterschrieben_am, kundenwunsch, annahme_am)
- values ('00000000-0000-0000-0067-0000000000a1', '00000000-0000-0000-0067-000000000001', '00000000-0000-0000-0067-0000000000f1', 'Zylinderkopf schwierig', 'data:x', 'Petra Zylinderkopf', now(), 'Klappern', now() - interval '10 years');
-insert into auftrag_foto (auftrag_id, art, bild) values ('00000000-0000-0000-0067-0000000000a1', 'annahme', 'data:FOTO067');
-insert into freigabe (auftrag_id, text, betrag_netto, foto_id) select auftrag_id, 'Bremse', 10, id from auftrag_foto where bild = 'data:FOTO067';
+ values ('00000000-0000-0000-0067-0000000000a1', '00000000-0000-0000-0067-000000000001', '00000000-0000-0000-0067-0000000000f1', 'Zylinderkopf schwierig', 'data:image/png;base64,AAAA', 'Petra Zylinderkopf', now(), 'Klappern', now() - interval '10 years');
+insert into auftrag_foto (auftrag_id, art, bild) values ('00000000-0000-0000-0067-0000000000a1', 'annahme', 'data:image/jpeg;base64,FOTO067');
+insert into freigabe (auftrag_id, text, betrag_netto, foto_id) select auftrag_id, 'Bremse', 10, id from auftrag_foto where bild = 'data:image/jpeg;base64,FOTO067';
 insert into nachricht (kanal, kunde_id, von, autor, text) values ('kunde', '00000000-0000-0000-0067-000000000001', 'kunde', 'Petra Zylinderkopf', 'Hallo'), ('kunde', '00000000-0000-0000-0067-000000000002', 'kunde', 'Otto', 'Bleibt');
 insert into kunde_nachricht (kunde_id, typ, kanal, empfaenger) values ('00000000-0000-0000-0067-000000000001', 'hu', 'email', 'petra@example.org');
 insert into termin_anfrage (start, dauer_min, leistung, name, email, telefon) values (now(), 30, 'Öl', 'Petra', 'PETRA@example.org ', null), (now(), 30, 'Öl', 'Petra', null, '0170/1234567'), (now(), 30, 'Öl', 'Otto', 'otto@example.org', null), (now() - interval '2 years', 30, 'Öl', 'Uralt', 'uralt@example.org', null);
@@ -103,7 +103,7 @@ do $$ declare j jsonb; begin
   if loeschfrist_ausfuehren('terminanfragen') < 1 then raise exception 'TEST: Terminanfragen Zahl'; end if;
   if exists (select 1 from termin_anfrage where name = 'Uralt') or not exists (select 1 from termin_anfrage where name = 'Otto') then raise exception 'TEST: Terminanfragen'; end if;
   if loeschfrist_ausfuehren('auftragsbeweise') <> 1 then raise exception 'TEST: Auftragsbeweise: %', loeschfristen_stand(); end if;
-  if exists (select 1 from auftrag_foto where bild = 'data:FOTO067') or (select unterschrift_name from auftrag where id = '00000000-0000-0000-0067-0000000000a1') is not null
+  if exists (select 1 from auftrag_foto where bild = 'data:image/jpeg;base64,FOTO067') or (select unterschrift_name from auftrag where id = '00000000-0000-0000-0067-0000000000a1') is not null
      or exists (select 1 from audit_log where (coalesce(alt, '{}')::text || coalesce(neu, '{}')::text) ~ 'FOTO067') then raise exception 'TEST: Foto oder Unterschrift noch da'; end if;
   perform loeschfrist_setzen('chat', null);
   if loeschfrist_ausfuehren('chat') <> 0 then raise exception 'TEST: abgeschaltete Frist löscht'; end if;
