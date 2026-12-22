@@ -227,6 +227,13 @@ begin
   hinweis := case when n = 3 then '' else '081_abrechnung.sql (erneut) ausführen' end;
   return next;
 
+  -- 082
+  nr := 31; pruefung := '082 Echte Zeiten und Namen in Nachweisen';
+  select count(*) into n from pg_trigger t where not t.tgisinternal and t.tgenabled <> 'D' and t.tgname = 'ac_nachweis';
+  ergebnis := case when n = 14 then 'OK' else 'FEHLT' end;
+  hinweis := case when n = 14 then '' else '082_nachweise.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

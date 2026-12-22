@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 454 – Echte Zeiten und Namen in Nachweisen
+- **Migration 082:** `trg_nachweis` auf 14 Tabellen. „Gebucht“ (Wareneingang, Inventur) nur, wenn die Lagerbewegungen dazu passen; Zeit und Name setzt die Datenbank. Bankumsatz „zugeordnet“ nur mit passender Zahlung oder Lieferantenbeleg. Zeiten in der Zukunft werden auf jetzt gesetzt. Kundennummer, Anonymisierungsvermerk und Kundenangaben einer Terminanfrage sind fest.
+- **Grenze:** Ob eine E-Mail wirklich hinausging, meldet die App; das Versandprotokoll belegt nur, wer es wann eingetragen hat.
+
 ## Stand 453 – Abrechnung und Zahlungen
 - **Migration 081:** Den Status „abgerechnet“ setzt nur noch das Festschreiben der Rechnung, zurück geht es nur über das Storno (Altfälle ohne Rechnung lassen sich öffnen). Positionen abgerechneter Aufträge sind fest, Lieferschein-Zuordnung und Einkaufspreis bleiben änderbar. Auftragsnummer fest, Kunde und Fahrzeug fest nach Unterschrift oder Abrechnung.
 - **Zahlungen:** nicht in der Zukunft, höchstens ein Jahr vor der Rechnung, zusammen höchstens doppelter Rechnungsbetrag + 100 €, nie mehr zurück als bezahlt. Überzahlungen bleiben also möglich.
