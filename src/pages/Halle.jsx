@@ -20,6 +20,7 @@ import ChatThread from '../ChatThread'
 import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
+import { DurchsichtKarte } from '../Durchsicht'
 import { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
@@ -178,6 +179,7 @@ export function HalleAuftrag() {
   const [diktat, setDiktat] = useState(false)
   const [scanTeil, setScanTeil] = useState(false)
   const [uhrKey, setUhrKey] = useState(0)
+  const [frKey, setFrKey] = useState(0)
   const state = useLoad(() => mitCache(`halle-auftrag-${id}`, async () => {
     const [a, pos, re] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
@@ -283,7 +285,8 @@ export function HalleAuftrag() {
       {(offen || a.status === 'abgerechnet') && <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
 
       <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
-      <FreigabeKarte auftrag={a} onChange={state.reload} gross />
+      {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
+      <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} gross />
       <FotoKarte auftragId={id} gross />
 
       <div className="halle-karte">

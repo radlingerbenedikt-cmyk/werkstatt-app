@@ -43,7 +43,13 @@ export async function speichereCheckin(p) {
     ])
     for (const x of pk) if (!pos.some((y) => y.bezeichnung.startsWith(x.name))) await rpc('paket_einfuegen', { p_auftrag: a.id, p_paket: x.id })
   }
+  // Zusagen werden Positionen, „überlegt noch“ wird eine Freigabe-Anfrage
+  let freigaben = []
+  if (p.durchsicht) {
+    await rpc('check_speichern', { p_auftrag: a.id, p_art: 'annahme', p_punkte: p.durchsicht.punkte, p_angebote: p.durchsicht.angebote })
+    freigaben = await q(supabase.from('freigabe').select('*').eq('auftrag_id', a.id).eq('status', 'offen'))
+  }
   a = await q(supabase.from('auftrag').update({ unterschrift: p.sig, unterschrift_name: p.sigName, unterschrieben_am: p.zeit }).eq('id', a.id).select().single())
   if (p.kmZahl && (!FZ.km_stand || p.kmZahl >= FZ.km_stand)) await q(supabase.from('fahrzeug').update({ km_stand: p.kmZahl, km_datum: isoDatum() }).eq('id', FZ.id))
-  return { auftrag: a, K, FZ }
+  return { auftrag: a, K, FZ, freigaben }
 }

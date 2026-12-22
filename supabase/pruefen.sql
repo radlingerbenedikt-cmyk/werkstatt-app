@@ -182,6 +182,15 @@ begin
                   when 'HINWEIS' then 'In den letzten zwei Tagen ist keine Nachtsicherung fertig geworden. Einrichten: README, Abschnitt 9' else '' end;
   return next;
 
+  -- 077
+  nr := 26; pruefung := '077 Durchsicht und Zusatzangebote';
+  ok := to_regclass('public.fahrzeugcheck') is not null and to_regclass('public.zusatzangebot') is not null
+        and to_regprocedure('public.check_speichern(uuid,text,jsonb,jsonb)') is not null
+        and exists (select 1 from pg_proc p where p.oid = to_regprocedure('werkstatt_intern.kunde_leeren(uuid)') and p.prosrc like '%kunde_zusatz_leeren%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '077_durchsicht.sql (erneut) ausführen – auch nach jedem erneuten Ausführen einer älteren Migration' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

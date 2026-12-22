@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 449 – Durchsicht mit Piktogrammen und Zusatzangeboten
+- **Check-in in fünf Schritten:** neu ist „Prüfen“. `src/lib/durchsicht.js` hält Prüfpunkte, Arbeiten und Begründungen, `src/Piktogramm.jsx` die Bilder, `src/Durchsicht.jsx` die Oberfläche (Check-in, Auftrag, Halle, Pakete). Nicht Angekreuztes gilt als nicht geprüft und steht so im Protokoll.
+- **Migration 077:** `fahrzeugcheck` (je Auftrag einmal Annahme, einmal Werkstatt) und `zusatzangebot` (Standardpreise). Geschrieben wird nur über `check_speichern`: Ja wird eine Position, „überlegt noch“ mit Preis eine Freigabe-Anfrage, beides mit der ID des Angebots und damit wiederholbar (offline). Eine Zusage lässt sich dort nicht zurücknehmen; nach der Unterschrift steht die Annahme fest.
+- **Bewusst so:** Kein Angebot ist vorausgewählt, Ja geht nur mit Preis, Gründe kommen nur aus den eigenen Daten.
+- **Fehler behoben:** Beim Anonymisieren eines Kunden blieben Titel und Beschreibung seiner Tickets stehen (seit 071). Bei bekannten Autos fehlten Kennzeichen und Fahrzeug im Annahmeprotokoll nach dem Check-in.
+- Der alte „Zustandscheck“ (speicherte nichts) ist entfallen. Tests: `test_077.sql`, `tests/durchsicht.test.js`, Check-in im Browsertest.
+
 ## Stand 448 – Nachtsicherung in Schritten, Kopie außer Haus
 - **Migration 076 und `datensicherung/nacht.js`:** Jeder Aufruf sichert ein Stück und merkt sich den Stand in der Datenbank (Grenze bei Supabase: 2 Sekunden Rechenzeit). Bricht ein Aufruf ab, macht der nächste mit kleineren Stücken weiter. Der Zeitplan ruft nachts alle zwei Minuten auf.
 - **Außer Haus:** beliebiger S3-Speicher (`_shared/s3.js`, ohne Fremdpaket), nur verschlüsselt. Fotos und Belege liegen einmal unter ihrer Prüfsumme und werden nach 90 Tagen erneuert. Anderes Passwort oder anderer Bucket: alles geht noch einmal hinaus.

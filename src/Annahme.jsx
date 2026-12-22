@@ -10,6 +10,7 @@ import { mailSenden, signatur } from './MailVersand'
 import { abonnieren, mitCache, versuche } from './lib/offline'
 import './lib/offline-jobs'
 
+export const WARN_ICONS = { Motorkontrolle: 'motor', ABS: 'abs', Airbag: 'airbag', Öldruck: 'oeldruck', Batterie: 'batterie', Bremse: 'bremswarnung', Reifendruck: 'reifendruck', ESP: 'esp', Kühlmittel: 'kuehlmittel', Service: 'service' }
 export const WARNLEUCHTEN = ['Motorkontrolle', 'ABS', 'Airbag', 'Öldruck', 'Batterie', 'Bremse', 'Reifendruck', 'ESP', 'Kühlmittel', 'Service']
 export const KONTAKT = [['telefon', 'Anruf'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['email', 'E-Mail']]
 

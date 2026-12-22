@@ -4,6 +4,7 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, SearchSelect, Table, useAction, useDialog, useLoad } from '../ui'
 import { eur, num } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
+import { ZusatzpreiseKarte } from '../Durchsicht'
 
 export default function Pakete() {
   const [form, setForm] = useState(null)
@@ -26,6 +27,7 @@ export default function Pakete() {
         ]} />
       </Card>
       <p className="muted" style={{ fontSize: '.85rem' }}>Mit Festpreis erscheint auf der Rechnung eine Zeile mit dem Paketpreis, die enthaltenen Teile stehen darunter mit 0 € – so stimmen Lagerbestand und Rohertrag. Ohne Festpreis werden die normalen Preise genommen (Arbeit in „Std“ mit deinem Stundensatz).</p>
+      <ZusatzpreiseKarte />
       {form && <PaketForm paket={form === 'neu' ? null : form} onClose={() => setForm(null)} onSaved={() => { setForm(null); state.reload() }} />}
     </Page>
   )

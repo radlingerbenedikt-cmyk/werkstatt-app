@@ -9,13 +9,15 @@ import { kiLesen } from '../lib/bild'
 import { annahmePdf, TANK } from '../lib/annahme-pdf'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
-import { Chips, Diktat, FotoKnopf, KONTAKT, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, anredeKurz } from '../Annahme'
+import { Chips, Diktat, FotoKnopf, KONTAKT, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
+import { AngebotsListe, DurchsichtFelder, PiktoWahl, befundFotos, ladePreise, satzVon } from '../Durchsicht'
+import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus } from '../lib/durchsicht'
 import { signatur } from '../MailVersand'
 import PdfViewer from '../PdfViewer'
 
 const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
-const SCHRITTE = ['Fahrzeug', 'Zustand', 'Auftrag', 'Unterschrift']
+const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 
 export default function CheckIn() {
@@ -38,14 +40,21 @@ export default function CheckIn() {
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
   const [pakete, setPakete] = useState([])
+  const [punkte, setPunkte] = useState({})        // Durchsicht: { wischer_vorn: { s: 'bald', notiz, foto } }
+  const [bilder, setBilder] = useState({})
+  const [extras, setExtras] = useState([])
+  const [antworten, setAntworten] = useState({})
+  const [preise, setPreise] = useState({})
 
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => ({
       liste: await q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
       pakete: await q(supabase.from('paket').select('id, name, festpreis_netto, ust_satz').eq('aktiv', true).order('sort').order('name')).catch(() => []),
+      preise: await ladePreise().catch(() => ({})),
     }))
     const liste = basis.liste
     setPakete(basis.pakete)
+    setPreise(basis.preise || {})
     const id = params.get('auftrag')
     if (id) {
       const a = await q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single())
@@ -73,14 +82,17 @@ export default function CheckIn() {
       setSigName([f.kunde?.vorname, f.kunde?.nachname].filter(Boolean).join(' ') || f.kunde?.anzeigename || '')
       return
     }
-    const [reifen, rechnungen, offen, reifenAlt] = await Promise.all([
+    const [reifen, rechnungen, offen, reifenAlt, auftraege, checks] = await Promise.all([
       q(supabase.from('reifeneinlagerung').select('einlagerungsnr, lagerplatz, saison, dimension').eq('kunde_id', f.kunde_id).eq('status', 'eingelagert')),
       q(supabase.from('rechnung').select('id').eq('kunde_id', f.kunde_id).eq('status', 'festgeschrieben')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, unterschrieben_am, kundenwunsch').eq('fahrzeug_id', f.id).in('status', ['angenommen', 'in_arbeit', 'fertig'])),
       q(supabase.from('v_reifen_angebot').select('einlagerungsnr, grund').eq('kunde_id', f.kunde_id)).catch(() => []),
+      q(supabase.from('auftrag').select('annahme_am, status, auftragsposition(bezeichnung)').eq('fahrzeug_id', f.id).order('annahme_am', { ascending: false }).limit(50)).catch(() => null),
+      q(supabase.from('fahrzeugcheck').select('erstellt_am, angebote').eq('fahrzeug_id', f.id).order('erstellt_am', { ascending: false }).limit(1)).catch(() => []),
     ])
     const op = rechnungen.length ? await q(supabase.from('v_offene_posten').select('rechnungsnr, offen, tage_ueberfaellig').in('id', rechnungen.map((r) => r.id))) : []
-    setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt } })
+    setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt, anlaesse: auftraege ? anlaesse({ fz: f, reifen, auftraege, letzte: checks[0] }) : [] } })
+    setPunkte({}); setBilder({}); setExtras([]); setAntworten({})
     setNeu(null)
     setSigName([f.kunde.vorname, f.kunde.nachname].filter(Boolean).join(' ') || f.kunde.anzeigename)
   }
@@ -112,6 +124,12 @@ export default function CheckIn() {
   const kmWarnung = kmZahl != null && kmAlt && kmZahl < kmAlt
   const name = neu ? (neu.firmenname || [neu.vorname, neu.nachname].filter(Boolean).join(' ')) : fz?.kunde?.anzeigename
 
+  const satz = satzVon(firma)
+  const vorschlaege = fz?.hinweise?.anlaesse || []
+  const angebote = angebotsliste(punkte, extras)
+  const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
+  const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
+
   const weiter = () => {
     if (schritt === 0) {
       if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
@@ -119,7 +137,10 @@ export default function CheckIn() {
       if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
       if (neu && !sigName) setSigName(name)
     }
-    if (schritt === 2 && !auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
+    if (schritt === 3) {
+      if (!auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
+      try { angeboteFertig(angebote, antworten, satz) } catch (e) { return run(async () => { throw e }) }
+    }
     setSchritt(schritt + 1)
     window.scrollTo(0, 0)
   }
@@ -132,11 +153,13 @@ export default function CheckIn() {
       ...SEITEN.filter(([k]) => z.fotos[k]).map(([k, l]) => ({ id: crypto.randomUUID(), art: 'annahme', bild: z.fotos[k], notiz: l })),
       ...(z.tacho ? [{ id: crypto.randomUUID(), art: 'tacho', bild: z.tacho, notiz: kmZahl ? `${num(kmZahl)} km` : null }] : []),
       ...z.schaeden.filter((x) => x.bild).map((x) => ({ id: crypto.randomUUID(), art: 'schaden', bild: x.bild, x: x.x, y: x.y, notiz: x.notiz || null })),
+      ...befundFotos(punkte, bilder, 'annahme'),
     ]
     const ohne = z.schaeden.map((x, i) => (x.bild ? null : `${i + 1}. ${x.notiz || 'markiert'}`)).filter(Boolean)
+    const durchsicht = { punkte, angebote: angeboteFertig(angebote, antworten, satz) }
     const payload = {
       ids: { kunde: crypto.randomUUID(), fahrzeug: crypto.randomUUID(), auftrag: crypto.randomUUID() },
-      neu, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand }, terminId: termin?.id || null,
+      neu, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand, kennzeichen: fz.kennzeichen, marke: fz.marke, modell: fz.modell, fin: fz.fin }, terminId: termin?.id || null,
       felder: {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
         felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
@@ -144,16 +167,17 @@ export default function CheckIn() {
         abholung: auf.abholung ? new Date(auf.abholung).toISOString() : null, kontakt_weg: auf.kontakt,
       },
       fotos, ohneBildText: ohne.length ? 'Vorschäden ohne Foto: ' + ohne.join('; ') : null,
+      durchsicht: Object.keys(punkte).length || angebote.length ? durchsicht : null,
       pakete: auf.pakete, sig, sigName: sigName.trim(), kmZahl, zeit: new Date().toISOString(),
     }
     const r = await versuche('checkin', payload, `Check-in ${fz?.kennzeichen || neu?.kennzeichen || ''}`)
     const pdfFotos = [...fotos, ...ohne.map((t) => ({ art: 'schaden', notiz: t.replace(/^\d+\. /, '') }))]
     if (r.offline) setFertig({ offline: true, K: fz?.kunde || { anzeigename: name }, FZ: fz || { kennzeichen: neu?.kennzeichen }, fotos: pdfFotos })
-    else setFertig({ ...r.wert, fotos: pdfFotos })
+    else setFertig({ ...r.wert, fotos: pdfFotos, check: payload.durchsicht })
     window.scrollTo(0, 0)
   })
 
-  const pdfBytes = () => annahmePdf({ F: firma, a: fertig.auftrag, K: fertig.K, FZ: fertig.FZ, fotos: fertig.fotos })
+  const pdfBytes = () => annahmePdf({ F: firma, a: fertig.auftrag, K: fertig.K, FZ: fertig.FZ, fotos: fertig.fotos, check: fertig.check, satz })
 
   /* ---------- Abschluss ---------- */
   if (fertig?.offline) {
@@ -170,7 +194,8 @@ export default function CheckIn() {
     )
   }
   if (fertig) {
-    const { auftrag: a, K, FZ } = fertig
+    const { auftrag: a, K, FZ, freigaben = [] } = fertig
+    const empfehlungen = freigaben.length ? `\nUnsere Empfehlungen, in Ruhe zum Entscheiden:\n${freigaben.map((f) => `• ${f.text}: ${eur(bruttoAus(f.betrag_netto, f.ust_satz))}\n  ${freigabeLink(f.token)}`).join('\n')}\n` : ''
     return (
       <div className="halle">
         <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><b>Check-in fertig</b><span /></div>
@@ -178,6 +203,7 @@ export default function CheckIn() {
           <div style={{ fontSize: '2.4rem' }}>✔</div>
           <h2 style={{ margin: '4px 0' }}>{FZ.kennzeichen} angenommen</h2>
           <div className="muted">Auftrag {a.auftragsnr} · {K.anzeigename}{a.schluessel_fach ? ` · Schlüssel Fach ${a.schluessel_fach}` : ''}</div>
+          {freigaben.length > 0 && <div style={{ marginTop: 8 }}><b>{freigaben.length === 1 ? 'Eine Empfehlung wartet' : `${freigaben.length} Empfehlungen warten`} noch auf Antwort.</b> Die Links stehen in der E-Mail mit dem Protokoll.</div>}
         </div>
         <div className="halle-knoepfe">
           <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}>📄 Annahmeprotokoll ansehen</Btn>
@@ -188,13 +214,14 @@ export default function CheckIn() {
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
         {mail && <NachrichtModal titel="Annahmeprotokoll senden" art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
           betreff={`Auftragsbestätigung ${a.auftragsnr} – ${FZ.kennzeichen || ''}`}
-          text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${new Date(a.abholung).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
+          text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${new Date(a.abholung).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}${empfehlungen}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
           anhaenge={async () => [{ dateiname: `Annahme_${a.auftragsnr}.pdf`, base64: b64(await pdfBytes()), typ: 'application/pdf' }]} />}
       </div>
     )
   }
 
   const H = fz?.hinweise
+  const extra = (w) => setExtras((x) => (x.includes(w) ? x.filter((y) => y !== w) : [...x, w]))
   const huBald = fz?.naechste_hu && new Date(fz.naechste_hu) < new Date(Date.now() + 60 * 86400000)
 
   return (
@@ -202,7 +229,7 @@ export default function CheckIn() {
       <div className="halle-kopf">
         <button className="link" onClick={() => (schritt ? setSchritt(schritt - 1) : nav('/halle'))}>← {schritt ? 'Zurück' : 'Halle'}</button>
         <b>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</b>
-        <span className="muted">{schritt + 1}/4</span>
+        <span className="muted">{schritt + 1}/{SCHRITTE.length}</span>
       </div>
       <div className="schritte">{SCHRITTE.map((s, i) => <span key={s} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{s}</span>)}</div>
 
@@ -297,7 +324,7 @@ export default function CheckIn() {
             <div className="label">Tank</div>
             <Chips werte={TANK.map((t, i) => [i, t])} aktiv={(w) => z.tank === w} onToggle={(w) => setZ({ ...z, tank: w })} />
             <div className="label">Warnleuchten</div>
-            <Chips werte={WARNLEUCHTEN.map((w) => [w, w])} aktiv={(w) => z.warn.includes(w)}
+            <PiktoWahl werte={WARNLEUCHTEN.map((w) => [w, w, WARN_ICONS[w]])} aktiv={(w) => z.warn.includes(w)}
               onToggle={(w) => setZ({ ...z, warn: z.warn.includes(w) ? z.warn.filter((x) => x !== w) : [...z.warn, w] })} />
           </div>
 
@@ -343,7 +370,15 @@ export default function CheckIn() {
         </>
       )}
 
-      {schritt === 2 && (
+      {schritt === 2 && <>
+        {vorschlaege.length > 0 && <div className="halle-karte"><h3>Für dieses Auto ansprechen</h3>
+          <PiktoWahl werte={vorschlaege.map((v) => [v.key, ANGEBOTE[v.key].name, ANGEBOTE[v.key].icon, v.grund])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>}
+        <DurchsichtFelder punkte={punkte} setPunkte={setPunkte} bilder={bilder} setBilder={setBilder} />
+        <div className="halle-karte"><h3>Gleich mitmachen?</h3>
+          <PiktoWahl werte={Object.entries(EXTRAS).filter(([k]) => !vorschlaege.some((v) => v.key === k)).map(([k, e]) => [k, e.name, e.icon])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>
+      </>}
+
+      {schritt === 3 && <>
         <div className="halle-karte">
           <h3>Was soll gemacht werden?</h3>
           <textarea className="gross" rows={5} value={auf.wunsch} onChange={(e) => setAuf({ ...auf, wunsch: e.target.value })} aria-label="Kundenwunsch"
@@ -363,9 +398,14 @@ export default function CheckIn() {
           <div className="label">Kunde erreichen per</div>
           <Chips werte={KONTAKT} aktiv={(w) => auf.kontakt === w} onToggle={(w) => setAuf({ ...auf, kontakt: w })} />
         </div>
-      )}
+        {angebote.length > 0 && <div className="halle-karte">
+          <h3>Unsere Empfehlungen für Ihr Auto</h3>
+          <p className="muted" style={{ marginTop: 0 }}>Gemeinsam mit dem Kunden durchgehen. „Ja“ kommt sofort in den Auftrag, bei „Überlegt noch“ kann er später per Link zusagen. Preise {satz ? 'inkl. MwSt.' : 'ohne MwSt. (§ 19 UStG)'}</p>
+          <AngebotsListe liste={angebote} antworten={antworten} setAntworten={setAntworten} preise={preise} setPreise={setPreise} satz={satz} gruende={Object.fromEntries(vorschlaege.map((v) => [v.key, v.grund]))} />
+        </div>}
+      </>}
 
-      {schritt === 3 && (
+      {schritt === 4 && (
         <>
           <div className="halle-karte">
             <h3>Zusammenfassung</h3>
@@ -376,8 +416,10 @@ export default function CheckIn() {
               <dt>Tank</dt><dd>{z.tank != null ? TANK[z.tank] : '–'}</dd>
               <dt>Warnleuchten</dt><dd>{z.warn.join(', ') || 'keine'}</dd>
               <dt>Vorschäden</dt><dd>{z.schaeden.length ? z.schaeden.map((s, i) => `${i + 1}. ${s.notiz || 'markiert'}`).join(' · ') : 'keine'}</dd>
-              <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length}</dd>
+              <dt>Durchsicht</dt><dd>{Object.keys(punkte).length ? befunde.map((k) => `${befundText(k, punkte[k])} (${punkte[k].s === 'jetzt' ? 'jetzt nötig' : 'bald'})`).join(' · ') || 'nichts aufgefallen' : 'nicht gemacht'}</dd>
+              <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length + befunde.filter((k) => bilder[punkte[k].foto]).length}</dd>
               <dt>Auftrag</dt><dd>{auf.wunsch}{auf.pakete.length > 0 && <div className="muted">Pakete: {auf.pakete.map((id) => pakete.find((p) => p.id === id)?.name).join(', ')}</div>}</dd>
+              {zugesagt.length > 0 && <><dt>Zusätzlich beauftragt</dt><dd>{zugesagt.map((a) => <div key={a.key}>{antworten[a.key].text || a.arbeit} · <b>{eur(bruttoAus(nettoAus(antworten[a.key].brutto, satz) || 0, satz))}</b></div>)}</dd></>}
               <dt>Kostengrenze</dt><dd>{auf.grenze ? `${eur(Number(String(auf.grenze).replace(',', '.')))} netto` : 'Rücksprache bei Mehrkosten'}</dd>
             </dl>
           </div>
@@ -387,14 +429,14 @@ export default function CheckIn() {
             <Unterschrift onChange={setSig} />
             <label className="field check" style={{ padding: '10px 0 0' }}>
               <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-              <span>Ich erteile den Auftrag und bestätige den Zustand inkl. Vorschäden. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
+              <span>Ich erteile den Auftrag{zugesagt.length > 0 && ' samt den zusätzlich beauftragten Arbeiten'} und bestätige den Zustand inkl. Vorschäden. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
             </label>
           </div>
         </>
       )}
 
       <div className="halle-fuss">
-        {schritt < 3
+        {schritt < SCHRITTE.length - 1
           ? <Btn className="gross primary" onClick={weiter} disabled={busy}>Weiter →</Btn>
           : <Btn className="gross primary" onClick={abschliessen} disabled={busy}>{busy ? 'Speichert …' : '✔ Annehmen & speichern'}</Btn>}
       </div>

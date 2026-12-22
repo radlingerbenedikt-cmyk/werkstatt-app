@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { dataUrlBytes } from './bild'
+import { befundText, bruttoAus, nachStufe } from './durchsicht'
 
 const MM = 72 / 25.4
 const W = 210 * MM
@@ -21,9 +22,9 @@ export const ja = (b) => (b === true ? 'ja' : b === false ? 'nein' : '–')
 
 /**
  * Annahmeprotokoll / Auftragsbestätigung als PDF.
- * d = { F: firma, a: auftrag, K: kunde, FZ: fahrzeug|null, fotos: [{art, bild, notiz}] }
+ * d = { F: firma, a: auftrag, K: kunde, FZ: fahrzeug|null, fotos: [{art, bild, notiz}], check: Durchsicht|null, satz: MwSt. in Prozent }
  */
-export async function annahmePdf({ F, a, K, FZ, fotos = [] }) {
+export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz = 19 }) {
   const doc = await PDFDocument.create()
   const fn = await doc.embedFont(StandardFonts.Helvetica)
   const fb = await doc.embedFont(StandardFonts.HelveticaBold)
@@ -98,8 +99,21 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [] }) {
     text('Keine Vorschäden festgestellt.', { color: grau })
   }
 
+  if (check && Object.keys(check.punkte || {}).length) {
+    ueberschrift('Durchsicht')
+    const zeile = (s, titel) => { const l = nachStufe(check.punkte, s); if (l.length) text(`${titel}: ${l.map((k) => befundText(k, check.punkte[k])).join('; ')}`) }
+    zeile('jetzt', 'Jetzt nötig')
+    zeile('bald', 'Bald nötig')
+    zeile('ok', 'In Ordnung')
+    text('Sichtprüfung der genannten Punkte bei der Annahme. Sie ersetzt keine Hauptuntersuchung; nicht genannte Punkte wurden nicht geprüft.', { size: 8.5, color: grau })
+  }
+
   ueberschrift('Auftrag')
   text(a.kundenwunsch || '–')
+  const angebote = (antwort, titel) => { const l = (check?.angebote || []).filter((x) => antwort.includes(x.antwort)); if (l.length) { y -= 2; text(titel, { font: fb }); for (const x of l) text(`${x.text}${x.netto != null ? `: ${eur(bruttoAus(x.netto, satz))}${satz ? ' inkl. MwSt.' : ''}` : ''}`, { x: L + 4 * MM }) } }
+  angebote(['ja'], 'Zusätzlich beauftragt:')
+  angebote(['spaeter', 'offen'], 'Empfohlen, noch nicht entschieden:')
+  angebote(['nein'], 'Empfohlen, vom Kunden nicht gewünscht:')
   y -= 4
   tabelle([
     ['Kostengrenze', a.kostengrenze != null ? `bis ${eur(a.kostengrenze)} netto freigegeben` : 'keine – Rücksprache bei Mehrkosten'],

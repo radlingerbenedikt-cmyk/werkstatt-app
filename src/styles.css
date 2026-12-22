@@ -390,6 +390,58 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .pos-zeile { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
 .mail-text { white-space: pre-wrap; font-family: inherit; background: var(--surface-2); border: 1px solid var(--line); padding: 14px; border-radius: 10px; margin: 0; }
 
+/* ---------- Durchsicht: Piktogramme zum Ankreuzen ---------- */
+.piktogramm { display: block; flex: none; }
+.pikto-raster, .pruef-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+.pikto-kachel, .pruef-kachel { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: center; min-width: 0; }
+.pikto-kachel { cursor: pointer; }
+.pikto-kachel b, .pruef-kachel b { font-size: .88rem; line-height: 1.2; }
+.pikto-kachel small { color: var(--muted); font-size: .76rem; line-height: 1.3; }
+.pikto-kachel.an { border-color: var(--accent); background: var(--accent-soft); }
+.pikto-haken { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: 5px; font-weight: 800; line-height: 18px; font-size: .95rem; }
+.pikto-kachel.an .pikto-haken { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pruef-kopf { margin: 18px 0 8px; gap: 8px; flex-wrap: wrap; }
+.pruef-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .86rem; font-weight: 650; }
+.pruef-legende .ok { color: var(--ok-text); } .pruef-legende .bald { color: var(--warn-text); } .pruef-legende .jetzt { color: var(--err-text); }
+.pruef-kachel.ok { border-color: var(--ok); } .pruef-kachel.bald { border-color: var(--warn); background: var(--warn-soft); } .pruef-kachel.jetzt { border-color: var(--err); background: var(--err-soft); }
+.pruef-kreuze { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100%; margin-top: auto; }
+.pruef-kreuze button { height: 44px; min-width: 0; border: 2px solid var(--ok); border-radius: 8px; background: var(--surface); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; padding: 0; }
+.pruef-kreuze .bald { border-color: var(--warn); } .pruef-kreuze .jetzt { border-color: var(--err); }
+.pruef-kreuze .ok.an { background: #2b8a3e; } .pruef-kreuze .bald.an { background: #a86a00; } .pruef-kreuze .jetzt.an { background: #c92a2f; }
+.pruef-mm { font-size: .85rem; color: var(--muted); }
+.halle .pruef-mm input, .pruef-mm input { width: 58px; text-align: center; padding: 6px 4px; font-size: 16px; }
+.pruef-buehne { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pruef-buehne summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
+.befund-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.befund-zeile label { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: .92rem; }
+.befund-zeile input { width: 100%; font-size: 16px; }
+.befund-icon { display: grid; place-items: center; padding: 6px; border-radius: 10px; background: var(--surface-3); }
+.befund-icon.jetzt { background: var(--err-soft); color: var(--err-text); } .befund-icon.bald { background: var(--warn-soft); color: var(--warn-text); }
+.befund-marken { display: flex; flex-wrap: wrap; gap: 6px; }
+.befund-marke { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; font-size: .86rem; font-weight: 600; }
+.befund-marke.jetzt { background: var(--err-soft); color: var(--err-text); } .befund-marke.bald { background: var(--warn-soft); color: var(--warn-text); } .befund-marke.ok { background: var(--ok-soft); color: var(--ok-text); }
+.angebot-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+.angebot-text { display: grid; gap: 5px; font-size: .88rem; }
+.angebot-text input { width: 100%; font-weight: 650; font-size: 16px; }
+.angebot-preis { white-space: nowrap; display: block; text-align: right; }
+.angebot-preis input { width: 88px; text-align: right; font-size: 16px; font-weight: 700; }
+.angebot-preis .link { display: block; margin: 6px 0 0 auto; font-size: .78rem; white-space: normal; max-width: 110px; text-align: right; }
+.angebot-antwort { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1.1fr .8fr; gap: 6px; }
+.angebot-antwort button { min-height: 46px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; padding: 4px 6px; }
+.angebot-antwort .ja.an { background: #2b8a3e; border-color: #2b8a3e; color: #fff; }
+.angebot-antwort .spaeter.an { background: var(--warn-soft); border-color: var(--warn); color: var(--warn-text); }
+.angebot-antwort .nein.an { background: var(--surface-3); border-color: var(--muted); }
+.angebot-summe { display: flex; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 2px solid var(--line-strong); font-size: 1.05rem; }
+.preis-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 22px; }
+.preis-raster label { display: flex; align-items: center; gap: 10px; }
+.preis-raster span { flex: 1; min-width: 0; }
+.preis-raster input { width: 84px; text-align: right; }
+@media (max-width: 420px) {
+  .angebot-zeile { grid-template-columns: auto minmax(0, 1fr); }
+  .angebot-preis { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .angebot-preis .link { margin: 0 0 0 6px; order: -1; margin-right: auto; }
+}
+
 /* ---------- Freigabe-Seite für Kunden ---------- */
 .freigabe-seite { min-height: 100vh; background: var(--bg); }
 .freigabe-box { max-width: 520px; margin: 0 auto; padding: 24px 18px 40px; }

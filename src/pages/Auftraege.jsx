@@ -3,7 +3,7 @@ import Uebergabe from '../Uebergabe'
 import Unfallakte from '../Unfallakte'
 import TeileKarte from '../TeileKarte'
 import { LeihwagenKarte } from './Leihwagen'
-import Zustandscheck from "./Zustandscheck"
+import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -135,6 +135,7 @@ export function AuftragDetail() {
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
   const [uhrKey, setUhrKey] = useState(0)
+  const [frKey, setFrKey] = useState(0)
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
@@ -187,7 +188,8 @@ export function AuftragDetail() {
   const unterschrieben = !!a.unterschrieben_am
   const protokoll = () => run(async () => {
     const fotos = await q(supabase.from('auftrag_foto').select('art, bild, notiz').eq('auftrag_id', id).in('art', ['annahme', 'schaden', 'tacho']).lte('erstellt_am', a.unterschrieben_am).order('erstellt_am'))
-    setPdf(await annahmePdf({ F: firma, a, K: a.kunde, FZ: a.fahrzeug, fotos }))
+    const [check] = await q(supabase.from('fahrzeugcheck').select('punkte, angebote').eq('auftrag_id', id).eq('art', 'annahme'))
+    setPdf(await annahmePdf({ F: firma, a, K: a.kunde, FZ: a.fahrzeug, fotos, check, satz: satzVon(firma) }))
   })
 
   return (
@@ -245,7 +247,7 @@ export function AuftragDetail() {
         <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} />
         <LeihwagenKarte key={`leih-${id}`} auftrag={a} />
       </div>
-      {a.fahrzeug && <Zustandscheck key={`zustand-${id}`} />}
+      {a.fahrzeug && <DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
       <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} />
       <TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} />
       <div className="grid2">
@@ -254,7 +256,7 @@ export function AuftragDetail() {
       </div>
       <Card title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
       <div className="grid2">
-        <FreigabeKarte auftrag={a} onChange={state.reload} />
+        <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />
         <FotoKarte auftragId={id} />
       </div>
       {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}

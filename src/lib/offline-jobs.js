@@ -17,6 +17,11 @@ registriere('status', async ({ auftrag_id, status, zeit }) => {
   if (['abgerechnet', 'storniert'].includes(a.status)) return
   await q(supabase.from('auftrag').update({ status, ...(status === 'fertig' && !a.fertig_am ? { fertig_am: zeit } : {}) }).eq('id', auftrag_id))
 })
+registriere('durchsicht', async ({ auftrag_id, punkte, angebote, fotos = [] }) => {
+  const da = new Set(fotos.length ? (await q(supabase.from('auftrag_foto').select('id').in('id', fotos.map((f) => f.id)))).map((f) => f.id) : [])
+  for (const f of fotos) if (!da.has(f.id)) await q(supabase.from('auftrag_foto').insert({ ...f, auftrag_id }))
+  return rpc('check_speichern', { p_auftrag: auftrag_id, p_art: 'werkstatt', p_punkte: punkte, p_angebote: angebote })
+})
 registriere('checkin', (p) => speichereCheckin(p))
 registriere('zeit_start', ({ auftrag_id, zeit }) => rpc('zeit_start', { p_auftrag: auftrag_id, p_zeit: zeit }))
 registriere('zeit_stopp', ({ auftrag_id, zeit }) => rpc('zeit_stopp', { p_auftrag: auftrag_id, p_zeit: zeit }))
