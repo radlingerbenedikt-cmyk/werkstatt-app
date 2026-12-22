@@ -144,6 +144,7 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
       } catch (e) {
         await protokoll([{ ...log, status: 'fehler', fehler: e.message }]).catch(() => {})
         ergebnis.fehler.push(`${z.kunde}: ${e.message}`)
+        if (e.grenze) { ergebnis.fehler.push(`Versand angehalten. ${jetzt.length - i} E-Mails sind noch offen.`); break }
       }
     }
     setStand({ fertig: true, ...ergebnis })

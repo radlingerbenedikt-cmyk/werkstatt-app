@@ -4,7 +4,7 @@ import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from 
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
-import { kontenAnzeige, zugangAuswerten } from './lib/zugang'
+import { alsUtc, geraetName, kontenAnzeige, zugangAuswerten } from './lib/zugang'
 
 /** Einstellungen → Zugänge: Konten freischalten und sperren (Migration 054) */
 export default function Zugaenge() {
@@ -60,26 +60,79 @@ export default function Zugaenge() {
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql und 069_alarm_grenzen.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
       {daten?.konten && (
         <Table rows={kontenAnzeige(daten.konten)} cols={[
-          { key: 'email', label: 'Konto', render: (k) => <>{k.email}{k.ich && <span className="muted"> (du)</span>}</> },
-          { key: 'status', label: 'Status', render: (k) => <Badge color={k.freigeschaltet ? 'gruen' : 'gelb'}>{k.freigeschaltet ? 'freigeschaltet' : 'wartet auf Freischaltung'}</Badge> },
+          { key: 'email', label: 'Konto', handy: 'l1', render: (k) => <>{k.email}{k.ich && <span className="muted"> (du)</span>}</> },
+          { key: 'status', label: 'Status', handy: 'r1', render: (k) => <Badge color={k.freigeschaltet ? 'gruen' : 'gelb'}>{k.freigeschaltet ? 'freigeschaltet' : 'wartet auf Freischaltung'}</Badge> },
           ...(mitRollen ? [
-            { key: 'rolle', label: 'Rolle', render: (k) => !k.freigeschaltet ? '–' : chef && !k.ich
+            { key: 'rolle', label: 'Rolle', handy: 'l2', render: (k) => !k.freigeschaltet ? '–' : chef && !k.ich
               ? <select aria-label={`Rolle von ${k.email}`} value={k.rolle} disabled={busy} onChange={(e) => aendern('zugang_rolle', { p_user: k.id, p_chef: e.target.value === 'chef' }, e.target.value === 'chef' ? `${k.email} zum Chef machen? Das Konto darf dann Zugänge verwalten und die Bankverbindung ändern.` : `${k.email} die Chef-Rechte nehmen?`, 'Rolle geändert')}><option value="mitarbeiter">Mitarbeiter</option><option value="chef">Chef</option></select>
               : k.rolle === 'chef' ? 'Chef' : 'Mitarbeiter' },
-            { key: 'zwei_faktor', label: 'Zwei-Faktor', render: (k) => (k.zwei_faktor == null ? '–' : <Badge color={k.zwei_faktor ? 'gruen' : 'gelb'}>{k.zwei_faktor ? 'aktiv' : 'fehlt'}</Badge>) },
+            { key: 'zwei_faktor', label: 'Zwei-Faktor', handy: 'r2', render: (k) => (k.zwei_faktor == null ? '–' : <Badge color={k.zwei_faktor ? 'gruen' : 'gelb'}>{k.zwei_faktor ? 'aktiv' : 'fehlt'}</Badge>) },
           ] : []),
-          { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
-          { key: 'aktion', label: '', render: (k) => k.ich || !chef ? null : k.freigeschaltet
+          { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', handy: 'l3', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
+          { key: 'aktion', label: '', handy: 'l4', render: (k) => k.ich || !chef ? null : k.freigeschaltet
             ? <span className="actions"><Btn className="small" disabled={busy} onClick={() => aendern('zugang_abmelden', { p_user: k.id }, `${k.email} auf allen Geräten abmelden? Danach ist eine neue Anmeldung nötig.`, 'Überall abgemeldet')}>Abmelden</Btn><Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn></span>
             : <Btn className="small" variant="primary" disabled={busy} onClick={() => setzen(k, true)}>Freischalten</Btn> },
         ]} />
       )}
+      {mitRollen && <Geraete />}
+      {mitRollen && chef && <Protokoll />}
     </Card>
   )
+}
+
+/** Alle angemeldeten Geräte; Mitarbeiter sehen nur die eigenen (069) */
+function Geraete() {
+  const dialog = useDialog()
+  const [run, busy] = useAction()
+  const state = useLoad(async () => {
+    const { data, error } = await supabase.rpc('sitzungen_liste')
+    if (error?.code === 'PGRST202') return null
+    if (error) throw new Error(error.message)
+    return data
+  })
+  if (state.error) return <div className="fehler">Geräteliste nicht lesbar: {state.error.message}</div>
+  if (!state.data) return null
+  const beenden = (s) => run(async () => {
+    if (!(await dialog.confirm(`${geraetName(s.geraet)} (${s.email}) abmelden?`, { ok: 'Abmelden', danger: true }))) return false
+    const { error } = await supabase.rpc('sitzung_beenden', { p_id: s.id })
+    if (error) throw new Error(error.message)
+    state.reload()
+  }, 'Gerät abgemeldet')
+  return <>
+    <h3>Angemeldete Geräte</h3>
+    <p className="muted" style={{ marginTop: 0 }}>Kennst du ein Gerät nicht? Abmelden und danach das Passwort ändern.</p>
+    <Table rows={state.data} cols={[
+      { key: 'geraet', label: 'Gerät', handy: 'l1', render: (s) => <>{geraetName(s.geraet)}{s.dieses && <> <Badge color="gruen">dieses Gerät</Badge></>}</> },
+      { key: 'email', label: 'Konto', handy: 'l2' },
+      { key: 'seit', label: 'Angemeldet seit', handy: 'l3', render: (s) => datumZeit(alsUtc(s.seit)) },
+      { key: 'zuletzt', label: 'Zuletzt aktiv', handy: 'weg', render: (s) => (s.zuletzt ? datumZeit(alsUtc(s.zuletzt)) : '–') },
+      { key: 'aktion', label: '', handy: 'r1', render: (s) => (s.dieses ? null : <Btn className="small" disabled={busy} onClick={() => beenden(s)}>Abmelden</Btn>) },
+    ]} />
+  </>
+}
+
+/** Nur für Chefs: was an Zugängen, Bankverbindung und Sicherungen passiert ist (069) */
+function Protokoll() {
+  const state = useLoad(async () => {
+    const { data, error } = await supabase.from('sicherheitsereignis').select('*').order('id', { ascending: false }).limit(50)
+    if (['PGRST205', '42P01'].includes(error?.code)) return null
+    if (error) throw new Error(error.message)
+    return data
+  })
+  if (state.error) return <div className="fehler">Sicherheitsprotokoll nicht lesbar: {state.error.message}</div>
+  if (!state.data) return null
+  return <>
+    <h3>Sicherheitsprotokoll</h3>
+    {state.data.length ? <Table rows={state.data} cols={[
+      { key: 'zeit', label: 'Zeit', handy: 'l2', render: (e) => datumZeit(e.zeit) },
+      { key: 'text', label: 'Was', handy: 'l1', render: (e) => <>{e.wichtig && <Badge color="gelb">wichtig</Badge>} {e.text}</> },
+      { key: 'benutzer', label: 'Durch', handy: 'r2' },
+    ]} /> : <p className="muted">Noch keine Ereignisse.</p>}
+  </>
 }
 
 /** Abmeldung nach Leerlauf – gilt für dieses Gerät */

@@ -7,8 +7,8 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-/** Liefert null, wenn der Aufruf erlaubt ist, sonst eine 401-Antwort */
-export async function nurAngemeldet(req: Request, { service = false } = {}): Promise<Response | null> {
+/** Liefert null, wenn der Aufruf erlaubt ist, sonst eine Fehlerantwort. grenze: zählt den Aufruf je Konto (Migration 069) */
+export async function nurAngemeldet(req: Request, { service = false, grenze = '' }: { service?: boolean; grenze?: '' | 'mail' | 'ki' } = {}): Promise<Response | null> {
   const url = Deno.env.get('SUPABASE_URL')!
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!
   const z = await pruefeZugriff(req.headers.get('authorization'), {
@@ -25,6 +25,13 @@ export async function nurAngemeldet(req: Request, { service = false } = {}): Pro
       if (error) return error.code === 'PGRST202' ? null : false   // PGRST202: Funktion fehlt → 054 noch nicht eingespielt
       return data?.freigeschaltet === true
     },
+    verbrauch: grenze ? async (token: string) => {
+      const sb = createClient(url, anon, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } })
+      const { data, error } = await sb.rpc('verbrauch_buchen', { p_art: grenze })
+      if (error?.code === 'PGRST202') return null   // 069 noch nicht eingespielt
+      if (error) throw new Error(error.message)
+      return data === true
+    } : undefined,
   })
   if (z.ok) return null
   return new Response(JSON.stringify({ error: z.grund }), { status: z.status, headers: { ...CORS, 'content-type': 'application/json' } })

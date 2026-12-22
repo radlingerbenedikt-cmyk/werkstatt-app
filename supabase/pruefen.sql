@@ -112,6 +112,16 @@ begin
   hinweis := case when ok then 'Einrichten: Datenschutz → Impressum und Widerruf' else '068_impressum_widerruf.sql ausführen' end;
   return next;
 
+  -- 069
+  nr := 18; pruefung := '069 Alarm und Grenzen';
+  ok := to_regclass('public.sicherheitsereignis') is not null
+        and exists (select 1 from pg_proc where proname = 'nur_chef' and prosrc like '%anmeldung_frisch%')
+        and exists (select 1 from pg_proc where proname = 'sitzung_gueltig' and prosrc like '%sitzung_gesperrt%');
+  ergebnis := case when not ok then 'FEHLT' when exists (select 1 from pg_trigger where tgname = 'werkstatt_neue_sitzung') then 'OK' else 'HINWEIS' end;
+  hinweis := case when not ok then '069_alarm_grenzen.sql (erneut) ausführen – auch nach jedem erneuten Ausführen von 054, 065 oder 067'
+                  when ergebnis = 'HINWEIS' then 'Kein Alarm bei neuem Gerät (keine Rechte auf auth.sessions). Alles andere wirkt.' else '' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

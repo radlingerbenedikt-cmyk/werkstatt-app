@@ -33,6 +33,7 @@ export async function kiLesen(modus, dataUrl) {
   const { data, error } = await supabase.functions.invoke('lieferschein-lesen', {
     body: { datei_base64: daten, media_type: kopf.match(/data:([^;]+)/)?.[1] || 'image/jpeg', modus },
   })
-  if (error || data?.error) throw new Error('Auslesen fehlgeschlagen: ' + (data?.error || error.message))
+  const grund = error ? (await error.context?.json?.().catch(() => null))?.error || error.message : data?.error
+  if (grund) throw new Error('Auslesen fehlgeschlagen: ' + grund)
   return data
 }

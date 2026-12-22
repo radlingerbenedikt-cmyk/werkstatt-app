@@ -127,6 +127,11 @@ export function ladenMitSupabase(supabase, seite = 1000) {
     const alle = []
     for (let von = 0; ; von += seite) {
       const { data, error } = await supabase.from(t).select('*').range(von, von + seite - 1)
+      if (error?.code === '42501') {   // für die App gesperrte Tabelle: eigener Weg nur für Chefs (Migration 069)
+        const g = await supabase.rpc('sicherung_geschuetzt', { p_tabelle: t })
+        if (g.error) throw new Error(`${t}: ${g.error.code === 'PGRST202' ? 'Bitte zuerst Migration 069 einspielen.' : g.error.message}`)
+        return g.data
+      }
       if (error) throw new Error(`${t}: ${error.message}`)
       alle.push(...data)
       if (data.length < seite) return alle

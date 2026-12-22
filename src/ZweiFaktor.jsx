@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { bestaetigungAnmelden, sitzungsId } from './lib/anmeldung'
 import { Btn, Field, Modal, useAction, useDialog, useLoad } from './ui'
 
 const nurZiffern = (s) => s.replace(/\D/g, '').slice(0, 6)
@@ -76,6 +77,41 @@ export function ZweiFaktorSperre({ stand, onFertig, abmelden }) {
       </>}
       <Btn onClick={abmelden} style={{ marginTop: 8 }}>Abmelden</Btn>
     </div>
+  )
+}
+
+/** Vor heiklen Aktionen (069): Code vom Handy oder, ohne zweite Stufe, das Passwort erneut abfragen */
+export function AnmeldungBestaetigen({ email }) {
+  const [run, busy] = useAction()
+  const [frage, setFrage] = useState(null)
+  const [wert, setWert] = useState('')
+  const [codes, setCodes] = useState(null)
+  useEffect(() => bestaetigungAnmelden(() => new Promise((res) => {
+    setWert(''); setCodes(null); setFrage({ res })
+    faktoren().then((f) => setCodes(f.filter((x) => x.status === 'verified')), () => setCodes([]))
+  })), [])
+  if (!frage) return null
+  const fertig = (ok) => { frage.res(ok); setFrage(null); setWert('') }
+  const mitCode = codes?.length > 0
+  const los = () => run(async () => {
+    if (mitCode) {
+      let letzter
+      for (const x of codes) { try { await pruefen(x.id, wert); letzter = null; break } catch (e) { letzter = e } }
+      if (letzter) { setWert(''); throw letzter }
+    } else {
+      const alt = sitzungsId((await supabase.auth.getSession()).data.session?.access_token)
+      const { error } = await supabase.auth.signInWithPassword({ email, password: wert })
+      if (error) { setWert(''); throw new Error(error.message === 'Invalid login credentials' ? 'Das Passwort stimmt nicht.' : error.message) }
+      if (alt) await supabase.rpc('sitzung_beenden', { p_id: alt })   // sonst stünde dieses Gerät doppelt in der Liste
+    }
+    fertig(true)
+  })
+  return (
+    <Modal title="Bist du es?" onClose={() => fertig(false)} footer={<><Btn onClick={() => fertig(false)}>Abbrechen</Btn><Btn variant="primary" onClick={los} disabled={busy || !codes || (mitCode ? wert.length !== 6 : !wert)}>Bestätigen</Btn></>}>
+      <p style={{ marginTop: 0 }}>Diese Aktion ist besonders geschützt. Deine letzte Anmeldung ist länger als 30 Minuten her.</p>
+      {!codes ? <div className="laden">Lädt …</div> : mitCode ? <CodeFeld code={wert} setCode={setWert} onEnter={los} />
+        : <Field label={`Passwort für ${email}`}><input type="password" value={wert} onChange={(e) => setWert(e.target.value)} autoComplete="current-password" autoFocus onKeyDown={(e) => e.key === 'Enter' && wert && !busy && los()} /></Field>}
+    </Modal>
   )
 }
 

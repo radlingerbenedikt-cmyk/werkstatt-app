@@ -57,7 +57,7 @@ export async function mailSenden(body) {
     const status = error.context?.status
     let msg = null
     try { msg = (await error.context.json()).error } catch { /* keine JSON-Antwort */ }
-    if (msg) throw new Error(msg)
+    if (msg) throw Object.assign(new Error(msg), { grenze: status === 429 })
     if (status === 404 || /Failed to send a request/i.test(error.message)) {
       throw new Error('Die Versand-Funktion „mail-senden“ ist in Supabase noch nicht eingerichtet (siehe Anleitung, Abschnitt E-Mail-Versand).')
     }

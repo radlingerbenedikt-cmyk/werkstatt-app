@@ -1,4 +1,5 @@
 import { offlineScope, setOfflineScope } from './lib/offline'
+import { mitBestaetigung } from './lib/anmeldung'
 import { createClient } from '@supabase/supabase-js'
 
 /** Demo-Modus: Datenbank läuft im Browser (siehe src/demo) */
@@ -31,7 +32,7 @@ export const supabase = createClient(
         global: { headers: { Authorization: `Bearer ${devJwt}` }, fetch: netz(basisFetch) },
         auth: { persistSession: false, autoRefreshToken: false },
       }
-    : { global: { fetch: netz(basisFetch) } },
+    : { global: { fetch: mitBestaetigung(netz(basisFetch), async () => (await supabase.auth.getSession()).data.session?.access_token) } },
 )
 
 /** Führt eine Supabase-Abfrage aus und wirft bei Fehler eine lesbare Meldung. */

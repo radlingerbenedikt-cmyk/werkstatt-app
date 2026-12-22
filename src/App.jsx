@@ -19,7 +19,7 @@ import CheckIn from './pages/CheckIn'
 import Plan from './pages/Plan'
 import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
-import { ZweiFaktorSperre } from './ZweiFaktor'
+import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, NichtFreigeschaltet } from './Zugaenge'
 import Chat, { useUngelesen } from './pages/Chat'
@@ -170,7 +170,7 @@ function Angemeldet({ session, demo }) {
   if (zugang === 'gesperrt') {
     return <NichtFreigeschaltet email={session.user?.email} abmelden={raus} />
   }
-  return <Shell session={session} demo={demo} />
+  return <><Shell session={session} demo={demo} />{echt && <AnmeldungBestaetigen email={session.user?.email} />}</>
 }
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */

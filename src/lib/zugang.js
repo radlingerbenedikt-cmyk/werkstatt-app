@@ -19,3 +19,13 @@ export function kontenAnzeige(konten = []) {
     .sort((a, b) => Number(a.freigeschaltet) - Number(b.freigeschaltet) || String(a.angelegt).localeCompare(String(b.angelegt)))
     .map((k) => ({ ...k, status: k.freigeschaltet ? 'freigeschaltet' : 'wartet' }))
 }
+
+/** Lesbarer Gerätename aus der Browser-Kennung */
+export function geraetName(ua) {
+  const t = String(ua || '')
+  const b = [['Edg', 'Edge'], ['OPR', 'Opera'], ['SamsungBrowser', 'Samsung Internet'], ['Firefox', 'Firefox'], ['FxiOS', 'Firefox'], ['CriOS', 'Chrome'], ['Chrome', 'Chrome'], ['Safari', 'Safari']].find(([k]) => t.includes(k))?.[1]
+  const s = [['iPhone', 'iPhone'], ['iPad', 'iPad'], ['Android', 'Android'], ['Windows', 'Windows'], ['Mac OS', 'Mac'], ['Linux', 'Linux']].find(([k]) => t.includes(k))?.[1]
+  return [b, s].filter(Boolean).join(' auf ') || 'Unbekanntes Gerät'
+}
+/** Zeiten der Anmeldetabelle kommen teils ohne Zeitzone; gemeint ist dann UTC */
+export const alsUtc = (z) => (!z ? null : /(Z|[+-]\d\d(:?\d\d)?)$/.test(z) ? z : `${z}Z`)

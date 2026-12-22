@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 441 – Alarm, Geräte, Bestätigung, Obergrenzen
+- **Fehler behoben:** „Sicherung jetzt erstellen“ hätte auf Supabase vier für die App gesperrte Tabellen ohne Hinweis weggelassen (`kundenbonus`, `kundenbonus_buchung`, `mitarbeiter_zugang`, `sicherheit`). Chefs lesen sie jetzt über `sicherung_geschuetzt`. Die automatische Sicherung war nicht betroffen.
+- **Migration 069:** Heikle Chef-Aktionen verlangen eine Anmeldung, die höchstens 30 Minuten alt ist. Die App fragt nach Code oder Passwort und wiederholt die Aktion (`src/lib/anmeldung.js`). Dazu Geräteliste mit Einzelabmeldung, Alarm bei neuem Gerät, Sicherheitsprotokoll für Chefs (12 Monate) und Obergrenzen je Konto (E-Mail 150/Stunde und 400/Tag, KI 80/Stunde und 400/Tag). Telefon, Links und Rechtsangaben der Firma ändern nur Chefs.
+- **Lieferkette:** GitHub Actions sind auf feste Prüfsummen gesetzt, KoSIT-Downloads werden geprüft, npm führt keine Installationsskripte aus, Updates warten 7 Tage. CodeQL prüft den Code, `tests/geheimnisse.test.js` sucht nach versehentlich gespeicherten Schlüsseln.
+- **Nicht geprüft:** Verhalten auf echtem Supabase, vor allem Trigger auf `auth.sessions` und die Zeitangabe der letzten Anmeldung im Token.
+
 ## Stand 440 – Impressum, Widerruf, Werbung nur mit Einwilligung
 - **Impressum** (`#/impressum`) aus den Firmendaten, auf allen Kundenseiten verlinkt. „Datenschutz → Impressum und Hinweise“ zeigt fehlende Pflichtangaben. Die Steuernummer wird nie veröffentlicht.
 - **Migration 068, Online-Widerruf** (§ 356a BGB): Belehrung bei der Freigabe, `#/widerruf` ohne Anmeldung, Liste und Aufgabe in der Werkstatt. **Ausgeschaltet**, bis `firma.widerruf_online` gesetzt wird. In der Demo eingeschaltet.

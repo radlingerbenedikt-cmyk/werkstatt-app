@@ -56,7 +56,7 @@ export const VERZEICHNIS = [
   ['Unfallschäden', 'Abwicklung mit Versicherung', 'Kunden, Unfallgegner', 'Unfalldaten, Kennzeichen, Schadennummer', 'Art. 6 Abs. 1 a, b, f', 'Versicherung, Gutachter, Anwalt', 'siehe Löschfristen'],
   ['Leihwagen', 'Verleih, Vermietung, Haftung', 'Fahrer', 'Name, Geburtsdatum, Führerscheinnummer', 'Art. 6 Abs. 1 b, f', 'Versicherung, Behörden im Einzelfall', 'siehe Löschfristen'],
   ['Lieferscheine und Posteingang', 'Belege lesen und zuordnen', 'Lieferanten, vereinzelt Kunden', 'Belege, Fahrgestellnummer', 'Art. 6 Abs. 1 c, f', 'E-Mail-Dienst, KI-Dienst (nur wenn eingerichtet)', '8 Jahre für Buchungsbelege'],
-  ['Mitarbeiter-Zugänge und Zeiten', 'Anmeldung, Arbeitszeit, Protokoll', 'Mitarbeiter', 'E-Mail, Anmeldezeiten, Zeiten je Auftrag', 'Art. 6 Abs. 1 b, c, f; § 26 BDSG', 'Betreiber der Datenbank', 'bis Ende der Beschäftigung und Ablauf gesetzlicher Fristen'],
+  ['Mitarbeiter-Zugänge und Zeiten', 'Anmeldung, Schutz vor fremdem Zugriff, Arbeitszeit, Protokoll', 'Mitarbeiter', 'E-Mail, Anmeldezeiten, Art des Geräts, Zeiten je Auftrag', 'Art. 6 Abs. 1 b, c, f; § 26 BDSG', 'Betreiber der Datenbank', 'bis Ende der Beschäftigung und Ablauf gesetzlicher Fristen; Sicherheitsprotokoll 12 Monate'],
 ].map(([name, zweck, personen, daten, grundlage, empfaenger, dauer]) => ({ name, zweck, personen, daten, grundlage, empfaenger, dauer }))
 
 /** Schutzmaßnahmen (Art. 32 DSGVO), die in der App umgesetzt sind */

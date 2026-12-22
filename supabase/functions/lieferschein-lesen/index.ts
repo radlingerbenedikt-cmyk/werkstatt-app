@@ -127,7 +127,7 @@ const PROMPTS: Record<string, string> = { beleg: PROMPT_BELEG, hu: PROMPT_HU, ke
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
-  const verboten = await nurAngemeldet(req, { service: true })   // service: Aufruf aus postfach-abrufen
+  const verboten = await nurAngemeldet(req, { service: true, grenze: 'ki' })   // service: Aufruf aus postfach-abrufen
   if (verboten) return verboten
   try {
     const key = Deno.env.get('ANTHROPIC_API_KEY')

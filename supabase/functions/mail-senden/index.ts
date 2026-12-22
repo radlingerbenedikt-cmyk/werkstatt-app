@@ -26,7 +26,7 @@ const json = (status: number, body: unknown) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
-  const verboten = await nurAngemeldet(req)
+  const verboten = await nurAngemeldet(req, { grenze: 'mail' })
   if (verboten) return verboten
   try {
     const cfg = {

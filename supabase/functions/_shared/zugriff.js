@@ -11,12 +11,16 @@
  * Zusätzlich (Migration 054) muss das Konto freigeschaltet sein: `freigeschaltet(token)` liefert
  * true/false, oder null, wenn die Datenbank die Freischaltung noch nicht kennt (054 nicht eingespielt).
  *
+ * Obergrenze (Migration 069): `verbrauch(token)` zählt den Aufruf und liefert false, wenn das Konto zu viele
+ * hatte (null = 069 fehlt noch). Ein gestohlenes Konto kann so weder Massenmails senden noch KI-Kosten auslösen.
+ *
  * @param {string|null} authorization  Inhalt des Authorization-Headers
  * @param {{ serviceKeys?: (string|undefined)[], nutzerAusToken: (token: string) => Promise<{id: string}|null>,
- *           freigeschaltet?: (token: string) => Promise<boolean|null>, service?: boolean }} o
+ *           freigeschaltet?: (token: string) => Promise<boolean|null>,
+ *           verbrauch?: (token: string) => Promise<boolean|null>, service?: boolean }} o
  * @returns {Promise<{ ok: true, art: 'nutzer'|'service', nutzer?: string } | { ok: false, grund: string, status: number }>}
  */
-export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAusToken, freigeschaltet, service = false }) {
+export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAusToken, freigeschaltet, verbrauch, service = false }) {
   const m = /^Bearer\s+(\S+)$/i.exec(String(authorization || '').trim())
   if (!m) return { ok: false, status: 401, grund: 'Kein Anmelde-Token.' }
   const token = m[1]
@@ -32,6 +36,11 @@ export async function pruefeZugriff(authorization, { serviceKeys = [], nutzerAus
     let frei = false
     try { frei = await freigeschaltet(token) } catch { frei = false }
     if (frei === false) return { ok: false, status: 403, grund: 'Konto nicht freigeschaltet.' }
+  }
+  if (verbrauch) {
+    let rest
+    try { rest = await verbrauch(token) } catch { return { ok: false, status: 503, grund: 'Obergrenze konnte nicht geprüft werden. Bitte später erneut versuchen.' } }
+    if (rest === false) return { ok: false, status: 429, grund: 'Obergrenze erreicht: zu viele Aufrufe mit diesem Konto. Bitte in einer Stunde weitermachen.' }
   }
   return { ok: true, art: 'nutzer', nutzer: nutzer.id }
 }

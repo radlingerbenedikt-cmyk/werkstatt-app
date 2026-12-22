@@ -7,6 +7,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Frisch veröffentlichte (evtl. gekaperte) Versionen erst nach einer Woche vorschlagen; Sicherheitsupdates sofort
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       # react und react-dom funktionieren nur in derselben Version – immer gemeinsam vorschlagen
@@ -18,6 +21,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
