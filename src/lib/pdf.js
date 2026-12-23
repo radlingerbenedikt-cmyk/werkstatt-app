@@ -53,7 +53,8 @@ export async function rechnungPdf(d) {
   const F = d.F
   const K = d.K
 
-  const titel = d.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'
+  const angebot = d.typ === 'angebot'
+  const titel = angebot ? 'Kostenvoranschlag' : d.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'
   doc.setTitle(san(`${titel} ${d.nr || 'Entwurf'}`))
   doc.setAuthor(san(F.name || ''))
   doc.setProducer('Werkstatt-App')
@@ -107,7 +108,7 @@ export async function rechnungPdf(d) {
     page = doc.addPage([W, H])
     seiten.push(page)
     fusszeile()
-    if (!d.fest) {
+    if (!d.fest && !angebot) {
       page.drawText('ENTWURF', { x: 150, y: 380, size: 90, font: fb, color: rgb(0.93, 0.93, 0.93), rotate: { type: 'degrees', angle: 35 } })
     }
     if (!erste) {
@@ -144,9 +145,9 @@ export async function rechnungPdf(d) {
 
   // Infoblock rechts
   const info = [
-    [`${titel}snummer`, d.nr || 'noch offen'],
-    [`${titel}sdatum`, dat(d.datum) || dat(new Date().toISOString())],
-    [d.bis ? 'Leistungszeitraum' : 'Leistungsdatum', d.bis ? `${dat(d.leistungsdatum)} – ${dat(d.bis)}` : dat(d.leistungsdatum)],
+    [angebot ? 'Nummer' : `${titel}snummer`, d.nr || 'noch offen'],
+    [angebot ? 'Datum' : `${titel}sdatum`, dat(d.datum) || dat(new Date().toISOString())],
+    !angebot && [d.bis ? 'Leistungszeitraum' : 'Leistungsdatum', d.bis ? `${dat(d.leistungsdatum)} – ${dat(d.bis)}` : dat(d.leistungsdatum)],
     ['Kundennummer', K.kundennr],
     K.ust_id && ['USt-IdNr. Kunde', K.ust_id],
     d.FZ?.kennzeichen && ['Kennzeichen', d.FZ.kennzeichen],
@@ -173,7 +174,7 @@ export async function rechnungPdf(d) {
     for (const z of umbrechen(d.kopftext, fn, 9.5, R - L)) { text(z, L, y); y -= 13 }
     y -= 6
   } else {
-    text('Für die erbrachten Leistungen berechnen wir Ihnen:', L, y); y -= 18
+    text(angebot ? 'Für die gewünschten Arbeiten rechnen wir mit folgenden Kosten:' : 'Für die erbrachten Leistungen berechnen wir Ihnen:', L, y); y -= 18
   }
 
   // ---------- Positionen ----------
@@ -208,14 +209,15 @@ export async function rechnungPdf(d) {
   for (const g of steuern) zeile(g.art ? `${UST_ARTEN[g.art].label} ${eur(g.basis)}` : `zzgl. ${zahl(g.satz)} % USt auf ${g.altteil ? 'Altteilwert ' : ''}${eur(g.basis)}`, eur(g.ust))
   page.drawLine({ start: { x: sx, y: y + 10 }, end: { x: R, y: y + 10 }, thickness: 1, color: schwarz })
   y -= 2
-  zeile(d.typ === 'storno' ? 'Gutschriftsbetrag' : 'Rechnungsbetrag', eur(d.brutto), true)
+  zeile(angebot ? 'Voraussichtlich gesamt' : d.typ === 'storno' ? 'Gutschriftsbetrag' : 'Rechnungsbetrag', eur(d.brutto), true)
   y -= 10
 
   // ---------- Hinweise ----------
   const hinweise = []
   if (d.klein) hinweise.push('Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.')
   hinweise.push(...ustHinweise(d.gruppen))
-  if (d.typ === 'storno') hinweise.push('Der Betrag wird Ihnen gutgeschrieben bzw. mit offenen Forderungen verrechnet.')
+  if (angebot) hinweise.push('Dieser Kostenvoranschlag ist unverbindlich. Zeigt sich bei der Arbeit, dass es wesentlich teurer wird, melden wir uns vorher bei Ihnen.')
+  else if (d.typ === 'storno') hinweise.push('Der Betrag wird Ihnen gutgeschrieben bzw. mit offenen Forderungen verrechnet.')
   else if (d.brutto > 0) {
     hinweise.push(d.zahlungsziel
       ? `Bitte überweisen Sie den Rechnungsbetrag bis zum ${dat(d.zahlungsziel)}${F.iban ? ` auf das Konto IBAN ${F.iban}${F.bic ? `, BIC ${F.bic}` : ''}` : ''} unter Angabe der Rechnungsnummer.`

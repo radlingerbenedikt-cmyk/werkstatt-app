@@ -1217,11 +1217,20 @@ tr.einf-vor { box-shadow: inset 0 3px 0 0 var(--accent); }
 tr.einf-nach { box-shadow: inset 0 -3px 0 0 var(--accent); }
 .toast button { margin-left: 14px; padding: 6px 12px; border: 1px solid #fff; border-radius: 8px; background: transparent; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
 .toast button:hover { background: rgba(255, 255, 255, .18); }
-.ticket-tafel.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ticket-reiter button.ueber { outline: 3px solid var(--accent); outline-offset: 1px; }
-.ticket-reiter.drei button { min-width: 0; padding-inline: 6px; overflow-wrap: anywhere; }
 .tafel-hinweis { margin: 0 0 12px; font-size: .88rem; }
-@media (max-width: 800px) { .ticket-tafel.drei { grid-template-columns: minmax(0, 1fr); } .ticket-reiter.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); } body.zieht .ticket-reiter { position: sticky; top: 8px; z-index: 5; } }
+.autos .ticket-spalte { min-height: 120px; scroll-margin-top: 80px; }
+.autos .ticket-spalte h3 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: .95rem; }
+.autos .ticket-karte { gap: 2px; margin-bottom: 6px; padding: 8px 10px; }
+.autos .tafel-hinweis { margin: 12px 0 0; }
+.eine-zeile { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 800px) {
+  .autos .ticket-spalte { display: block; min-height: 0; }
+  .autos .ticket-reiter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .autos .ticket-reiter button { min-width: 0; min-height: 56px; padding: 4px; font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .autos .ticket-reiter b { display: block; font-size: 1.1rem; }
+  body.zieht .ticket-reiter { position: sticky; top: 8px; z-index: 5; }
+}
 .datei-ziel { outline: 3px dashed var(--accent) !important; outline-offset: 3px; }
 .datei-hinweis { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 130; max-width: min(92vw, 460px); padding: 12px 20px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 650; box-shadow: var(--shadow-l); pointer-events: none; }
 .datei-hinweis.nein { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); }

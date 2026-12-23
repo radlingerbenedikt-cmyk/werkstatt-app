@@ -17,6 +17,14 @@ test('Der Weg vom Check-in bis zur Zahlung, Schritt für Schritt', () => {
   assert.deepEqual(weg({ status: 'abgerechnet' }, { rechnungen: [re], offen: 0 }), [5, null])
   assert.equal(weg({ status: 'storniert' }), null)
 })
+test('Angebot kommt vor Check-in und Arbeit, danach geht es normal weiter', () => {
+  const a = { status: 'angenommen', angebot: 'offen' }
+  assert.deepEqual(weg(a), [0, 'positionen'])
+  assert.deepEqual(weg(a, { anzahlPositionen: 1 }), [0, 'angebot'])
+  assert.deepEqual(weg({ ...a, angebot: 'verschickt' }, { anzahlPositionen: 1 }), [0, 'zusage'])
+  assert.deepEqual(weg({ ...a, angebot: 'zugesagt' }, { anzahlPositionen: 1 }), [0, 'checkin'])
+  assert.deepEqual([gruppe(a), gruppe({ ...a, angebot: 'zugesagt' })], ['angebot', 'annahme'])
+})
 test('Unbekannter offener Betrag gilt nie als bezahlt', () => assert.deepEqual(weg({ status: 'abgerechnet' }, { rechnungen: [re] }), [4, 'rechnung']))
 test('Ohne Recht auf Rechnungen: Kunde informieren statt abrechnen', () => {
   const ohne = { anzahlPositionen: 1, darfRechnung: false }

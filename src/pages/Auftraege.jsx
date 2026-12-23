@@ -22,6 +22,7 @@ import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
 import AuftragsTafel from '../AuftragsTafel'
+import AngebotKarte from '../Angebot'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK } from '../lib/annahme-werte'
@@ -109,7 +110,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
     if (fz && f.km_stand) await q(supabase.from('fahrzeug').update({ km_stand: kmLesen(f.km_stand), km_datum: isoDatum() }).eq('id', fz.id))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
     const a = await q(supabase.from('auftrag').insert({
       kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
-      dauer_min: Number(f.dauer_min) || 60,
+      dauer_min: Number(f.dauer_min) || 60, ...(f.angebot ? { angebot: 'offen' } : {}),
     }).select().single())
     onSaved(a)
   })
@@ -140,6 +141,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
           </select>
         </Field>
         <Txt f={f} set={set} k="kundenwunsch" label="Kundenwunsch / Auftrag" />
+        <In f={f} set={set} k="angebot" type="checkbox" label="Kunde braucht zuerst ein Angebot" />
         <In f={f} set={set} k="vermittelt" type="checkbox" label="An Kooperationspartner vermittelt" />
       </div>
       {kunde && !fahrzeuge.data?.length && <p className="muted">Fahrzeuge legst du beim Kunden an.</p>}
@@ -225,6 +227,8 @@ export function AuftragDetail() {
   const haupt = {
     checkin: () => <Btn variant="primary" onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>,
     beginnen: () => <Btn variant="primary" onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>,
+    angebot: () => <Btn variant="primary" onClick={() => document.getElementById('angebot')?.scrollIntoView({ block: 'center' })}>Zum Angebot</Btn>,
+    zusage: () => <Btn variant="primary" onClick={() => document.getElementById('angebot')?.scrollIntoView({ block: 'center' })}>Antwort eintragen</Btn>,
     positionen: () => <Btn variant="primary" onClick={zuPositionen}>Arbeit und Teile eintragen</Btn>,
     fertig: () => <Btn variant="primary" onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>,
     informieren: () => <Btn variant="primary" onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit</Btn>,
@@ -248,6 +252,8 @@ export function AuftragDetail() {
         {a.status === 'in_arbeit' && weg.aktion !== 'fertig' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
         {a.status === 'fertig' && weg.aktion !== 'informieren' && <Btn onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
         <WeitereAktionen>
+          {!gesperrt && !a.angebot && a.status !== 'fertig' && <Btn onClick={() => feld('angebot', 'offen')}>Angebot nötig</Btn>}
+          {a.status === 'angenommen' && !a.da_seit && !unterschrieben && <Btn onClick={() => feld('da_seit', new Date().toISOString())}>Auto steht auf dem Hof</Btn>}
           <Btn onClick={() => nav(neuesTicket({ auftrag: id, kunde: a.kunde_id }))}>+ Ticket</Btn>
           {!gesperrt && !entwurf && weg.aktion !== 'abrechnen' && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
           {OFFEN.includes(a.status) && !rechnungen.length &&
@@ -276,6 +282,7 @@ export function AuftragDetail() {
           </div>
         </Card>
       </div>
+      {a.angebot && <div id="angebot"><AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert')} /></div>}
       <Card title="Fahrzeugannahme" actions={unterschrieben
         ? <Btn onClick={protokoll} disabled={busy}><Icon name="rechnung" /> Annahmeprotokoll</Btn>
         : !gesperrt && a.status !== 'angenommen' && <Btn onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>}>

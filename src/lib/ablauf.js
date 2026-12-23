@@ -2,11 +2,14 @@
 // `stand` = Nummer des laufenden Schritts (SCHRITTE.length = alles erledigt).
 export const SCHRITTE = ['Annahme', 'Arbeit', 'Fertig', 'Rechnung', 'Bezahlt']
 
+const wartetAufAngebot = (a) => a.angebot === 'offen' || a.angebot === 'verschickt'
+
 /** Gruppen für die Auftragsliste: Was ist als Nächstes zu tun? */
-export const GRUPPEN = { annahme: 'Annahme offen', arbeit: 'In Arbeit', abrechnen: 'Abrechnen' }
+export const GRUPPEN = { angebot: 'Angebot offen', annahme: 'Annahme offen', arbeit: 'In Arbeit', abrechnen: 'Abrechnen' }
 export function gruppe(a) {
   if (a.status === 'fertig') return 'abrechnen'
   if (a.status === 'in_arbeit') return 'arbeit'
+  if (a.status === 'angenommen' && wartetAufAngebot(a)) return 'angebot'
   if (a.status === 'angenommen') return a.unterschrieben_am ? 'arbeit' : 'annahme'
   return null
 }
@@ -31,6 +34,10 @@ export function ablauf({ auftrag: a, anzahlPositionen = 0, rechnungen = [], offe
     return offen > 0 ? { stand: 4, aktion: 'rechnung', text: 'Rechnung ist geschrieben, die Zahlung fehlt noch.' } : { stand: 5, aktion: null, text: 'Bezahlt. Hier ist alles erledigt.' }
   }
   if (a.status === 'abgerechnet') return { stand: 4, aktion: null, text: 'Der Auftrag ist abgerechnet.' }
+  if (a.status === 'angenommen' && wartetAufAngebot(a)) {
+    if (a.angebot === 'verschickt') return { stand: 0, aktion: 'zusage', text: 'Das Angebot ist raus. Antwort des Kunden unten eintragen.' }
+    return anzahlPositionen ? { stand: 0, aktion: 'angebot', text: 'Angebot prüfen und dem Kunden schicken.' } : { stand: 0, aktion: 'positionen', text: 'Der Kunde braucht zuerst ein Angebot: Arbeit und Teile eintragen.' }
+  }
   if (a.status === 'angenommen') {
     return a.unterschrieben_am
       ? { stand: 1, aktion: 'beginnen', text: 'Das Auto ist angenommen. Die Arbeit kann beginnen.' }

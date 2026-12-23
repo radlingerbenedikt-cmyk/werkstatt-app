@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 484 – Autos der Woche: alles auf einen Blick
+- **Zielgröße (Vorgabe des Nutzers):** Ein Betrieb hat etwa 15 Autos in 7 Tagen (4 auf dem Hof, 5–6 kommen, 3–4 brauchen ein Angebot) und 500–600 Autos im Stamm. Danach richten sich Ansichten und Demo-Daten.
+- **Übersicht, erster Baustein „Autos der Woche“** und Aufträge → Tafel: vier Spalten „Braucht Angebot“, „Kommt bald“, „Auf dem Hof“, „Fertig“ (`src/lib/autos.js`, `src/AuftragsTafel.jsx`). Termine nach mehr als 7 Tagen sind eingeklappt, Aufträge ohne Auto stehen nur in der Liste. Ersetzt die Status-Spalten aus Stand 483.
+- **Angebot** (`src/Angebot.jsx`): Auftrag anlegen mit „Kunde braucht zuerst ein Angebot“, Positionen eintragen, Kostenvoranschlag als PDF (`rechnungPdf` mit `typ: 'angebot'`) ansehen oder mailen, Antwort eintragen.
+- **Migration 097:** `auftrag.angebot`, `angebot_am`, `da_seit` und Versandart `angebot`. Zuerst einspielen, dann die neue App hochladen.
+- „Auf dem Hof“ heißt `da_seit`, unterschriebener Check-in oder „In Arbeit“. Ziehen auf den Hof setzt nur `da_seit`, die Arbeit beginnt erst am Auftrag.
+- Kundenliste zeigt 50 statt 15 Kunden mit ihren Kennzeichen und lädt nach.
+- Demo: rund 15 statt 38 offene Aufträge.
+- Tests: `tests/autos.test.js`, `tests/ablauf.test.js`, `test_097.sql`, `tests/e2e/ziehen.spec.js`.
+
 ## Stand 483 – Ziehen und Ablegen überall, auch mit dem Finger
 - `src/lib/ziehen.js` (`useZiehen`) ist jetzt der einzige Weg zum Ziehen. Das Browser-eigene `draggable` ist raus, es geht nicht mit dem Finger. Finger: 350 ms halten, an Griffen (`touch-action: none`) sofort. Escape bricht ab.
 - **Terminplan:** Tag, Woche, Monat und Agenda. Das Schild zeigt Platz und Uhrzeit vor dem Loslassen. Im Tag: unteren Rand ziehen ändert die Dauer (Maus), Karte auf „Ohne Platz“ nimmt sie von der Bühne.

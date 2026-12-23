@@ -29,7 +29,8 @@ export default function Kunden() {
   const nav = useNavigate()
   const [term, setTerm] = useState('')
   const [neu, setNeu] = useState(false)
-  const state = useLoad(() => sucheKunden(term).then((l) => l), [term])
+  const [max, setMax] = useState(50)
+  const state = useLoad(() => sucheKunden(term, max, '*, fahrzeug(kennzeichen, aktiv)'), [term, max])
   return (
     <Page title="Kunden & Fahrzeuge" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neuer Kunde</Btn>}>
       <div className="toolbar breit">
@@ -42,9 +43,11 @@ export default function Kunden() {
           { key: 'kundennr', handy: 'r1', label: 'Nr.' },
           { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
           { key: 'typ', handy: 'weg', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
+          { key: 'autos', handy: 'l3', label: 'Autos', render: (k) => { const l = (k.fahrzeug || []).filter((f) => f.aktiv && f.kennzeichen); return <span className="muted">{l.slice(0, 3).map((f) => f.kennzeichen).join(', ')}{l.length > 3 && ` +${l.length - 3}`}</span> } },
           { key: 'ort', handy: 'l2', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
           { key: 'telefon', handy: 'r2', label: 'Telefon', render: (k) => k.mobil || k.telefon },
         ]} />
+        {state.data?.length >= max && <div className="hinweis" style={{ marginTop: 12 }}>Hier stehen die ersten {max} Kunden nach Alphabet. Die Suche geht über alle. <Btn onClick={() => setMax(max * 4)}>Mehr laden</Btn></div>}
       </Card>
       {neu && <KundeForm onClose={() => setNeu(false)} onSaved={(k) => nav(`/kunden/${k.id}`)} />}
     </Page>

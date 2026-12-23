@@ -1,3 +1,4 @@
+import AuftragsTafel from '../AuftragsTafel'
 import { einwilligungen } from '../lib/werbung'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { artVon, lesen, normalisieren } from '../lib/dashboardLayout'
@@ -132,6 +133,9 @@ heute: () => (<Card title="Heute zu tun" className="heute-karte">
 schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe">
         {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
       </section>),
+autos: () => (<Card title="Autos der Woche" actions={<Btn className="small" onClick={() => nav('/auftraege?neu=1')}>+ Neuer Auftrag</Btn>}>
+        <AuftragsTafel auftraege={d.auftraege} onOeffnen={(a) => nav(`/auftraege/${a.id}`)} onGeaendert={state.reload} />
+      </Card>),
 neues: () => <NeuesKarte />,
 tickets: () => <TicketKarte />,
 posteingang: () => <PostKarte />,

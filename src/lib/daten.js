@@ -4,8 +4,8 @@ import { supabase, q, rpc } from '../supabase'
 
 export const ladeFirma = () => q(supabase.from('firma').select('*').maybeSingle())
 
-export function sucheKunden(term) {
-  let s = supabase.from('kunde').select('*').eq('aktiv', true).order('anzeigename').limit(15)
+export function sucheKunden(term, max = 15, felder = '*') {
+  let s = supabase.from('kunde').select(felder).eq('aktiv', true).order('anzeigename').limit(max)
   if (term) {
     const t = term.replace(/[%,()]/g, ' ').trim()
     s = s.or(`anzeigename.ilike.%${t}%,kundennr.ilike.%${t}%,telefon.ilike.%${t}%,mobil.ilike.%${t}%,ort.ilike.%${t}%`)

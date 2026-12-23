@@ -344,6 +344,14 @@ begin
   hinweis := case when ok then '' else '096_rechte.sql (erneut) ausführen' end;
   return next;
 
+  -- 097
+  nr := 46; pruefung := '097 Autos der Woche';
+  ok := (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'auftrag' and column_name in ('angebot', 'angebot_am', 'da_seit')) = 3
+        and exists (select 1 from pg_constraint where conname = 'rechnung_versand_art_check' and pg_get_constraintdef(oid) like '%angebot''%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '097_autos_der_woche.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

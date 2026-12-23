@@ -7,7 +7,7 @@ import { datum, eur } from './lib/format'
 import { OHNE_VERMERK, mitVermerk } from './lib/versand'
 import { xrechnungFehlend, xrechnungXml } from './lib/xrechnung'
 
-const b64 = (bytes) => {
+export const b64 = (bytes) => {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)

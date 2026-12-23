@@ -37,10 +37,9 @@ begin
   for fz in
     select f.id, f.kunde_id from fahrzeug f join kunde k on k.id = f.kunde_id
      where f.aktiv and k.aktiv and not k.ist_kooperationspartner and f.kennzeichen not in ('RO-MM 123', 'RO-AB 456', 'RO-BM 789')
-     order by md5(f.id::text) limit 30
+     order by md5(f.id::text) limit 6
   loop
-    exit when i >= 30;
-    d := tage[(i / 5) + 1];
+    d := tage[case when i < 4 then (i / 2) + 1 else 6 end];   -- kleiner Betrieb: rund 15 Autos je Woche, zwei Termine liegen später
     exit when d is null;
     insert into auftrag (kunde_id, fahrzeug_id, termin, dauer_min, buehne_id, kundenwunsch, quelle)
     values (fz.kunde_id, fz.id, (d + plan[(i % 12) + 1][1]::time + make_interval(mins => (i / 12) * 15)) at time zone 'Europe/Berlin',
@@ -66,6 +65,7 @@ begin
   -- Aktionstag: Ölwechsel-Freitag (nächster Freitag)
   d := current_date + ((5 - extract(isodow from current_date)::int + 7) % 7);
   if d = current_date then d := d + 7; end if;
+  while feiertag_by(d) is not null loop d := d + 7; end loop;
   insert into aktionstag (titel, datum, von, bis, raster_min, plaetze_je_slot, leistung, festpreis_brutto, beschreibung)
   values ('Ölwechsel-Freitag', d, '08:00', '14:00', 30, 1, 'Ölwechsel inkl. bis 5 l Markenöl, Ölfilter und Entsorgung', 79,
           'Kurz vorbeikommen, Kaffee trinken, nach 30 Minuten wieder fahren.')
