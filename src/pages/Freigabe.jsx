@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Btn, useAction, useLoad } from '../ui'
 import { datum, eur } from '../lib/format'
+import { falls } from '../lib/ladefehler'
 import { SOFORT_TEXT } from '../../supabase/functions/_shared/recht.js'
 
 /** Öffentliche Seite für den Kunden – ohne Anmeldung, nur über den Link mit Token */
@@ -15,7 +16,9 @@ export default function Freigabe({ token }) {
   const state = useLoad(() => rpc('freigabe_lesen', { p_token: token }), [token])
   const d = state.data
   // Widerruf und Bestätigung (Migration 068); null, solange sie fehlt
-  const vertrag = useLoad(() => rpc('freigabe_vertrag_lesen', { p_token: token }).catch(() => null), [token])
+  const vertrag = useLoad(() => falls(rpc('freigabe_vertrag_lesen', { p_token: token }), null), [token])
+  const kaputt = /invalid input syntax/.test(state.error?.message || '')   // abgeschnittener Link
+  const nochmal = () => { state.reload(); vertrag.reload() }
   const v = vertrag.data
   const [sofort, setSofort] = useState(false)
   const entscheiden = (ok) => run(async () => {
@@ -34,7 +37,8 @@ export default function Freigabe({ token }) {
       {demoMode && <div className="demo-leiste"><span><b>Demo</b> · So sieht dein Kunde die Freigabe auf dem Handy.</span><button className="link" onClick={() => window.history.back()}>← zurück zur App</button></div>}
       <div className="freigabe-box">
         {state.loading && !d && <div className="laden">Lädt …</div>}
-        {(state.error || (state.data === null && !state.loading)) && <p>Dieser Link ist ungültig. Bitte rufen Sie uns an.</p>}
+        {!kaputt && (state.error || vertrag.error) && <div className="hinweis" role="alert">Die Seite konnte nicht vollständig geladen werden. Bitte prüfen Sie Ihre Internetverbindung. <Btn onClick={nochmal}>Nochmal laden</Btn></div>}
+        {(kaputt || (!state.error && state.data === null && !state.loading)) && <p>Dieser Link ist ungültig. Bitte rufen Sie uns an.</p>}
         {d && (
           <>
             <div className="muted">{d.firma}</div>
@@ -45,7 +49,7 @@ export default function Freigabe({ token }) {
             <div className="freigabe-preis">{eur(d.brutto)} <span className="muted">inkl. {Number(d.ust_satz)} % MwSt.</span></div>
 
             {v?.aktiv && <Belehrung />}
-            {d.status === 'offen' && !d.abgelaufen && (
+            {d.status === 'offen' && !d.abgelaufen && !vertrag.error && !vertrag.loading && (
               <>
                 <label className="field"><span>Ihr Name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" aria-label="Ihr Name" /></label>
                 {!frage_ ? (

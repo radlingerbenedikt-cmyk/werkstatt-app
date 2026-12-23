@@ -554,3 +554,51 @@ test('E2 Langer Chat, viele Kunden, viele Aufträge: Neues bleibt sichtbar, nich
   expect(g.f.filter((x) => !/500/.test(x))).toEqual([])
   await g.k.close()
 })
+
+test('E3 Störung sieht nie aus wie „nichts vorhanden“', async ({ browser }) => {
+  const g = await neuesGeraet(browser), stoer = (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Störung"}' })
+  await anmelden(g.p, CHEF)
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await expect(g.p.getByText('Konnte nicht geladen werden')).toHaveCount(0)
+
+  // Übersicht nennt, was fehlt
+  await g.p.route(/rest\/v1\/widerruf\?/, stoer)
+  await gehe(g.p, '/kunden')
+  await gehe(g.p, '/')
+  await expect(g.p.getByText('Konnte nicht geladen werden: Widerrufe.')).toBeVisible()
+  await expect(g.p.getByText('Alles erledigt.')).toHaveCount(0)
+  // Datenauskunft: lieber keine als eine unvollständige
+  await gehe(g.p, '/kunden/00000000-0000-0000-00e1-000000000001')
+  await g.p.getByRole('button', { name: 'Als Datei (JSON)' }).click()
+  await expect(g.p.locator('.toast.err')).toContainText('Störung')
+  await g.p.unroute(/rest\/v1\/widerruf\?/)
+  await gehe(g.p, '/')
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await expect(g.p.getByText('Konnte nicht geladen werden')).toHaveCount(0)
+
+  // Suche: „gestört“ statt „nichts gefunden“
+  await g.p.route(/rest\/v1\/kunde\?/, stoer)
+  await g.p.keyboard.press('/')
+  await g.p.getByLabel('Suchbegriff').fill('Gibtesnicht')
+  await expect(g.p.getByText('Suche gestört: Kunden nicht durchsucht.')).toBeVisible()
+  await expect(g.p.getByText('Nichts gefunden.')).toHaveCount(0)
+  await g.p.unroute(/rest\/v1\/kunde\?/)
+  await g.p.getByLabel('Suchbegriff').fill('Gibtesnichtx')
+  await expect(g.p.getByText('Nichts gefunden.')).toBeVisible()
+
+  // Freigabe: ohne Belehrung kein Auftrag; nach „Nochmal laden“ geht es weiter
+  await s.sql("insert into auftrag (id, kunde_id, kundenwunsch) values ('00000000-0000-0000-00e3-0000000000c1', '00000000-0000-0000-00e1-000000000001', 'Test')")
+  await s.sql("insert into freigabe (auftrag_id, text, betrag_netto, ust_satz, token) values ('00000000-0000-0000-00e3-0000000000c1', 'Bremsen vorne', 100, 19, '00000000-0000-0000-00e3-0000000000f1')")
+  const k = await neuesGeraet(browser)
+  await k.p.route('**/rpc/freigabe_vertrag_lesen', stoer)
+  await k.p.goto('/#/freigabe/00000000-0000-0000-00e3-0000000000f1')
+  await expect(k.p.getByText('Die Seite konnte nicht vollständig geladen werden.')).toBeVisible()
+  await expect(k.p.getByText('Bremsen vorne')).toBeVisible()
+  await expect(knopf(k.p, '✔ Freigeben')).toHaveCount(0)
+  await k.p.unroute('**/rpc/freigabe_vertrag_lesen')
+  await knopf(k.p, 'Nochmal laden').click()
+  await expect(knopf(k.p, '✔ Freigeben')).toBeVisible()
+  await expect(k.p.getByText('Die Seite konnte nicht vollständig geladen werden.')).toHaveCount(0)
+  expect(g.f.filter((x) => !/500/.test(x))).toEqual([]); expect(k.f.filter((x) => !/500/.test(x))).toEqual([])
+  await g.k.close(); await k.k.close()
+})

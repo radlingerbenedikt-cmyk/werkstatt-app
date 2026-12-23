@@ -4,6 +4,7 @@ import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Page, Stat, Table, useAction, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, isoDatum } from '../lib/format'
+import { falls } from '../lib/ladefehler'
 import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, konten, pruefeDatei } from '../lib/datev'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { ustSaetze } from '../lib/steuer'
@@ -56,7 +57,7 @@ export default function Steuerberater() {
   const vorschau = useLoad(async () => {
     const d = await ladeDaten(zVon, zBis, mit)
     const b = buchungen({ firma, rechnungen: mit.rechnungen ? d.rechnungen : [], zahlungen: d.zahlungen, eingang: d.eingang })
-    const frueher = await q(supabase.from('datev_export').select('*').lte('datum_von', zBis).gte('datum_bis', zVon)).catch(() => [])
+    const frueher = await falls(q(supabase.from('datev_export').select('*').lte('datum_von', zBis).gte('datum_bis', zVon)), [])   // sonst fehlt die Warnung vor doppeltem Export
     return { ...d, ...b, frueher }
   }, [zVon, zBis, mit.zahlungen, mit.eingang, mit.rechnungen, firma?.datev_kontenrahmen, firma?.datev_debitoren, JSON.stringify(firma?.datev_konten)])
   const v = vorschau.data

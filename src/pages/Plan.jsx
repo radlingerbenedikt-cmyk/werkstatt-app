@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
+import { mitLuecken } from '../lib/ladefehler'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
 import { qrDataUrl } from '../lib/girocode'
@@ -71,6 +72,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
   const { von, bis } = zeitraum(ansicht, tag)
 
   const state = useLoad(async () => {
+    const [holen, fehlt] = mitLuecken()
     const [buehnen, auftraege, ohne, anfragen, leih, abholungen] = await Promise.all([
       q(supabase.from('hebebuehne').select('*').eq('aktiv', true).order('sort')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, quelle, aktionstag_id, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
@@ -78,11 +80,11 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
         .in('status', ['angenommen', 'in_arbeit']).is('buehne_id', null).not('fahrzeug_id', 'is', null).order('annahme_am', { ascending: false }).limit(40)),
       q(supabase.from('termin_anfrage').select('*').eq('status', 'neu').gte('start', von.toISOString()).lt('start', bis.toISOString()).order('start')),
-      q(supabase.from('leihvertrag').select('id, status, von, bis, verlaengert_bis, leihwagen(kennzeichen), kunde(anzeigename)').in('status', ['reserviert', 'ausgegeben']).lt('von', bis.toISOString()).limit(500)).catch(() => []),
-      q(supabase.from('auftrag').select('id, auftragsnr, abholung, kunde(anzeigename), fahrzeug(kennzeichen)').gte('abholung', von.toISOString()).lt('abholung', bis.toISOString())
-        .in('status', ['angenommen', 'in_arbeit', 'fertig']).limit(500)).catch(() => []),
+      holen(q(supabase.from('leihvertrag').select('id, status, von, bis, verlaengert_bis, leihwagen(kennzeichen), kunde(anzeigename)').in('status', ['reserviert', 'ausgegeben']).lt('von', bis.toISOString()).limit(500)), [], 'Leihwagen'),
+      holen(q(supabase.from('auftrag').select('id, auftragsnr, abholung, kunde(anzeigename), fahrzeug(kennzeichen)').gte('abholung', von.toISOString()).lt('abholung', bis.toISOString())
+        .in('status', ['angenommen', 'in_arbeit', 'fertig']).limit(500)), [], 'Abholungen'),
     ])
-    return { buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
+    return { fehlt, buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
   }, [von.getTime(), bis.getTime()])
 
   const raster = firma?.termin_raster || 30
@@ -164,6 +166,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
         </details>}
       </div>}
       <Loading state={state} />
+      <Luecken fehlt={roh?.fehlt} nochmal={state.reload} />
       {d && !state.loading && !state.error && ['tag', 'liste'].includes(ansicht) && <details className="card aufklapp"><summary>Freie Termine finden</summary>
         <div className="form">
           <label className="field">Arbeitsdauer (Min.)<input type="number" min="1" max="720" value={suchdauer} onChange={e => setSuchdauer(Number(e.target.value))}/></label>

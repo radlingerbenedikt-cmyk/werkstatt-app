@@ -205,7 +205,7 @@ export function AuftragDetail() {
         {a.status === 'in_arbeit' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
         {a.status === 'fertig' && <Btn onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
         {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && !rechnungen.length &&
-          <Btn variant="danger" onClick={async () => { const n = (await nichtGeliefert().catch(() => [])).length; return (await dialog.confirm(n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
+          <Btn variant="danger" onClick={async () => { const n = await nichtGeliefert().then((l) => l.length, () => null); return (await dialog.confirm(n === null ? 'Auftrag stornieren? Ob noch bestellte Teile unterwegs sind, konnte gerade nicht geprüft werden.' : n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         {entwurf ? <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>
           : !gesperrt && <Btn variant="primary" onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
       </>}>

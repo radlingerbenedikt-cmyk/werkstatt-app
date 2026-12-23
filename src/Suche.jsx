@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
 import Icon from './Icon'
 import { datum, eur } from './lib/format'
+import { mitLuecken } from './lib/ladefehler'
 
 /**
  * Globale Suche (Strg+K oder /): Kunden, Kennzeichen/FIN, Aufträge, Rechnungen, Artikel.
@@ -13,22 +14,23 @@ const kzMuster = (t) => '%' + t.replace(/[\s-]+/g, '').split('').join('%') + '%'
 
 async function suchen(t) {
   const s = sauber(t)
-  if (s.length < 2) return []
+  if (s.length < 2) return { liste: [], fehlt: [] }
+  const [holen, fehlt] = mitLuecken()
   const wie = `%${s}%`
   const [kunden, fahrzeuge, auftraege, rechnungen, artikel] = await Promise.all([
-    q(supabase.from('kunde').select('id, anzeigename, kundennr, ort, mobil, telefon').or(`anzeigename.ilike.${wie},kundennr.ilike.${wie},mobil.ilike.${wie},telefon.ilike.${wie},email.ilike.${wie}`).eq('aktiv', true).limit(6)).catch(() => []),
-    s.length >= 3 ? q(supabase.from('fahrzeug').select('id, kennzeichen, marke, modell, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.${kzMuster(s)},fin.ilike.${wie}`).limit(6)).catch(() => []) : [],
-    /\d/.test(s) ? q(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)').ilike('auftragsnr', wie).order('annahme_am', { ascending: false }).limit(4)).catch(() => []) : [],
-    /\d/.test(s) ? q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot').ilike('rechnungsnr', wie).order('rechnungsdatum', { ascending: false }).limit(4)).catch(() => []) : [],
-    q(supabase.from('artikel').select('id, artikelnr, bezeichnung, vk_netto, ek_netto').or(`bezeichnung.ilike.${wie},artikelnr.ilike.${wie},ean.eq.${s.replace(/\s/g, '')}`).eq('aktiv', true).limit(5)).catch(() => []),
+    holen(q(supabase.from('kunde').select('id, anzeigename, kundennr, ort, mobil, telefon').or(`anzeigename.ilike.${wie},kundennr.ilike.${wie},mobil.ilike.${wie},telefon.ilike.${wie},email.ilike.${wie}`).eq('aktiv', true).limit(6)), [], 'Kunden'),
+    s.length >= 3 ? holen(q(supabase.from('fahrzeug').select('id, kennzeichen, marke, modell, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.${kzMuster(s)},fin.ilike.${wie}`).limit(6)), [], 'Fahrzeuge') : [],
+    /\d/.test(s) ? holen(q(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)').ilike('auftragsnr', wie).order('annahme_am', { ascending: false }).limit(4)), [], 'Aufträge') : [],
+    /\d/.test(s) ? holen(q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot').ilike('rechnungsnr', wie).order('rechnungsdatum', { ascending: false }).limit(4)), [], 'Rechnungen') : [],
+    holen(q(supabase.from('artikel').select('id, artikelnr, bezeichnung, vk_netto, ek_netto').or(`bezeichnung.ilike.${wie},artikelnr.ilike.${wie},ean.eq.${s.replace(/\s/g, '')}`).eq('aktiv', true).limit(5)), [], 'Artikel'),
   ])
-  return [
+  return { fehlt, liste: [
     ...fahrzeuge.map((f) => ({ key: 'f' + f.id, icon: 'auftrag', titel: f.kennzeichen, info: [f.marke, f.modell].filter(Boolean).join(' ') + (f.kunde ? ` · ${f.kunde.anzeigename}` : ''), gruppe: 'Fahrzeuge', ziel: `/kunden/${f.kunde_id}` })),
     ...kunden.map((k) => ({ key: 'k' + k.id, icon: 'kunden', titel: k.anzeigename, info: [k.kundennr, k.ort, k.mobil || k.telefon].filter(Boolean).join(' · '), gruppe: 'Kunden', ziel: `/kunden/${k.id}` })),
     ...auftraege.map((a) => ({ key: 'a' + a.id, icon: 'auftrag', titel: a.auftragsnr, info: `${a.kunde?.anzeigename || ''} · ${(a.kundenwunsch || '').slice(0, 40)}`, gruppe: 'Aufträge', ziel: `/auftraege/${a.id}` })),
     ...rechnungen.map((r) => ({ key: 'r' + r.id, icon: 'rechnung', titel: r.rechnungsnr, info: `${r.kunde_snapshot?.anzeigename || ''} · ${datum(r.rechnungsdatum)} · ${eur(r.summe_brutto)}`, gruppe: 'Rechnungen', ziel: `/rechnungen/${r.id}` })),
     ...artikel.map((x) => ({ key: 'x' + x.id, icon: 'artikel', titel: x.bezeichnung, info: x.artikelnr, gruppe: 'Artikel', ziel: `/artikel?suche=${encodeURIComponent(x.artikelnr)}` })),
-  ]
+  ] }
 }
 
 export function useSucheTaste(oeffnen) {
@@ -55,14 +57,15 @@ export default function Suche({ onClose }) {
   const nav = useNavigate()
   const [t, setT] = useState('')
   const [liste, setListe] = useState([])
+  const [fehlt, setFehlt] = useState([])
   const [laedt, setLaedt] = useState(false)
   const [i, setI] = useState(0)
   const nr = useRef(0)
   useEffect(() => {
     const meine = ++nr.current
-    if (sauber(t).length < 2) { setListe([]); return }
+    if (sauber(t).length < 2) { setListe([]); setFehlt([]); return }
     setLaedt(true)
-    const timer = setTimeout(() => suchen(t).then((r) => { if (meine === nr.current) { setListe(r); setI(0); setLaedt(false) } }), 180)
+    const timer = setTimeout(() => suchen(t).then((r) => { if (meine === nr.current) { setListe(r.liste); setFehlt(r.fehlt); setI(0); setLaedt(false) } }), 180)
     return () => clearTimeout(timer)
   }, [t])
   const gehe = (x) => { if (!x) return; onClose(); nav(x.ziel) }
@@ -83,7 +86,8 @@ export default function Suche({ onClose }) {
         </div>
         <div className="suche-liste">
           {sauber(t).length < 2 && <div className="muted suche-tipp">Tipp: „RO MM 123“, „Mustermann“, „0170“, „RE-2026-00812“, „5W-30“</div>}
-          {sauber(t).length >= 2 && !laedt && !liste.length && <div className="muted suche-tipp">Nichts gefunden.</div>}
+          {sauber(t).length >= 2 && !laedt && fehlt.length > 0 && <div className="fehler" role="alert">Suche gestört: {fehlt.join(', ')} nicht durchsucht. Bitte nochmal versuchen, bevor du etwas neu anlegst.</div>}
+          {sauber(t).length >= 2 && !laedt && !liste.length && !fehlt.length && <div className="muted suche-tipp">Nichts gefunden.</div>}
           {liste.map((x, k) => {
             const kopf = x.gruppe !== letzteGruppe ? (letzteGruppe = x.gruppe) : null
             return (

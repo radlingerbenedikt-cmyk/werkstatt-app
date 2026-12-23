@@ -7,6 +7,7 @@ import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, Search
 import PdfViewer from '../PdfViewer'
 import MailModal from '../MailVersand'
 import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
+import { falls } from '../lib/ladefehler'
 import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { archivOriginal, archivStatus } from '../lib/pdf-archiv'
@@ -38,7 +39,7 @@ export default function Rechnungen() {
     let s = supabase.from('rechnung')
       .select('id, rechnungsnr, typ, status, rechnungsdatum, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), zahlung(betrag)')
       .order('kette_nr', { ascending: false, nullsFirst: true }).limit(max)
-    const versandP = q(supabase.from('v_rechnung_versand_letzter').select('rechnung_id, gesendet_am')).catch(() => [])
+    const versandP = falls(q(supabase.from('v_rechnung_versand_letzter').select('rechnung_id, gesendet_am')), [])
     if (monat) {
       const [y, m] = monat.split('-').map(Number)
       const bis = isoDatum(new Date(y, m, 0))
@@ -162,7 +163,7 @@ export function RechnungDetail() {
       q(supabase.from('zahlung').select('*').eq('rechnung_id', id).order('id')),
       q(supabase.from('rechnung').select('id, rechnungsnr').eq('storno_von_id', id).maybeSingle()),
       r.storno_von_id ? q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum').eq('id', r.storno_von_id).single()) : null,
-      q(supabase.from('rechnung_versand').select('*').eq('rechnung_id', id).order('gesendet_am', { ascending: false })).catch(() => []),
+      falls(q(supabase.from('rechnung_versand').select('*').eq('rechnung_id', id).order('gesendet_am', { ascending: false })), []),
     ])
     const zeit = r.auftrag_id && r.status !== 'festgeschrieben'
       ? (await q(supabase.from('v_auftrag_zeit').select('minuten').eq('auftrag_id', r.auftrag_id)).catch(() => []))[0]?.minuten || 0 : 0

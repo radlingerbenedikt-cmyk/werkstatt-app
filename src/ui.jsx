@@ -183,6 +183,12 @@ export function AeltereLaden({ anzahl, max, setMax, was }) {
   return <div className="hinweis" style={{ marginTop: 12 }}>Hier stehen nur die neuesten {max} {was}. Suche und Summen beziehen sich nur darauf. <Btn onClick={() => setMax(max * 4)}>Ältere laden</Btn></div>
 }
 
+/** Sagt, welche Angaben wegen einer Störung fehlen (siehe lib/ladefehler.js) */
+export function Luecken({ fehlt, nochmal }) {
+  if (!fehlt?.length) return null
+  return <div className="hinweis" role="alert">Konnte nicht geladen werden: {fehlt.join(', ')}. Die Anzeige ist unvollständig. {nochmal && <Btn onClick={nochmal}>Nochmal laden</Btn>}</div>
+}
+
 export function Loading({ state }) {
   if (state.error) return <div className="fehler" role="alert">{fehlerText(state.error)}</div>
   if (state.loading && !state.data) return <div className="laden" role="status">Lädt …</div>
@@ -306,13 +312,14 @@ export function SearchSelect({ label, placeholder = 'Suchen …', search, render
   const [term, setTerm] = useState('')
   const [list, setList] = useState([])
   const [offen, setOffen] = useState(false)
+  const [gestoert, setGestoert] = useState(null)   // sonst sähe eine Störung aus wie „gibt es nicht“
   const timer = useRef()
   const inputRef = useRef()
   useEffect(() => {
     clearTimeout(timer.current)
     if (!offen) return
     timer.current = setTimeout(() => {
-      search(term).then(setList).catch(() => setList([]))
+      search(term).then((l) => { setList(l); setGestoert(null) }).catch((e) => { setList([]); setGestoert(lesbar(e?.message || String(e))) })
     }, 200)
     return () => clearTimeout(timer.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -330,6 +337,7 @@ export function SearchSelect({ label, placeholder = 'Suchen …', search, render
           onBlur={() => setTimeout(() => setOffen(false), 150)}
           onChange={(e) => setTerm(e.target.value)}
         />
+        {offen && gestoert && <div className="fehler" role="alert">Suche gestört. {gestoert}</div>}
         {offen && list.length > 0 && (
           <ul>
             {list.map((x) => (

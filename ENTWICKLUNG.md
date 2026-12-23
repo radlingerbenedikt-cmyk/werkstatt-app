@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 472 – Eine Störung sieht nicht mehr aus wie „nichts vorhanden“
+- **`src/lib/ladefehler.js`:** `falls()` für wichtige Angaben (Ersatz nur, wenn die Migration fehlt, sonst Fehler), `mitLuecken()` für Nebenangaben (Seite geht weiter und nennt, was fehlt; Anzeige über `Luecken` in `ui.jsx`). Kein `.catch(() => [])` mehr für Daten, auf die sich jemand verlässt.
+- **Kundenfreigabe (ernst):** Lud der Vertragsteil nicht, fehlte die Widerrufsbelehrung und der Kunde konnte trotzdem beauftragen. Jetzt erst nach „Nochmal laden“. Eine Netzstörung heißt nicht mehr „Link ungültig“.
+- **Datenauskunft:** Widerrufe konnten still fehlen, jetzt gibt es dann keine Auskunft.
+- **DATEV-Export:** Die Warnung vor doppeltem Export fällt nicht mehr still aus.
+- **Übersicht, Terminplan, Suche, Auswahlfelder, Rechnungsversand, Auftrag stornieren** sagen, was nicht geladen oder geprüft werden konnte.
+- Praxisfall E3.
+
 ## Stand 471 – Listen, die still abgeschnitten waren
 - **Chat (ernst):** Geladen wurden die *ältesten* 300 Nachrichten. Ab der 301. wäre im Team- und Kundenchat keine neue mehr erschienen. Jetzt die neuesten 300. Scheitert das Senden, bleibt der getippte Text stehen. Ungelesenes wird in der Gesprächsliste immer angezeigt, egal wie alt.
 - **Kundenbonus:** Suchfeld statt Auswahlliste, die nach 500 Kunden endete.

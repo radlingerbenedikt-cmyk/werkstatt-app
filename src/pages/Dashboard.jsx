@@ -12,8 +12,9 @@ import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
-import { Badge, Btn, Card, Loading, Page, Stat, Table, useLoad } from '../ui'
+import { Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
 import { datum, eur, isoDatum, num } from '../lib/format'
+import { mitLuecken } from '../lib/ladefehler'
 import { AUFTRAG_STATUS, fahrzeugText } from '../lib/daten'
 import SkontoWaechter from '../SkontoWaechter'
 import ReifenAngebote from '../ReifenAngebote'
@@ -37,6 +38,7 @@ export default function Dashboard({ userId }) {
   const in30 = isoDatum(new Date(Date.now() + 30 * 86400000))
 
   const state = useLoad(async () => {
+    const [holen, fehlt] = mitLuecken()
     const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
@@ -46,23 +48,23 @@ export default function Dashboard({ userId }) {
       q(supabase.from('auftrag').select('*, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit', 'fertig']).order('annahme_am')),
       q(supabase.from('fahrzeug').select('*, kunde(anzeigename, telefon, mobil)').gte('naechste_hu', isoDatum()).lte('naechste_hu', in30).order('naechste_hu')),
       rpc('pruefe_hashkette').catch(() => null),
-      q(supabase.from('bankumsatz').select('id, betrag').eq('status', 'offen')).catch(() => []),
-      q(supabase.from('v_mahnwesen').select('rechnung_id, naechste_stufe')).catch(() => []),
-      q(supabase.from('v_skonto').select('*').gte('tage_rest', -14).order('skonto_bis')).catch(() => []),
-      q(supabase.from('v_erinnerungen').select('typ')).catch(() => []),
-      q(supabase.from('v_bewertung_offen').select('kunde_id')).catch(() => []),
-      q(supabase.from('v_nachkalkulation').select('rohertrag, ist_minuten, stundenertrag').gte('rechnungsdatum', isoDatum(new Date(Date.now() - 30 * 86400000)))).catch(() => []),
+      holen(q(supabase.from('bankumsatz').select('id, betrag').eq('status', 'offen')), [], 'Bankumsätze'),
+      holen(q(supabase.from('v_mahnwesen').select('rechnung_id, naechste_stufe')), [], 'Mahnungen'),
+      holen(q(supabase.from('v_skonto').select('*').gte('tage_rest', -14).order('skonto_bis')), [], 'Skonto'),
+      holen(q(supabase.from('v_erinnerungen').select('typ')), [], 'Erinnerungen'),
+      holen(q(supabase.from('v_bewertung_offen').select('kunde_id')), [], 'Bewertungen'),
+      holen(q(supabase.from('v_nachkalkulation').select('rohertrag, ist_minuten, stundenertrag').gte('rechnungsdatum', isoDatum(new Date(Date.now() - 30 * 86400000)))), [], 'Nachkalkulation'),
       // Eine Sicherung nur bei Supabase zählt nicht: Ist das Konto weg, ist sie mit weg
       q(supabase.from('datensicherung').select('erstellt_am').or('art.eq.manuell,ausser_haus.is.true').order('erstellt_am', { ascending: false }).limit(1)).catch(() => null),
-      q(supabase.from('termin_anfrage').select('id').eq('status', 'neu')).catch(() => []),
+      holen(q(supabase.from('termin_anfrage').select('id').eq('status', 'neu')), [], 'Terminanfragen'),
       rpc('cockpit_tag', { p_tag: tag }).catch(() => null),
-      q(supabase.from('retourenfall').select('id').eq('art', 'altteilpfand').eq('status', 'offen').limit(1000)).catch(() => []),
-      q(supabase.from('datenschutz_vorgang').select('id').eq('status', 'offen').lte('frist', new Date(Date.now() + 14 * 86400000).toISOString())).catch(() => []),
-      q(supabase.from('widerruf').select('id').eq('status', 'offen')).catch(() => []),
-      q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)).catch(() => []),
+      holen(q(supabase.from('retourenfall').select('id').eq('art', 'altteilpfand').eq('status', 'offen').limit(1000)), [], 'Altteile'),
+      holen(q(supabase.from('datenschutz_vorgang').select('id').eq('status', 'offen').lte('frist', new Date(Date.now() + 14 * 86400000).toISOString())), [], 'Datenschutz-Anfragen'),
+      holen(q(supabase.from('widerruf').select('id').eq('status', 'offen')), [], 'Widerrufe'),
+      holen(q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)), [], 'Einwilligungen'),
       rpc('sicherung_stand').catch(() => null),
     ])
-    return { umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
+    return { fehlt, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -119,7 +121,7 @@ heute: () => (<Card title="Heute zu tun" className="heute-karte">
         {aufgaben.length ? <ul className="heute-liste">{aufgaben.map((a) => (
           <li key={a.text}><button type="button" className={a.ton} onClick={() => nav(a.ziel)}>
             <Icon name={a.icon} size={20} /><span><b>{a.text}</b><small>{a.sub}</small></span><i aria-hidden="true">›</i>
-          </button></li>))}</ul> : <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
+          </button></li>))}</ul> : !d.fehlt.length && <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
       </Card>),
 schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe">
         {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
@@ -225,7 +227,7 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
         {stand.ansichten.map((a) => <button key={a.id} type="button" aria-pressed={a.id === stand.aktiv} onClick={() => setStand((s) => ({ ...s, aktiv: a.id }))}>{a.name}</button>)}
       </div>}
       {edit ? <Suspense fallback={<div className="laden">Lädt …</div>}><Umbau stand={stand} setStand={setStand} zeigen={zeigen} fertig={() => setEdit(false)} /></Suspense>
-        : <div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div>}
+        : <><Luecken fehlt={d.fehlt} nochmal={state.reload} /><div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div></>}
       {!edit && !ansicht.b.length && <Card><p>Diese Ansicht ist noch leer.</p><Btn variant="primary" onClick={() => setEdit(true)}>Bausteine hinzufügen</Btn></Card>}
     </Page>
   )
