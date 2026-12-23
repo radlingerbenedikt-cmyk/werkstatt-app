@@ -14,3 +14,16 @@ test('Winterzeit und Tageswechsel', () => {
  assert.equal(plusTage(d,1)-d,25*3600000)
  assert.equal(zeitAmTag(d,1440).toISOString(),plusTage(d,1).toISOString())
 })
+
+test('Bahnen: gleichzeitige Termine stehen nebeneinander, einzelne bekommen die volle Breite', async () => {
+  const { bahnen } = await import('../src/lib/kalender.js')
+  const l = [{ id: 'a', von: 480, bis: 600 }, { id: 'b', von: 540, bis: 660 }, { id: 'c', von: 600, bis: 700 }, { id: 'd', von: 700, bis: 760 }]
+  assert.deepEqual(bahnen(l), { a: [0, 2], b: [1, 2], c: [0, 2], d: [0, 1] })
+  assert.deepEqual(bahnen([]), {})
+})
+test('Uhrzeiten: Öffnungszeit im Raster, belegt auch bei teilweiser Überschneidung', async () => {
+  const { uhrzeiten } = await import('../src/lib/kalender.js')
+  const l = uhrzeiten({ zeiten: ['08:00', '12:00'], raster: 60, dauer: 60, belegt: [{ von: 570, bis: 630 }] })
+  assert.deepEqual(l, [{ min: 480, belegt: false }, { min: 540, belegt: true }, { min: 600, belegt: true }, { min: 660, belegt: false }])
+  assert.equal(uhrzeiten({}).length, 18)
+})

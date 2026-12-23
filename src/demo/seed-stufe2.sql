@@ -24,7 +24,7 @@ begin
   if exists (select 1 from auftrag where quelle in ('online', 'aktion') or buehne_id is not null) then return; end if;
 
   -- heutige Beispielfälle einplanen
-  update auftrag a set buehne_id = b1, dauer_min = 150, termin = coalesce(a.termin, (current_date + time '07:45') at time zone 'Europe/Berlin')
+  update auftrag a set buehne_id = b1, dauer_min = 150, termin = (current_date + time '08:00') at time zone 'Europe/Berlin'
    where a.fahrzeug_id = (select id from fahrzeug where kennzeichen = 'RO-MM 123') and a.status in ('angenommen', 'in_arbeit');
   update auftrag a set buehne_id = rp, dauer_min = 60
    where a.fahrzeug_id = (select id from fahrzeug where kennzeichen = 'RO-BM 789') and a.status in ('angenommen', 'in_arbeit');

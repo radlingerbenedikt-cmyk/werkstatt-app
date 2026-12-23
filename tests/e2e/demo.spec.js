@@ -89,7 +89,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
   await test.step('Kalender: alle Ansichten, Termin im Monat verschieben', async () => {
     await seiteOhneFehler(page, fehler, '/plan')
     const wahl = page.getByRole('group', { name: 'Kalenderansicht' })
-    for (const n of ['Liste', 'Tag', 'Woche', 'Agenda', 'Monat']) {
+    for (const n of ['Bühnen', 'Liste', 'Woche', 'Agenda', 'Monat']) {
       await wahl.getByRole('button', { name: n, exact: true }).click()
       await expect(page.locator('.laden')).toHaveCount(0)
       await expect(wahl.getByRole('button', { name: n, exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -101,7 +101,10 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     const eintrag = tage.nth(von).locator('.kal-eintrag.st-angenommen.ziehbar').first()
     const text = await eintrag.locator('b').innerText(), zeit = await eintrag.locator('.mono').innerText()
     await eintrag.dragTo(tage.nth(von + 8 < await tage.count() ? von + 8 : von - 1))
-    await expect(page.locator('.toast.ok', { hasText: text })).toContainText(zeit)
+    // Im Monat sieht man keine Uhrzeiten: die App fragt danach
+    const neu = zeit.trim() === '10:30' ? '13:30' : '10:30'
+    await page.getByRole('dialog').locator('.wann-zeiten button', { hasText: neu }).click()
+    await expect(page.locator('.toast.ok', { hasText: text })).toContainText(neu)
     await expect(tage.nth(von).locator('.kal-eintrag', { hasText: text }).filter({ hasText: zeit })).toHaveCount(0)
     expect(fehler, 'Konsolenfehler im Kalender').toEqual([])
     await page.getByRole('button', { name: 'Liste', exact: true }).click()
@@ -182,7 +185,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
       expect.soft(breite.karten, `Liste auf ${s}`).toBeLessThanOrEqual(0)
     }
     await seiteOhneFehler(page, fehler, '/plan')
-    for (const n of ['Tag', 'Woche', 'Monat', 'Agenda']) {
+    for (const n of ['Bühnen', 'Woche', 'Monat', 'Agenda']) {
       await page.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: n, exact: true }).click()
       await page.waitForTimeout(500)
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `Kalender ${n}`).toBeLessThanOrEqual(360)

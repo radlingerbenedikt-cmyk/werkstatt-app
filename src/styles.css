@@ -975,7 +975,7 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .ticket-karte.weg { opacity: .35; }
 .ticket-karte small { color: var(--muted); }
 .ticket-karte .spaet { color: var(--err-text); font-weight: 650; }
-.ticket-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); }
+.ticket-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; font-size: .84rem; color: var(--muted); }
 .ticket-reiter { display: none; }
 .ticket-verlauf { list-style: none; margin: 0 0 14px; padding: 0; }
 .ticket-verlauf li { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -1268,4 +1268,121 @@ tr.einf-nach { box-shadow: inset 0 -3px 0 0 var(--accent); }
   .stempel-liste .wer { flex-basis: 88px; }
   .stempel-liste li > .btn { margin-left: auto; }
   .autos-liste li { flex-wrap: nowrap; }
+}
+
+/* ---------- Ziehen: angehobene Karte, Vorschau am Ziel ---------- */
+.zug-bild { background: var(--surface); border-radius: 10px; position: fixed; left: 0; top: 0; z-index: 121; pointer-events: none; will-change: transform; }
+/* Das Abbild darf nie selbst das Ziel unter dem Zeiger sein */
+.zug-bild, .zug-bild * { pointer-events: none !important; }
+.zug-bild > * { box-shadow: var(--shadow-l) !important; outline: 2px solid var(--accent); outline-offset: 1px; animation: heben .16s ease-out; rotate: 1deg; scale: 1.03; }
+@keyframes heben { from { rotate: 0deg; scale: 1; } }
+.zug-mit-bild .zug-schild { transform: translateY(calc(-100% - 10px)); }
+.zug-mit-bild .zug-schild:not(:has(small)) { display: none; }
+.ziehbar { cursor: grab; -webkit-touch-callout: none; }
+body.zieht .ziehbar { cursor: grabbing; }
+.plan-block.weg, .plan-karte.weg, .kal-eintrag.weg, .agenda-zeile.weg, .ticket-karte.weg { opacity: .4; border-style: dashed; }
+.plan-hier { position: absolute; left: 3px; right: 3px; z-index: 2; padding: 3px 7px; box-sizing: border-box; border: 2px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: .8rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.frisch { animation: frisch 2.2s ease-out; }
+@keyframes frisch { 0%, 45% { box-shadow: 0 0 0 3px var(--accent); } }
+
+/* Bühnenplan und Woche */
+.plan-kopfzeile, .plan-koerper { grid-template-columns: 52px repeat(var(--spalten), minmax(var(--breite, 140px), 1fr)); min-width: calc(52px + var(--spalten) * var(--breite, 140px)); }
+.plan-kopfzeile > div { min-width: 0; }
+.plan-kopfzeile > .heute { box-shadow: inset 0 -3px 0 var(--accent); }
+.plan-kopfzeile .kal-eintrag { margin-top: 4px; font-size: .74rem; }
+.plan-kopfzeile .balken { margin: 4px 0 0; }
+.plan-kopfzeile small { font-size: .76rem; }
+.woche-kopf { display: flex; align-items: center; } .woche-kopf .plan-tag-kopf { padding: 0; width: auto; flex: 1; }
+.plan-ohne > p { margin: -6px 0 10px; font-size: .84rem; }
+.plan-karte > * { min-width: 0; }
+.plan-ohne-huelle { min-width: 0; margin-bottom: 16px; order: 1; }
+.plan-ohne-huelle .card { margin-bottom: 0; }
+.plan-layout > .plan-ohne-huelle { margin-bottom: 0; }
+.plan-ohne-huelle:not(.plan-layout > *) .plan-ohne-liste { display: flex; gap: 8px; overflow-x: auto; }
+.plan-ohne-huelle:not(.plan-layout > *) .plan-karte { flex: 0 0 190px; margin: 0; }
+.plan-plaetze { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-plaetze button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.plan-plaetze button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.plan-plaetze small { color: var(--muted); }
+.plan-plaetze .ueber { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .plan-plaetze .ueber small { color: inherit; }
+body.zieht .kal-filter { position: sticky; top: 8px; z-index: 6; background: var(--bg); box-shadow: 0 0 0 8px var(--bg); }
+body.zieht .plan-plaetze [data-ziel] { border-style: dashed; border-color: var(--accent); }
+.wann-zeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.wann-zeiten .chip { min-height: 44px; justify-content: center; display: grid; place-items: center; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.wann-zeiten .chip.an { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.wann-zeiten .chip.belegt { opacity: .7; } .wann-zeiten small { font-size: .7rem; }
+@media (max-width: 1000px) {
+  .plan-layout > .plan-ohne-huelle { order: -1; }
+  .plan-ohne-liste { display: flex; gap: 8px; overflow-x: auto; }
+  .plan-ohne .plan-karte { flex: 0 0 190px; margin: 0; }
+}
+@media (max-width: 800px) {
+  .plan-kopfzeile, .plan-koerper { grid-template-columns: 40px repeat(var(--spalten), minmax(var(--breite, 94px), 1fr)); min-width: calc(40px + var(--spalten) * var(--breite, 94px)); }
+  .plan-kopfzeile > div { padding: 8px 6px; font-size: .82rem; } .plan-kopfzeile > div > .muted { font-size: .78rem; }
+  .plan-zeiten span { left: 3px; } .plan-block { padding: 3px 5px; } .plan-raster .card-body { padding: 0; }
+  .plan-ohne .plan-karte, .plan-ohne-huelle:not(.plan-layout > *) .plan-karte { flex-basis: 156px; }
+}
+
+/* Kleiner Bühnenplan auf Übersicht, Tafel und in der Halle */
+.buehnen-brett { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.buehnen-brett > section { min-width: 0; min-height: 84px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 6px 8px; align-content: flex-start; align-items: center; }
+.buehnen-brett > section > b { flex-basis: 100%; font-size: .88rem; }
+.buehnen-brett > .belegt { border-style: solid; }
+.buehnen-auto { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--text); font: inherit; }
+.buehnen-auto small { color: var(--muted); }
+.buehnen-auto.weg { opacity: .4; border-style: dashed; }
+body.zieht .buehnen-brett > section { border-color: var(--accent); }
+.buehnen-brett > .ueber, .halle-ohne.ueber { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; }
+.halle-ohne { padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.halle-ohne > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+@media (max-width: 800px) {
+  .buehnen-brett { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .buehnen-brett > section { padding: 8px; } .buehnen-auto { min-height: 44px; } .buehnen-brett .buehnen-auto { flex-wrap: wrap; gap: 0 6px; padding: 4px; max-width: 100%; } .buehnen-brett .buehnen-auto .kz { font-size: .76rem; padding-right: 4px; }
+  body.zieht .buehnen-brett { position: sticky; top: 62px; z-index: 5; }
+}
+
+/* ---------- Positionen: genug Platz = Tabelle, sonst zwei Zeilen je Position, nie seitlich blättern ---------- */
+#positionen, .card:has(.positionen-liste) { container: positionen / inline-size; }
+.positionen-liste { overflow: visible; }
+.positionen-liste td, .positionen-liste th { padding-inline: 5px; }
+.positionen-liste .pos-name { width: 100%; min-width: 180px; box-sizing: border-box; }
+.positionen-liste .ertrag { display: block; color: var(--muted); font-size: .76rem; white-space: nowrap; }
+@container positionen (max-width: 1040px) {
+  .positionen-liste table, .positionen-liste tbody { display: block; }
+  .positionen-liste thead { display: none; }
+  .positionen-liste tbody tr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 10px; align-items: end; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .positionen-liste tbody tr:hover td { background: none; }
+  .positionen-liste td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; grid-column: span 2; }
+  .positionen-liste td.leer { grid-column: 1 / -1; text-align: center; padding: 16px; }
+  .positionen-liste td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; color: var(--muted); font-size: .76rem; font-weight: 550; }
+  .positionen-liste td input, .positionen-liste td select { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+  .positionen-liste td > div { justify-items: stretch !important; }
+  .positionen-liste td.f-pos { grid-column: 1 / span 2; align-self: center; } .positionen-liste td.f-pos::before, .positionen-liste td.f-bezeichnung::before, .positionen-liste td.f-betrag::before { display: none; }
+  .positionen-liste td.f-bezeichnung { grid-column: 3 / span 7; align-self: center; font-weight: 600; }
+  .positionen-liste td.f-betrag { grid-column: 10 / span 2; grid-row: 1; text-align: right; align-self: center; }
+  .positionen-liste td.f-x { grid-column: 12; grid-row: 1; text-align: right; align-self: center; }
+  .positionen-liste td.f-ust { align-self: start; }
+  .positionen-liste td:is(.f-menge, .f-einheit, .f-ek, .f-preis, .f-rabatt) { align-self: start; }
+}
+@container positionen (max-width: 600px) {
+  .positionen-liste td { grid-column: span 4; }
+  .positionen-liste td.f-pos { grid-column: 1 / span 5; }
+  .positionen-liste td.f-betrag { grid-column: 6 / span 5; }
+  .positionen-liste td.f-x { grid-column: 11 / span 2; }
+  .positionen-liste td.f-bezeichnung { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ---------- Auftrag am Handy: das Wichtigste oben, der Rest in vier Reitern ---------- */
+.auftrag-kurz, .auftrag-reiter { display: none; }
+@media (max-width: 800px) {
+  .auftrag-kurz { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .auftrag-kurz .zeile-zwischen { align-items: center; } .auftrag-kurz .btn { min-height: 44px; }
+  .auftrag-kurz p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .auftrag-reiter { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1.45fr; gap: 4px; position: sticky; top: 0; z-index: 4; margin: 0 -4px 12px; padding: 4px; border-radius: 12px; background: var(--surface-3); }
+  .auftrag-reiter button { min-height: 44px; min-width: 0; padding: 4px 2px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: .84rem; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+  .auftrag-reiter button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+  .auftrag-teile { display: flex; flex-direction: column; } .auftrag-teile > * { min-width: 0; } .auftrag-teile > .nachher { order: 1; }
+  .auftrag-teile[data-reiter='arbeit'] > :not(.ab-arbeit), .auftrag-teile[data-reiter='auto'] > :not(.ab-auto),
+  .auftrag-teile[data-reiter='teile'] > :not(.ab-teile), .auftrag-teile[data-reiter='fotos'] > :not(.ab-fotos) { display: none; }
+  .stempel-leiste + * .auftrag-reiter { top: 60px; }
 }

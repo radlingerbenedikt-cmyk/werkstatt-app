@@ -1,3 +1,6 @@
+import BuehnenBrett from '../BuehnenBrett'
+import ZugSchild from '../ZugSchild'
+import { useZiehen } from '../lib/ziehen'
 import { summen } from '../lib/steuer'
 import { hallenplan } from '../lib/hallenplan'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
@@ -59,7 +62,7 @@ export default function Halle() {
   const [sim, setSim] = useState(simuliert())
   const state = useLoad(() => mitCache('halle', async () => {
     const [auftraege, freigaben, plaetze] = await Promise.all([
-      q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, abholung, kundenwunsch, schluessel_fach, unterschrieben_am, benachrichtigt_am, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)')
+      q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, abholung, kundenwunsch, schluessel_fach, unterschrieben_am, da_seit, benachrichtigt_am, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)')
         .in('status', OFFEN).not('fahrzeug_id', 'is', null).order('termin', { ascending: true, nullsFirst: false }).limit(1000)),
       q(supabase.from('freigabe').select('auftrag_id, status, entschieden_am').in('status', ['offen', 'freigegeben', 'abgelehnt']).gte('erstellt_am', new Date(Date.now() - 14 * 86400000).toISOString())),
       q(supabase.from('hebebuehne').select('id, name, art, aktiv').eq('aktiv', true).order('sort')),
@@ -68,10 +71,19 @@ export default function Halle() {
   }), [sim])
   const A = state.data?.auftraege || []
   const plan = hallenplan(state.data?.plaetze, A)
+  const kzVon = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
+  const aufHof = A.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)))
+  const ohneBuehne = aufHof.filter((a) => !plan.plaetze.some((p) => p.id === a.buehne_id))
+  const stellen = (a, b, text) => run(async () => { await q(supabase.from('auftrag').update({ buehne_id: b }).eq('id', a.id)); state.reload() }, text)
+  const [zug, ziehen] = useZiehen((id, z) => {
+    const a = A.find((x) => x.id === id), b = z.id === 'ohne' ? null : z.id.slice(7)
+    if (!a || (a.buehne_id || null) === b) return
+    stellen(a, b, { text: `${kzVon(a)} → ${b ? plan.plaetze.find((p) => p.id === b)?.name : 'ohne Bühne'}`, zurueck: () => stellen(a, a.buehne_id, `${kzVon(a)}: wieder wie vorher`) })
+  })
   const fr = (id) => (state.data?.freigaben || []).filter((f) => f.auftrag_id === id)
   const gruppen = [
-    ['Erwartet', A.filter((a) => a.status === 'angenommen' && !a.unterschrieben_am)],
-    ['Auf dem Hof', A.filter((a) => (a.status === 'angenommen' && a.unterschrieben_am) || a.status === 'in_arbeit')],
+    ['Erwartet', A.filter((a) => a.status === 'angenommen' && !a.unterschrieben_am && !a.da_seit)],
+    ['Auf dem Hof', A.filter((a) => (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)) || a.status === 'in_arbeit')],
     ['Abholbereit', A.filter((a) => a.status === 'fertig')],
   ]
 
@@ -120,18 +132,17 @@ export default function Halle() {
       </Modal>}
       <Loading state={state} />
       {state.data && <section className="hallenplan">
-        <div className="zeile-zwischen"><h3>Arbeitsplatzübersicht</h3><Btn onClick={() => state.reload()}>Aktualisieren</Btn></div>
-        <p className="muted">Geplante Zuordnung laufender Aufträge, kein tatsächlicher Fahrzeugstandort. {A.length >= 200 ? 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.' : ''}</p>
-        {!state.data.plaetze && <p>Arbeitsplätze im Offline-Stand nicht verfügbar.</p>}
-        <div className="hallenplan-grid">
-          {plan.plaetze.map(p => <div className="hallenplan-platz" key={p.id}>
-            <b>{p.name}</b>
-            <Badge color={p.status === 'konflikt' ? 'rot' : p.status === 'belegt' ? 'gelb' : 'grau'}>{p.status === 'konflikt' ? 'Mehrfach zugeordnet' : p.status === 'belegt' ? 'In Arbeit' : 'Kein laufender Auftrag'}</Badge>
-            {p.laufend.map(a => <button className="halle-auftrag" key={a.id} onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /></button>)}
-          </div>)}
-        </div>
-        <p>Wartend: {plan.wartend.length} · Abholbereit: {plan.fertig.length} · In Arbeit ohne aktiven Platz: {plan.ohnePlatz.length}</p>
-        {plan.ohnePlatz.map(a => <button key={a.id} className="halle-auftrag" onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /> ohne aktiven Platz</button>)}
+        <div className="zeile-zwischen"><h3>Bühnenplan</h3><Btn onClick={() => state.reload()}>Aktualisieren</Btn></div>
+        <p className="muted">Auto auf eine Bühne ziehen: kurz halten, dann schieben. {A.length >= 1000 ? 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.' : ''}</p>
+        {!state.data.plaetze && <p>Bühnen im Offline-Stand nicht verfügbar.</p>}
+        <BuehnenBrett buehnen={plan.plaetze} auftraege={aufHof} zug={zug} ziehen={ziehen} onOeffnen={(a) => nav(`/halle/${a.id}`)} />
+        {plan.plaetze.some((p) => p.status === 'konflikt') && <p className="hinweis">Mehrere Autos in Arbeit auf derselben Bühne: {plan.plaetze.filter((p) => p.status === 'konflikt').map((p) => p.name).join(', ')}</p>}
+        {state.data.plaetze && <div data-ziel="ohne" className={`halle-ohne ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}>
+          <b>Auf dem Hof ohne Bühne ({ohneBuehne.length})</b>
+          <div>{ohneBuehne.map((a) => <button key={a.id} type="button" className={`buehnen-auto ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kzVon(a))} onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : 'wartet'}</small></button>)}
+            {!ohneBuehne.length && <small className="muted">keins</small>}</div>
+        </div>}
+        <ZugSchild zug={zug} />
       </section>}
       {gruppen.map(([titel, liste]) => (
         <section key={titel}>

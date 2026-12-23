@@ -287,12 +287,12 @@ export function Txt({ f, set, k, label, rows = 3 }) {
 
 /* ---------- Tabelle ---------- */
 /** handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
-export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile }) {
+export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art }) {
   const karten = cols.some((c) => c.handy)
-  const beschriftet = !karten && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
+  const beschriftet = !karten && !art && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
   if (!rows) return null
   return (
-    <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
+    <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : art || ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
           <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
@@ -305,7 +305,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
             <tr key={r.id ?? i} {...zeile?.(r)} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
               onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r) } : undefined} className={[onRow && 'klick', zeile?.(r).className].filter(Boolean).join(' ')}>
               {cols.map((c) => (
-                <td key={c.key || c.label} data-label={beschriftet && c.label ? c.label : undefined} className={[c.align, c.handy && `h-${c.handy}`].filter(Boolean).join(' ') || undefined}>
+                <td key={c.key || c.label} data-label={(beschriftet || art) && c.label ? c.label : undefined} className={[c.align, c.handy && `h-${c.handy}`, art && `f-${c.key}`].filter(Boolean).join(' ') || undefined}>
                   {beschriftet ? <div className="zelle">{c.render ? c.render(r) : r[c.key]}</div> : c.render ? c.render(r) : r[c.key]}
                 </td>
               ))}

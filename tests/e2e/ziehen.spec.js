@@ -54,9 +54,9 @@ test('Auftragstafel: Karte ziehen, Rückgängig, Dateien ablegen', async ({ page
   // Escape bricht ab
   const von = await erste.boundingBox(), nach = await spalte('Fertig').boundingBox()
   await page.mouse.move(von.x + 20, von.y + 20); await page.mouse.down(); await page.mouse.move(nach.x + 40, nach.y + 60, { steps: 5 })
-  await expect(page.locator('.zug-schild')).toBeVisible()
+  await expect(page.locator('.zug-bild')).toBeVisible()
   await page.keyboard.press('Escape'); await page.mouse.up()
-  await expect(page.locator('.zug-schild')).toHaveCount(0)
+  await expect(page.locator('.zug-schild, .zug-bild')).toHaveCount(0)
   await expect(in_('Fertig')).toHaveCount(0)
 
   // Dateien: ohne passendes Feld bleibt die App stehen, mit Feld kommt die Datei an
@@ -74,7 +74,7 @@ test('Auftragstafel: Karte ziehen, Rückgängig, Dateien ablegen', async ({ page
 test('Tagesplan: Termin auf andere Zeit, Dauer am Rand, ohne Platz; Positionen umsortieren', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 })   // der ganze Tag ohne Blättern
   await start(page, '/plan')
-  await page.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: 'Tag', exact: true }).click()
+  await page.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: 'Bühnen', exact: true }).click()
   const block = page.locator('.plan-block.ziehbar')
   // ein Tag nach heute: Die Termine von heute liegen in der Demo um die aktuelle Uhrzeit
   for (let i = 0; i < 10 && (!i || !await block.count()); i++) { await page.getByRole('button', { name: 'weiter' }).click(); await page.waitForTimeout(700) }
@@ -86,6 +86,8 @@ test('Tagesplan: Termin auf andere Zeit, Dauer am Rand, ohne Platz; Positionen u
   // 78 Pixel = 60 Minuten nach unten; der Griffpunkt darf den Termin nicht verschieben
   await page.mouse.move(r.x + 30, r.y + 12); await page.mouse.down(); await page.mouse.move(r.x + 30, r.y + 12 + 78, { steps: 6 })
   await expect(page.locator('.zug-schild small')).toContainText('Uhr')
+  await expect(page.locator('.zug-bild')).toContainText(kz)          // die Karte selbst hängt am Zeiger
+  await expect(page.locator('.plan-hier')).toBeVisible()             // und der neue Platz ist markiert
   await page.mouse.up()
   const plus = (t, m) => { const [h, x] = t.split(':').map(Number), s = h * 60 + x + m; return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
   const [a0, a1] = alt.match(/\d\d:\d\d/g)
@@ -114,6 +116,81 @@ test('Tagesplan: Termin auf andere Zeit, Dauer am Rand, ohne Platz; Positionen u
   await expect.poll(namen).toEqual(['Zwei', 'Drei', 'Eins'])
 })
 
+test('Bühnenplan und Woche: Auto auf die Bühne, Termin auf anderen Tag mit neuer Uhrzeit, Halle und Tafel', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1500 })
+  await start(page, '/plan')
+  const wahl = (n) => page.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: n, exact: true }).click()
+  const ziehe = async (von, x, y, waehrend) => {
+    const r = await von.boundingBox()
+    await page.mouse.move(r.x + 20, r.y + 10); await page.mouse.down(); await page.mouse.move(x, y, { steps: 8 })
+    if (waehrend) await waehrend()
+    await page.mouse.up()
+  }
+  // y so, dass die Oberkante der Karte auf der gewünschten Minute liegt (Plan ab 07:00, 1,3 Pixel je Minute)
+  const hoehe = async (spalte, min) => { const r = await spalte.boundingBox(); const ab = await page.locator('.plan-zeiten span').first().innerText(); return [r.x + 30, r.y + (min - Number(ab.slice(0, 2)) * 60) * 1.3 + 10] }
+  await expect(page.locator('.plan-raster')).toBeVisible()             // der Bühnenplan ist die erste Ansicht
+  const karte = page.locator('.plan-karte').first(), kz = await karte.locator('b').innerText()
+  const buehne2 = page.locator('.plan-spalte').nth(1)
+  await ziehe(karte, ...await hoehe(buehne2, 600), async () => {
+    await expect(page.locator('.plan-hier')).toContainText('10:00')
+    await expect(page.locator('.zug-schild small')).toHaveText('Bühne 2, 10:00 Uhr')
+  })
+  await expect(buehne2.locator('.plan-block', { hasText: kz })).toContainText('10:00')
+  await expect(page.locator('.plan-karte', { hasText: kz })).toHaveCount(0)
+  await expect(page.locator('.zug-bild')).toHaveCount(0)
+  // Woche: von 10:00 auf einen anderen Tag, 13:00 bis 14:00. Die alte Uhrzeit bleibt nicht hängen
+  await wahl('Woche')
+  const block = page.locator('.plan-spalte .plan-block', { hasText: kz }), heute = page.locator('.plan-kopfzeile > .heute')
+  await expect(block).toBeVisible()
+  const spalten = page.locator('.plan-spalte'), n = await heute.evaluate((e) => [...e.parentElement.children].indexOf(e) - 1), ziel = spalten.nth(n > 0 ? n - 1 : 1)
+  await ziehe(block, ...await hoehe(ziel, 780))
+  await expect(ziel.locator('.plan-block', { hasText: kz })).toContainText('13:00–14:00')
+  await zurueck(page)
+  await expect(spalten.nth(n).locator('.plan-block', { hasText: kz })).toContainText('10:00–11:00')
+  // auf den Knopf einer Bühne: nur der Platz ändert sich
+  const knopf = page.locator('[data-ziel^="platz:"]', { hasText: 'Reifenplatz' }), k = await knopf.boundingBox()
+  await ziehe(block, k.x + 20, k.y + 20)
+  await expect(block).toContainText('10:00–11:00')
+  await expect(page.locator('.toast.ok').last()).toContainText('10:00')
+
+  for (const pfad of ['/halle', '/']) {
+    await gehe(page, pfad)
+    const brett = page.getByRole('group', { name: 'Bühnen' }), b1 = brett.getByRole('region', { name: 'Bühne 1' }), b2 = brett.getByRole('region', { name: 'Bühne 2' })
+    await expect(b1).toContainText('RO-MM 123')
+    await b1.locator('.buehnen-auto', { hasText: 'RO-MM 123' }).dragTo(b2)
+    await expect(b2).toContainText('RO-MM 123')
+    await zurueck(page)
+    await expect(b1).toContainText('RO-MM 123')
+  }
+})
+
+test('Auftrag: Einkaufspreis eintragen und ausblenden, am Handy in Reitern', async ({ page }) => {
+  await start(page, '/')
+  await page.locator('.ticket-karte', { hasText: 'RO-MM 123' }).click()
+  const pos = page.locator('#positionen')
+  const ek = pos.getByLabel('Einkaufspreis').first()
+  await ek.fill('5,50'); await ek.blur()
+  await expect(pos.locator('tbody tr').first()).toContainText('Ertrag 15,51')   // 5,5 l × 8,32 € − 5,5 × 5,50 €
+  await pos.getByRole('button', { name: 'EK ausblenden' }).click()
+  await expect(pos.getByLabel('Einkaufspreis')).toHaveCount(0)
+  await expect(pos).not.toContainText(/Ertrag|Wareneinsatz/)
+  await pos.getByRole('button', { name: 'EK anzeigen' }).click()
+  await expect(ek).toHaveValue('5,5')
+  for (const breite of [1440, 1080, 916, 768, 390, 360]) {
+    await page.setViewportSize({ width: breite, height: 900 })
+    const raus = await pos.evaluate((p) => { const r = p.querySelector('.card').getBoundingClientRect().right; return [...p.querySelectorAll('td, input, select, button')].filter((e) => e.getBoundingClientRect().right > r + 1).length })
+    expect(raus, `Positionen bei ${breite}`).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `Seite bei ${breite}`).toBeLessThanOrEqual(breite)
+  }
+  const reiter = page.getByRole('group', { name: 'Bereich' }), annahme = page.getByRole('heading', { name: 'Fahrzeugannahme' })
+  await expect(annahme).toBeHidden()
+  await reiter.getByRole('button', { name: 'Auto & Kunde' }).click()
+  await expect(annahme).toBeVisible()
+  await expect(pos).toBeHidden()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(annahme).toBeVisible(); await expect(pos).toBeVisible(); await expect(reiter).toBeHidden()
+})
+
 test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({ browser }) => {
   const k = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4179' })
   const page = await k.newPage(), cdp = await k.newCDPSession(page)
@@ -128,7 +205,7 @@ test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({
   const x = r.x + 60, y = r.y + 30
   // Halten, dann auf den Reiter „Fertig“
   await finger('touchStart', x, y); await page.waitForTimeout(500)
-  await expect(page.locator('.zug-schild')).toBeVisible()
+  await expect(page.locator('.zug-bild')).toBeVisible()
   for (let i = 1; i <= 8; i++) await finger('touchMove', x + (z.x + z.width / 2 - x) * i / 8, y + (z.y + z.height / 2 - y) * i / 8)
   await finger('touchEnd')
   await expect.poll(async () => [await zahl(0), await zahl(3)]).toEqual([vorher[0] - 1, vorher[1] + 1])

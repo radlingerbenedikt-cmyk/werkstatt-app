@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { zugBild } from './zugbild.js'
 
 /** Vor oder hinter dem Ziel einfügen? Bei schmalen Karten entscheidet links/rechts, bei breiten oben/unten. */
 export function seite(r, x, y, breite) {
@@ -41,14 +42,15 @@ export function useZiehen(ablegen, { beginn, text } = {}) {
     auf.current()
     const x0 = e.clientX, y0 = e.clientY, dy = y0 - griff.getBoundingClientRect().top
     const halten = e.pointerType === 'touch' && getComputedStyle(griff).touchAction !== 'none'
-    let an = false, x = x0, y = y0, ziel = null, takt = 0, uhr = 0, vorher = ''
+    let an = false, x = x0, y = y0, ziel = null, takt = 0, uhr = 0, vorher = '', bild = null
     const suchen = () => {
       const unter = document.elementFromPoint(x, y), el = unter?.closest('[data-ziel]')
       // In den Lücken zwischen den Bausteinen bleibt das letzte Ziel stehen
       if (el) ziel = { id: el.dataset.ziel, nach: seite(el.getBoundingClientRect(), x, y, el.parentElement.clientWidth), el, x, y, dy }
       else if (!unter?.closest('[data-ziel-bereich]')) ziel = null
       // Das Schild folgt ohne neues Zeichnen der Seite; gezeichnet wird nur, wenn sich das Ziel ändert
-      document.body.style.setProperty('--zug-x', `${x}px`); document.body.style.setProperty('--zug-y', `${y}px`)
+      if (bild) bild.folgen(x, y)
+      else { document.body.style.setProperty('--zug-x', `${x}px`); document.body.style.setProperty('--zug-y', `${y}px`) }
       const zusatz = ziel && fn.current.text ? fn.current.text(id, ziel) : ''
       const jetzt = ziel ? `${ziel.id}|${ziel.nach}|${zusatz}` : '-'
       if (jetzt !== vorher) { vorher = jetzt; setZug({ id, name, ziel, text: zusatz }) }
@@ -56,10 +58,15 @@ export function useZiehen(ablegen, { beginn, text } = {}) {
     const rollen = () => {   // am Rand mitscrollen
       const d = y < 50 ? -12 : y > window.innerHeight - 70 ? 12 : 0
       if (d) { window.scrollBy(0, d); suchen() }
+      const breit = document.elementFromPoint(x, y)?.closest('[data-rollt]')   // breiter Plan am Handy: seitlich mitscrollen
+      if (breit) {
+        const r = breit.getBoundingClientRect(), s = x < r.left + 60 ? -8 : x > r.right - 36 ? 8 : 0, alt = breit.scrollLeft
+        if (s) { breit.scrollLeft += s; if (breit.scrollLeft !== alt) suchen() }
+      }
       takt = requestAnimationFrame(rollen)
     }
     const los = () => {
-      an = true; document.body.classList.add('zieht'); takt = requestAnimationFrame(rollen)
+      an = true; bild = zugBild(griff, x0, y0); document.body.classList.add('zieht'); takt = requestAnimationFrame(rollen)
       fn.current.beginn?.(id); suchen()
     }
     const move = (ev) => {
@@ -77,6 +84,7 @@ export function useZiehen(ablegen, { beginn, text } = {}) {
       if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return
       const z = an && ev.type === 'pointerup' ? ziel : null
       if (an) klickSchlucken()
+      if (z) { bild?.ablegen(); bild = null }
       auf.current()
       if (z) fn.current.ablegen(id, z)
     }
@@ -91,7 +99,7 @@ export function useZiehen(ablegen, { beginn, text } = {}) {
     window.addEventListener('contextmenu', menue)
     window.addEventListener('keydown', taste, true)
     auf.current = () => {
-      clearTimeout(uhr); cancelAnimationFrame(takt); document.body.classList.remove('zieht'); setZug(null)
+      clearTimeout(uhr); cancelAnimationFrame(takt); bild?.zurueck(); bild = null; document.body.classList.remove('zieht'); setZug(null)
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', ende)
       window.removeEventListener('pointercancel', ende); window.removeEventListener('touchmove', wischen)
       window.removeEventListener('contextmenu', menue); window.removeEventListener('keydown', taste, true)

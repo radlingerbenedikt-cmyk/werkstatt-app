@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 486 – Bühnenplan, sichtbares Ziehen, Auftrag am Handy, Einkaufspreise
+- **Ziehen sieht man:** `src/lib/zugbild.js` hebt ein Abbild der Karte an (hängt am Zeiger, nie selbst Ziel), das Original bleibt blass. Ohne gültiges Ziel oder mit Escape gleitet die Karte zurück. Zeilengriffe und sehr große Bausteine behalten das kleine Schild.
+- **Terminplan:** Ansicht „Bühnen“ (früher „Tag“) ist auf jedem Gerät die erste. `src/Zeitraster.jsx` ist das gemeinsame Stundenraster: Spalten = Bühnen oder Wochentage, gestrichelte Vorschau mit Uhrzeit, gleichzeitige Termine nebeneinander (`bahnen`). In der Woche gilt Tag **und** Uhrzeit der Ablagestelle; im Monat und in der Agenda fragt die App nach der Uhrzeit. Knöpfe je Bühne filtern und sind Ziele. Online-Anfragen lassen sich in den Plan ziehen (mit Rückfrage).
+- **Bühnen auch in Halle, Übersicht und Auftragstafel:** `src/BuehnenBrett.jsx`, Autos daraufziehen, mit Rückgängig.
+- **Positionen:** Spalte EK (leer = unbekannt), Ertrag je Zeile, „EK ausblenden“ je Gerät. Das blendet nur die Anzeige aus und ist kein Zugriffsschutz. Unter 1040 px Kartenbreite zwei Zeilen je Position statt abgeschnittener Tabelle.
+- **Auftrag am Handy:** Kurzkopf und Reiter Arbeit, Auto & Kunde, Teile, Fotos & Chat; am Computer unverändert untereinander.
+- Keine Migration. Demo-Stand v42; „heute“ in den Demo-Daten ist der deutsche Tag.
+
 ## Stand 485 – Stempeluhr und „Wer arbeitet gerade“
 - **Seite `/stempeluhr`** (`src/pages/Stempeluhr.jsx`): ein Tipp aufs Auto stempelt ein, beim Wechsel endet die vorige Zeit. Einstempeln setzt „Angenommen“ auf „In Arbeit“. Geht auch ohne Netz.
 - **Leiste auf jeder Seite** (`StempelLeiste` in `src/Stempel.jsx`), solange die eigene Uhr läuft. Nach 10 Stunden fragt „Ausstempeln“ nach dem Feierabend, statt die Nacht mitzuzählen.

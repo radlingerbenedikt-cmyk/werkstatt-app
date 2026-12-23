@@ -81,3 +81,27 @@ export function auslastung(auftraege, tag, zeiten, plaetze) {
   const last = auftraege.filter((a) => a.termin && isoDatum(new Date(a.termin)) === iso).reduce((s, a) => s + Number(a.dauer_min || 60), 0)
   return kap > 0 ? Math.min(100, Math.round((last / kap) * 100)) : 0
 }
+
+/** Gleichzeitige Termine nebeneinander stellen: { id: [Bahn, Anzahl der Bahnen] } */
+export function bahnen(termine) {
+  const erg = {}
+  let gruppe = [], ende = -Infinity, frei = []
+  const schluss = () => { gruppe.forEach((id) => { erg[id][1] = frei.length }); gruppe = []; frei = [] }
+  for (const t of [...termine].sort((a, b) => a.von - b.von || b.bis - a.bis)) {
+    if (t.von >= ende) { schluss(); ende = -Infinity }
+    let i = frei.findIndex((x) => x <= t.von)
+    if (i < 0) i = frei.length
+    frei[i] = t.bis; ende = Math.max(ende, t.bis)
+    erg[t.id] = [i, 1]; gruppe.push(t.id)
+  }
+  schluss()
+  return erg
+}
+
+/** Mögliche Uhrzeiten eines Tages; belegt = auf demselben Platz steht dann schon ein anderes Auto */
+export function uhrzeiten({ zeiten, raster = 30, dauer = 60, belegt = [] }) {
+  const min = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m }
+  const a = zeiten ? min(zeiten[0]) : 480, b = zeiten ? min(zeiten[1]) : 1020, l = []
+  for (let m = a; m < b; m += raster) l.push({ min: m, belegt: belegt.some((x) => x.von < m + dauer && m < x.bis) })
+  return l
+}

@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { positionNetto } from '../lib/steuer'
 import Icon from '../Icon'
 import { kmLesen } from '../lib/zahl'
@@ -10,7 +11,7 @@ import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, Kennzeichen, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -160,6 +161,7 @@ export function AuftragDetail() {
   const [uhrKey, setUhrKey] = useState(0)
   const aendern = useAendern()
   const [frKey, setFrKey] = useState(0)
+  const [reiter, setReiter] = useState('arbeit')   // nur am Handy, am Computer steht alles untereinander
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
@@ -215,11 +217,8 @@ export function AuftragDetail() {
     nav(`/rechnungen/${rid}`)
   }, 'Rechnungsentwurf erstellt')
 
-  const zuPositionen = () => {
-    const ziel = document.getElementById('positionen')
-    ziel?.scrollIntoView({ block: 'start' })
-    ziel?.querySelector('input')?.focus({ preventScroll: true })
-  }
+  const zeigen = (elId, block) => { flushSync(() => setReiter('arbeit')); const ziel = document.getElementById(elId); ziel?.scrollIntoView({ block }); return ziel }
+  const zuPositionen = () => zeigen('positionen', 'start')?.querySelector('input')?.focus({ preventScroll: true })
   const entwurf = rechnungen.find((r) => r.status === 'entwurf')
   const unterschrieben = !!a.unterschrieben_am
   const weg = ablauf({ auftrag: a, anzahlPositionen: pos.length, rechnungen, offen, darfRechnung: darf('rechnungen') })
@@ -227,8 +226,8 @@ export function AuftragDetail() {
   const haupt = {
     checkin: () => <Btn variant="primary" onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>,
     beginnen: () => <Btn variant="primary" onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>,
-    angebot: () => <Btn variant="primary" onClick={() => document.getElementById('angebot')?.scrollIntoView({ block: 'center' })}>Zum Angebot</Btn>,
-    zusage: () => <Btn variant="primary" onClick={() => document.getElementById('angebot')?.scrollIntoView({ block: 'center' })}>Antwort eintragen</Btn>,
+    angebot: () => <Btn variant="primary" onClick={() => zeigen('angebot', 'center')}>Zum Angebot</Btn>,
+    zusage: () => <Btn variant="primary" onClick={() => zeigen('angebot', 'center')}>Antwort eintragen</Btn>,
     positionen: () => <Btn variant="primary" onClick={zuPositionen}>Arbeit und Teile eintragen</Btn>,
     fertig: () => <Btn variant="primary" onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>,
     informieren: () => <Btn variant="primary" onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit</Btn>,
@@ -261,7 +260,16 @@ export function AuftragDetail() {
         </WeitereAktionen>
       </>}>
       <AblaufLeiste weg={weg} />
-      <div className="grid2">
+      <div className="auftrag-kurz">
+        <div><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz="Ohne Fahrzeug" /> <span>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}</span></div>
+        <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a>{(a.kunde.mobil || a.kunde.telefon) && <a className="btn small" href={`tel:${(a.kunde.mobil || a.kunde.telefon).replace(/[^0-9+]/g, '')}`}>Anrufen</a>}</div>
+        {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
+      </div>
+      <div className="auftrag-reiter" role="group" aria-label="Bereich">
+        {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} onClick={() => setReiter(k)}>{l}</button>)}
+      </div>
+      <div className="auftrag-teile" data-reiter={reiter}>
+      <div className="grid2 ab-auto">
         <Card title="Kunde & Fahrzeug">
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
@@ -282,8 +290,8 @@ export function AuftragDetail() {
           </div>
         </Card>
       </div>
-      {a.angebot && <div id="angebot"><AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert')} /></div>}
-      <Card title="Fahrzeugannahme" actions={unterschrieben
+      {a.angebot && <div id="angebot" className="ab-arbeit"><AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert')} /></div>}
+      <Card className="ab-auto" title="Fahrzeugannahme" actions={unterschrieben
         ? <Btn onClick={protokoll} disabled={busy}><Icon name="rechnung" /> Annahmeprotokoll</Btn>
         : !gesperrt && a.status !== 'angenommen' && <Btn onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>}>
         {unterschrieben ? (
@@ -299,22 +307,23 @@ export function AuftragDetail() {
           </dl>
         ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Beim Check-in entstehen Fotos, Tacho, Vorschäden und die Unterschrift des Kunden.</p>}
       </Card>
-      <Uebergabe key={`uebergabe-${id}`} auftrag={a} />
-      <div className="grid2">
+      <div className="ab-auto"><Uebergabe key={`uebergabe-${id}`} auftrag={a} /></div>
+      <div className="grid2 ab-auto">
         <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} />
         <LeihwagenKarte key={`leih-${id}`} auftrag={a} />
       </div>
-      {a.fahrzeug && <DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
-      <div id="positionen"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} /></div>
-      <TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} />
-      <div className="grid2">
+      {a.fahrzeug && <div className="ab-arbeit nachher"><DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /></div>}
+      <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} /></div>
+      <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
+      <div className="grid2 ab-arbeit">
         <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
         {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}
       </div>
-      <Card title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
-      <div className="grid2">
+      <Card className="ab-fotos nachher" title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
+      <div className="grid2 ab-fotos">
         <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />
         <FotoKarte auftragId={id} />
+      </div>
       </div>
       {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
       {mail && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={a.kunde.email || ''}

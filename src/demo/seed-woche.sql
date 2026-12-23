@@ -29,7 +29,7 @@ begin
   end loop;
   -- Zwei Mechaniker sind gerade eingestempelt (Namen erfunden)
   insert into auftrag_zeit (auftrag_id, start, ende, erfasst_von)
-  select x.id, now() - z.von, now() - z.bis, z.wer from (values
+  select x.id, greatest(now() - z.von, date_trunc('day', now())), now() - z.bis, z.wer from (values
       ('RO-MM 123', interval '85 minutes', null::interval, 'stefan@kfz-muster.example'), ('RO-MM 123', interval '20 minutes', null, 'lukas@kfz-muster.example')) z(kz, von, bis, wer)
     join fahrzeug f on f.kennzeichen = z.kz join auftrag x on x.fahrzeug_id = f.id and x.status = 'in_arbeit';
 end $$;

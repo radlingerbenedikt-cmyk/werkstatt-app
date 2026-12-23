@@ -7,10 +7,11 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
-import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag } from '../lib/kalender'
+import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
+import Zeitraster, { PPM, STATUS_TEXT, hm, istHeute, minuten } from '../Zeitraster'
 import ZugSchild from '../ZugSchild'
-import { klickSchlucken, useZiehen } from '../lib/ziehen'
+import { useZiehen } from '../lib/ziehen'
 import { qrDataUrl } from '../lib/girocode'
 import { NeuerAuftrag } from './Auftraege'
 import AktionKalkulation from './AktionKalkulation'
@@ -19,21 +20,17 @@ import { SammelVersand } from './Kundenbindung'
 
 export const terminLink = () => `${window.location.origin}${window.location.pathname}#/termin`
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-const minuten = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m }
-const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 const tagText = (d) => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 const tel = (x) => String(x || '').replace(/[^0-9+]/g, '')
 const waNr = (x) => tel(x).replace(/^\+/, '').replace(/^0/, '49')
-const STATUS_FARBE = { angenommen: 'var(--info)', in_arbeit: 'var(--accent)', fertig: 'var(--ok)', abgerechnet: 'var(--faint)' }
-const ANSICHTEN = [['liste', 'Liste'], ['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat'], ['agenda', 'Agenda']]
-const KAL_KEY = 'werkstatt.kalender.v1'
-/** Zuletzt benutzte Ansicht dieses Geräts, sonst Handy = Liste, PC = Tag */
+const ANSICHTEN = [['tag', 'Bühnen'], ['liste', 'Liste'], ['woche', 'Woche'], ['monat', 'Monat'], ['agenda', 'Agenda']]
+const KAL_KEY = 'werkstatt.kalender.v2'
+/** Zuletzt benutzte Ansicht dieses Geräts, sonst der Bühnenplan */
 function gemerkt() {
   let g = {}
   try { g = JSON.parse(localStorage.getItem(KAL_KEY)) || {} } catch { /* Standard nehmen */ }
-  return { ansicht: ANSICHTEN.some(([k]) => k === g.ansicht) ? g.ansicht : window.innerWidth < 800 ? 'liste' : 'tag', extra: g.extra !== false }
+  return { ansicht: ANSICHTEN.some(([k]) => k === g.ansicht) ? g.ansicht : 'tag', extra: g.extra !== false }
 }
-const STATUS_TEXT = { angenommen: 'geplant', in_arbeit: 'in Arbeit', fertig: 'fertig', abgerechnet: 'abgerechnet' }
 
 export default function Plan() {
   const [params, setParams] = useSearchParams()
@@ -42,12 +39,12 @@ export default function Plan() {
   const zahl = anfragen.data?.length || 0
   const setR = (r) => setParams(r === 'plan' ? {} : { r })
   return (
-    <Page title="Terminplan" sub="Kalender, Hebebühnen, Online-Termine und Aktionstage">
+    <Page title="Terminplan" sub="Bühnenplan, Kalender, Online-Termine und Aktionstage">
       <div className="reiter">
         {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ['einstellungen', 'Buchung einrichten']].map(([k, l]) =>
           <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setR(k)}>{l}</button>)}
       </div>
-      {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} />}
+      {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} zuEinrichten={() => setR('einstellungen')} />}
       {reiter === 'anfragen' && <Anfragen onChange={anfragen.reload} />}
       {reiter === 'aktionen' && <Aktionstage />}
       {reiter === 'einstellungen' && <BuchungEinrichten />}
@@ -58,14 +55,18 @@ export default function Plan() {
 /* =====================================================================
    Plan: Tag (Spalten = Bühnen) und Woche
    ===================================================================== */
-function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
+function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const nav = useNavigate()
   const { firma } = useFirma()
   const [run] = useAction()
   const [tag, setTag] = useState(tagStart(new Date()))
   const [ansicht, setAnsicht] = useState(() => gemerkt().ansicht)
   const [extra, setExtra] = useState(() => gemerkt().extra)   // Leihwagen und Abholungen mit anzeigen
-  const [platz, setPlatz] = useState('')                       // '' = alle, 'ohne', sonst Bühnen-ID
+  const [platzWahl, setPlatz] = useState('')                   // '' = alle, 'ohne', sonst Bühnen-ID
+  const platz = ansicht === 'tag' ? '' : platzWahl             // der Bühnenplan zeigt immer alle Plätze
+  const dialog = useDialog()
+  const [wann, setWann] = useState(null)                       // auf einen Tag gelegt: Uhrzeit fehlt noch
+  const [frisch, setFrisch] = useState(null)
   useEffect(() => { try { localStorage.setItem(KAL_KEY, JSON.stringify({ ansicht, extra })) } catch { /* nur Komfort */ } }, [ansicht, extra])
   const [bearbeiten, setBearbeiten] = useState(null)
   const [neu, setNeu] = useState(null)
@@ -111,6 +112,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
   const setzen = (auftrag, upd, text) => run(async () => {
     await q(supabase.from('auftrag').update(upd).eq('id', auftrag.id))
     state.reload()
+    setFrisch(auftrag.id); setTimeout(() => setFrisch((x) => (x === auftrag.id ? null : x)), 2500)
   }, { text, zurueck: () => run(async () => {
     await q(supabase.from('auftrag').update(Object.fromEntries(Object.keys(upd).map((k) => [k, auftrag[k]]))).eq('id', auftrag.id))
     state.reload()
@@ -129,27 +131,60 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     })))
   }
 
-  const finden = (id) => [...(roh?.auftraege || []), ...(roh?.ohne || [])].find((x) => x.id === id)
+  const finden = (id) => id.startsWith('anfrage:') ? roh?.anfragen.map((t) => ({ ...t, anfrage: t, termin: t.start })).find((t) => `anfrage:${t.id}` === id)
+    : [...(roh?.auftraege || []), ...(roh?.ohne || [])].find((x) => x.id === id)
   const mittag = (k) => tagStart(`${k}T12:00:00Z`)
-  /** Uhrzeit an der Stelle, an der die Karte losgelassen wird. Ein Block behält den Griffpunkt, eine Karte ohne Platz beginnt am Zeiger. */
-  const minuteBei = (a, z) => {
-    const oben = z.y - (a.buehne_id ? z.dy : 0) - z.el.getBoundingClientRect().top
-    return Math.min(fenster[1] - raster, Math.max(fenster[0], fenster[0] + Math.round(oben / PPM / raster) * raster))
+  const name = (a) => a.anfrage ? a.kennzeichen || a.name : kz(a)
+  const platzName = (id) => roh?.buehnen.find((b) => b.id === id)?.name || 'ohne Platz'
+  /** Neue Uhrzeit = Oberkante der gezogenen Karte im Raster */
+  const minuteBei = (z) => Math.min(fenster[1] - raster, Math.max(fenster[0], fenster[0] + Math.round((z.y - z.dy - z.el.getBoundingClientRect().top) / PPM / raster) * raster))
+  /** Ziel lesen: buehne:… und woche:… haben eine Uhrzeit (Höhe im Raster), tag:… und platz:… nicht */
+  const zielVon = (a, z) => {
+    const art = z.id.split(':')[0], wert = z.id.slice(art.length + 1)
+    if (art === 'buehne') return { tag, min: minuteBei(z), platz: wert }
+    if (art === 'woche') return { tag: mittag(wert), min: minuteBei(z), platz: a.buehne_id }
+    if (art === 'tag') return { tag: mittag(wert), platz: a.buehne_id }
+    if (art === 'platz' && wert !== 'ohne') return { tag: a.termin ? tagStart(a.termin) : tag, min: a.termin ? minutenAmTag(new Date(a.termin)) : undefined, platz: wert }
+    return { ohne: true }
+  }
+  const hinlegen = async (a, w) => {
+    const neu = zeitAmTag(w.tag, w.min)
+    if (!a.anfrage) {
+      if (a.termin && neu.getTime() === new Date(a.termin).getTime() && (w.platz || null) === (a.buehne_id || null)) return
+      return verschieben(a, neu, w.platz || null)
+    }
+    // Online-Anfrage auf einen Platz gezogen: Auftrag anlegen, Zeit übernehmen, dann die Bestätigung an den Kunden anbieten
+    if (!(await dialog.confirm(`Anfrage von ${a.anfrage.name} annehmen: ${tagText(neu)}, ${uhr(neu)} Uhr${w.platz ? `, ${platzName(w.platz)}` : ''}?`, { ok: 'Auftrag anlegen', title: 'Termin einplanen' }))) return false
+    await run(async () => {
+      const id = await terminZuAuftrag(a.anfrage)
+      await q(supabase.from('auftrag').update({ termin: neu.toISOString(), ...(w.platz ? { buehne_id: w.platz } : {}) }).eq('id', id))
+      state.reload(); setFrisch(id)
+      setAnfrage({ ...a.anfrage, start: neu.toISOString(), auftragId: id })
+    }, 'Auftrag angelegt')
   }
   const [zug, ziehen] = useZiehen((id, z) => {
-    const a = finden(id), [art, wert] = [z.id.split(':')[0], z.id.slice(z.id.indexOf(':') + 1)]
-    if (!a) return
-    if (art === 'ohne') { if (a.buehne_id) setzen(a, { buehne_id: null }, `${kz(a)}: ohne Platz`); return }
-    const neu = art === 'tag' ? zeitAmTag(mittag(wert), minutenAmTag(new Date(a.termin))) : zeitAmTag(tag, minuteBei(a, z))
-    const platzNeu = art === 'tag' ? a.buehne_id : wert
-    if (a.termin && neu.getTime() === new Date(a.termin).getTime() && platzNeu === a.buehne_id) return
-    verschieben(a, neu, platzNeu)
+    const a = finden(id); if (!a) return
+    const w = zielVon(a, z)
+    if (w.ohne) { if (!a.anfrage && a.buehne_id) setzen(a, { buehne_id: null }, `${kz(a)}: ohne Platz`); return }
+    if (w.min === undefined) {
+      if (!z.id.startsWith('platz:') && a.termin && isoDatum(new Date(a.termin)) === isoDatum(w.tag)) return   // auf dem eigenen Tag losgelassen
+      setWann({ a, ...w }); return
+    }
+    hinlegen(a, w)
   }, { text: (id, z) => {
-    const a = finden(id)
-    if (!a || z.id === 'ohne') return 'Ohne Platz'
-    if (z.id.startsWith('tag:')) return `${tagText(mittag(z.id.slice(4)))}, ${uhr(a.termin)} Uhr`
-    return `${roh.buehnen.find((b) => `buehne:${b.id}` === z.id)?.name}, ${hm(minuteBei(a, z))} Uhr`
+    const a = finden(id); if (!a) return ''
+    const w = zielVon(a, z)
+    if (w.ohne) return a.anfrage ? '' : 'Ohne Platz'
+    if (w.min === undefined) return `${tagText(w.tag)}, Uhrzeit kommt gleich`
+    return z.id.startsWith('woche:') ? `${tagText(w.tag)}, ${hm(w.min)} Uhr` : `${platzName(w.platz)}, ${hm(w.min)} Uhr`
   } })
+  // Vorschau im Raster: Hier landet der Termin
+  const hier = (() => {
+    const a = zug?.ziel && /^(buehne|woche):/.test(zug.ziel.id) && finden(zug.id)
+    if (!a) return null
+    const von = minuteBei(zug.ziel)
+    return { ziel: zug.ziel.id, von, bis: von + Number(a.dauer_min || 60) }
+  })()
   const oeffnen = (x) => {
     if (x.art === 'termin') setBearbeiten(x.daten)
     else if (x.art === 'anfrage') setAnfrage(x.daten)
@@ -159,8 +194,27 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     const z = firma?.termin_zeiten?.[String(((wochentag(t) + 6) % 7) + 1)]
     setNeu({ termin: zeitAmTag(t, z ? minuten(z[0]) : 480), buehne_id: platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id })
   }
-  const zumTag = (t) => { setTag(t); setAnsicht(window.innerWidth < 800 ? 'liste' : 'tag') }
+  const zumTag = (t) => { setTag(t); setAnsicht('tag') }
   const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, zug, ziehen, onNeu: neuAm }
+  const rasterWerte = { fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage,
+    onLeer: (s, min) => setNeu({ termin: zeitAmTag(s.tag, min), buehne_id: s.buehne || (platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id) }) }
+  // Autos, die noch auf keiner Bühne stehen: von hier in den Plan ziehen
+  const wartet = (d?.ohne || []).filter((a) => ansicht === 'tag' || !a.termin || new Date(a.termin) < von)
+  const ohnePlatz = d && (ansicht === 'tag' || wartet.length > 0) && (
+    <div data-ziel="ohne" className={`plan-ohne-huelle ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}><Card title={`${ansicht === 'tag' ? 'Ohne Platz' : 'Noch nicht eingeplant'} (${wartet.length})`} className="plan-ohne">
+      <p className="muted">In den Plan ziehen oder antippen. Mit dem Finger kurz halten, dann ziehen.</p>
+      <div className="plan-ohne-liste">
+        {wartet.map((a) => (
+          <button key={a.id} className={`plan-karte ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kz(a))} onClick={() => setBearbeiten({ ...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString() })}>
+            <b>{kz(a)}</b>
+            <span className="muted eine-zeile">{a.kunde?.anzeigename}{a.termin ? ` · ${datum(a.termin)} ${uhr(a.termin)}` : ''}</span>
+            <span className="eine-zeile">{(a.kundenwunsch || '').split('\n')[0]}</span>
+          </button>
+        ))}
+      </div>
+      {!wartet.length && <div className="muted">Alles verplant ✔</div>}
+    </Card></div>
+  )
 
   return (
     <>
@@ -177,11 +231,17 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
           <Btn variant="primary" onClick={() => neuAm(ansicht === 'monat' && isoDatum().startsWith(isoDatum(tag).slice(0, 7)) ? tagStart(new Date()) : tag)}>+ Termin</Btn>
         </div>
       </div>
-      <div className="kal-filter">
-        <label>Platz <select value={platz} onChange={(e) => setPlatz(e.target.value)}><option value="">Alle</option>{(roh?.buehnen || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value="ohne">Ohne Platz</option></select></label>
+      {ansicht !== 'tag' && <div className="kal-filter">
+        {ansicht !== 'tag' && <div className="plan-plaetze" role="group" aria-label="Bühnen">
+          <button type="button" aria-pressed={!platz} onClick={() => setPlatz('')}><b>Alle</b></button>
+          {[...(roh?.buehnen || []), { id: 'ohne', name: 'Ohne Platz' }].map((b) => {
+            const n = (roh?.auftraege || []).filter((a) => (a.buehne_id || 'ohne') === b.id).length
+            return <button key={b.id} type="button" data-ziel={`platz:${b.id}`} className={zug?.ziel?.id === `platz:${b.id}` ? 'ueber' : ''} aria-pressed={platz === b.id} onClick={() => setPlatz(platz === b.id ? '' : b.id)}><b>{b.name}</b> <small>{n}</small></button>
+          })}
+        </div>}
         {!['tag', 'liste'].includes(ansicht) && <label><input type="checkbox" checked={extra} disabled={Boolean(platz)} onChange={(e) => setExtra(e.target.checked)} /> Leihwagen und Abholungen</label>}
         {!['tag', 'liste'].includes(ansicht) && <span className="kal-legende"><i className="st-angenommen" />geplant <i className="st-in_arbeit" />in Arbeit <i className="st-fertig" />fertig <i className="art-anfrage" />Anfrage</span>}
-      </div>
+      </div>}
       {(anfragenZahl > 0 || konflikte.size > 0) && <div className="kal-hinweise">
         {anfragenZahl > 0 && <button type="button" className="kal-hinweis" onClick={zuAnfragen}>{anfragenZahl} neue Online-{anfragenZahl === 1 ? 'Anfrage' : 'Anfragen'} bestätigen ›</button>}
         {konflikte.size > 0 && <details className="kal-hinweis rot"><summary>{konflikte.size} Termine doppelt belegt</summary>
@@ -190,6 +250,34 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
       </div>}
       <Loading state={state} />
       <Luecken fehlt={roh?.fehlt} nochmal={state.reload} />
+      {ansicht !== 'tag' && ohnePlatz}
+      {d && ansicht === 'liste' && (
+        <Card title={`Termine am Tag (${d.auftraege.length + d.anfragen.length})`}>
+          <div className="agenda-liste">
+            {[...d.auftraege.map(a => ({ a, zeit: a.termin })), ...d.anfragen.map(t => ({ t, zeit: t.start }))].sort((a,b) => new Date(a.zeit) - new Date(b.zeit)).map(({a,t,zeit}) => (
+              <button key={a ? `a-${a.id}` : `t-${t.id}`} className={`agenda-zeile ziehbar ${a && konflikte.has(a.id) ? 'konflikt' : ''} ${zug && zug.id === (a ? a.id : `anfrage:${t.id}`) ? 'weg' : ''}`}
+                onPointerDown={!a || a.status !== 'abgerechnet' ? (e) => ziehen(e, a ? a.id : `anfrage:${t.id}`, a ? kz(a) : t.kennzeichen || t.name) : undefined} onClick={() => a ? setBearbeiten(a) : setAnfrage(t)}>
+                <span className="mono">{uhr(zeit)}</span>
+                <span><b>{a ? a.fahrzeug?.kennzeichen || a.auftragsnr : t.kennzeichen || t.name}</b><small>{a ? a.kunde?.anzeigename : t.leistung}</small><small>{a ? d.buehnen.find(b => b.id === a.buehne_id)?.name || 'Ohne Platz' : 'Online-Anfrage'} · {a?.dauer_min || t?.dauer_min || 60} Min.</small></span>
+                <span>{a ? STATUS_TEXT[a.status] : 'Neu'}</span>
+              </button>
+            ))}
+            {!d.auftraege.length && !d.anfragen.length && <p className="muted">Keine Termine an diesem Tag.</p>}
+          </div>
+        </Card>
+      )}
+      {d && ansicht === 'tag' && (
+        <div className="plan-layout">
+          {ohnePlatz}
+          <Zeitraster {...rasterWerte} name="Bühnenplan" spalten={[
+            ...d.buehnen.map((b) => ({ ziel: `buehne:${b.id}`, tag, buehne: b.id, zeiten, heute: istHeute(tag), anfragen: [], auftraege: d.auftraege.filter((a) => a.buehne_id === b.id),
+              kopf: <><b>{b.name}</b><span className="muted"> · {d.auftraege.filter((a) => a.buehne_id === b.id).length}</span></> })),
+            ...(d.anfragen.length ? [{ ziel: 'anfragen', zu: true, tag, auftraege: [], anfragen: d.anfragen, kopf: <b>Anfragen</b> }] : []),
+          ]} />
+          {!d.buehnen.length && <p className="hinweis">Noch keine Bühne angelegt. <Btn onClick={zuEinrichten}>Bühnen einrichten</Btn></p>}
+        </div>
+      )}
+      <ZugSchild zug={zug} />
       {d && !state.loading && !state.error && ['tag', 'liste'].includes(ansicht) && <details className="card aufklapp"><summary>Freie Termine finden</summary>
         <div className="form">
           <label className="field">Arbeitsdauer (Min.)<input type="number" min="1" max="720" value={suchdauer} onChange={e => setSuchdauer(Number(e.target.value))}/></label>
@@ -201,80 +289,8 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
           return <><p className="muted">Unverbindliche Vorschläge aus geladenen Terminen. Unzugeordnete Aufträge und Online-Anfragen blockieren vorsorglich alle Bühnen. Vor Buchung erneut prüfen.</p>{!slots.length ? <p>Kein passendes Zeitfenster gefunden.</p> : <div className="chips">{slots.slice(0,12).map(s => <button key={`${s.buehne_id}-${s.start}`} className="chip" onClick={() => setNeu({termin:zeitAmTag(tag,s.start),buehne_id:s.buehne_id,dauer_min:suchdauer})}>{hm(s.start)}–{hm(s.ende)} · {s.name}</button>)}</div>}</>
         })()}
       </details>}
-      {d && ansicht === 'liste' && (
-        <Card title={`Tagesagenda (${d.auftraege.length + d.anfragen.length})`}>
-          <div className="agenda-liste">
-            {[...d.auftraege.map(a => ({ a, zeit: a.termin })), ...d.anfragen.map(t => ({ t, zeit: t.start }))].sort((a,b) => new Date(a.zeit) - new Date(b.zeit)).map(({a,t,zeit}) => (
-              <button key={a ? `a-${a.id}` : `t-${t.id}`} className={`agenda-zeile ${a && konflikte.has(a.id) ? 'konflikt' : ''}`} onClick={() => a ? setBearbeiten(a) : setAnfrage(t)}>
-                <span className="mono">{uhr(zeit)}</span>
-                <span><b>{a ? a.fahrzeug?.kennzeichen || a.auftragsnr : t.kennzeichen || t.name}</b><small>{a ? a.kunde?.anzeigename : t.leistung}</small><small>{a ? d.buehnen.find(b => b.id === a.buehne_id)?.name || 'Ohne Platz' : 'Online-Anfrage'} · {a?.dauer_min || t?.dauer_min || 60} Min.</small></span>
-                <span>{a ? STATUS_TEXT[a.status] : 'Neu'}</span>
-              </button>
-            ))}
-            {!d.auftraege.length && !d.anfragen.length && <p className="muted">Keine Termine an diesem Tag.</p>}
-          </div>
-          {d.ohne.filter(a => !d.auftraege.some(x => x.id === a.id)).map(a => <button key={a.id} className="plan-karte agenda-zeile" onClick={() => setBearbeiten({...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString()})}><span>Ohne Platz</span><b>{a.fahrzeug?.kennzeichen || a.auftragsnr}</b><span>Einplanen</span></button>)}
-        </Card>
-      )}
-      {d && ansicht === 'tag' && (
-        <div className="plan-layout">
-          <div className="plan-raster card" style={{ '--spalten': d.buehnen.length + (d.anfragen.length ? 1 : 0) }}>
-            <div className="plan-kopfzeile">
-              <div />
-              {d.buehnen.map((b) => <div key={b.id}><b>{b.name}</b><span className="muted"> · {d.auftraege.filter((a) => a.buehne_id === b.id).length}</span></div>)}
-              {d.anfragen.length > 0 && <div><b>Anfragen</b></div>}
-            </div>
-            <div className="plan-koerper" style={{ height: (fenster[1] - fenster[0]) * PPM }}>
-              <div className="plan-zeiten">
-                {Array.from({ length: (fenster[1] - fenster[0]) / 60 + 1 }, (_, i) => <span key={i} style={{ top: i * 60 * PPM }}>{hm(fenster[0] + i * 60)}</span>)}
-              </div>
-              {d.buehnen.map((b) => (
-                <div key={b.id} data-ziel={`buehne:${b.id}`} className={`plan-spalte ${zug ? 'ziel' : ''} ${zug?.ziel?.id === `buehne:${b.id}` ? 'ueber' : ''}`}
-                  onClick={(e) => {
-                    if (e.target !== e.currentTarget) return
-                    const min = fenster[0] + Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / PPM) / raster) * raster
-                    setNeu({ termin: zeitAmTag(tag, min), buehne_id: b.id })
-                  }}>
-                  {Array.from({ length: (fenster[1] - fenster[0]) / 60 }, (_, i) => <i key={i} className="plan-linie" style={{ top: i * 60 * PPM }} />)}
-                  {zeiten && <i className="plan-zu" style={{ top: 0, height: Math.max(0, minuten(zeiten[0]) - fenster[0]) * PPM }} />}
-                  {zeiten && <i className="plan-zu" style={{ top: (minuten(zeiten[1]) - fenster[0]) * PPM, bottom: 0 }} />}
-                  {d.auftraege.filter((a) => a.buehne_id === b.id).map((a) => (
-                    <Block key={a.id} a={a} fenster={fenster} konflikt={konflikte.has(a.id)}
-                      weg={zug?.id === a.id} ziehen={ziehen} raster={raster} onDauer={(m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`)} onClick={() => setBearbeiten(a)} />
-                  ))}
-                  {istHeute(tag) && <JetztLinie fenster={fenster} />}
-                </div>
-              ))}
-              {d.anfragen.length > 0 && (
-                <div className="plan-spalte anfragen">
-                  {d.anfragen.map((t) => {
-                    const s = new Date(t.start); const top = (minutenAmTag(s) - fenster[0]) * PPM
-                    return (
-                      <button key={t.id} className="plan-block anfrage" style={{ top, height: Math.max(26, t.dauer_min * PPM - 2) }} onClick={() => setAnfrage(t)}>
-                        <b>{t.kennzeichen || t.name}</b><span>{uhr(t.start)} · {t.leistung}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-          <div data-ziel="ohne" className={zug?.ziel?.id === 'ohne' ? 'ueber' : ''}><Card title={`Ohne Platz (${d.ohne.length})`} className="plan-ohne">
-            <p className="muted" style={{ marginTop: 0, fontSize: '.84rem' }}>Auf eine Bühne ziehen oder antippen und Platz wählen. Mit dem Finger kurz halten, dann ziehen.</p>
-            {d.ohne.length === 0 && <div className="muted">Alles verplant ✔</div>}
-            {d.ohne.map((a) => (
-              <button key={a.id} className="plan-karte ziehbar" onPointerDown={(e) => ziehen(e, a.id, kz(a))} onClick={() => setBearbeiten({ ...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString() })}>
-                <b>{a.fahrzeug?.kennzeichen || a.auftragsnr}</b>
-                <span className="muted">{a.kunde?.anzeigename}{a.termin ? ` · ${datum(a.termin)} ${uhr(a.termin)}` : ''}</span>
-                <span>{(a.kundenwunsch || '').slice(0, 60)}</span>
-              </button>
-            ))}
-          </Card></div>
-        </div>
-      )}
-      <ZugSchild zug={zug} />
       {roh?.auftraege.length >= 1000 && <p className="hinweis">Sehr viele Termine: Es werden nur die ersten 1000 angezeigt.</p>}
-      {d && aktuell && ansicht === 'woche' && <WocheAnsicht {...gemeinsam} />}
+      {d && aktuell && ansicht === 'woche' && <WocheAnsicht {...gemeinsam} rasterWerte={rasterWerte} />}
       {d && aktuell && ansicht === 'monat' && <MonatAnsicht {...gemeinsam} tag={tag} plaetze={d.buehnen.length} />}
       {d && aktuell && ansicht === 'agenda' && <AgendaAnsicht {...gemeinsam} />}
       {bearbeiten && <TerminBearbeiten a={bearbeiten} buehnen={roh?.buehnen || []} onClose={() => setBearbeiten(null)}
@@ -282,51 +298,29 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
         onCheckin={() => nav(`/checkin?auftrag=${bearbeiten.id}`)} />}
       {anfrage && <AnfrageSchnell t={anfrage} firma={firma} onClose={() => setAnfrage(null)} zuAnfragen={() => { setAnfrage(null); zuAnfragen() }}
         onAngelegt={() => state.reload()} />}
+      {wann && <WannDialog {...wann} name={name(wann.a)} platzName={wann.platz && platzName(wann.platz)} zeiten={firma?.termin_zeiten?.[String(((wochentag(wann.tag) + 6) % 7) + 1)]} raster={raster}
+        belegt={wann.platz ? (roh?.auftraege || []).filter((x) => x.id !== wann.a.id && x.buehne_id === wann.platz && isoDatum(new Date(x.termin)) === isoDatum(wann.tag)).map((x) => { const v = minutenAmTag(new Date(x.termin)); return { von: v, bis: v + Number(x.dauer_min || 60) } }) : []}
+        onClose={() => setWann(null)} onWahl={(min) => { setWann(null); hinlegen(wann.a, { ...wann, min }) }} />}
       {neu && <NeuerAuftrag vorgabe={neu} onClose={() => setNeu(null)} onSaved={() => { setNeu(null); state.reload() }} />}
     </>
   )
 }
 
-const PPM = 1.3 // Pixel je Minute
-const istHeute = (t) => tagStart(t).getTime() === tagStart(new Date()).getTime()
-
-function JetztLinie({ fenster }) {
-  const [jetzt, setJetzt] = useState(new Date())
-  useEffect(() => { const t = setInterval(() => setJetzt(new Date()), 60000); return () => clearInterval(t) }, [])
-  const m = minutenAmTag(jetzt)
-  if (m < fenster[0] || m > fenster[1]) return null
-  return <i className="plan-jetzt" style={{ top: (m - fenster[0]) * PPM }} />
-}
-
-function Block({ a, fenster, konflikt, weg, ziehen, raster, onDauer, onClick }) {
-  const s = new Date(a.termin), frei = a.status !== 'abgerechnet'
-  const [dauer, setDauer] = useState(null)      // während am unteren Rand gezogen wird
-  const min = dauer ?? a.dauer_min
-  const top = (minutenAmTag(s) - fenster[0]) * PPM
-  const h = Math.max(26, min * PPM - 2)
-  /** Unteren Rand ziehen: Arbeit länger oder kürzer einplanen (nur Maus, sonst antippen und Dauer eintragen) */
-  const amRand = (e) => {
-    if (e.button > 0) return
-    e.preventDefault()
-    const y0 = e.clientY
-    let neu = a.dauer_min
-    const move = (ev) => { neu = Math.min(720, Math.max(raster, Math.round((a.dauer_min + (ev.clientY - y0) / PPM) / raster) * raster)); setDauer(neu) }
-    const weg = () => { ['pointermove', 'pointerup', 'pointercancel', 'keydown'].forEach((n) => window.removeEventListener(n, { pointermove: move, pointerup: ende, pointercancel: weg, keydown: esc }[n])); setDauer(null) }
-    const ende = () => { klickSchlucken(); const y = neu; weg(); if (y !== a.dauer_min) onDauer(y) }
-    const esc = (ev) => ev.key === 'Escape' && weg()
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', ende); window.addEventListener('pointercancel', weg); window.addEventListener('keydown', esc)
-  }
+/** Auf einen Tag gezogen (Monat, Agenda): Dort sieht man keine Uhrzeiten, also kurz fragen */
+function WannDialog({ a, tag, name, platzName, zeiten, raster, belegt, onClose, onWahl }) {
+  const alt = a.termin ? minutenAmTag(new Date(a.termin)) : null
+  const [frei, setFrei] = useState(alt == null ? '' : hm(alt))
   return (
-    <>
-      <button className={`plan-block ${konflikt ? 'konflikt' : ''} status-${a.status} ${frei ? 'ziehbar' : ''} ${weg ? 'weg' : ''}`} style={{ top, height: h, borderLeftColor: STATUS_FARBE[a.status] }}
-        onPointerDown={frei ? (e) => ziehen(e, a.id, a.fahrzeug?.kennzeichen || a.auftragsnr) : undefined} onClick={onClick}
-        title={`${a.auftragsnr} · ${a.kunde?.anzeigename || ''} · ${a.kundenwunsch || ''}`}>
-        <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}{a.aktionstag_id ? ' ★' : ''}{a.quelle === 'online' ? ' 🌐' : ''}</b>
-        <span>{uhr(a.termin)}–{uhr(new Date(s.getTime() + min * 60000))} · {STATUS_TEXT[a.status]}</span>
-        {h > 50 && <span className="muted">{(a.kundenwunsch || '').split('\n')[0].slice(0, 50)}</span>}
-      </button>
-      {frei && <span className="plan-rand" style={{ top: top + h - 7 }} onPointerDown={amRand} title="Ziehen: länger oder kürzer" aria-hidden="true" />}
-    </>
+    <Modal title={`${name}: ${tagText(tag)}`} onClose={onClose}
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!frei} onClick={() => onWahl(minuten(frei))}>Einplanen</Btn></>}>
+      <p style={{ marginTop: 0 }}>Um wie viel Uhr?{platzName ? ` (${platzName})` : ''}{alt != null && ` Bisher ${hm(alt)} Uhr.`}</p>
+      <div className="wann-zeiten">
+        {uhrzeiten({ zeiten, raster, dauer: Number(a.dauer_min || 60), belegt }).map((u) => (
+          <button key={u.min} type="button" className={`chip ${u.belegt ? 'belegt' : ''} ${u.min === alt ? 'an' : ''}`} onClick={() => onWahl(u.min)}>{hm(u.min)}{u.belegt && <small>belegt</small>}</button>
+        ))}
+      </div>
+      <Field label="Andere Uhrzeit"><input type="time" value={frei} onChange={(e) => setFrei(e.target.value)} /></Field>
+    </Modal>
   )
 }
 
@@ -377,7 +371,7 @@ async function terminZuAuftrag(t) {
 function AnfrageSchnell({ t, firma, onClose, zuAnfragen, onAngelegt }) {
   const nav = useNavigate()
   const [run, busy] = useAction()
-  const [auftragId, setAuftragId] = useState(null)
+  const [auftragId, setAuftragId] = useState(t.auftragId || null)   // schon beim Ziehen in den Plan angelegt
   const anlegen = (checkin) => run(async () => {
     const id = await terminZuAuftrag(t)
     onAngelegt?.()

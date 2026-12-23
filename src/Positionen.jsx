@@ -24,6 +24,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const [paket, setPaket] = useState(false)
   const [diktat, setDiktat] = useState(false)
   const [scan, setScan] = useState(false)
+  const [ek, setEk] = useState(() => { try { return localStorage.getItem('werkstatt.ek') !== 'aus' } catch { return true } })   // ausblenden, wenn der Kunde mitschaut
+  const ekUmschalten = () => { setEk(!ek); try { localStorage.setItem('werkstatt.ek', ek ? 'aus' : 'an') } catch { /* nur Komfort */ } }
   const klein = firma?.kleinunternehmer
   const naechste = () => (rows.length ? Math.max(...rows.map((p) => p.pos)) + 1 : 1)
 
@@ -53,7 +55,10 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
 
   const aendern = (p, feld, wert) => run(async () => {
     let v = wert
-    if (['menge', 'einzelpreis_netto', 'rabatt_prozent', 'ust_satz'].includes(feld)) {
+    if (feld === 'ek_netto') {
+      v = zahlLesen(wert) ?? null   // leer = Einkaufspreis unbekannt, nicht 0 €
+      if (v < 0) throw new Error('Der Einkaufspreis darf nicht negativ sein')
+    } else if (['menge', 'einzelpreis_netto', 'rabatt_prozent', 'ust_satz'].includes(feld)) {
       v = zahlLesen(wert) ?? 0
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
     }
@@ -98,7 +103,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     })
   })
 
-  const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', rabatt_prozent: 'Rabatt in Prozent' }
+  const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', ek_netto: 'Einkaufspreis', rabatt_prozent: 'Rabatt in Prozent' }
   const zahl = (p, feld, breite = 80) => locked
     ? null
     : <input defaultValue={zahlFeld(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal" aria-label={FELD[feld] || feld}
@@ -110,12 +115,14 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const saetze = ustSaetze(firma)
   const wareneinsatz = round2(sortiert.reduce((s, p) => s + (p.ek_netto ? p.menge * p.ek_netto : 0), 0))
 
+  const ohneEk = sortiert.filter((p) => p.ek_netto == null && p.einheit !== 'Std' && Number(p.einzelpreis_netto) > 0 && p.artikel_id).length
+
   return (
-    <Card title={titel}>
+    <Card title={titel} actions={<Btn className="small" aria-pressed={ek} onClick={ekUmschalten}>{ek ? 'EK ausblenden' : 'EK anzeigen'}</Btn>}>
       {!locked && (
         <div className="form" style={{ marginBottom: 12 }} key={key}>
           <SearchSelect label="Artikel / Teil hinzufügen" placeholder="Suchen: Name, Nr., EAN, Dimension …"
-            search={sucheArtikel} render={artikelText} onSelect={artikelHinzu} />
+            search={sucheArtikel} render={(a) => artikelText(a) + (ek && Number(a.ek_netto) ? ` · EK ${eur(a.ek_netto)}` : '')} onSelect={artikelHinzu} />
           <div className="field"><span>&nbsp;</span>
             <div className="actions">
               <Btn onClick={() => einfuegen({ bezeichnung: 'Arbeitszeit', menge: 1, einheit: 'Std', einzelpreis_netto: Number(firma.stundensatz_netto || 0) })} disabled={busy}>+ Arbeitszeit</Btn>
@@ -127,7 +134,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </div>
         </div>
       )}
-      <Table rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
+      <Table art="positionen-liste" rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
           <span className="pos-griffe">
             {sortiert.length > 1 && <span className="griff" title="Ziehen zum Umsortieren" aria-hidden="true" onPointerDown={(e) => !busy && ziehen(e, p.id, p.bezeichnung)}><Icon name="griff" size={18} /></span>}
@@ -135,13 +142,14 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span> : (
-          <input aria-label="Bezeichnung" defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} style={{ minWidth: 220 }}
+          <input aria-label="Bezeichnung" defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} className="pos-name"
             onBlur={(e) => e.target.value.trim() && e.target.value !== p.bezeichnung && aendern(p, 'bezeichnung', e.target.value.trim())} />) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
           <select aria-label="Einheit" value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>
             {['Stk', 'L', 'Std', 'Satz', 'Paar', 'kg', 'm', 'pausch.'].map((x) => <option key={x}>{x}</option>)}
           </select>) },
+        ...(ek ? [{ key: 'ek', label: 'EK', align: 'r', render: (p) => zahl(p, 'ek_netto', 80) ?? (p.ek_netto == null ? '–' : eur(p.ek_netto)) }] : []),
         { key: 'preis', label: 'Einzelpreis', align: 'r', render: (p) => zahl(p, 'einzelpreis_netto', 90) ?? eur(p.einzelpreis_netto) },
         { key: 'rabatt', label: 'Rabatt %', align: 'r', render: (p) => zahl(p, 'rabatt_prozent', 60) ?? (Number(p.rabatt_prozent) ? num(p.rabatt_prozent) : '') },
         { key: 'ust', label: 'USt', align: 'r', render: (p) => klein ? '0 %' : locked ? <>{p.ust_art ? UST_ARTEN[p.ust_art].label : `${num(p.ust_satz)} %`}{p.altteil_netto && <div className="muted" style={{ fontSize: '.8rem' }}>Altteil {eur(p.altteil_netto)}</div>}</> : (<div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
@@ -155,14 +163,15 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
                   onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>
             : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
           </div>) },
-        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <b>{eur(betrag(p))}</b> },
+        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <Btn className="small danger" onClick={() => loeschen(p)} title="Position löschen">✕</Btn> },
       ]} />
       <ZugSchild zug={zug} />
       {sortiert.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, marginTop: 12, flexWrap: 'wrap' }}>
           <div className="muted" style={{ fontSize: '.85rem' }}>
-            Wareneinsatz {eur(wareneinsatz)} · Rohertrag <b style={{ color: 'var(--text)' }}>{eur(netto - wareneinsatz)}</b>
+            {ek && <>Wareneinsatz (EK) {eur(wareneinsatz)} · Rohertrag <b style={{ color: 'var(--text)' }}>{eur(round2(netto - wareneinsatz))}</b></>}
+            {ek && ohneEk > 0 && <div>{ohneEk} {ohneEk === 1 ? 'Teil' : 'Teile'} ohne Einkaufspreis, der Rohertrag ist deshalb zu hoch.</div>}
           </div>
           <div className="summen">
             <div><span>Netto</span><span>{eur(netto)}</span></div>
