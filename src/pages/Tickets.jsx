@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { Badge, Btn, Field, Loading, Modal, Page, SearchSelect, useAction, useForm, useLoad } from '../ui'
+import { Badge, Btn, Field, Loading, Modal, Page, SearchSelect, useAction, useForm, useLoad, useToast } from '../ui'
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { kundeText, sucheKunden } from '../lib/daten'
 import { neuesAktualisieren } from '../lib/neues'
 import { useZiehen } from '../lib/ziehen'
+import ZugSchild from '../ZugSchild'
 import { autorName } from '../ChatThread'
 import { T_ART, T_PRIO, T_STATUS, filtern, sortiert, ticketNr, ueberfaellig } from '../lib/tickets'
 import { useAendern } from '../useAendern'
@@ -22,6 +23,7 @@ export default function Tickets() {
   const [run, busy] = useAction()
   const [text, setText] = useState('')
   const [wer, setWer] = useState('')
+  const toast = useToast()
   const [spalte, setSpalte] = useState('neu')   // am Handy eine Spalte auf einmal
   const state = useLoad(ticketsLaden)
   const team = useLoad(() => rpc('team_liste').catch(() => ({ ich: '', team: [] })))
@@ -34,7 +36,8 @@ export default function Tickets() {
     if (!t || t.status === status) return false
     await q(supabase.from('ticket').update({ status }).eq('id', id))
     neu()
-  }, `Verschoben: ${T_STATUS[status][0]}`)
+    toast.ok({ text: `Verschoben: ${T_STATUS[status][0]}`, zurueck: () => run(async () => { await q(supabase.from('ticket').update({ status: t.status }).eq('id', id)); neu() }) })
+  })
   const [zug, ziehen] = useZiehen((id, ziel) => setzen(id, ziel.id))
   const heute = isoDatum()
   const offen = params.get('id')
@@ -48,7 +51,7 @@ export default function Tickets() {
       <Loading state={state} />
       {state.data && <>
         <div className="ticket-reiter" role="group" aria-label="Status">
-          {Object.entries(T_STATUS).map(([k, [n]]) => <button key={k} type="button" aria-pressed={spalte === k} onClick={() => setSpalte(k)}>{n} <b>{sichtbar.filter((t) => t.status === k).length}</b></button>)}
+          {Object.entries(T_STATUS).map(([k, [n]]) => <button key={k} type="button" data-ziel={k} className={zug?.ziel?.id === k ? 'ueber' : ''} aria-pressed={spalte === k} onClick={() => setSpalte(k)}>{n} <b>{sichtbar.filter((t) => t.status === k).length}</b></button>)}
         </div>
         <div className="ticket-tafel">
           {Object.entries(T_STATUS).map(([k, [n, farbe]]) => {
@@ -57,8 +60,8 @@ export default function Tickets() {
               <section key={k} data-ziel={k} aria-label={n} className={`ticket-spalte ${spalte === k ? 'aktiv' : ''} ${zug?.ziel?.id === k ? 'ueber' : ''}`}>
                 <h2><Badge color={farbe}>{n}</Badge> <span className="muted">{l.length}</span></h2>
                 {l.map((t) => (
-                  <button key={t.id} type="button" className={`ticket-karte p-${t.prioritaet} ${zug?.id === t.id ? 'weg' : ''}`} disabled={busy} onClick={() => setParams({ id: t.id })}
-                    onPointerDown={(e) => e.pointerType === 'mouse' && ziehen(e, t.id, t.titel)}>
+                  <button key={t.id} type="button" className={`ticket-karte ziehbar p-${t.prioritaet} ${zug?.id === t.id ? 'weg' : ''}`} disabled={busy} onClick={() => setParams({ id: t.id })}
+                    onPointerDown={(e) => ziehen(e, t.id, t.titel)}>
                     <span className="ticket-kopf"><span className="mono">{ticketNr(t)}</span>{t.prioritaet !== 'normal' && <Badge color={T_PRIO[t.prioritaet][1]}>{T_PRIO[t.prioritaet][0]}</Badge>}</span>
                     <b>{t.titel}</b>
                     <small>{[T_ART[t.art], t.kunde?.anzeigename].filter(Boolean).join(' · ')}</small>
@@ -71,7 +74,7 @@ export default function Tickets() {
           })}
         </div>
       </>}
-      {zug && <div className="zug-schild" style={{ left: zug.x, top: zug.y }}>{zug.name}</div>}
+      <ZugSchild zug={zug} />
       {params.get('neu') && <TicketDialog key="neu" vorgabe={params} team={team.data} onClose={zu} onDone={() => { zu(); neu() }} />}
       {offen && <TicketLaden key={offen} id={offen} team={team.data} onClose={zu} onDone={neu} />}
     </Page>

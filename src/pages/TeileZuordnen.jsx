@@ -1,3 +1,5 @@
+import ZugSchild from '../ZugSchild'
+import { useZiehen } from '../lib/ziehen'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -15,7 +17,6 @@ export default function TeileZuordnen() {
   const [run, busy] = useAction()
   const [gewaehlt, setGewaehlt] = useState(null)   // position_id (Tippen statt Ziehen, z. B. am Tablet)
   const [getippt, setGetippt] = useState(false)     // am Handy dann nur dieses Teil zeigen, Aufträge direkt darunter
-  const [ueber, setUeber] = useState(null)          // Auftrag, über dem gerade gezogen wird
   const [mengen, setMengen] = useState({})
   const [suche, setSuche] = useState('')
   const [sucheA, setSucheA] = useState('')
@@ -74,12 +75,8 @@ export default function TeileZuordnen() {
     state.reload()
   }, 'Als Lagerware markiert')
 
-  const ablegen = (e, a) => {
-    e.preventDefault()
-    setUeber(null)
-    const id = e.dataTransfer.getData('text/plain')
-    if (id) zuordnen(id, a)
-  }
+  const [zug, ziehen] = useZiehen((id, z) => { const a = d?.auftraege.find((x) => x.id === z.id); if (a) zuordnen(id, a) },
+    { beginn: (id) => { setGetippt(false); setGewaehlt(id) } })
 
   return (
     <Page title="Teile zuordnen" sub="Teile aus Lieferscheinen und Rechnungen an laufende Aufträge hängen"
@@ -95,8 +92,8 @@ export default function TeileZuordnen() {
             {teile.map((t) => {
               const passt = d.auftraege.find((a) => a.id === t.passender_auftrag)
               return (
-                <div key={t.position_id} className={`teil-karte ${gewaehlt === t.position_id ? 'gewaehlt' : ''}`} draggable
-                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.position_id); e.dataTransfer.effectAllowed = 'copy'; setGetippt(false); setGewaehlt(t.position_id) }}
+                <div key={t.position_id} className={`teil-karte ziehbar ${gewaehlt === t.position_id ? 'gewaehlt' : ''}`}
+                  onPointerDown={(e) => ziehen(e, t.position_id, `${mengen[t.position_id] ?? mengeText(startmenge(t.rest))} × ${t.bezeichnung}`)}
                   onClick={(e) => {
                     const el = e.currentTarget, an = gewaehlt !== t.position_id
                     setGetippt(an); setGewaehlt(an ? t.position_id : null)
@@ -137,10 +134,8 @@ export default function TeileZuordnen() {
               const drin = (a.auftragsposition || []).filter((p) => p.wareneingang_position_id)
               const finPasst = aktiv?.fin && a.fahrzeug?.fin && a.fahrzeug.fin.toUpperCase() === aktiv.fin
               return (
-                <button key={a.id} className={`auftrag-ziel ${ueber === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
-                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; if (ueber !== a.id) setUeber(a.id) }}
-                  onDragLeave={() => setUeber((u) => (u === a.id ? null : u))}
-                  onDrop={(e) => ablegen(e, a)}
+                <button key={a.id} className={`auftrag-ziel ${zug?.ziel?.id === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
+                  data-ziel={a.id}
                   onClick={() => (aktiv ? zuordnen(aktiv.position_id, a) : nav(`/auftraege/${a.id}`))}>
                   <div className="teil-kopf">
                     <b>{kz(a)}</b>
@@ -158,6 +153,7 @@ export default function TeileZuordnen() {
           </Card>
         </div>
       )}
+      <ZugSchild zug={zug} />
       <div role="status" aria-live="polite">
         {popup && <div className="zuordnung-popup" key={popup.nr}>
           <div>

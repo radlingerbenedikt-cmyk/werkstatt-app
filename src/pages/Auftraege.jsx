@@ -21,6 +21,7 @@ import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '.
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
+import AuftragsTafel from '../AuftragsTafel'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK } from '../lib/annahme-werte'
@@ -36,6 +37,9 @@ export default function Auftraege() {
   const [filter, setFilter] = useState('offen')
   const [term, setTerm] = useState('')
   const [gr, setGr] = useState(null)
+  const [tafel, setTafel] = useState(() => { try { return localStorage.getItem('werkstatt-auftraege') === 'tafel' } catch { return false } })
+  const ansicht = (t) => { setTafel(t); try { localStorage.setItem('werkstatt-auftraege', t ? 'tafel' : 'liste') } catch { /* nur Komfort */ } }
+  const alsTafel = tafel && filter === 'offen'
   const [max, setMax] = useState(300)
   const state = useLoad(async () => {
     let s = supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)')
@@ -59,12 +63,14 @@ export default function Auftraege() {
           <option value="alle">Alle</option>
         </select>
         <input placeholder="Nr., Kunde, Kennzeichen, Text …" value={term} onChange={(e) => setTerm(e.target.value)} />
+        {filter === 'offen' && <div className="tabs" role="group" aria-label="Ansicht">{[[false, 'Liste'], [true, 'Tafel']].map(([k, l]) => <button key={l} type="button" aria-pressed={tafel === k} className={tafel === k ? 'aktiv' : ''} onClick={() => ansicht(k)}>{l}</button>)}</div>}
       </div>
-      {filter === 'offen' && state.data && <div className="chips ablauf-filter" role="group" aria-label="Nach nächstem Schritt filtern">
+      {alsTafel && <><Loading state={state} />{state.data && <AuftragsTafel auftraege={alle} onOeffnen={(a) => nav(`/auftraege/${a.id}`)} onGeaendert={state.reload} />}<AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" /></>}
+      {!alsTafel && filter === 'offen' && state.data && <div className="chips ablauf-filter" role="group" aria-label="Nach nächstem Schritt filtern">
         {[[null, 'Alle offenen'], ...Object.entries(GRUPPEN)].map(([k, l]) => <button key={l} type="button" className={`chip ${gr === k ? 'an' : ''}`} aria-pressed={gr === k} onClick={() => setGr(k)}>
           {l} <b>{k ? alle.filter((a) => gruppe(a) === k).length : alle.length}</b></button>)}
       </div>}
-      <Card>
+      {!alsTafel && <Card>
         <Loading state={state} />
         <Table empty={gr ? 'In diesem Schritt ist gerade nichts offen' : 'Keine Aufträge'} rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
           { key: 'auftragsnr', handy: 'l4', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
@@ -77,7 +83,7 @@ export default function Auftraege() {
           { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
         ]} />
         <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" />
-      </Card>
+      </Card>}
       {params.get('neu') && (
         <NeuerAuftrag kundeId={params.get('kunde')} fahrzeugId={params.get('fahrzeug')}
           onClose={() => setParams({})} onSaved={(a) => nav(`/auftraege/${a.id}`)} />

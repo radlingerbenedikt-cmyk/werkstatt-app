@@ -9,6 +9,8 @@ import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
+import ZugSchild from '../ZugSchild'
+import { klickSchlucken, useZiehen } from '../lib/ziehen'
 import { qrDataUrl } from '../lib/girocode'
 import { NeuerAuftrag } from './Auftraege'
 import AktionKalkulation from './AktionKalkulation'
@@ -68,7 +70,6 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
   const [bearbeiten, setBearbeiten] = useState(null)
   const [neu, setNeu] = useState(null)
   const [anfrage, setAnfrage] = useState(null)
-  const [ziehe, setZiehe] = useState(null)
   const [suchdauer, setSuchdauer] = useState(60)
   const [suchpuffer, setSuchpuffer] = useState(15)
   const { von, bis } = zeitraum(ansicht, tag)
@@ -107,12 +108,15 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     return [Math.floor(a / 60) * 60, Math.ceil(b / 60) * 60]
   }, [d, zeiten])
 
-  const verschieben = (auftrag, termin, buehneId, dauer) => run(async () => {
-    const upd = { termin: termin.toISOString(), buehne_id: buehneId }
-    if (dauer) upd.dauer_min = dauer
+  const setzen = (auftrag, upd, text) => run(async () => {
     await q(supabase.from('auftrag').update(upd).eq('id', auftrag.id))
     state.reload()
-  }, `${auftrag.fahrzeug?.kennzeichen || auftrag.auftragsnr} → ${datum(termin)}, ${uhr(termin)} Uhr`)
+  }, { text, zurueck: () => run(async () => {
+    await q(supabase.from('auftrag').update(Object.fromEntries(Object.keys(upd).map((k) => [k, auftrag[k]]))).eq('id', auftrag.id))
+    state.reload()
+  }, 'Termin ist wieder wie vorher') })
+  const kz = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
+  const verschieben = (a, termin, buehneId, dauer) => setzen(a, { termin: termin.toISOString(), buehne_id: buehneId, ...(dauer ? { dauer_min: dauer } : {}) }, `${kz(a)} → ${datum(termin)}, ${uhr(termin)} Uhr`)
 
   // Konflikte: zwei Aufträge gleichzeitig auf einem Platz
   const konflikte = new Set()
@@ -125,10 +129,27 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     })))
   }
 
-  const aufTag = (id, t) => {
-    const a = roh.auftraege.find((x) => x.id === id)
-    if (a && isoDatum(new Date(a.termin)) !== isoDatum(t)) verschieben(a, zeitAmTag(t, minutenAmTag(new Date(a.termin))), a.buehne_id)
+  const finden = (id) => [...(roh?.auftraege || []), ...(roh?.ohne || [])].find((x) => x.id === id)
+  const mittag = (k) => tagStart(`${k}T12:00:00Z`)
+  /** Uhrzeit an der Stelle, an der die Karte losgelassen wird. Ein Block behält den Griffpunkt, eine Karte ohne Platz beginnt am Zeiger. */
+  const minuteBei = (a, z) => {
+    const oben = z.y - (a.buehne_id ? z.dy : 0) - z.el.getBoundingClientRect().top
+    return Math.min(fenster[1] - raster, Math.max(fenster[0], fenster[0] + Math.round(oben / PPM / raster) * raster))
   }
+  const [zug, ziehen] = useZiehen((id, z) => {
+    const a = finden(id), [art, wert] = [z.id.split(':')[0], z.id.slice(z.id.indexOf(':') + 1)]
+    if (!a) return
+    if (art === 'ohne') { if (a.buehne_id) setzen(a, { buehne_id: null }, `${kz(a)}: ohne Platz`); return }
+    const neu = art === 'tag' ? zeitAmTag(mittag(wert), minutenAmTag(new Date(a.termin))) : zeitAmTag(tag, minuteBei(a, z))
+    const platzNeu = art === 'tag' ? a.buehne_id : wert
+    if (a.termin && neu.getTime() === new Date(a.termin).getTime() && platzNeu === a.buehne_id) return
+    verschieben(a, neu, platzNeu)
+  }, { text: (id, z) => {
+    const a = finden(id)
+    if (!a || z.id === 'ohne') return 'Ohne Platz'
+    if (z.id.startsWith('tag:')) return `${tagText(mittag(z.id.slice(4)))}, ${uhr(a.termin)} Uhr`
+    return `${roh.buehnen.find((b) => `buehne:${b.id}` === z.id)?.name}, ${hm(minuteBei(a, z))} Uhr`
+  } })
   const oeffnen = (x) => {
     if (x.art === 'termin') setBearbeiten(x.daten)
     else if (x.art === 'anfrage') setAnfrage(x.daten)
@@ -139,7 +160,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
     setNeu({ termin: zeitAmTag(t, z ? minuten(z[0]) : 480), buehne_id: platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id })
   }
   const zumTag = (t) => { setTag(t); setAnsicht(window.innerWidth < 800 ? 'liste' : 'tag') }
-  const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, onVerschieben: aufTag, onNeu: neuAm }
+  const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, zug, ziehen, onNeu: neuAm }
 
   return (
     <>
@@ -208,16 +229,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
                 {Array.from({ length: (fenster[1] - fenster[0]) / 60 + 1 }, (_, i) => <span key={i} style={{ top: i * 60 * PPM }}>{hm(fenster[0] + i * 60)}</span>)}
               </div>
               {d.buehnen.map((b) => (
-                <div key={b.id} className={`plan-spalte ${ziehe ? 'ziel' : ''}`}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    const a = [...d.auftraege, ...d.ohne].find((x) => x.id === e.dataTransfer.getData('text/plain'))
-                    setZiehe(null)
-                    if (!a) return
-                    const min = fenster[0] + Math.round(((e.clientY - e.currentTarget.getBoundingClientRect().top) / PPM) / raster) * raster
-                    verschieben(a, zeitAmTag(tag, min), b.id)
-                  }}
+                <div key={b.id} data-ziel={`buehne:${b.id}`} className={`plan-spalte ${zug ? 'ziel' : ''} ${zug?.ziel?.id === `buehne:${b.id}` ? 'ueber' : ''}`}
                   onClick={(e) => {
                     if (e.target !== e.currentTarget) return
                     const min = fenster[0] + Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / PPM) / raster) * raster
@@ -228,7 +240,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
                   {zeiten && <i className="plan-zu" style={{ top: (minuten(zeiten[1]) - fenster[0]) * PPM, bottom: 0 }} />}
                   {d.auftraege.filter((a) => a.buehne_id === b.id).map((a) => (
                     <Block key={a.id} a={a} fenster={fenster} konflikt={konflikte.has(a.id)}
-                      onDragStart={() => setZiehe(a.id)} onDragEnd={() => setZiehe(null)} onClick={() => setBearbeiten(a)} />
+                      weg={zug?.id === a.id} ziehen={ziehen} raster={raster} onDauer={(m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`)} onClick={() => setBearbeiten(a)} />
                   ))}
                   {istHeute(tag) && <JetztLinie fenster={fenster} />}
                 </div>
@@ -247,19 +259,20 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen }) {
               )}
             </div>
           </div>
-          <Card title={`Ohne Platz (${d.ohne.length})`} className="plan-ohne">
-            <p className="muted" style={{ marginTop: 0, fontSize: '.84rem' }}>Auf eine Bühne ziehen – oder antippen und Platz wählen.</p>
+          <div data-ziel="ohne" className={zug?.ziel?.id === 'ohne' ? 'ueber' : ''}><Card title={`Ohne Platz (${d.ohne.length})`} className="plan-ohne">
+            <p className="muted" style={{ marginTop: 0, fontSize: '.84rem' }}>Auf eine Bühne ziehen oder antippen und Platz wählen. Mit dem Finger kurz halten, dann ziehen.</p>
             {d.ohne.length === 0 && <div className="muted">Alles verplant ✔</div>}
             {d.ohne.map((a) => (
-              <button key={a.id} className="plan-karte" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); setZiehe(a.id) }} onDragEnd={() => setZiehe(null)} onClick={() => setBearbeiten({ ...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString() })}>
+              <button key={a.id} className="plan-karte ziehbar" onPointerDown={(e) => ziehen(e, a.id, kz(a))} onClick={() => setBearbeiten({ ...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString() })}>
                 <b>{a.fahrzeug?.kennzeichen || a.auftragsnr}</b>
                 <span className="muted">{a.kunde?.anzeigename}{a.termin ? ` · ${datum(a.termin)} ${uhr(a.termin)}` : ''}</span>
                 <span>{(a.kundenwunsch || '').slice(0, 60)}</span>
               </button>
             ))}
-          </Card>
+          </Card></div>
         </div>
       )}
+      <ZugSchild zug={zug} />
       {roh?.auftraege.length >= 1000 && <p className="hinweis">Sehr viele Termine: Es werden nur die ersten 1000 angezeigt.</p>}
       {d && aktuell && ansicht === 'woche' && <WocheAnsicht {...gemeinsam} />}
       {d && aktuell && ansicht === 'monat' && <MonatAnsicht {...gemeinsam} tag={tag} plaetze={d.buehnen.length} />}
@@ -285,18 +298,35 @@ function JetztLinie({ fenster }) {
   return <i className="plan-jetzt" style={{ top: (m - fenster[0]) * PPM }} />
 }
 
-function Block({ a, fenster, konflikt, onDragStart, onDragEnd, onClick }) {
-  const s = new Date(a.termin)
+function Block({ a, fenster, konflikt, weg, ziehen, raster, onDauer, onClick }) {
+  const s = new Date(a.termin), frei = a.status !== 'abgerechnet'
+  const [dauer, setDauer] = useState(null)      // während am unteren Rand gezogen wird
+  const min = dauer ?? a.dauer_min
   const top = (minutenAmTag(s) - fenster[0]) * PPM
-  const h = Math.max(26, a.dauer_min * PPM - 2)
+  const h = Math.max(26, min * PPM - 2)
+  /** Unteren Rand ziehen: Arbeit länger oder kürzer einplanen (nur Maus, sonst antippen und Dauer eintragen) */
+  const amRand = (e) => {
+    if (e.button > 0) return
+    e.preventDefault()
+    const y0 = e.clientY
+    let neu = a.dauer_min
+    const move = (ev) => { neu = Math.min(720, Math.max(raster, Math.round((a.dauer_min + (ev.clientY - y0) / PPM) / raster) * raster)); setDauer(neu) }
+    const weg = () => { ['pointermove', 'pointerup', 'pointercancel', 'keydown'].forEach((n) => window.removeEventListener(n, { pointermove: move, pointerup: ende, pointercancel: weg, keydown: esc }[n])); setDauer(null) }
+    const ende = () => { klickSchlucken(); const y = neu; weg(); if (y !== a.dauer_min) onDauer(y) }
+    const esc = (ev) => ev.key === 'Escape' && weg()
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', ende); window.addEventListener('pointercancel', weg); window.addEventListener('keydown', esc)
+  }
   return (
-    <button className={`plan-block ${konflikt ? 'konflikt' : ''} status-${a.status}`} style={{ top, height: h, borderLeftColor: STATUS_FARBE[a.status] }}
-      draggable={a.status !== 'abgerechnet'} onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.id); onDragStart() }} onDragEnd={onDragEnd} onClick={onClick}
-      title={`${a.auftragsnr} · ${a.kunde?.anzeigename || ''} · ${a.kundenwunsch || ''}`}>
-      <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}{a.aktionstag_id ? ' ★' : ''}{a.quelle === 'online' ? ' 🌐' : ''}</b>
-      <span>{uhr(a.termin)}–{uhr(new Date(s.getTime() + a.dauer_min * 60000))} · {STATUS_TEXT[a.status]}</span>
-      {h > 50 && <span className="muted">{(a.kundenwunsch || '').split('\n')[0].slice(0, 50)}</span>}
-    </button>
+    <>
+      <button className={`plan-block ${konflikt ? 'konflikt' : ''} status-${a.status} ${frei ? 'ziehbar' : ''} ${weg ? 'weg' : ''}`} style={{ top, height: h, borderLeftColor: STATUS_FARBE[a.status] }}
+        onPointerDown={frei ? (e) => ziehen(e, a.id, a.fahrzeug?.kennzeichen || a.auftragsnr) : undefined} onClick={onClick}
+        title={`${a.auftragsnr} · ${a.kunde?.anzeigename || ''} · ${a.kundenwunsch || ''}`}>
+        <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}{a.aktionstag_id ? ' ★' : ''}{a.quelle === 'online' ? ' 🌐' : ''}</b>
+        <span>{uhr(a.termin)}–{uhr(new Date(s.getTime() + min * 60000))} · {STATUS_TEXT[a.status]}</span>
+        {h > 50 && <span className="muted">{(a.kundenwunsch || '').split('\n')[0].slice(0, 50)}</span>}
+      </button>
+      {frei && <span className="plan-rand" style={{ top: top + h - 7 }} onPointerDown={amRand} title="Ziehen: länger oder kürzer" aria-hidden="true" />}
+    </>
   )
 }
 

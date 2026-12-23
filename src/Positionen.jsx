@@ -9,6 +9,8 @@ import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
 import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen, UST_ARTEN, ustSaetze } from './lib/steuer'
 import { PaketWahl } from './pages/Pakete'
 import DiktatPositionen from './DiktatPositionen'
+import ZugSchild from './ZugSchild'
+import { tauschFolge, useZiehen } from './lib/ziehen'
 import Scanner, { artikelZuCode } from './Scanner'
 
 /**
@@ -87,6 +89,15 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     onChange()
   })
 
+  // An eine andere Stelle ziehen: lauter Tausche mit dem Nachbarn, jeder für sich vollständig
+  const [zug, ziehen] = useZiehen((id, z) => {
+    const folge = tauschFolge(sortiert.map((x) => x.id), id, z.id, z.nach)
+    if (folge.length) run(async () => {
+      try { for (const nachbar of folge) await rpc('pos_tauschen', { p_tabelle: table, p_a: id, p_b: nachbar }) }
+      finally { onChange() }
+    })
+  })
+
   const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', rabatt_prozent: 'Rabatt in Prozent' }
   const zahl = (p, feld, breite = 80) => locked
     ? null
@@ -116,9 +127,10 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </div>
         </div>
       )}
-      <Table rows={sortiert} empty="Noch keine Positionen" cols={[
+      <Table rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
-          <span style={{ whiteSpace: 'nowrap' }}>
+          <span className="pos-griffe">
+            {sortiert.length > 1 && <span className="griff" title="Ziehen zum Umsortieren" aria-hidden="true" onPointerDown={(e) => !busy && ziehen(e, p.id, p.bezeichnung)}><Icon name="griff" size={18} /></span>}
             <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben" aria-label="Position nach oben">▲</button>
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
@@ -146,6 +158,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
         { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <b>{eur(betrag(p))}</b> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <Btn className="small danger" onClick={() => loeschen(p)} title="Position löschen">✕</Btn> },
       ]} />
+      <ZugSchild zug={zug} />
       {sortiert.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, marginTop: 12, flexWrap: 'wrap' }}>
           <div className="muted" style={{ fontSize: '.85rem' }}>

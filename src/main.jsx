@@ -3,6 +3,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
+import DateiAblage from './DateiAblage'
 import { DialogProvider, ToastProvider } from './ui'
 import './lib/theme'
 import Absturz, { fehlerBeobachten } from './Absturz'
@@ -14,6 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <HashRouter>
       <ToastProvider>
+        <DateiAblage />
         <DialogProvider>
           <Absturz zurueck={false}><App /></Absturz>
         </DialogProvider>

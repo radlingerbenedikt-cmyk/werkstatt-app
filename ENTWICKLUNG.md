@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 483 – Ziehen und Ablegen überall, auch mit dem Finger
+- `src/lib/ziehen.js` (`useZiehen`) ist jetzt der einzige Weg zum Ziehen. Das Browser-eigene `draggable` ist raus, es geht nicht mit dem Finger. Finger: 350 ms halten, an Griffen (`touch-action: none`) sofort. Escape bricht ab.
+- **Terminplan:** Tag, Woche, Monat und Agenda. Das Schild zeigt Platz und Uhrzeit vor dem Loslassen. Im Tag: unteren Rand ziehen ändert die Dauer (Maus), Karte auf „Ohne Platz“ nimmt sie von der Bühne.
+- **Aufträge → Tafel** (`src/AuftragsTafel.jsx`): Angenommen, In Arbeit, Fertig. Zurück aus „Fertig“ leert `fertig_am` und `benachrichtigt_am`. Die Arbeitszeit-Uhr startet hier absichtlich nicht (sonst liefe sie auf den Namen im Büro), angehalten wird sie.
+- **Positionen** in Auftrag und Rechnungsentwurf am Griff umsortieren (`tauschFolge` + `pos_tauschen`), die Pfeile bleiben.
+- **Dateien** vom Computer auf jede Seite mit Datei-Feld ziehen (`src/DateiAblage.jsx`, `src/lib/dateiziel.js`). Bei mehreren passenden Feldern wird nicht geraten. Daneben abgelegt öffnet der Browser die Datei nicht mehr.
+- **Rückgängig** in der Meldung: `toast.ok({ text, zurueck })`, acht Sekunden, verschwindet beim Seitenwechsel.
+- Tests: `tests/ziehen.test.js`, `tests/e2e/ziehen.spec.js` (auch echte Berührungen).
+
 ## Stand 482 – Zehn Skins zur Auswahl
 - Einstellungen → Darstellung → Aussehen. Gilt je Gerät (`localStorage` `werkstatt-skin`), auch ohne das Recht „Einstellungen“.
 - `src/lib/skins.js` (Name, Vorschau), `src/skins.css` (Farben, Formen), `src/SkinWahl.jsx`. Acht Skins haben eine helle und eine dunkle Fassung, „Nachtschicht“ und „Carbon Rot“ sind immer dunkel.

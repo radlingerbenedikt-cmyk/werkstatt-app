@@ -12,21 +12,12 @@ export const ART = { termin: 'Termin', anfrage: 'Online-Anfrage', ausgabe: 'Leih
 const ZEICHEN = { anfrage: '?', ausgabe: '↗', rueckgabe: '↙', abholung: '✓' }
 const ziehbar = (e) => e.art === 'termin' && ['angenommen', 'in_arbeit', 'fertig'].includes(e.daten.status)
 
-/** Ein Tag als Ablageziel: Termin hierher ziehen behält Uhrzeit und Platz */
-function ablage(tag, setUeber, onVerschieben) {
-  const k = isoDatum(tag)
-  return {
-    onDragOver: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setUeber(k) },
-    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setUeber((u) => (u === k ? null : u)) },
-    onDrop: (e) => { e.preventDefault(); setUeber(null); const id = e.dataTransfer.getData('text/plain'); if (id) onVerschieben(id, tag) },
-  }
-}
-
-function Eintrag({ e, konflikte, onClick, lang, platz }) {
+/** Termine lassen sich auf einen anderen Tag ziehen (data-ziel="tag:…"), Uhrzeit und Platz bleiben */
+function Eintrag({ e, konflikte, onClick, lang, platz, ziehen }) {
   const status = e.art === 'termin' ? `st-${e.daten.status}` : ''
   return (
-    <button type="button" className={`kal-eintrag art-${e.art} ${status} ${konflikte.has(e.daten.id) && e.art === 'termin' ? 'konflikt' : ''} ${lang ? 'lang' : ''}`}
-      draggable={ziehbar(e)} onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', e.daten.id); ev.dataTransfer.effectAllowed = 'move' }}
+    <button type="button" className={`kal-eintrag art-${e.art} ${status} ${konflikte.has(e.daten.id) && e.art === 'termin' ? 'konflikt' : ''} ${lang ? 'lang' : ''} ${ziehbar(e) ? 'ziehbar' : ''}`}
+      onPointerDown={ziehbar(e) ? (ev) => ziehen(ev, e.daten.id, e.titel) : undefined}
       onClick={() => onClick(e)} title={`${uhr(e.zeit)} ${ART[e.art]}: ${e.titel} ${e.sub}`}>
       <span className="mono">{uhr(e.zeit)}</span>
       <b>{ZEICHEN[e.art] && <i aria-hidden="true">{ZEICHEN[e.art]} </i>}{e.titel}</b>
@@ -37,8 +28,7 @@ function Eintrag({ e, konflikte, onClick, lang, platz }) {
 
 const Balken = ({ p }) => p == null ? null : <div className="balken" title={`${p} % belegt`}><span style={{ width: `${p}%`, background: p > 90 ? 'var(--err)' : p > 70 ? 'var(--warn)' : 'var(--ok)' }} /></div>
 
-export function MonatAnsicht({ tag, von, bis, jeTag, auftraege, zeiten, plaetze, konflikte, onTag, onEintrag, onVerschieben, onNeu }) {
-  const [ueber, setUeber] = useState(null)
+export function MonatAnsicht({ tag, von, bis, jeTag, auftraege, zeiten, plaetze, konflikte, onTag, onEintrag, zug, ziehen, onNeu }) {
   const [gewaehlt, setGewaehlt] = useState(null)      // am Handy: Liste des angetippten Tages unter dem Monat
   const monat = isoDatum(tag).slice(0, 7)
   const wahl = gewaehlt?.startsWith(monat) ? gewaehlt : isoDatum().startsWith(monat) ? isoDatum() : `${monat}-01`
@@ -52,14 +42,14 @@ export function MonatAnsicht({ tag, von, bis, jeTag, auftraege, zeiten, plaetze,
           const k = isoDatum(t), l = jeTag[k] || [], frei = feiertag(t), p = auslastung(auftraege, t, zeiten, plaetze)
           return [
             wochentag(t) === 1 && <div key={`kw${k}`} className="kal-kw">{kalenderwoche(t)}</div>,
-            <div key={k} className={`kal-tag ${k.startsWith(monat) ? '' : 'fremd'} ${heute(t) ? 'heute' : ''} ${p == null ? 'zu' : ''} ${ueber === k ? 'ueber' : ''} ${wahl === k ? 'wahl' : ''}`} {...ablage(t, setUeber, onVerschieben)}>
+            <div key={k} className={`kal-tag ${k.startsWith(monat) ? '' : 'fremd'} ${heute(t) ? 'heute' : ''} ${p == null ? 'zu' : ''} ${zug?.ziel?.id === `tag:${k}` ? 'ueber' : ''} ${wahl === k ? 'wahl' : ''}`} data-ziel={`tag:${k}`}>
               <div className="kal-tag-kopf">
                 <button type="button" className="kal-zahl" aria-label={`${wt(t)} ${kurz(t)}${frei ? `, ${frei}` : ''}: ${l.length} Einträge, Tag öffnen`} onClick={() => onTag(t)}>{Number(k.slice(8))}</button>
                 {frei && <small>{frei}</small>}
                 <button type="button" className="kal-plus" aria-label={`Neuer Termin am ${kurz(t)}`} onClick={() => onNeu(t)}>+</button>
               </div>
               <div className="kal-eintraege">
-                {l.slice(0, l.length > 4 ? 3 : 4).map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} />)}
+                {l.slice(0, l.length > 4 ? 3 : 4).map((e) => <Eintrag key={e.schluessel} ziehen={ziehen} e={e} konflikte={konflikte} onClick={onEintrag} />)}
                 {l.length > 4 && <button type="button" className="link kal-mehr" onClick={() => onTag(t)}>+ {l.length - 3} weitere</button>}
               </div>
               <Balken p={p} />
@@ -72,15 +62,14 @@ export function MonatAnsicht({ tag, von, bis, jeTag, auftraege, zeiten, plaetze,
       </div>
       <Card className="kal-wahl" title={`${wt(wahlTag)} ${kurz(wahlTag)}${feiertag(wahlTag) ? ` · ${feiertag(wahlTag)}` : ''}`}
         actions={<><button type="button" className="btn small" onClick={() => onTag(wahlTag)}>Tag öffnen</button><button type="button" className="btn small primary" onClick={() => onNeu(wahlTag)}>+ Termin</button></>}>
-        {(jeTag[wahl] || []).map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} lang />)}
+        {(jeTag[wahl] || []).map((e) => <Eintrag key={e.schluessel} ziehen={ziehen} e={e} konflikte={konflikte} onClick={onEintrag} lang />)}
         {!jeTag[wahl] && <p className="muted">Nichts eingetragen.</p>}
       </Card>
     </>
   )
 }
 
-export function WocheAnsicht({ von, bis, jeTag, auftraege, buehnen, zeiten, konflikte, onTag, onEintrag, onVerschieben, onNeu }) {
-  const [ueber, setUeber] = useState(null)
+export function WocheAnsicht({ von, bis, jeTag, auftraege, buehnen, zeiten, konflikte, onTag, onEintrag, zug, ziehen, onNeu }) {
   // Sonntag nur, wenn etwas eingetragen oder geöffnet ist
   const tage = tageVon(von, bis).filter((t) => wochentag(t) !== 0 || jeTag[isoDatum(t)] || zeiten?.['7'])
   return (
@@ -88,12 +77,12 @@ export function WocheAnsicht({ von, bis, jeTag, auftraege, buehnen, zeiten, konf
       {tage.map((t) => {
         const k = isoDatum(t), l = jeTag[k] || [], p = auslastung(auftraege, t, zeiten, buehnen.length)
         return (
-          <div key={k} className={`card plan-tag ${heute(t) ? 'heute' : ''} ${ueber === k ? 'ueber' : ''}`} {...ablage(t, setUeber, onVerschieben)}>
+          <div key={k} className={`card plan-tag ${heute(t) ? 'heute' : ''} ${zug?.ziel?.id === `tag:${k}` ? 'ueber' : ''}`} data-ziel={`tag:${k}`}>
             <button className="plan-tag-kopf" onClick={() => onTag(t)}>
               <b>{wt(t)} {kurz(t)}</b><span className="muted">{feiertag(t) || (p == null ? 'geschlossen' : `${p} % belegt`)}</span>
             </button>
             <Balken p={p} />
-            {l.map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} lang platz={e.art === 'termin' && (buehnen.find((b) => b.id === e.daten.buehne_id)?.name || 'ohne Platz')} />)}
+            {l.map((e) => <Eintrag key={e.schluessel} ziehen={ziehen} e={e} konflikte={konflikte} onClick={onEintrag} lang platz={e.art === 'termin' && (buehnen.find((b) => b.id === e.daten.buehne_id)?.name || 'ohne Platz')} />)}
             <button type="button" className="link kal-neu" onClick={() => onNeu(t)}>+ Termin</button>
           </div>
         )
@@ -102,18 +91,18 @@ export function WocheAnsicht({ von, bis, jeTag, auftraege, buehnen, zeiten, konf
   )
 }
 
-export function AgendaAnsicht({ von, bis, jeTag, buehnen, konflikte, onTag, onEintrag }) {
+export function AgendaAnsicht({ von, bis, jeTag, buehnen, konflikte, onTag, onEintrag, zug, ziehen }) {
   const tage = tageVon(von, bis).filter((t) => jeTag[isoDatum(t)] || feiertag(t) || heute(t))
   return (
     <Card title="Die nächsten 14 Tage">
       {tage.map((t) => {
         const l = jeTag[isoDatum(t)] || []
         return (
-          <section key={isoDatum(t)} className={`kal-agenda-tag ${heute(t) ? 'heute' : ''}`}>
+          <section key={isoDatum(t)} data-ziel={`tag:${isoDatum(t)}`} className={`kal-agenda-tag ${heute(t) ? 'heute' : ''} ${zug?.ziel?.id === `tag:${isoDatum(t)}` ? 'ueber' : ''}`}>
             <button type="button" className="kal-agenda-datum" onClick={() => onTag(t)}><b>{Number(isoDatum(t).slice(8))}</b><span>{wt(t)}{heute(t) ? ' · heute' : ''}</span></button>
             <div>
               {feiertag(t) && <div className="muted">{feiertag(t)}</div>}
-              {l.map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} lang platz={e.art === 'termin' && (buehnen.find((b) => b.id === e.daten.buehne_id)?.name || 'ohne Platz')} />)}
+              {l.map((e) => <Eintrag key={e.schluessel} ziehen={ziehen} e={e} konflikte={konflikte} onClick={onEintrag} lang platz={e.art === 'termin' && (buehnen.find((b) => b.id === e.daten.buehne_id)?.name || 'ohne Platz')} />)}
               {!l.length && !feiertag(t) && <div className="muted">Keine Termine</div>}
             </div>
           </section>

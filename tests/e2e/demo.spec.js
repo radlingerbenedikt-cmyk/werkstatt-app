@@ -95,10 +95,10 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
       await expect(wahl.getByRole('button', { name: n, exact: true })).toHaveAttribute('aria-pressed', 'true')
     }
     // auf einen Termin nach heute warten, dann einen Tag weiter ziehen
-    const tage = page.locator('.kal-tag'), mit = tage.filter({ has: page.locator('.kal-eintrag.st-angenommen[draggable=true]') })
+    const tage = page.locator('.kal-tag'), mit = tage.filter({ has: page.locator('.kal-eintrag.st-angenommen.ziehbar') })
     await expect(mit.first()).toBeVisible()
     const von = await mit.first().evaluate((e) => [...document.querySelectorAll('.kal-tag')].indexOf(e))
-    const eintrag = tage.nth(von).locator('.kal-eintrag.st-angenommen[draggable=true]').first()
+    const eintrag = tage.nth(von).locator('.kal-eintrag.st-angenommen.ziehbar').first()
     const text = await eintrag.locator('b').innerText(), zeit = await eintrag.locator('.mono').innerText()
     await eintrag.dragTo(tage.nth(von + 8 < await tage.count() ? von + 8 : von - 1))
     await expect(page.locator('.toast.ok', { hasText: text })).toContainText(zeit)

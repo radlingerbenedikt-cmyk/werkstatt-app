@@ -4,6 +4,7 @@ import Icon from './Icon'
 import { bausteinRecht, darf } from './lib/rechte'
 import { MODULES, PRESETS, artVon, groessenFuer, neueAnsicht, neueNotiz, schieben, setzen, vorlage } from './lib/dashboardLayout'
 import { useZiehen } from './lib/ziehen'
+import ZugSchild from './ZugSchild'
 
 /** Übersicht selbst bauen: Bausteine hineinziehen, umsortieren, Größe wählen. Alles geht auch per Antippen und Tastatur. */
 export default function DashboardUmbau({ stand, setStand, zeigen, fertig }) {
@@ -62,7 +63,7 @@ export default function DashboardUmbau({ stand, setStand, zeigen, fertig }) {
         ))}
         <div data-ziel="ende" className={`umbau-ende ${ziel?.id === 'ende' ? 'ueber' : ''}`}>{l.length ? 'Hier ablegen: ans Ende' : 'Ziehe einen Baustein hierher oder tippe ihn an'}</div>
       </div>
-      {zug && <div className="zug-schild" style={{ left: zug.x, top: zug.y }}>{zug.name}</div>}
+      <ZugSchild zug={zug} />
       <p className="nur-vorlesen" role="status">{ansage}</p>
     </div>
   )
