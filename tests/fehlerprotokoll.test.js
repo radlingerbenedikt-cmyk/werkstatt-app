@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fehlerMelden, fehlerOrt, fehlerSenden, fehlerVergessen, geraeteArt, nachladeFehler } from '../src/lib/fehlerprotokoll.js'
+import { fehlerMelden, fehlerOrt, fehlerSenden, fehlerVergessen, geraeteArt, nachladeFehler, startMelden } from '../src/lib/fehlerprotokoll.js'
 import { linkErgebnis, passwortFehler, passwortPruefen } from '../src/lib/passwort.js'
 import { heuteZuTun } from '../src/lib/heuteZuTun.js'
 
@@ -28,4 +28,11 @@ test('Passwort: Regeln, Link-Rückkehr, Meldungen', () => {
   assert.equal(linkErgebnis('#access_token=x&type=recovery'), 'neu'); assert.equal(linkErgebnis('#error=access_denied&error_code=otp_expired'), 'abgelaufen')
   assert.equal(linkErgebnis('#/kunden?type=recovery'), null); assert.equal(linkErgebnis(''), null)
   assert.match(passwortFehler('New password should be different from the old password.'), /anderes/)
+})
+
+test('Langsamer Start: nur auffällige Zeiten, in Stufen', async () => {
+  const an = []; fehlerVergessen(); const aus = fehlerSenden((w) => { an.push(w) })
+  assert.deepEqual([4000, 16000, 17000, 45000, 3600000].map((ms) => startMelden(ms)), [false, true, false, true, false])
+  await Promise.resolve(); aus()
+  assert.match(an[0].p_text, /über 15 Sekunden/); assert.equal(an[0].p_ort, '/')
 })

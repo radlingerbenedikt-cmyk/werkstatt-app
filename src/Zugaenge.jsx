@@ -4,6 +4,8 @@ import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from 
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
+import { RechteWaehlen } from './Rechte'
+import { rechteMerken, rechteText } from './lib/rechte'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
 import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText, zugangAuswerten } from './lib/zugang'
 
@@ -12,6 +14,7 @@ export default function Zugaenge() {
   const dialog = useDialog()
   const [run, busy] = useAction()
   const [stand, setStand] = useState(null)
+  const [wahl, setWahl] = useState(null)
   const state = useLoad(async () => {
     const { data, error } = await supabase.rpc('zugang_liste')
     if (error?.code === 'PGRST202') return { fehlt: true }
@@ -29,6 +32,7 @@ export default function Zugaenge() {
     const { data, error } = await supabase.rpc('zugang_setzen', { p_user: k.id, p_frei: frei })
     if (error) throw new Error(error.message)
     setStand(data)
+    if (frei) { const n = data.konten?.find((x) => x.id === k.id); if (n?.rechte && n.rolle !== 'chef') setWahl(k.id) }   // neue Konten beginnen ohne Rechte: gleich fragen
   }, frei ? 'Konto freigeschaltet' : 'Zugang gesperrt')
 
   const aendern = (name, args, frage, ok) => run(async () => {
@@ -36,9 +40,11 @@ export default function Zugaenge() {
     const { data, error } = await supabase.rpc(name, args)
     if (error) throw new Error(error.message)
     setStand(data)
+    return true
   }, ok)
   const chef = daten?.chef !== false        // vor Migration 065 darf jedes Konto verwalten
   const mitRollen = daten?.chef !== undefined
+  const waehlen = chef && daten?.konten?.find((k) => k.id === wahl && k.freigeschaltet && k.rolle !== 'chef' && k.rechte)
 
   return (
     <Card title="Zugänge und Sicherheit" actions={<Btn className="small" onClick={() => { setStand(null); state.reload() }}>Aktualisieren</Btn>}>
@@ -63,7 +69,7 @@ export default function Zugaenge() {
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql, 070_eigene_pruefung.sql und 073_notsperre_zeiten.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql, 070_eigene_pruefung.sql und 073_notsperre_zeiten.sql, zuletzt 096_rechte.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
       {chef && (daten?.konten || []).some((k) => ruht(k)) && <div className="hinweis">Seit über 90 Tagen nicht neu angemeldet: {daten.konten.filter((k) => ruht(k)).map((k) => k.email).join(', ')}. Wird der Zugang noch gebraucht? Sonst bitte sperren.</div>}
       {daten?.konten && (
@@ -74,14 +80,18 @@ export default function Zugaenge() {
             { key: 'rolle', label: 'Rolle', handy: 'l2', render: (k) => !k.freigeschaltet ? '–' : chef && !k.ich
               ? <select aria-label={`Rolle von ${k.email}`} value={k.rolle} disabled={busy} onChange={(e) => aendern('zugang_rolle', { p_user: k.id, p_chef: e.target.value === 'chef' }, e.target.value === 'chef' ? `${k.email} zum Chef machen? Das Konto darf dann Zugänge verwalten und die Bankverbindung ändern.` : `${k.email} die Chef-Rechte nehmen?`, 'Rolle geändert')}><option value="mitarbeiter">Mitarbeiter</option><option value="chef">Chef</option></select>
               : k.rolle === 'chef' ? 'Chef' : 'Mitarbeiter' },
+            ...(daten.konten.some((k) => k.rechte) ? [{ key: 'rechte', label: 'Rechte', handy: 'l3', render: (k) => !k.freigeschaltet ? '–' : k.rolle === 'chef' ? 'Alles'
+              : <>{rechteText(k.rechte)} {chef && !k.ich && <Btn className="small" disabled={busy} aria-label={`Rechte von ${k.email} ändern`} onClick={() => setWahl(k.id)}>Ändern</Btn>}</> }] : []),
             { key: 'zwei_faktor', label: 'Zwei-Faktor', handy: 'r2', render: (k) => (k.zwei_faktor == null ? '–' : <Badge color={k.zwei_faktor ? 'gruen' : 'gelb'}>{k.zwei_faktor ? 'aktiv' : 'fehlt'}</Badge>) },
           ] : []),
-          { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', handy: 'l3', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
+          { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', handy: 'weg', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
           { key: 'aktion', label: '', handy: 'l4', render: (k) => k.ich || !chef ? null : k.freigeschaltet
             ? <span className="actions"><Btn className="small" disabled={busy} onClick={() => aendern('zugang_abmelden', { p_user: k.id }, `${k.email} auf allen Geräten abmelden? Danach ist eine neue Anmeldung nötig.`, 'Überall abgemeldet')}>Abmelden</Btn><Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn></span>
             : <Btn className="small" variant="primary" disabled={busy} onClick={() => setzen(k, true)}>Freischalten</Btn> },
         ]} />
       )}
+      {waehlen && <RechteWaehlen key={waehlen.id} konto={waehlen} busy={busy} schliessen={() => setWahl(null)}
+        speichern={async (p_rechte) => { if ((await aendern('zugang_rechte', { p_user: waehlen.id, p_rechte }, null, 'Rechte gespeichert')) === true) setWahl(null) }} />}
       {mitRollen && <Geraete />}
       {mitRollen && chef && <Protokoll />}
     </Card>
@@ -180,13 +190,13 @@ export function useZugang(aktiv, runde = 0) {
   useEffect(() => {
     if (!aktiv) return
     let lebt = true
-    supabase.rpc('zugang_ich').then((r) => lebt && setZ(zugangAuswerten(r)), () => lebt && setZ('frei'))
+    supabase.rpc('zugang_ich').then((r) => { if (!lebt) return; rechteMerken(r.data?.rechte); setZ(zugangAuswerten(r)) }, () => lebt && setZ('frei'))
     // Auch während der Arbeit nachsehen: Sperre und Fernabmeldung sollen nicht erst beim nächsten Start wirken
     let zuletzt = Date.now()
     const nachsehen = () => {
       if (document.hidden || !navigator.onLine || Date.now() - zuletzt < 60000) return
       zuletzt = Date.now()
-      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && n !== 'frei') setZ(n) }, () => {})
+      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && r.data?.rechte) rechteMerken(r.data.rechte); if (lebt && n !== 'frei') setZ(n) }, () => {})
     }
     const uhr = setInterval(nachsehen, 300000)
     document.addEventListener('visibilitychange', nachsehen)

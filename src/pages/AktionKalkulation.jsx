@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Field, Btn, useAction, useLoad } from '../ui'
 import { supabase, q, rpc } from '../supabase'
 import { eur } from '../lib/format'
+import { darf } from '../lib/rechte'
 import Oelpreis from './Oelpreis'
 import { aktionKalkulation } from '../lib/aktion-kalkulation'
 export default function AktionKalkulation({ ak, firma }) {
@@ -28,7 +29,7 @@ export default function AktionKalkulation({ ak, firma }) {
     </>}
     <Oelpreis ust={basis.ust} onUebernehmen={v=>setF(old=>({...old,preis:v.brutto,material:v.material}))}/>
     <h4>Soll-Ist-Vergleich</h4>
-    {ist.loading ? <p>Rechnungen werden geladen …</p> : ist.error ? <p>Rechnungsumsatz konnte nicht geladen werden.</p> : ist.data && <>
+    {!darf('rechnungen') ? <p className="muted">Dafür fehlt das Recht „Rechnungen“.</p> : ist.loading ? <p>Rechnungen werden geladen …</p> : ist.error ? <p>Rechnungsumsatz konnte nicht geladen werden.</p> : ist.data && <>
       <p>Festgeschriebener Umsatz netto: <b>{eur(ist.data.netto)}</b> · {ist.data.belege} Belege einschließlich Stornos</p>
       {k && <p>Abweichung zum aktuellen Plan netto: <b>{eur(Number(ist.data.netto)-k.netto)}</b></p>}
       <p className="muted">Alle verknüpften Belege unabhängig vom Rechnungsdatum. Kein Zahlungseingang und kein Ist-Gewinn.</p>

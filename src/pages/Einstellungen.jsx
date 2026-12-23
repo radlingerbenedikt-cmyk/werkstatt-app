@@ -1,3 +1,4 @@
+import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
 import { useState } from 'react'
@@ -27,6 +28,7 @@ const ZAHLEN = ['standard_ust', 'standard_zahlungsziel_tage', 'stundensatz_netto
   'mahn_frist_tage', 'mahn_gebuehr_2', 'mahn_gebuehr_3', 'basiszinssatz', 'erinnerung_hu_tage', 'bewertung_nach_tage', 'kostensatz_stunde', 'sicherung_tage', 'ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag', ...ARBEITSFELDER, ...PLANFELDER]
 
 export default function Einstellungen() {
+  const darf = useRechte()
   const { firma, reloadFirma } = useFirma()
   const aendern = useAendern(firma)
   const [f, set] = useForm(firma || {
@@ -54,6 +56,18 @@ export default function Einstellungen() {
     else await q(supabase.from('firma').insert({ ...daten, ...stand, id: 1 }))
     await reloadFirma()
   }, 'Firmendaten gespeichert')
+
+  const darstellung = (
+    <Card title="Darstellung">
+      <div className="zeile-zwischen" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="muted">Hell, dunkel oder automatisch wie das Gerät. Gilt nur für dieses Gerät.</span>
+        <ThemeSchalter flaeche />
+      </div>
+    </Card>
+  )
+  if (firma && !darf('einstellungen')) {
+    return <Page title="Einstellungen" sub="Dein Konto und dieses Gerät"><Zugaenge />{darstellung}<PushEinstellungen /></Page>
+  }
 
   return (
     <Page title="Einstellungen" sub="Firmendaten erscheinen auf jeder Rechnung">
@@ -104,12 +118,7 @@ export default function Einstellungen() {
         <p className="muted">Fixkosten ohne separat kalkulierten Unternehmerlohn. Leer = nicht festgelegt.</p>
         <div className="form">{PLANFELDER.map((k,i)=><In key={k} f={f} set={set} k={k} label={['Fixkosten pro Monat (€)','Unternehmerlohn je Anwesenheitsstunde (€)','Gewünschter Überschuss pro Monat (€)','Arbeitswochen pro Jahr'][i]} inputMode="decimal" />)}</div>
       </Card>
-      <Card title="Darstellung">
-        <div className="zeile-zwischen" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="muted">Hell, dunkel oder automatisch wie das Gerät. Gilt nur für dieses Gerät.</span>
-          <ThemeSchalter flaeche />
-        </div>
-      </Card>
+      {darstellung}
       {firma && <PushEinstellungen />}
       <Card title="Kunden binden" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
@@ -142,8 +151,8 @@ export default function Einstellungen() {
       {firma && <Datensicherung />}
       {firma && <Zugaenge />}
       {firma && <AppFehler />}
-      {firma && <Integritaet />}
-      {firma && <Export />}
+      {firma && darf('rechnungen') && <Integritaet />}
+      {firma && darf('rechnungen') && <Export />}
       {firma && <AuditLog />}
     </Page>
   )

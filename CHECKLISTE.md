@@ -34,4 +34,5 @@ Stand: 23.12.2026. **Da** = in App oder GitHub eingebaut und getestet. **Du** = 
 | Cookie-Hinweis | Entfällt | Keine Werbe- oder Statistik-Cookies, nur technisch Nötiges |
 | Besucherstatistik | Bewusst nicht | Bräuchte Einwilligung und bringt einer internen App nichts |
 | Suchmaschinen (Sitemap, strukturierte Daten) | Bewusst nicht | Die App ist auf „nicht aufnehmen“ gestellt. Das gehört auf die Firmen-Webseite |
-| Geschwindigkeit messen | Offen | Nur ein Test mit langsamem Netz, keine laufende Messung |
+| Geschwindigkeit messen | Da | Start über 15 Sekunden erscheint unter App-Fehler; Obergrenze für die Größe des Startpakets bei jedem Bauen |
+| Rechte je Mitarbeiter | Da | Einstellungen → Zugänge → Rechte (Migration 096) |

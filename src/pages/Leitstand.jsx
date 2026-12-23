@@ -12,6 +12,7 @@ import { leitstand } from '../lib/leitstand'
 import { fehlteile } from '../lib/fehlteile'
 import { werkstattaufgaben } from '../lib/werkstattaufgaben'
 import { werkstattassistent } from '../lib/werkstattassistent'
+import { darf } from '../lib/rechte'
 import Kapazitaet from './Kapazitaet'
 import Workflow from './Workflow'
 const MAX_AUFTRAEGE = 1000   // offene Aufträge; alles andere wird vollständig gelesen
@@ -47,7 +48,7 @@ export default function Leitstand({userId}){
  }),[])
  const d=state.data, k=d&&leitstand(d.auftraege,d.zeiten,new Date(d.stand))
  const material=d?.positionen?fehlteile(d.auftraege,d.positionen,d.artikel,d.bestand):null
- const aufgaben=d?.freigaben&&d?.rechnungen?werkstattaufgaben(k.liste,d.freigaben,d.rechnungen,d.stand):null
+ const aufgaben=d?.freigaben&&d?.rechnungen?werkstattaufgaben(k.liste,d.freigaben,d.rechnungen,d.stand).filter(x=>darf('rechnungen')||x.art!=='rechnung'):null
  const assistent=d&&werkstattassistent({aufgaben,material,auftraege:k.liste,posten:d.posten})
  const liste=k?.liste.filter(a=>filter==='alle'||(filter==='heute'&&a.heute&&a.status!=='fertig')||(filter==='ueber'&&a.ueber)||(filter==='fertig'&&a.status==='fertig'))||[]
  return <div className="leitstand"><h1>Werkstatt-Leitstand</h1><Kapazitaet/><Btn variant="primary" onClick={state.reload} disabled={state.loading}>Aktualisieren</Btn><Loading state={state}/>{d&&<>

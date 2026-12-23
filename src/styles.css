@@ -1115,3 +1115,11 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .sperr-tage input { width: 20px; height: 20px; }
 /* Hängender Vorgang: Text in voller Breite, Tasten darunter */
 @media (max-width: 700px) { .offline-leiste { flex-wrap: wrap; } .offline-leiste > span:first-child { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; } }
+
+/* Rechte je Mitarbeiter */
+.rechte-wahl { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0; min-width: 0; }
+.rechte-wahl legend { font-weight: 700; padding: 0 6px; overflow-wrap: anywhere; }
+.rechte-zeile { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; cursor: pointer; }
+.rechte-zeile input { width: 22px; height: 22px; flex: none; }
+.rechte-zeile small { display: block; color: var(--muted); }
+.rechte-wahl .btn[aria-pressed="true"] { border-color: var(--accent); }

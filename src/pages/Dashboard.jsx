@@ -11,6 +11,8 @@ import { appFehlerLaden } from '../AppFehler'
 import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
+import { useRechte } from '../Rechte'
+import { bausteinRecht } from '../lib/rechte'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
@@ -28,7 +30,9 @@ export default function Dashboard({ userId }) {
   const { firma } = useFirma()
   const [stand, setStand, speicherFehler] = useUebersicht(userId)
   const [edit, setEdit] = useState(false)
-  const ansicht = stand.ansichten.find((a) => a.id === stand.aktiv)
+  const darf = useRechte()
+  const gewaehlt = stand.ansichten.find((a) => a.id === stand.aktiv)
+  const ansicht = { ...gewaehlt, b: gewaehlt.b.filter((x) => darf(bausteinRecht(artVon(x.id)))) }
   const heute = new Date()
   const tag = isoDatum(heute)
   const qualitaetsKey = `werkstatt.qualitaet.v1:${userId}:${tag}`
@@ -220,7 +224,7 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
 
   return (
     <Page title={stand.ansichten.length > 1 ? ansicht.name : 'Übersicht'} sub={heute.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-      actions={<>{!edit && <Btn className="small" onClick={() => setEdit(true)}><Icon name="griff" size={16} /> Übersicht umbauen</Btn>}{d.kette == null ? <Badge color="rot">Hash-Prüfung nicht verfügbar</Badge> : (d.kette.length === 0
+      actions={<>{!edit && <Btn className="small" onClick={() => setEdit(true)}><Icon name="griff" size={16} /> Übersicht umbauen</Btn>}{!darf('rechnungen') ? null : d.kette == null ? <Badge color="rot">Hash-Prüfung nicht verfügbar</Badge> : (d.kette.length === 0
         ? <Badge color="gruen">✔ Belege unverändert</Badge>
         : <Badge color="rot">⚠ {d.kette.length} Integritätsproblem(e) – siehe Einstellungen</Badge>)}</>}>
       {speicherFehler && <p className="hinweis" role="alert">Deine Übersicht konnte gerade nicht im Konto gespeichert werden. Auf diesem Gerät bleibt sie erhalten.</p>}

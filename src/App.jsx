@@ -1,5 +1,7 @@
+import { KeinRecht, useRechte } from './Rechte'
+import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
-import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode, rueckkehr } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
@@ -11,7 +13,7 @@ import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
 import Absturz from './Absturz'
 import { PasswortNeu } from './Passwort'
-import { fehlerSenden } from './lib/fehlerprotokoll'
+import { fehlerSenden, startMelden } from './lib/fehlerprotokoll'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Kunden, { KundeDetail } from './pages/Kunden'
@@ -165,6 +167,7 @@ function useLeerlauf(aktiv, angemeldetAm) {
 }
 
 /** Nach der Anmeldung: nur freigeschaltete Konten (Migration 054) kommen in die App */
+const APP_GELADEN = performance.now()
 function Angemeldet({ session, demo }) {
   const echt = !demoMode && !session.dev
   const [runde, setRunde] = useState(0)
@@ -172,6 +175,10 @@ function Angemeldet({ session, demo }) {
   useLeerlauf(echt, session.user?.last_sign_in_at)
   const [neuesPasswort, setNeuesPasswort] = useState(echt && rueckkehr === 'neu')
   useEffect(() => (echt && zugang === 'frei' ? fehlerSenden((werte) => supabase.rpc('fehler_melden', werte)) : undefined), [echt, zugang])
+  // Zeit bis zur ersten Seite: Laden der App plus Prüfung des Zugangs, ohne die Zeit am Anmeldeformular
+  const beginn = useRef(performance.now()), verdeckt = useRef(document.hidden)
+  useEffect(() => { const f = () => { verdeckt.current = true }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  useEffect(() => { if (echt && zugang === 'frei' && !verdeckt.current) startMelden(APP_GELADEN + performance.now() - beginn.current, { version: __APP_STAND__ }) }, [echt, zugang])
   // PDF-Bausteine in Ruhe nachladen, damit Rechnung und Annahmeprotokoll auch bei schlechtem Netz gleich da sind
   useEffect(() => {
     if (zugang !== 'frei' || navigator.connection?.saveData) return
@@ -206,6 +213,9 @@ const NAV = [
 ]
 const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
 
+/** Menü ohne Bereiche, für die das Recht fehlt */
+const navFuer = (darf) => NAV.map((g) => ({ ...g, links: g.links.filter(([to]) => darf(seitenRecht(to))) })).filter((g) => g.links.length)
+
 /** Zahl neben einem Menüpunkt */
 function NavZahl({ n }) {
   return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} offen</span></span> : null
@@ -224,13 +234,15 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
     return () => window.removeEventListener('keydown', esc)
   }, [offen])
   const aktiv = (to) => navAktiv(loc.pathname, to)
-  const gruppen = navFiltern(NAV, navSuche)
-  const inMehr = !UNTEN.some(([to]) => aktiv(to))
-  const verborgen = NAV.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !UNTEN.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
+  const darf = useRechte(), nav = navFuer(darf)
+  const unten = UNTEN.map((l) => (darf(seitenRecht(l[0])) ? l : ['/auftraege', 'auftrag', 'Aufträge']))
+  const gruppen = navFiltern(nav, navSuche)
+  const inMehr = !unten.some(([to]) => aktiv(to))
+  const verborgen = nav.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !unten.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
   return (
     <>
       <nav className="mobil-leiste" aria-label="Hauptnavigation">
-        {UNTEN.map(([to, icon, text]) => (
+        {unten.map(([to, icon, text]) => (
           <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) && !offen ? 'active' : ''}>
             <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} /></span><span>{text}</span>
           </NavLink>
@@ -285,6 +297,7 @@ function Shell({ session, demo }) {
     .then((r) => { setFirmaFehler(null); setFirma(r.f ?? null) })
     .catch((e) => { setFirmaFehler(e); setFirma((alt) => (alt === undefined ? undefined : alt)) })
   const neues = useNeues(loc.pathname)
+  const darf = useRechte(), fehlt = darf(seitenRecht(loc.pathname)) ? null : seitenRecht(loc.pathname)
   const [suche, setSuche] = useState(false)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
@@ -318,7 +331,7 @@ function Shell({ session, demo }) {
             <span>{firma?.name || 'Werkstatt'}<small>{session.user?.email || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
           <SucheKnopf onClick={() => setSuche(true)} />
-          {NAV.map((g) => (
+          {navFuer(darf).map((g) => (
             <Fragment key={g.gruppe || 'start'}>
               {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
               {g.links.map(([to, icon, text]) => (
@@ -342,7 +355,7 @@ function Shell({ session, demo }) {
           {demo?.hinweis && <div className="hinweis" style={{ margin: '12px 28px 0' }}>{demo.hinweis}</div>}
           {ohneFirma ? (
             <Navigate to="/einstellungen" replace />
-          ) : (
+          ) : fehlt ? <KeinRecht recht={fehlt} /> : (
             <SeitenLaden><Routes>
               <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/kunden" element={<Kunden />} />

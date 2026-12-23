@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `095` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `096` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -65,6 +65,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `093_push_nur_mitarbeiter.sql` | Push-Nachrichten nur an Geräte freigeschalteter Konten, keine während der Notsperre |
 | `094_kein_veralteter_stand.sql` | Ein Gerät mit altem Stand überschreibt keine gebuchte Bankzuordnung, bestätigte Anfrage oder gelieferte Bestellung; Uhr hält bei „Fertig“ an |
 | `095_app_fehler.sql` | Abstürze der App landen ohne Namen und Kennzeichen beim Chef (Einstellungen → App-Fehler); Mitarbeiter sehen die Liste nicht |
+| `096_rechte.sql` | Neues Konto sieht keine Rechnungen und keine Bank; angekreuzte Bereiche gehen auf; Verkaufspreis ändern wird ohne „Preise“ abgelehnt |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

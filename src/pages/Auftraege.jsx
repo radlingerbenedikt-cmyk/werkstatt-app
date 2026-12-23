@@ -17,6 +17,7 @@ import ChatThread from '../ChatThread'
 import PdfViewer from '../PdfViewer'
 import { useFirma } from '../App'
 import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
+import { darf } from '../lib/rechte'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK } from '../lib/annahme-werte'
@@ -213,7 +214,7 @@ export function AuftragDetail() {
         {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && !rechnungen.length &&
           <Btn variant="danger" onClick={async () => { const n = await nichtGeliefert().then((l) => l.length, () => null); return (await dialog.confirm(n === null ? 'Auftrag stornieren? Ob noch bestellte Teile unterwegs sind, konnte gerade nicht geprüft werden.' : n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         {entwurf ? <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>
-          : !gesperrt && <Btn variant="primary" onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
+          : !gesperrt && darf('rechnungen') && <Btn variant="primary" onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
       </>}>
       <div className="grid2">
         <Card title="Kunde & Fahrzeug">

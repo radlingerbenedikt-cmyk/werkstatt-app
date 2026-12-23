@@ -18,6 +18,11 @@ export default defineConfig(({command, mode}) => {
     command === 'build' && mode !== 'demo' && { name: 'ohne-demo', enforce: 'pre',
       resolveId: (id) => (/\/demo\/pgrest\.js$/.test(id) ? '\0ohne-demo' : null),
       load: (id) => (id === '\0ohne-demo' ? "throw new Error('Demo ist hier nicht enthalten')" : null) },
+    // Startpaket klein halten: Am Handy mit schlechtem Netz zählt jede Sekunde
+    command === 'build' && mode !== 'demo' && { name: 'startgroesse', generateBundle(_, b) {
+      const kb = Math.round(Object.values(b).filter((c) => c.isEntry).reduce((n, c) => n + c.code.length, 0) / 1000)
+      if (kb > 1700) this.error(`Startpaket ist ${kb} kB groß, erlaubt sind 1700. Große Bausteine mit import() erst bei Bedarf laden.`)
+    } },
     sicherheitsheader({ supabaseUrl: mode === 'demo' ? null : env.VITE_SUPABASE_URL }),
     // Weder die interne App noch die Demo gehören in Suchmaschinen
     { name: 'demo-noindex', transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },

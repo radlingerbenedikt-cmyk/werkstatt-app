@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 478 – Rechte frei belegen
+- **Migration 096:** Sieben Rechte je Mitarbeiter, Chefs dürfen immer alles. Lesen über einschränkende Zeilenregeln (Rechnungen, Zahlungen, Mahnungen, Bank, Rechnungs-PDFs), Schreiben über Auslöser mit verständlicher Meldung.
+- Funktionen mit erhöhten Rechten prüfen selbst (`werkstatt_intern.recht_noetig`). Schutzprüfungen, die Rechnungen lesen, laufen auch für Konten ohne Rechnungsrecht (`auftrag_berechnet`).
+- **Neue Tabelle oder Funktion mit Geld?** Regel bzw. `recht_noetig` ergänzen und in `test_096.sql` aufnehmen.
+- **App:** Menü, Übersicht, Einstellungen und Knöpfe richten sich nach den Rechten (`src/lib/rechte.js`). Statt „0 €“ fehlt der Baustein.
+- **Geschwindigkeit:** langsame Starts unter App-Fehler, Obergrenze für das Startpaket.
+- Tests: `test_096.sql`, `rechte.test.js`, Praxisfall E10.
+
 ## Stand 477 – Checkliste vor dem Echtbetrieb
 - **[CHECKLISTE.md](CHECKLISTE.md):** 40 übliche Punkte mit Stand und dem, was nur der Betrieb selbst erledigen kann.
 - **Passwort:** „Zugang vergessen?“ auf der Anmeldeseite, „Passwort ändern“ in den Einstellungen (mindestens 12 Zeichen, nur nach Bestätigung). Danach sind alle anderen Geräte abgemeldet.

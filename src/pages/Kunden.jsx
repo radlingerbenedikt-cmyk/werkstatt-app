@@ -19,6 +19,7 @@ import Betriebsstoffe from './Betriebsstoffe'
 import Wartungsintervalle from './Wartungsintervalle'
 import { clean, datum, eur, num, pick } from '../lib/format'
 import { AUFTRAG_STATUS, sucheKunden } from '../lib/daten'
+import { darf } from '../lib/rechte'
 import { useAendern } from '../useAendern'
 
 const KUNDE_FELDER = ['typ', 'anrede', 'vorname', 'nachname', 'firmenname', 'strasse', 'plz', 'ort', 'land', 'telefon',
@@ -223,7 +224,7 @@ export function KundeDetail() {
           ]} />
           <AeltereLaden anzahl={auftraege.length} max={max} setMax={setMax} was="Aufträge" />
         </Card>
-        <Card title="Rechnungen">
+        {darf('rechnungen') && <Card title="Rechnungen">
           <Table rows={rechnungen} empty="Keine Rechnungen" onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
             { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge>Entwurf</Badge> },
             { key: 'rechnungsdatum', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
@@ -231,7 +232,7 @@ export function KundeDetail() {
             { key: 'summe_brutto', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
           ]} />
           <AeltereLaden anzahl={rechnungen.length} max={max} setMax={setMax} was="Rechnungen" />
-        </Card>
+        </Card>}
       </div>
       <Fahrzeugtechnik fahrzeuge={fahrzeuge} />
       <Wartungsintervalle fahrzeuge={fahrzeuge} />

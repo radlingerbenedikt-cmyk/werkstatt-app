@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Btn, Card, useDialog } from './ui'
 import Icon from './Icon'
+import { bausteinRecht, darf } from './lib/rechte'
 import { MODULES, PRESETS, artVon, groessenFuer, neueAnsicht, neueNotiz, schieben, setzen, vorlage } from './lib/dashboardLayout'
 import { useZiehen } from './lib/ziehen'
 
@@ -39,7 +40,7 @@ export default function DashboardUmbau({ stand, setStand, zeigen, fertig }) {
           </div>
         </div>
         {gruppen.map((g) => {
-          const frei = Object.entries(MODULES).filter(([id, m]) => m.gruppe === g && !da.has(id))
+          const frei = Object.entries(MODULES).filter(([id, m]) => darf(bausteinRecht(id)) && m.gruppe === g && !da.has(id))
           return frei.length > 0 && <div key={g} className="umbau-gruppe"><h3>{g}</h3><div>
             {frei.map(([id, m]) => <button key={id} type="button" className="baustein" onPointerDown={(e) => e.pointerType !== 'touch' && ziehen(e, id, m.name)} onClick={() => liste(setzen(l, echt(id), null), `${m.name} hinzugefügt`)}><Icon name="griff" size={16} />{m.name}<b aria-hidden="true">+</b></button>)}
           </div></div>

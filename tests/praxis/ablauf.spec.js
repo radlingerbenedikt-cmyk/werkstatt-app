@@ -313,6 +313,10 @@ test('C1 Neues Konto sieht nichts, bis der Chef es freischaltet', async ({ brows
   await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen')
   await seite.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: 'Freischalten' }).click()
   await expect(seite.locator('.toast.ok', { hasText: 'Konto freigeschaltet' })).toBeVisible()
+  // Neue Konten beginnen ohne Rechte, die Auswahl geht gleich auf. Für die nächsten Fälle: alles
+  await seite.getByRole('group', { name: 'Rechte von ' + MIT[0] }).getByRole('button', { name: 'Alles' }).click()
+  await knopf(seite, 'Rechte speichern').click()
+  await expect(seite.locator('.toast.ok', { hasText: 'Rechte gespeichert' })).toBeVisible()
   await wert.g.p.reload()
   await expect(wert.g.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
 })
@@ -837,4 +841,47 @@ test('E9 Absturz einer Seite: Meldung statt weißer Seite, Chef sieht ihn ohne N
   await expect(g.p.getByRole('dialog')).toHaveCount(0, { timeout: 20000 })
   expect((await s.sql("select count(*)::int n from lieferant where name = 'Langsam GmbH'"))[0].n).toBe(1)
   await g.k.close()
+})
+
+test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank lehnt den Rest ab', async ({ browser }) => {
+  const R = ['rechte@test.example', 'Rechte-Testwort-55']
+  await s.kontoAnlegen(...R)
+  const c = await neuesGeraet(browser), g = await neuesGeraet(browser)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(c.p, '/einstellungen')
+  const zeile = c.p.locator('tr', { hasText: R[0] }), wahl = c.p.getByRole('group', { name: 'Rechte von ' + R[0] })
+  await zeile.getByRole('button', { name: 'Freischalten' }).click()
+  await expect(wahl.getByRole('checkbox', { checked: true })).toHaveCount(0)
+  await knopf(c.p, 'Rechte speichern').click()
+  await expect(zeile).toContainText('Nur Werkstatt')
+
+  await anmelden(g.p, R)
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
+  await expect(menue.getByRole('link', { name: 'Check-in' })).toBeVisible()
+  for (const n of ['Rechnungen', 'Bank', 'Mahnwesen', 'Lieferanten', 'Inventur', 'Datenübernahme']) await expect(menue.getByRole('link', { name: n, exact: true })).toHaveCount(0)
+  await expect(g.p.getByText('Tagescockpit')).toHaveCount(0); await expect(g.p.getByText('Überfällige Rechnungen')).toHaveCount(0)
+  for (const h of ['/rechnungen', '/bank', '/wareneingang', '/inventur']) { await gehe(g.p, h); await expect(g.p.getByRole('heading', { name: 'Dafür fehlt dir ein Recht' })).toBeVisible() }
+  // Alles Übrige läuft ohne Fehler und ohne eine einzige Ablehnung
+  for (const h of ['/', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/chat', '/tickets', '/kunden', `/kunden/${wert.kunde}`, '/reifenhotel', '/kundenbindung', '/artikel', '/retouren', '/datenschutz', '/einstellungen']) {
+    g.f.length = 0; s.protokoll.length = 0
+    await gehe(g.p, h)
+    expect.soft(await g.p.locator('.fehler').allTextContents(), `Fehleranzeige ${h}`).toEqual([])
+    expect.soft(g.f, `Konsole ${h}`).toEqual([])
+    expect.soft(s.protokoll, `Abgelehnt ${h}`).toEqual([])
+  }
+  await expect(g.p.getByLabel('IBAN', { exact: true })).toHaveCount(0)
+  await expect(knopf(g.p, 'Passwort ändern')).toBeVisible()
+
+  // Chef gibt „Bank“ dazu: Rechnungen kommen mit, nach dem Neuladen ist beides da
+  await zeile.getByRole('button', { name: `Rechte von ${R[0]} ändern` }).click()
+  await wahl.getByRole('checkbox', { name: /^Bank/ }).check()
+  await expect(wahl.getByRole('checkbox', { name: /^Rechnungen/ })).toBeChecked()
+  await knopf(c.p, 'Rechte speichern').click()
+  await expect(zeile).toContainText('Rechnungen, Bank')
+  await g.p.reload()
+  await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toBeVisible()
+  await gehe(g.p, '/rechnungen'); await expect(g.p.locator('tbody tr').first()).toBeVisible()
+  await expect(menue.getByRole('link', { name: 'Lieferanten', exact: true })).toHaveCount(0)
+  await c.k.close(); await g.k.close()
 })

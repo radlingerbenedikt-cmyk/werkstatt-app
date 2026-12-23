@@ -22,6 +22,11 @@ export function fehlerOrt(e, hash = '') {
   const stelle = /([\w.-]+\.m?js)(?:\?[^:]*)?:(\d+):(\d+)/.exec(String(e?.stack || ''))
   return stelle ? `${seite} · ${stelle[1]}:${stelle[2]}:${stelle[3]}` : seite
 }
+/** Dauerte der Start zu lange, erfährt es der Chef wie einen App-Fehler. Nur grobe Stufen, damit gleiche Fälle zusammengezählt werden. */
+export function startMelden(ms, o = {}) {
+  const stufe = [60, 30, 15].find((s) => ms >= s * 1000 && ms < 600000)   // darüber war das Gerät im Schlaf
+  return stufe ? fehlerMelden({ message: `Langsamer Start: über ${stufe} Sekunden bis zur ersten Seite` }, { ...o, hash: '#/' }) : false
+}
 export function fehlerMelden(e, { hash = globalThis.location?.hash, ua = globalThis.navigator?.userAgent, version } = {}) {
   const text = String(e?.message || e || '').slice(0, 1000)
   if (!senden || !text || UNWICHTIG.test(`${e?.name} ${text}`)) return false

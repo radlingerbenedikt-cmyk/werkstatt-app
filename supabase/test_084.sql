@@ -2,6 +2,7 @@
 begin;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000084a1', 'helfer084@example.org'), ('00000000-0000-0000-0000-0000000084a2', 'chef084@example.org');
 insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-0000-0000-0000000084a1', 'helfer084@example.org', 'mitarbeiter'), ('00000000-0000-0000-0000-0000000084a2', 'chef084@example.org', 'chef') on conflict (user_id) do update set rolle = excluded.rolle;
+update mitarbeiter_zugang set rechte = array['einstellungen'] where email = 'helfer084@example.org';   -- ab 096 einzeln vergeben
 insert into firma (id, name) values (1, 'Test') on conflict (id) do nothing;
 insert into kunde (id, typ, nachname, aufschlag_prozent) values ('00000000-0000-0000-0084-000000000001', 'privat', 'Pruef084', 5000);   -- Altbestand außerhalb der Grenze
 insert into auftrag (id, kunde_id) values ('00000000-0000-0000-0084-000000000003', '00000000-0000-0000-0084-000000000001');

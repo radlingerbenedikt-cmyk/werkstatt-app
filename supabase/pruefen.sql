@@ -334,6 +334,16 @@ begin
   hinweis := case when ok then '' else '095_app_fehler.sql einspielen' end;
   return next;
 
+  -- 096
+  nr := 45; pruefung := '096 Rechte je Mitarbeiter';
+  ok := (select count(*) from pg_trigger where tgname in ('aa_recht', 'aa_recht_feld') and tgenabled <> 'D') = 28
+        and (select count(*) from pg_policies where policyname = 'recht' and schemaname = 'public') = 7
+        and (to_regclass('storage.objects') is null or exists (select 1 from pg_policies where policyname = 'belege_recht'))
+        and (select count(*) from pg_proc where (proname in ('rechnung_festschreiben', 'assistent_abfrage') and prosrc like '%recht_noetig%') or (proname in ('zugang_ich', 'zugang_liste') and prosrc like '%rechte%')) = 4;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '096_rechte.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

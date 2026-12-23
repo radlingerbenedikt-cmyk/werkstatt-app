@@ -4,6 +4,7 @@ delete from mitarbeiter_zugang;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000065a1', 'chef065@example.org'), ('00000000-0000-0000-0000-0000000065b2', 'helfer065@example.org');
 delete from mitarbeiter_zugang;
 insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-0000-0000-0000000065a1', 'chef065@example.org', 'chef'), ('00000000-0000-0000-0000-0000000065b2', 'helfer065@example.org', 'mitarbeiter');
+update mitarbeiter_zugang set rechte = array['einstellungen'] where email = 'helfer065@example.org';   -- ab 096 einzeln vergeben
 insert into firma (id, name, iban) values (1, 'Test', 'DE00ALT') on conflict (id) do update set iban = 'DE00ALT';
 insert into kunde (typ, nachname) select 'privat', 'Masse 065' from generate_series(1, 101);
 
