@@ -86,8 +86,8 @@ export function AnmeldungBestaetigen({ email }) {
   const [frage, setFrage] = useState(null)
   const [wert, setWert] = useState('')
   const [codes, setCodes] = useState(null)
-  useEffect(() => bestaetigungAnmelden(() => new Promise((res) => {
-    setWert(''); setCodes(null); setFrage({ res })
+  useEffect(() => bestaetigungAnmelden((grund) => new Promise((res) => {
+    setWert(''); setCodes(null); setFrage({ res, grund })
     faktoren().then((f) => setCodes(f.filter((x) => x.status === 'verified')), () => setCodes([]))
   })), [])
   if (!frage) return null
@@ -108,7 +108,7 @@ export function AnmeldungBestaetigen({ email }) {
   })
   return (
     <Modal title="Bist du es?" onClose={() => fertig(false)} footer={<><Btn onClick={() => fertig(false)}>Abbrechen</Btn><Btn variant="primary" onClick={los} disabled={busy || !codes || (mitCode ? wert.length !== 6 : !wert)}>Bestätigen</Btn></>}>
-      <p style={{ marginTop: 0 }}>Diese Aktion ist besonders geschützt. Deine letzte Anmeldung ist länger als 30 Minuten her.</p>
+      <p style={{ marginTop: 0 }}>{frage.grund || 'Diese Aktion ist besonders geschützt. Deine letzte Anmeldung ist länger als 30 Minuten her.'}</p>
       {!codes ? <div className="laden">Lädt …</div> : mitCode ? <CodeFeld code={wert} setCode={setWert} onEnter={los} />
         : <Field label={`Passwort für ${email}`}><input type="password" value={wert} onChange={(e) => setWert(e.target.value)} autoComplete="current-password" autoFocus onKeyDown={(e) => e.key === 'Enter' && wert && !busy && los()} /></Field>}
     </Modal>

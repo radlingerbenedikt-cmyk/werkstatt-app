@@ -12,7 +12,6 @@ import { falls } from '../lib/ladefehler'
 import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { archivOriginal, archivStatus, archivAblegen } from '../lib/pdf-archiv'
-import { rechnungPdf } from '../lib/pdf'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
 import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
@@ -62,7 +61,7 @@ export default function Rechnungen() {
   return (
     <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
       <div className="toolbar">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>
+        <select aria-label="Rechnungen filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>
           <option value="alle">Alle</option>
           <option value="entwurf">Entwürfe</option>
           <option value="offen">Offen</option>
@@ -70,7 +69,7 @@ export default function Rechnungen() {
           <option value="bezahlt">Bezahlt</option>
           <option value="storno">Stornos</option>
         </select>
-        <input type="month" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ minWidth: 0 }} />
+        <input type="month" aria-label="Monat" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ minWidth: 0 }} />
         <input placeholder="Nr., Kunde …" value={term} onChange={(e) => setTerm(e.target.value)} />
         {offenSumme > 0 && <span className="muted">Offen in Auswahl: <b>{eur(offenSumme)}</b></span>}
       </div>
@@ -139,6 +138,7 @@ export async function pdfBytes(r, daten) {
   if (r.status === 'festgeschrieben' && !r.pdf_pfad && !demoMode) r = { ...r, ...(await q(supabase.from('rechnung').select('pdf_pfad, pdf_sha256').eq('id', r.id).single())) }
   const original = await ladeArchivOriginal(r)
   if (original) return original
+  const { rechnungPdf } = await import('../lib/pdf')
   const bytes = await rechnungPdf(daten)
   if (r.status === 'festgeschrieben' && !demoMode) {
     await archivAblegen({

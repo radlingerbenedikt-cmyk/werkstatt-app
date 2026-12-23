@@ -125,7 +125,7 @@ export function StartKnopf() {
   const loc = useLocation()
   const ziel = startZiel()
   if (loc.pathname === ziel || loc.pathname === '/') return null
-  return <button type="button" className="start-knopf" onClick={() => nav(ziel)} aria-label="Zum Startbildschirm">
+  return <button type="button" className="start-knopf" onClick={() => nav(ziel)} aria-label="Start: zum Startbildschirm">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
     Start
   </button>
@@ -263,7 +263,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
   const karten = cols.some((c) => c.handy)
   if (!rows) return null
   return (
-    <div className={`table-wrap ${karten ? 'karten' : ''}`}>
+    <div className={`table-wrap ${karten ? 'karten' : ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
           <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
@@ -273,7 +273,8 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
             <tr><td colSpan={cols.length} className="leer">{empty}</td></tr>
           )}
           {rows.map((r, i) => (
-            <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined} className={onRow ? 'klick' : ''}>
+            <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
+              onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r) } : undefined} className={onRow ? 'klick' : ''}>
               {cols.map((c) => (
                 <td key={c.key || c.label} className={[c.align, c.handy && `h-${c.handy}`].filter(Boolean).join(' ') || undefined}>
                   {c.render ? c.render(r) : r[c.key]}

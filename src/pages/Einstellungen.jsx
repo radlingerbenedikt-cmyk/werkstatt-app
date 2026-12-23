@@ -9,6 +9,7 @@ import { clean, datumZeit, download, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
+import AppFehler from '../AppFehler'
 import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
 import { saetzeLesen, ustSaetze } from '../lib/steuer'
@@ -140,6 +141,7 @@ export default function Einstellungen() {
       </Card>
       {firma && <Datensicherung />}
       {firma && <Zugaenge />}
+      {firma && <AppFehler />}
       {firma && <Integritaet />}
       {firma && <Export />}
       {firma && <AuditLog />}
@@ -180,7 +182,7 @@ function Export() {
   return (
     <Card title="Export für Steuerberater / Betriebsprüfung">
       <div className="toolbar">
-        <input type="number" value={jahr} onChange={(e) => setJahr(e.target.value)} style={{ minWidth: 0, width: 110 }} />
+        <input type="number" aria-label="Jahr" value={jahr} onChange={(e) => setJahr(e.target.value)} style={{ minWidth: 0, width: 110 }} />
         <Btn onClick={exportieren} disabled={busy}>Rechnungen als CSV</Btn>
       </div>
       <p className="muted" style={{ margin: 0 }}>Alle festgeschriebenen Rechnungen mit Positionen, Steuer und Hash (Semikolon-getrennt, öffnet direkt in Excel).</p>

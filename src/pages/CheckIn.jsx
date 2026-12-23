@@ -8,7 +8,7 @@ import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
 import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
-import { annahmePdf, TANK } from '../lib/annahme-pdf'
+import { TANK } from '../lib/annahme-werte'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
 import { entwuerfe, entwurfLoeschen, entwurfSpeichern } from '../lib/entwurf'
@@ -221,7 +221,7 @@ export default function CheckIn() {
     window.scrollTo(0, 0)
   })
 
-  const pdfBytes = () => annahmePdf({ F: firma, a: fertig.auftrag, K: fertig.K, FZ: fertig.FZ, fotos: fertig.fotos, check: fertig.check, satz })
+  const pdfBytes = async () => (await import('../lib/annahme-pdf')).annahmePdf({ F: firma, a: fertig.auftrag, K: fertig.K, FZ: fertig.FZ, fotos: fertig.fotos, check: fertig.check, satz })
 
   /* ---------- Abschluss ---------- */
   if (fertig?.offline) {

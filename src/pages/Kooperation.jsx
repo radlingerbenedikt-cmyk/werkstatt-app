@@ -81,10 +81,10 @@ export default function Kooperation() {
   return (
     <Page title="Kooperation" sub={`Verkäufe an den Partner zu EK + ${num(p?.aufschlag_prozent ?? firma.aufschlag_kooperation_prozent)} %`}
       actions={<>
-        <select value={partnerId} onChange={(e) => setPartnerId(e.target.value)} style={{ width: 'auto' }}>
+        <select aria-label="Partner" value={partnerId} onChange={(e) => setPartnerId(e.target.value)} style={{ width: 'auto' }}>
           {(partner.data || []).map((x) => <option key={x.id} value={x.id}>{x.anzeigename}</option>)}
         </select>
-        <input type="month" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ width: 'auto' }} />
+        <input type="month" aria-label="Monat" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ width: 'auto' }} />
       </>}>
       <Loading state={state} />
       {d && <>

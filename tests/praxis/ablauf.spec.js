@@ -755,3 +755,86 @@ test('E7 Angefangener Check-in: Halter gewechselt oder Fahrzeug gelöscht', asyn
   await expect(g.p.getByText('Angefangener Check-in')).toHaveCount(0)
   await g.k.close()
 })
+
+test('E8 Passwort vergessen und ändern: Link gilt, alte Geräte fliegen raus', async ({ browser }) => {
+  const P = ['passwort@test.example', 'Altes-Testwort-88'], NEU = 'Neues-Testwort-2027', NEU2 = 'Drittes-Testwort-2028'
+  const id = await s.kontoAnlegen(...P)
+  await s.sql("insert into mitarbeiter_zugang (user_id, email, rolle) values ($1, $2, 'mitarbeiter') on conflict (user_id) do nothing", [id, P[0]])
+  const alt = await neuesGeraet(browser), g = await neuesGeraet(browser)
+  await anmelden(alt.p, P)
+  await expect(alt.p.getByText('Heute zu tun')).toBeVisible()
+
+  // Unbekannte Adresse: gleiche Antwort, damit niemand Konten erraten kann
+  await g.p.goto('/')
+  for (const mail of ['gibtesnicht@test.example', P[0]]) {
+    await knopf(g.p, 'Zugang vergessen?').click()
+    await g.p.getByLabel('E-Mail').fill(mail)
+    await knopf(g.p, 'Link zum Zurücksetzen schicken').click()
+    await expect(g.p.getByRole('status')).toContainText('Wenn es zu dieser Adresse ein Konto gibt')
+    await knopf(g.p, '← Zur Anmeldung').click()
+  }
+  const mail = s.mails.at(-1); expect(mail.an).toBe(P[0])
+  await g.p.goto('about:blank')
+  await g.p.goto(await s.passwortLink(mail))
+  await expect(g.p.getByRole('heading', { name: 'Neues Passwort' })).toBeVisible()
+  await g.p.reload()   // Neu laden führt nicht am neuen Passwort vorbei
+  await expect(g.p.getByRole('heading', { name: 'Neues Passwort' })).toBeVisible()
+  const setze = async (a, b, name) => { await g.p.getByLabel(/^Neues Passwort \(/).fill(a); await g.p.getByLabel('Neues Passwort wiederholen').fill(b); await knopf(g.p, name).click() }
+  await setze('kurz', 'kurz', 'Speichern'); await expect(g.p.locator('.toast.err').last()).toContainText('mindestens 12')
+  await setze(P[1], P[1], 'Speichern'); await expect(g.p.locator('.toast.err').last()).toContainText('anderes als das bisherige')
+  await setze(NEU, NEU, 'Speichern')
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  expect(g.p.url()).not.toContain('access_token')
+
+  // Das andere Gerät ist raus, das alte Passwort gilt nicht mehr
+  await alt.p.reload(); await gehe(alt.p, '/kunden').catch(() => {})
+  await expect(alt.p.getByLabel('Passwort')).toBeVisible()
+  await anmelden(alt.p, P)
+  await expect(alt.p.locator('.fehler')).toHaveText('E-Mail oder Passwort falsch.')
+
+  // In den Einstellungen ändern: nur mit dem bisherigen Passwort
+  await gehe(g.p, '/einstellungen')
+  await knopf(g.p, 'Passwort ändern').click()
+  await setze(NEU2, NEU2, 'Passwort speichern')
+  await g.p.getByLabel('Passwort für passwort@test.example').fill('falsch'); await knopf(g.p, 'Bestätigen').click()
+  await expect(g.p.locator('.toast.err').last()).toContainText('Das Passwort stimmt nicht')
+  await g.p.getByLabel('Passwort für passwort@test.example').fill(NEU); await knopf(g.p, 'Bestätigen').click()
+  await expect(g.p.getByText('Passwort geändert, andere Geräte abgemeldet')).toBeVisible()
+  await expect(g.p.getByText('App-Fehler', { exact: true })).toHaveCount(0)   // Mitarbeiter sehen die Fehlerliste nicht
+
+  await alt.p.goto('about:blank'); await alt.p.goto(`${s.adresse}/#error=access_denied&error_code=otp_expired`)
+  await expect(alt.p.locator('.fehler')).toContainText('abgelaufen oder wurde schon benutzt')
+  await alt.k.close(); await g.k.close()
+})
+
+test('E9 Absturz einer Seite: Meldung statt weißer Seite, Chef sieht ihn ohne Namen; falscher Link; langsames Netz', async ({ browser }) => {
+  const g = await neuesGeraet(browser)
+  await anmelden(g.p, CHEF)
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await g.p.route(/rest\/v1\/lieferant\?/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[null]' }))
+  await g.p.evaluate(() => { location.hash = '#/lieferanten' })
+  await expect(g.p.getByText('Hier ist ein Fehler in der App aufgetreten')).toBeVisible()
+  await expect(g.p.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible()   // der Rest läuft weiter
+  await g.p.unroute(/rest\/v1\/lieferant\?/)
+  await g.p.evaluate(() => { setTimeout(() => { throw new Error('Kaputt bei „Max Huber“ RO-AB 1234') }, 0) })
+  await expect.poll(async () => (await s.sql('select count(*)::int n from werkstatt_intern.app_fehler'))[0].n).toBe(2)
+  await gehe(g.p, '/einstellungen')
+  await expect(g.p.getByText('Kaputt bei … …')).toBeVisible()
+  for (let i = 1; i >= 0; i--) { await knopf(g.p, 'Erledigt').first().click(); await expect(knopf(g.p, 'Erledigt')).toHaveCount(i) }
+
+  await gehe(g.p, '/gibt/es/nicht')
+  await expect(g.p.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeVisible()
+
+  // Langsames Handynetz: ungeduldig doppelt getippt legt trotzdem nur einen Lieferanten an
+  const c = await g.k.newCDPSession(g.p)
+  await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 700, downloadThroughput: 250000, uploadThroughput: 60000 })
+  const start = Date.now(); await g.p.goto('about:blank'); await g.p.goto(s.adresse + '/#/lieferanten')
+  await expect(knopf(g.p, '+ Neuer Lieferant')).toBeVisible({ timeout: 45000 })
+  console.log(`Start bei 2 Mbit/s und 700 ms Verzögerung: ${Date.now() - start} ms`)
+  await knopf(g.p, '+ Neuer Lieferant').click()
+  await g.p.getByLabel(/^Name/).first().fill('Langsam GmbH')
+  await dialog(g.p).getByRole('button', { name: /Speichern|Anlegen/ }).dblclick()
+  await expect(g.p.getByRole('dialog')).toHaveCount(0, { timeout: 20000 })
+  expect((await s.sql("select count(*)::int n from lieferant where name = 'Langsam GmbH'"))[0].n).toBe(1)
+  await g.k.close()
+})

@@ -5,14 +5,16 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { DialogProvider, ToastProvider } from './ui'
 import './lib/theme'
+import Absturz, { fehlerBeobachten } from './Absturz'
 import './styles.css'
 
+fehlerBeobachten()
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <HashRouter>
       <ToastProvider>
         <DialogProvider>
-          <App />
+          <Absturz zurueck={false}><App /></Absturz>
         </DialogProvider>
       </ToastProvider>
     </HashRouter>

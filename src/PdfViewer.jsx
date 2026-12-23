@@ -1,38 +1,7 @@
-import { useEffect, useRef } from 'react'
-import * as pdfjs from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { Btn, Modal } from './ui'
+import { Suspense, lazy } from 'react'
 
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-
-/** Zeigt ein PDF direkt in der Seite an (funktioniert auch dort, wo neue Fenster blockiert sind) */
-export default function PdfViewer({ bytes, titel, onClose, onSave }) {
-  const ref = useRef()
-  useEffect(() => {
-    let abbruch = false
-    const ziel = ref.current
-    ;(async () => {
-      const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise
-      if (abbruch) return
-      ziel.textContent = ''
-      for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i)
-        const vp = page.getViewport({ scale: 2 })
-        const c = document.createElement('canvas')
-        c.width = vp.width
-        c.height = vp.height
-        c.className = 'pdf-seite'
-        ziel.appendChild(c)
-        await page.render({ canvas: c, viewport: vp }).promise
-        if (abbruch) return
-      }
-    })().catch((e) => { if (ziel) ziel.textContent = 'Vorschau nicht möglich: ' + e.message })
-    return () => { abbruch = true }
-  }, [bytes])
-  return (
-    <Modal title={titel} onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Schließen</Btn>{onSave && <Btn variant="primary" onClick={onSave}>PDF speichern</Btn>}</>}>
-      <div ref={ref} className="pdf-view">Lädt …</div>
-    </Modal>
-  )
+// Der PDF-Baustein ist groß und wird erst beim Ansehen geladen
+const Ansicht = lazy(() => import('./PdfAnsicht'))
+export default function PdfViewer(props) {
+  return <Suspense fallback={<div className="laden" role="status">Lade PDF …</div>}><Ansicht {...props} /></Suspense>
 }

@@ -33,7 +33,7 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
   const db = await frischeDatenbank({ vorab: ANMELDETABELLEN })
   const meta = await ladeMeta(db)
   const geheim = randomBytes(32)
-  const konten = new Map(), refresh = new Map(), faktoren = new Map(), dateien = new Map()
+  const konten = new Map(), refresh = new Map(), faktoren = new Map(), dateien = new Map(), mails = []
   const protokoll = []       // jede abgelehnte Anfrage: { pfad, status, meldung }
   const steuerung = { anmeldungVor: 0, dateiFehler: false }
   const wurzel = path.resolve(ordner)
@@ -75,9 +75,14 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
       const lebt = r && (await db.query('select 1 from auth.sessions where id = $1', [r.sid])).rows.length
       return lebt ? [200, ausstellen(r.k, r.sid, r.amr, r.aal)] : [400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }]
     }
+    if (p === '/recover') { mails.push({ an: body.email, ziel: u.searchParams.get('redirect_to'), konto: konten.has(body.email) }); return [200, {}] }
     if (p === '/settings') return [200, { disable_signup: true, external: { anonymous_users: false, email: true } }]
     const k = claims && [...konten.values()].find((x) => x.id === claims.sub)
     if (!k) return [401, { code: 401, error_code: 'no_authorization', msg: 'This endpoint requires a Bearer token' }]
+    if (p === '/user' && req.method === 'PUT') {
+      if (body.password === k.passwort) return [422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' }]
+      k.passwort = body.password; return [200, nutzer(k)]
+    }
     if (p === '/user') return [200, nutzer(k)]
     if (p === '/logout') {
       const s = u.searchParams.get('scope') || 'global'
@@ -202,7 +207,14 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
   await new Promise((ok, nein) => { server.once('error', nein); server.listen(port, '127.0.0.1', ok) })
 
   return {
-    db, dateien, protokoll, steuerung,
+    db, dateien, protokoll, steuerung, mails,
+    /** Adresse, auf die der Link in der „Passwort vergessen“-Mail am Ende führt */
+    async passwortLink({ an, ziel }) {
+      const k = konten.get(an), sid = randomUUID()
+      await db.query("insert into auth.sessions (id, user_id, user_agent, ip, aal) values ($1, $2, 'Link', '127.0.0.1', 'aal1')", [sid, k.id])
+      const t = ausstellen(k, sid, [{ method: 'otp', timestamp: Math.floor(Date.now() / 1000) }], 'aal1')
+      return `${ziel}#access_token=${t.access_token}&expires_at=${t.expires_at}&expires_in=3600&refresh_token=${t.refresh_token}&token_type=bearer&type=recovery`
+    },
     adresse: `http://localhost:${port}`,
     /** Wie in Supabase unter Authentication → Add user */
     async kontoAnlegen(email, passwort) {

@@ -3,6 +3,7 @@ import { supabase, demoMode, devJwt } from './supabase'
 import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from './ui'
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
+import { PasswortAendern } from './Passwort'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
 import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText, zugangAuswerten } from './lib/zugang'
 
@@ -50,6 +51,7 @@ export default function Zugaenge() {
       </div>}
       {chef && daten?.notsperre !== undefined && <Sperren daten={daten} aendern={aendern} busy={busy} />}
       <Leerlauf />
+      <PasswortAendern />{' '}
       <Btn className="small" disabled={busy} onClick={() => run(async () => {
         if (!(await dialog.confirm('Dein Konto auf allen Geräten abmelden, auch auf diesem?', { ok: 'Überall abmelden' }))) return false
         const { error } = await supabase.auth.signOut({ scope: 'global' })

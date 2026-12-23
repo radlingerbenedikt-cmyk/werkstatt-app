@@ -327,6 +327,13 @@ begin
   hinweis := case when ok then '' else '094_kein_veralteter_stand.sql (erneut) ausführen' end;
   return next;
 
+  -- 095
+  nr := 44; pruefung := '095 App-Fehler melden';
+  ok := to_regclass('werkstatt_intern.app_fehler') is not null and to_regprocedure('public.fehler_liste()') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '095_app_fehler.sql einspielen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

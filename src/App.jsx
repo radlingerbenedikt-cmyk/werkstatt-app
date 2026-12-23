@@ -1,7 +1,7 @@
 import { navAktiv, navFiltern } from './lib/design'
-import { Component, Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { url, anonKey, supabase, devJwt, demoMode } from './supabase'
+import { url, anonKey, supabase, devJwt, demoMode, rueckkehr } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
 import { Btn, useAction, useDialog } from './ui'
 import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
@@ -9,6 +9,9 @@ import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
+import Absturz from './Absturz'
+import { PasswortNeu } from './Passwort'
+import { fehlerSenden } from './lib/fehlerprotokoll'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Kunden, { KundeDetail } from './pages/Kunden'
@@ -58,17 +61,10 @@ const Inventuren = lazy(() => import('./pages/Inventur'))
 const InventurDetail = lazy(() => import('./pages/Inventur').then(m => ({ default: m.InventurDetail })))
 const Posteingang = lazy(() => import('./pages/Posteingang'))
 const Einstellungen = lazy(() => import('./pages/Einstellungen'))
+const NichtGefunden = lazy(() => import('./pages/NichtGefunden'))
 const Steuerberater = lazy(() => import('./pages/Steuerberater'))
 const Datenuebernahme = lazy(() => import('./pages/Datenuebernahme'))
 
-class SeitenFehler extends Component {
-  state = { fehler: false }
-  static getDerivedStateFromError() { return { fehler: true } }
-  render() {
-    if (this.state.fehler) return <div className="fehler" role="alert">Diese Seite konnte nicht geladen werden. Bitte Verbindung prüfen. Nicht gespeicherte Eingaben können beim Neuladen verloren gehen.<div className="actions"><Btn onClick={() => window.location.reload()}>App neu laden</Btn></div></div>
-    return this.props.children
-  }
-}
 /** Erinnert Chefs auf jeder Seite, solange die Notsperre an ist */
 function NotsperreHinweis() {
   const [an, setAn] = useState(false)
@@ -103,7 +99,7 @@ function SicherheitsWarnung() {
 
 function SeitenLaden({ children }) {
   const loc = useLocation()
-  return <SeitenFehler key={loc.pathname}><Suspense fallback={<div className="laden" role="status">Seite lädt …</div>}>{children}</Suspense></SeitenFehler>
+  return <Absturz key={loc.pathname}><Suspense fallback={<div className="laden" role="status">Seite lädt …</div>}>{children}</Suspense></Absturz>
 }
 
 const FirmaCtx = createContext(null)
@@ -174,6 +170,14 @@ function Angemeldet({ session, demo }) {
   const [runde, setRunde] = useState(0)
   const zugang = useZugang(echt, runde)
   useLeerlauf(echt, session.user?.last_sign_in_at)
+  const [neuesPasswort, setNeuesPasswort] = useState(echt && rueckkehr === 'neu')
+  useEffect(() => (echt && zugang === 'frei' ? fehlerSenden((werte) => supabase.rpc('fehler_melden', werte)) : undefined), [echt, zugang])
+  // PDF-Bausteine in Ruhe nachladen, damit Rechnung und Annahmeprotokoll auch bei schlechtem Netz gleich da sind
+  useEffect(() => {
+    if (zugang !== 'frei' || navigator.connection?.saveData) return
+    const t = setTimeout(() => { for (const f of [() => import('./lib/pdf'), () => import('./lib/annahme-pdf'), () => import('./PdfAnsicht')]) f().catch(() => {}) }, 8000)
+    return () => clearTimeout(t)
+  }, [zugang])
   const raus = () => { geraetAufraeumen(); supabase.auth.signOut() }
   // Gesperrt oder aus der Ferne abgemeldet: zwischengespeicherte Kundendaten von diesem Gerät entfernen
   useEffect(() => {
@@ -188,6 +192,7 @@ function Angemeldet({ session, demo }) {
   if (zugang === 'gesperrt') {
     return <NichtFreigeschaltet email={session.user?.email} abmelden={raus} />
   }
+  if (neuesPasswort) return <PasswortNeu email={session.user?.email} onFertig={() => setNeuesPasswort(false)} abmelden={raus} />
   return <><Shell session={session} demo={demo} />{echt && <AnmeldungBestaetigen email={session.user?.email} />}</>
 }
 
@@ -308,7 +313,7 @@ function Shell({ session, demo }) {
       <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
         <nav className="side" aria-label="Hauptnavigation">
-          <NavLink to="/" end className="brand" aria-label="Zur Übersicht">
+          <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
             <span>{firma?.name || 'Werkstatt'}<small>{session.user?.email || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
@@ -380,7 +385,7 @@ function Shell({ session, demo }) {
               <Route path="/steuerberater" element={<Steuerberater />} />
               <Route path="/datenuebernahme" element={<Datenuebernahme key={loc.key} />} />
               <Route path="/einstellungen" element={<Einstellungen />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NichtGefunden />} />
             </Routes></SeitenLaden>
           )}
         </main>

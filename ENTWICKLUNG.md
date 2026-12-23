@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 477 – Checkliste vor dem Echtbetrieb
+- **[CHECKLISTE.md](CHECKLISTE.md):** 40 übliche Punkte mit Stand und dem, was nur der Betrieb selbst erledigen kann.
+- **Passwort:** „Zugang vergessen?“ auf der Anmeldeseite, „Passwort ändern“ in den Einstellungen (mindestens 12 Zeichen, nur nach Bestätigung). Danach sind alle anderen Geräte abgemeldet.
+- **App-Fehler (Migration 095):** Abstürze landen gezählt beim Chef. Die Datenbank entfernt vorher Namen in Anführungszeichen, Kennzeichen, FIN, Nummern und E-Mails. Ein Absturz betrifft nur noch die eine Seite.
+- **KI-Belege:** Wiederholung und Ersatzmodell bei Überlastung, abgeschnittene Antworten werden verworfen, aus der Antwort kommen nur erwartete Felder.
+- **Barrierefreiheit:** Kontraste in Hell und Dunkel, Beschriftungen, Tabellenzeilen per Tastatur. Automatisch geprüft (axe, WCAG 2.1 AA).
+- **Start:** PDF-Bausteine laden erst bei Bedarf, das Startpaket ist rund 450 kB kleiner. Feste Dateien bleiben im Browser-Speicher.
+- Falsche Links zeigen „Seite nicht gefunden“. App und Demo sind für Suchmaschinen gesperrt.
+- Tests: `ki`, `fehlerprotokoll`, `test_095.sql`, `barrierefrei`, `geraete` (iPhone), Praxisfälle E8 und E9.
+
 ## Stand 476 – Steuerberater-Paket stimmt und geht nicht unter
 
 - **PDF-Archiv nach Abbruch:** Riss das Netz zwischen Ablegen und Vermerken eines Rechnungs-PDFs ab, ließ sich diese Rechnung nicht mehr öffnen, mailen oder exportieren. Jetzt wird die abgelegte Datei übernommen, aber nur, wenn sie Byte für Byte passt (`archivAblegen`). Ein abweichendes PDF wird gemeldet, nie überschrieben.

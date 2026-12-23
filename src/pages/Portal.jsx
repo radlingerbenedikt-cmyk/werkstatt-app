@@ -4,7 +4,6 @@ import { rpc, demoMode } from '../supabase'
 import { Modal, useAction, useLoad } from '../ui'
 import { datum, download, eur, num } from '../lib/format'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
-import { rechnungPdf } from '../lib/pdf'
 import PdfViewer from '../PdfViewer'
 import { girocodeText, qrDataUrl } from '../lib/girocode'
 
@@ -43,7 +42,7 @@ export default function Portal({ token }) {
     const x = await rpc('portal_rechnung', { p_token: token, p_rechnung: r.id })
     if (!x) throw new Error('Rechnung nicht gefunden')
     const daten = rechnungsDaten(x.rechnung, x.positionen, { original: x.original })
-    setPdf({ bytes: await rechnungPdf(daten), name: `${r.rechnungsnr}.pdf`, titel: `${r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'} ${r.rechnungsnr}` })
+    setPdf({ bytes: await (await import('../lib/pdf')).rechnungPdf(daten), name: `${r.rechnungsnr}.pdf`, titel: `${r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'} ${r.rechnungsnr}` })
   })
   const bezahlen = (r) => run(async () => {
     const aktuell = await rpc('portal_zahlungsdaten', {p_token:token})

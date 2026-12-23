@@ -86,9 +86,10 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     onChange()
   })
 
+  const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', rabatt_prozent: 'Rabatt in Prozent' }
   const zahl = (p, feld, breite = 80) => locked
     ? null
-    : <input defaultValue={zahlFeld(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal"
+    : <input defaultValue={zahlFeld(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal" aria-label={FELD[feld] || feld}
         style={{ width: breite, textAlign: 'right' }}
         onBlur={(e) => feldSpeichern(e, p[feld], (t) => aendern(p, feld, t))} />
 
@@ -117,15 +118,15 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       <Table rows={sortiert} empty="Noch keine Positionen" cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
           <span style={{ whiteSpace: 'nowrap' }}>
-            <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben">▲</button>
-            <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten">▼</button>
+            <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben" aria-label="Position nach oben">▲</button>
+            <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span> : (
-          <input defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} style={{ minWidth: 220 }}
+          <input aria-label="Bezeichnung" defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} style={{ minWidth: 220 }}
             onBlur={(e) => e.target.value.trim() && e.target.value !== p.bezeichnung && aendern(p, 'bezeichnung', e.target.value.trim())} />) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
-          <select value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>
+          <select aria-label="Einheit" value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>
             {['Stk', 'L', 'Std', 'Satz', 'Paar', 'kg', 'm', 'pausch.'].map((x) => <option key={x}>{x}</option>)}
           </select>) },
         { key: 'preis', label: 'Einzelpreis', align: 'r', render: (p) => zahl(p, 'einzelpreis_netto', 90) ?? eur(p.einzelpreis_netto) },

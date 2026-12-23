@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { TANK, ja } from './annahme-werte.js'
 import { dataUrlBytes } from './bild'
 import { befundText, bruttoAus, nachStufe } from './durchsicht'
 
@@ -17,8 +18,6 @@ const san = (s) => [...String(s ?? '')].map((c) => (c === '\n' ? c : ERLAUBT.tes
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
 const datZeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
-export const TANK = ['leer', '1/8', '1/4', '3/8', '1/2', '5/8', '3/4', '7/8', 'voll']
-export const ja = (b) => (b === true ? 'ja' : b === false ? 'nein' : '–')
 
 /**
  * Annahmeprotokoll / Auftragsbestätigung als PDF.

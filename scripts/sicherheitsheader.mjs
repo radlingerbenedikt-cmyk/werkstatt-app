@@ -60,7 +60,10 @@ export function headersDatei({ supabaseUrl, html }) {
     '  Cross-Origin-Opener-Policy: same-origin',
     '  Cross-Origin-Resource-Policy: same-origin',
     '  X-Permitted-Cross-Domain-Policies: none',
+    '  X-Robots-Tag: noindex, nofollow',   // interne App: nicht in Suchmaschinen
     '  Strict-Transport-Security: max-age=31536000',   // ein Jahr nur noch verschlüsselt
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',   // Dateinamen enthalten eine Prüfsumme
     '/sw.js',
     '  Cache-Control: no-cache',
     '/index.html',

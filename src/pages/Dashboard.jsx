@@ -7,6 +7,7 @@ import { T_PRIO, sortiert, ticketNr } from '../lib/tickets'
 import { zielstand } from '../lib/cockpit'
 import Icon from '../Icon'
 import { heuteZuTun } from '../lib/heuteZuTun'
+import { appFehlerLaden } from '../AppFehler'
 import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
@@ -39,7 +40,7 @@ export default function Dashboard({ userId }) {
 
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
-    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht] = await Promise.all([
+    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
       q(supabase.from('v_lagerbestand').select('*')),
@@ -63,8 +64,9 @@ export default function Dashboard({ userId }) {
       holen(q(supabase.from('widerruf').select('id').eq('status', 'offen')), [], 'Widerrufe'),
       holen(q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)), [], 'Einwilligungen'),
       rpc('sicherung_stand').catch(() => null),
+      appFehlerLaden().catch(() => []),   // nur Chefs dürfen, vor Migration 095 gibt es nichts
     ])
-    return { fehlt, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
+    return { fehlt, appFehler, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -100,7 +102,7 @@ export default function Dashboard({ userId }) {
   }
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
-  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht) })
+  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht), appFehler: d.appFehler.length })
 
   const kz = {
     kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />,

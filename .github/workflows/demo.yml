@@ -30,7 +30,7 @@ jobs:
         run: timeout 180 npx playwright install chromium || timeout 180 npx playwright install chromium
       - name: Browsertest der Demo (Playwright)
         timeout-minutes: 10
-        run: npx playwright test
+        run: npx playwright test demo --project=pc
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: dist-demo

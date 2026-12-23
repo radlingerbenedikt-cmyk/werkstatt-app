@@ -9,9 +9,9 @@ let fragen = null, laeuft = null
 export function bestaetigungAnmelden(f) { fragen = f; return () => { if (fragen === f) fragen = null } }
 
 /** Mehrere Anfragen gleichzeitig teilen sich eine Rückfrage */
-const bestaetigen = () => {
+export const bestaetigen = (grund) => {
   if (!fragen) return Promise.resolve(false)
-  laeuft ||= Promise.resolve(fragen()).finally(() => { laeuft = null })
+  laeuft ||= Promise.resolve(fragen(grund)).finally(() => { laeuft = null })
   return laeuft
 }
 

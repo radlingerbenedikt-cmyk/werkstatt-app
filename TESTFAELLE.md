@@ -39,6 +39,8 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E5 | Beträge mit Tausenderpunkt eintippen („1.200“, „1.234,50“, „120.500 km“), Felder nur durchklicken | „1.200“ wird nachgefragt statt als 1,20 € gespeichert; Eindeutiges stimmt; Durchklicken ändert nichts |
 | E6 | DATEV-Paket laden, während jemand eine Rechnung festschreibt; Netz bricht beim Ablegen des PDFs ab; Vermerk scheitert | Hinweis statt veraltetem Paket; nächster Versuch klappt; keine Datei ohne Vermerk; danach Warnung vor doppeltem Export |
 | E7 | Check-in anfangen, Seite verlieren; inzwischen wechselt der Halter oder das Fahrzeug wird gelöscht; weitermachen | Neuer Halter mit Hinweis statt Auftrag auf den alten; bei gelöschtem Fahrzeug klare Meldung |
+| E8 | Passwort vergessen (auch mit unbekannter Adresse), Link öffnen, neu laden, zu kurzes und altes Passwort; Passwort in den Einstellungen ändern | Gleiche Antwort für jede Adresse; ohne neues Passwort geht es nicht weiter; andere Geräte sind abgemeldet |
+| E9 | Eine Seite stürzt ab; falscher Link; langsames Netz mit Doppeltipp | Meldung statt weißer Seite, Chef sieht den Fehler ohne Namen; „Seite nicht gefunden“; nur ein Eintrag |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

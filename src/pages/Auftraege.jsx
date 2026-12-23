@@ -19,7 +19,7 @@ import { useFirma } from '../App'
 import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
-import { annahmePdf, ja, TANK } from '../lib/annahme-pdf'
+import { ja, TANK } from '../lib/annahme-werte'
 import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
 import { useAendern } from '../useAendern'
@@ -47,7 +47,7 @@ export default function Auftraege() {
   return (
     <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
       <div className="toolbar">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 160 }}>
+        <select aria-label="Aufträge filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 160 }}>
           <option value="offen">Offene</option>
           {Object.entries(AUFTRAG_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           <option value="alle">Alle</option>
@@ -198,6 +198,7 @@ export function AuftragDetail() {
   const protokoll = () => run(async () => {
     const fotos = await q(supabase.from('auftrag_foto').select('art, bild, notiz').eq('auftrag_id', id).in('art', ['annahme', 'schaden', 'tacho']).lte('erstellt_am', a.unterschrieben_am).order('erstellt_am'))
     const [check] = await q(supabase.from('fahrzeugcheck').select('punkte, angebote').eq('auftrag_id', id).eq('art', 'annahme'))
+    const { annahmePdf } = await import('../lib/annahme-pdf')
     setPdf(await annahmePdf({ F: firma, a, K: a.kunde, FZ: a.fahrzeug, fotos, check, satz: satzVon(firma) }))
   })
 

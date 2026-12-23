@@ -71,7 +71,7 @@ export default function Artikel() {
       {controlling && <Lagercontrolling revision={state.data} />}
       <div className="toolbar">
         <input placeholder="Bezeichnung, Nr., EAN, Dimension, Lagerplatz …" value={term} onChange={(e) => setTerm(e.target.value)} />
-        <select value={kat} onChange={(e) => setKat(e.target.value)} style={{ minWidth: 160 }}>
+        <select aria-label="Kategorie" value={kat} onChange={(e) => setKat(e.target.value)} style={{ minWidth: 160 }}>
           <option value="">Alle Kategorien</option>
           {KATEGORIEN.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </select>

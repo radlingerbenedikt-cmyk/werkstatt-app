@@ -3,7 +3,7 @@ import { isoDatum } from './format.js'
 const mz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`
 
 /** Aufgabenliste für den Tagesstart: nur was wirklich ansteht, Dringendes zuerst */
-export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, datenschutz = 0, widerrufe = 0, erinnerungen = 0, sicherungFaellig = false, nachtsicherung = null }) {
+export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, appFehler = 0, datenschutz = 0, widerrufe = 0, erinnerungen = 0, sicherungFaellig = false, nachtsicherung = null }) {
   const termine = auftraege.filter((a) => a.status === 'angenommen' && a.termin && isoDatum(new Date(a.termin)) === tag).length
   const fertig = auftraege.filter((a) => a.status === 'fertig').length
   const mahnungen = mahn.filter((m) => m.naechste_stufe).length
@@ -24,6 +24,7 @@ export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], uebe
   neu(altteile, 'normal', 'paket', mz(altteile, 'Altteil', 'Altteile') + ' zurückgeben', 'Pfand vom Händler holen', '/retouren')
   neu(hu.length, 'normal', 'hu', mz(hu.length, 'Kunde', 'Kunden') + ' wegen HU anrufen', 'Fällig in den nächsten 30 Tagen', '/kundenbindung')
   neu(erinnerungen, 'normal', 'herz', mz(erinnerungen, 'Kunde', 'Kunden') + ' erinnern', 'Service, Reifen oder Bewertung', '/kundenbindung')
+  neu(appFehler, 'normal', 'einstellungen', mz(appFehler, 'App-Fehler', 'App-Fehler') + ' ansehen', 'Bitte an den Entwickler weitergeben', '/einstellungen')
   neu(sicherungFaellig, 'normal', 'import', 'Datensicherung erstellen', 'Die letzte außerhalb von Supabase ist zu lange her', '/einstellungen')
   return l
 }

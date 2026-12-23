@@ -2,6 +2,7 @@ import { offlineScope, setOfflineScope } from './lib/offline'
 import { mitSeiten } from './lib/seiten'
 import { mitTreffer } from './lib/treffer'
 import { mitBestaetigung } from './lib/anmeldung'
+import { linkErgebnis } from './lib/passwort'
 import { createClient } from '@supabase/supabase-js'
 
 /** Demo-Modus: Datenbank läuft im Browser (siehe src/demo) */
@@ -15,6 +16,15 @@ export const anonKey = key
 export const devJwt = demoMode ? 'demo' : import.meta.env.VITE_DEV_JWT
 
 if (devJwt) setOfflineScope(offlineScope(url, demoMode ? 'demo' : 'dev'))
+
+// Rückkehr aus der „Passwort vergessen“-Mail. Vor createClient lesen: Danach ist der Hash schon verarbeitet und gelöscht
+const MARKE = 'werkstatt-passwort-neu'
+export const rueckkehr = (() => {
+  if (devJwt || typeof window === 'undefined') return null
+  const r = linkErgebnis(window.location.hash)
+  try { if (r === 'neu') sessionStorage.setItem(MARKE, '1'); return r || (sessionStorage.getItem(MARKE) ? 'neu' : null) } catch { return r }
+})()
+export const rueckkehrFertig = () => { try { sessionStorage.removeItem(MARKE) } catch { /* Speicher gesperrt */ } }
 
 let demoFetch
 if (demoMode) demoFetch = (...a) => import('./demo/pgrest.js').then((m) => m.demoFetch(...a))

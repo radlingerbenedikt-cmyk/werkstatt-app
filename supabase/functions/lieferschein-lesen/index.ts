@@ -11,6 +11,7 @@
 
 import { nurAngemeldet } from '../_shared/zugriff-deno.ts'
 import { pruefeEingabe } from './eingabe.js'
+import { antwortLesen, kiAufruf } from './ki.js'
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -134,27 +135,14 @@ Deno.serve(async (req) => {
     if (!key) throw new Error('ANTHROPIC_API_KEY ist nicht gesetzt')
     const { modus, block } = pruefeEingabe(await req.json().catch(() => null))
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      signal: AbortSignal.timeout(60000),
-      headers: {
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5-5',
-        max_tokens: 8000,
-        messages: [{ role: 'user', content: [block, { type: 'text', text: PROMPTS[modus] || PROMPT }] }],
-      }),
+    const vorgabe = PROMPTS[modus] || PROMPT
+    const text = await kiAufruf({
+      key, inhalt: [block, { type: 'text', text: vorgabe }],
+      modell: Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5-5',
+      ersatz: Deno.env.get('ANTHROPIC_MODEL_ERSATZ') || 'claude-haiku-5-5',   // wenn das Hauptmodell überlastet ist
+      melden: (...x: unknown[]) => console.error(...x),
     })
-    if (!res.ok) {
-      console.error('Claude-API', res.status, (await res.text()).slice(0, 500))   // Details nur ins Function-Log
-      throw new Error(`Auslesen fehlgeschlagen (Claude-API ${res.status}). Bitte später erneut versuchen.`)
-    }
-    const out = await res.json()
-    const antwort = out.content.filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('')
-    const json = JSON.parse(antwort.slice(antwort.indexOf('{'), antwort.lastIndexOf('}') + 1))
+    const json = antwortLesen(text, vorgabe)
 
     return new Response(JSON.stringify(json), { headers: { ...CORS, 'content-type': 'application/json' } })
   } catch (e) {
