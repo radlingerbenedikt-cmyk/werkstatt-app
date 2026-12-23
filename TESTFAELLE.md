@@ -32,6 +32,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | D2 | Sicherung mit Passwort laden und wieder einlesen | Vollständig |
 | D3 | Ohne Netz arbeiten | Halle zeigt den letzten Stand, Eingabe bleibt beim Speicherfehler erhalten |
 | D4 | Abmelden | Keine Kundendaten mehr auf dem Gerät |
+| E1 | Betrieb mit 2300 Fahrzeugen | Check-in findet jedes, obwohl der Server je Abfrage nur 1000 Zeilen liefert |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

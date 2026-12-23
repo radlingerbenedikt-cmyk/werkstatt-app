@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 469 – Große Datenmengen
+- **Gefunden:** Supabase liefert je Abfrage höchstens 1000 Zeilen und meldet das nicht. Ab 1000 Fahrzeugen hätte der Check-in manche Autos nicht gefunden, ab 1000 Artikeln wären Inventur und Preisliste, ab 1000 Rechnungen im Zeitraum der DATEV-Export unvollständig gewesen.
+- **`src/lib/seiten.js`** liegt unter allen Abfragen: Abgeschnittene Antworten werden in fester Reihenfolge vollständig nachgelesen, zu lange `.in(…)`-Listen aufgeteilt. Geht das nicht, kommt eine Fehlermeldung statt einer unvollständigen Liste. Neue Tabellen oder Sichten ohne `id` dort eintragen, ein Test erinnert daran.
+- **Aufträge, Rechnungen, Wareneingang:** Hinweis und „Ältere laden“, wenn nur die neuesten Einträge gezeigt werden.
+- **Inventur:** Der Buchbestand wird beim Zählen frisch gelesen.
+- Der Test-Server der Praxistests schneidet jetzt wie Supabase nach 1000 Zeilen ab und lehnt zu lange Adressen ab (Fall E1).
+
 ## Stand 468 – Datenschutztexte zum KI-Dienst
 - Hinweis für Kunden, Verarbeitungsverzeichnis und Dienstleisterliste nannten nur Lieferscheine. Jetzt stehen dort auch Fahrzeugschein, Kennzeichen, Tacho, HU-Sammelrechnungen, Warenkörbe und Diktate sowie der Browser-Anbieter bei Spracheingabe. Quelle ist `KI_DATEN` in `src/lib/datenschutz.js`; ein Test vergleicht sie mit der Function `lieferschein-lesen`.
 

@@ -7,7 +7,7 @@ import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -29,13 +29,14 @@ export default function Auftraege() {
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState('offen')
   const [term, setTerm] = useState('')
+  const [max, setMax] = useState(300)
   const state = useLoad(async () => {
     let s = supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)')
-      .order('annahme_am', { ascending: false }).limit(300)
+      .order('annahme_am', { ascending: false }).limit(max)
     if (filter === 'offen') s = s.in('status', OFFEN)
     else if (filter !== 'alle') s = s.eq('status', filter)
     return q(s)
-  }, [filter])
+  }, [filter, max])
 
   const t = term.toLowerCase()
   const rows = (state.data || []).filter((a) => !t || [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch].some((x) => x?.toLowerCase().includes(t)))
@@ -63,6 +64,7 @@ export default function Auftraege() {
           { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
         ]} />
+        <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" />
       </Card>
       {params.get('neu') && (
         <NeuerAuftrag kundeId={params.get('kunde')} fahrzeugId={params.get('fahrzeug')}

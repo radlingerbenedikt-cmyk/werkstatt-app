@@ -177,6 +177,12 @@ export function fehlerText(e) {
   return 'Fehler: ' + msg
 }
 
+/** Lange Listen zeigen zuerst nur die neuesten Einträge. Ohne diesen Hinweis sähe es so aus, als gäbe es nicht mehr. */
+export function AeltereLaden({ anzahl, max, setMax, was }) {
+  if (!anzahl || anzahl < max) return null
+  return <div className="hinweis" style={{ marginTop: 12 }}>Hier stehen nur die neuesten {max} {was}. Suche und Summen beziehen sich nur darauf. <Btn onClick={() => setMax(max * 4)}>Ältere laden</Btn></div>
+}
+
 export function Loading({ state }) {
   if (state.error) return <div className="fehler" role="alert">{fehlerText(state.error)}</div>
   if (state.loading && !state.data) return <div className="laden" role="status">Lädt …</div>

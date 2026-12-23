@@ -11,7 +11,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import ERechnungImport from '../ERechnungImport'
 import { leseERechnungDatei, parseERechnung } from '../lib/erechnung-import'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { clean, datum, eur, isoDatum, num, pick, sha256Hex } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ArtikelForm } from './Artikel'
@@ -29,9 +29,10 @@ export default function Wareneingaenge() {
     const xml = beispielERechnung(firma?.name)
     setImportDaten({ ...parseERechnung(xml), xml, quelle: 'Beispiel-E-Rechnung (Demo)' })
   })
+  const [max, setMax] = useState(200)
   const state = useLoad(() => q(supabase.from('wareneingang')
     .select('*, lieferant(name), wareneingang_position(menge, ek_netto)')
-    .order('erstellt_am', { ascending: false }).limit(200)))
+    .order('erstellt_am', { ascending: false }).limit(max)), [max])
   return (
     <Page title="Wareneingang" sub="Lieferscheine erfassen und ins Lager buchen"
       actions={<>
@@ -52,6 +53,7 @@ export default function Wareneingaenge() {
           { key: 'pos', label: 'Pos.', align: 'r', render: (w) => w.wareneingang_position.length },
           { key: 'summe', label: 'Summe EK', align: 'r', render: (w) => eur(w.wareneingang_position.reduce((s, p) => s + p.menge * p.ek_netto, 0)) },
         ]} />
+        <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Wareneingänge" />
       </Card>
       {neu && <NeuModal onClose={() => setNeu(false)} onSaved={(w) => nav(`/wareneingang/${w.id}`)} />}
       {importDaten && <ERechnungImport daten={importDaten} onClose={() => setImportDaten(null)} onSaved={(w) => nav(`/wareneingang/${w.id}`)} />}

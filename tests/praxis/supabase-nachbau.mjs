@@ -111,11 +111,19 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
     return f(tx)
   })
   async function rest(req, u, body, claims) {
+    if (req.url.length > 8000) return [414, { message: 'Request-URI Too Large' }]
     const pfad = u.pathname.slice('/rest/v1'.length)
     try {
       if (pfad.startsWith('/rpc/') && !meta.funcs[pfad.slice(5)]) return [404, { code: 'PGRST202', message: `Could not find the function public.${pfad.slice(5)}` }]
       const r = await alsRolle(claims, pfad, (tx) => (pfad.startsWith('/rpc/') ? rpc(tx, meta, pfad.slice(5), body) : tabelle(tx, meta, req.method, pfad.slice(1), u.searchParams, new Headers(req.headers), body)))
-      return [r.status, r.body ? await r.json() : undefined]
+      let inhalt = r.body ? await r.json() : undefined
+      // Wie Supabase: höchstens „Max rows“ Zeilen, ohne Fehlermeldung
+      if (req.method === 'GET' && Array.isArray(inhalt)) {
+        inhalt = inhalt.slice(0, steuerung.maxZeilen || 1000)
+        const ab = Number(u.searchParams.get('offset') || 0)
+        return [r.status, inhalt, { 'Content-Range': inhalt.length ? `${ab}-${ab + inhalt.length - 1}/*` : '*/*' }]
+      }
+      return [r.status, inhalt]
     } catch (e) {
       const status = e.code === '42501' ? (claims ? 403 : 401) : ['23503', '23505'].includes(e.code) ? 409 : 400
       return [status, { code: e.code || 'XX000', message: e.message, details: e.detail || null, hint: e.hint || null }]
@@ -181,10 +189,10 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
         const body = roh.length ? JSON.parse(roh.toString('utf8')) : undefined
         antwort = await (dienst === 'auth' ? auth : rest)(req, u, body, claims)
       }
-      const [status, inhalt] = antwort
+      const [status, inhalt, zusatz] = antwort
       if (status >= 400) protokoll.push({ pfad: `${req.method} ${u.pathname}`, status, meldung: inhalt?.message || inhalt?.msg })
       if (Buffer.isBuffer(inhalt?.inhalt)) return res.writeHead(status, { 'Content-Type': inhalt.typ }).end(inhalt.inhalt)
-      res.writeHead(status, { 'Content-Type': 'application/json' }).end(inhalt === undefined ? '' : JSON.stringify(inhalt))
+      res.writeHead(status, { 'Content-Type': 'application/json', ...zusatz }).end(inhalt === undefined ? '' : JSON.stringify(inhalt))
     } catch (e) {
       protokoll.push({ pfad: u.pathname, status: 500, meldung: e.message })
       res.writeHead(500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ message: e.message }))

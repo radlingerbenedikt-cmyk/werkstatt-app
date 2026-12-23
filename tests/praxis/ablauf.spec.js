@@ -496,3 +496,18 @@ test('D4 Abmelden löscht zwischengespeicherte Kundendaten vom Gerät', async ()
   await seite.reload()
   await expect(seite.getByLabel('Passwort')).toBeVisible()
 })
+
+test('E1 Großer Betrieb: über 1000 Fahrzeuge, keines fehlt', async ({ browser }) => {
+  // Zwei Schwünge: Der Server liefert je Abfrage höchstens 1000 Zeilen und sagt nicht, dass etwas fehlt
+  await s.sql("insert into kunde (id, nachname) values ('00000000-0000-0000-00e1-000000000001', 'Großkunde')")
+  await s.sql("insert into fahrzeug (kunde_id, kennzeichen, marke) select '00000000-0000-0000-00e1-000000000001', 'E1-GR ' || i, 'Testmarke' from generate_series(1, 2300) i")
+  const g = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
+  await anmelden(g.p, CHEF)
+  await gehe(g.p, '/checkin')
+  for (const kz of ['E1-GR 1', 'E1-GR 1150', 'E1-GR 2300']) {
+    await g.p.getByLabel('Kennzeichen oder Name').fill(kz)
+    await expect(g.p.locator('.trefferliste button', { hasText: kz }).first()).toBeVisible()
+  }
+  expect(s.protokoll).toEqual([]); expect(g.f).toEqual([])
+  await g.k.close()
+})

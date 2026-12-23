@@ -9,7 +9,15 @@ import Scanner, { artikelZuCode } from '../Scanner'
 export default function Inventuren() {
   const nav = useNavigate()
   const [run, busy] = useAction()
-  const state = useLoad(() => q(supabase.from('inventur').select('*, inventur_position(soll, ist)').order('erstellt_am', { ascending: false })), [])
+  const state = useLoad(async () => {
+    // Positionen getrennt lesen: eingebettet schneidet der Server nach 1000 gezählten Artikeln ab
+    const [liste, pos] = await Promise.all([
+      q(supabase.from('inventur').select('*').order('erstellt_am', { ascending: false })),
+      q(supabase.from('inventur_position').select('id, inventur_id, soll, ist')),
+    ])
+    const je = Map.groupBy ? Map.groupBy(pos, (p) => p.inventur_id) : pos.reduce((m, p) => m.set(p.inventur_id, [...(m.get(p.inventur_id) || []), p]), new Map())
+    return liste.map((i) => ({ ...i, inventur_position: je.get(i.id) || [] }))
+  }, [])
   const neu = () => run(async () => {
     const i = await q(supabase.from('inventur').insert({ bezeichnung: `Inventur ${new Date().toLocaleDateString('de-DE')}`, stichtag: isoDatum() }).select().single())
     nav(`/inventur/${i.id}`)
@@ -67,7 +75,11 @@ export function InventurDetail() {
     if (ist === '' || Number.isNaN(n) || n < 0) throw new Error('Gezählte Menge eingeben')
     const schon = pos.find((p) => p.artikel_id === akt.id)
     if (schon) await q(supabase.from('inventur_position').update({ ist: n, gezaehlt_am: new Date().toISOString() }).eq('id', schon.id))
-    else await q(supabase.from('inventur_position').insert({ inventur_id: id, artikel_id: akt.id, soll: soll(akt.id), ist: n }))
+    else {
+      // Buchbestand frisch lesen: Seit dem Öffnen der Seite kann etwas verbaut worden sein
+      const [b] = await q(supabase.from('v_lagerbestand').select('bestand').eq('id', akt.id))
+      await q(supabase.from('inventur_position').insert({ inventur_id: id, artikel_id: akt.id, soll: Number(b?.bestand ?? 0), ist: n }))
+    }
     setAkt(null)
     setIst('')
     state.reload()

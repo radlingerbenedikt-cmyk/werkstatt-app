@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import PdfViewer from '../PdfViewer'
 import MailModal from '../MailVersand'
 import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
@@ -33,10 +33,11 @@ export default function Rechnungen() {
   const [filter, setFilter] = useState('alle')
   const [monat, setMonat] = useState('')
   const [term, setTerm] = useState('')
+  const [max, setMax] = useState(500)
   const state = useLoad(async () => {
     let s = supabase.from('rechnung')
       .select('id, rechnungsnr, typ, status, rechnungsdatum, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), zahlung(betrag)')
-      .order('kette_nr', { ascending: false, nullsFirst: true }).limit(500)
+      .order('kette_nr', { ascending: false, nullsFirst: true }).limit(max)
     const versandP = q(supabase.from('v_rechnung_versand_letzter').select('rechnung_id, gesendet_am')).catch(() => [])
     if (monat) {
       const [y, m] = monat.split('-').map(Number)
@@ -46,7 +47,7 @@ export default function Rechnungen() {
     const [liste, versand] = await Promise.all([q(s), versandP])
     const v = Object.fromEntries(versand.map((x) => [x.rechnung_id, x.gesendet_am]))
     return liste.map((r) => ({ ...r, versendet_am: v[r.id] || null }))
-  }, [monat])
+  }, [monat, max])
 
   const storniert = new Set((state.data || []).filter((r) => r.storno_von_id).map((r) => r.storno_von_id))
   const t = term.toLowerCase()
@@ -82,6 +83,7 @@ export default function Rechnungen() {
           { key: 'netto', handy: 'weg', label: 'Netto', align: 'r', render: (r) => eur(r.summe_netto) },
           { key: 'brutto', handy: 'r1', label: 'Brutto', align: 'r', render: (r) => <b>{eur(r.summe_brutto)}</b> },
         ]} />
+        <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Rechnungen" />
       </Card>
       {neu && <NeueRechnung onClose={() => setNeu(false)} onSaved={(r) => nav(`/rechnungen/${r.id}`)} />}
     </Page>
