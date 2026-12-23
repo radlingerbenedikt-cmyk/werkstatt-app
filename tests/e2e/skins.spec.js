@@ -14,7 +14,8 @@ for (const teil of [0, 1]) {
     test.setTimeout(process.env.SKINS_ALLE ? 900000 : 300000)
     await page.goto('/')
     await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
-    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important }' })
+    // Breite Schrift wie auf manchen Android-Handys: Was damit passt, passt überall
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important } :root { font-family: Verdana, "DejaVu Sans", sans-serif !important }' })
     const funde = {}
     for (const s of SEITEN.filter((_, i) => i % 2 === teil)) {
       await page.evaluate((h) => { location.hash = h }, '#' + s)

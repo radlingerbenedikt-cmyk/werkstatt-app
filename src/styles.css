@@ -299,7 +299,7 @@ dl.kv dd { margin: 0; }
 .theme-schalter button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; border: 0; background: transparent; color: var(--side-text); padding: 6px 8px; border-radius: 7px; cursor: pointer; font: inherit; font-size: .78rem; font-weight: 600; }
 .theme-schalter button:hover { color: var(--side-strong); }
 .theme-schalter button.an { background: var(--side); color: var(--side-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
-.theme-schalter.hell-flaeche { background: var(--surface-3); border-color: var(--line); }
+.theme-schalter.hell-flaeche { background: var(--surface-3); border-color: var(--line); flex-wrap: wrap; max-width: 100%; }
 .theme-schalter.hell-flaeche button { color: var(--muted); font-size: .88rem; padding: 8px 12px; }
 .theme-schalter.hell-flaeche button.an { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
 .theme-schalter.kompakt button { padding: 6px; }
