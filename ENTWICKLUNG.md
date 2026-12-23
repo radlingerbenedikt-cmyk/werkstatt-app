@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 476 – Steuerberater-Paket stimmt und geht nicht unter
+
+- **PDF-Archiv nach Abbruch:** Riss das Netz zwischen Ablegen und Vermerken eines Rechnungs-PDFs ab, ließ sich diese Rechnung nicht mehr öffnen, mailen oder exportieren. Jetzt wird die abgelegte Datei übernommen, aber nur, wenn sie Byte für Byte passt (`archivAblegen`). Ein abweichendes PDF wird gemeldet, nie überschrieben.
+- **DATEV-Export:** Vor dem Herunterladen wird neu geladen. Hat sich seit dem Öffnen etwas geändert (neue Rechnung, Export am anderen Gerät), kommt ein Hinweis statt eines veralteten Pakets. Der Export wird vermerkt, bevor die Datei herausgeht.
+- **Lieferantenrechnungen mit mehreren Steuersätzen:** Maßgeblich ist der Belegbetrag, bis 5 Cent Rundung werden ausgeglichen, größere Abweichungen gemeldet statt falsch gebucht. Belege ohne Positionen werden gemeldet statt still weggelassen. Kleinunternehmer: Wareneingang ohne Vorsteuer.
+- **Ausgangsrechnungen:** Passt die Steueraufteilung nicht zur Rechnungssumme, wird gewarnt statt gebucht. Umlaute aus zwei Zeichen (Mac) kommen richtig an.
+- **Fortgesetzter Check-in:** Wurde das Fahrzeug inzwischen gelöscht oder hat der Halter gewechselt, sagt es die App beim Weitermachen und übernimmt den neuen Halter. Verweise auf Gelöschtes werden überall auf Deutsch gemeldet.
+- **Demo:** Um den 23.12. scheiterte der Aufbau manchmal an zufälligen Inventur-Fehlmengen, die Demo lief dann ohne Speichern. Die Fehlmengen zählen jetzt bei der Bestellrechnung mit.
+- Tests: `tests/datev.test.js`, `tests/pdf-archiv.test.js`, `tests/demo-daten.test.js`, Praxisfälle E6 und E7; Gegenprobe ohne Schutz schlägt fehl.
+
 ## Stand 475 – Überall derselbe Cent
 - **Rundung:** Etwa eine von tausend Positionen zeigte im Entwurf einen Cent anders als die festgeschriebene Rechnung. `positionNetto()` rechnet jetzt in ganzen Zahlen, `round2()` rundet wie die Datenbank. Freigaben, Pakete und Durchsicht nutzen dieselbe Funktion. Festgeschriebene Rechnungen waren und sind richtig, sie rechnet die Datenbank.
 - **E-Rechnung mit Rabatt:** Einzelpreis und Nachlass bis 8 Stellen, damit Menge × Preis genau die Zeile ergibt (strenge Prüfprogramme lehnten sonst große Mengen ab).

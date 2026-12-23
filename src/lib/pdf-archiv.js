@@ -14,3 +14,17 @@ export function archivStatus(r) {
   if (typeof r.pdf_pfad !== 'string' || !r.pdf_pfad.trim() || typeof r.pdf_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.pdf_sha256)) return 'Metadaten fehlerhaft'
   return 'Metadaten vorhanden – ungeprüft'
 }
+
+/**
+ * PDF einmalig ablegen und an der Rechnung vermerken. Bricht das Netz zwischen Ablegen und Vermerken ab, liegt die Datei
+ * schon da: Dann wird sie übernommen, aber nur, wenn sie Byte für Byte der neu erzeugten gleicht (das PDF entsteht immer gleich).
+ */
+export async function archivAblegen({ pfad, bytes, hochladen, laden, vermerken, hash }) {
+  const h = await hash(bytes)
+  if (!(await hochladen(pfad, bytes))) {
+    const da = await laden(pfad).catch(() => null)
+    if (!da) throw new Error('PDF-Archiv: Ablage fehlgeschlagen. Bitte Internet prüfen und nochmal versuchen.')
+    if (await hash(da) !== h) throw new Error('PDF-Archiv: Zu dieser Rechnung liegt schon ein anderes PDF. Es wird nicht überschrieben. Bitte Archivbestand prüfen.')
+  }
+  await vermerken({ pdf_pfad: pfad, pdf_sha256: h })
+}

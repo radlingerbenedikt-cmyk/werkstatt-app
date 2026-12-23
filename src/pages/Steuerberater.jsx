@@ -5,7 +5,7 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Page, Stat, Table, useAction, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, isoDatum } from '../lib/format'
 import { falls } from '../lib/ladefehler'
-import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, konten, pruefeDatei } from '../lib/datev'
+import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, eingangsGruppen, konten, pruefeDatei } from '../lib/datev'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { ustSaetze } from '../lib/steuer'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
@@ -27,16 +27,8 @@ async function ladeDaten(von, bis, mit) {
       .eq('status', 'gebucht').gte('datum', von).lte('datum', bis).not('rechnung_lieferant_nr', 'is', null))
     const pos = we.length ? await q(supabase.from('wareneingang_position').select('wareneingang_id, menge, ek_netto, artikel(ust_satz)').in('wareneingang_id', we.map((w) => w.id))) : []
     eingang = we.map((w) => {
-      const n = {}
-      for (const p of pos.filter((x) => x.wareneingang_id === w.id)) {
-        const s = Number(p.artikel?.ust_satz ?? 19)
-        n[s] = (n[s] || 0) + Number(p.menge) * Number(p.ek_netto)
-      }
-      const saetze = Object.keys(n).map(Number)
-      const gruppen = saetze.length === 1 && w.beleg_brutto != null
-        ? [{ satz: saetze[0], brutto: Number(w.beleg_brutto) }]
-        : saetze.map((s) => ({ satz: s, brutto: Math.round(n[s] * (1 + s / 100) * 100) / 100 }))
-      return { ...w, lieferant: w.lieferant?.name, gruppen }
+      const zeile = { ...w, lieferant: w.lieferant?.name }
+      return { ...zeile, ...eingangsGruppen(zeile, pos.filter((x) => x.wareneingang_id === w.id).map((p) => ({ ...p, satz: p.artikel?.ust_satz }))) }
     })
   }
   return { rechnungen, zahlungen, eingang }
@@ -54,15 +46,19 @@ export default function Steuerberater() {
   const zVon = eigen ? von : `${monat}-01`
   const zBis = eigen ? bis : monatsende(monat)
 
-  const vorschau = useLoad(async () => {
+  const holen = async () => {
     const d = await ladeDaten(zVon, zBis, mit)
     const b = buchungen({ firma, rechnungen: mit.rechnungen ? d.rechnungen : [], zahlungen: d.zahlungen, eingang: d.eingang })
     const frueher = await falls(q(supabase.from('datev_export').select('*').lte('datum_von', zBis).gte('datum_bis', zVon)), [])   // sonst fehlt die Warnung vor doppeltem Export
     return { ...d, ...b, frueher }
-  }, [zVon, zBis, mit.zahlungen, mit.eingang, mit.rechnungen, firma?.datev_kontenrahmen, firma?.datev_debitoren, JSON.stringify(firma?.datev_konten)])
+  }
+  const vorschau = useLoad(holen, [zVon, zBis, mit.zahlungen, mit.eingang, mit.rechnungen, firma?.datev_kontenrahmen, firma?.datev_debitoren, JSON.stringify(firma?.datev_konten)])
   const v = vorschau.data
 
   const exportieren = () => run(async () => {
+    // Seite stand länger offen: Neue Rechnungen oder ein Export vom anderen Gerät dürfen nicht untergehen
+    const jetzt = await holen(), stand = (d) => JSON.stringify([d.buchungen, d.warnungen, d.frueher.map((f) => f.id)])
+    if (stand(jetzt) !== stand(v)) { vorschau.reload(); throw new Error('Seit dem Öffnen der Seite hat sich etwas geändert (neue Buchung oder anderer Export). Die Vorschau ist jetzt aktuell, bitte ansehen und noch einmal herunterladen.') }
     const name = `${zVon}_${zBis}`
     const zip = new JSZip()
     const inhalt = []
@@ -115,13 +111,15 @@ export default function Steuerberater() {
     ].filter((x) => x !== null).join('\r\n')))
 
     const datei = `DATEV_${firma.name.replace(/[^A-Za-z0-9]+/g, '_')}_${name}.zip`
-    await download(await zip.generateAsync({ type: 'blob' }), datei)
+    const paket = await zip.generateAsync({ type: 'blob' })
+    // Erst vermerken, dann herunterladen: Ohne Vermerk fehlte beim nächsten Mal die Warnung vor doppeltem Buchen
     await q(supabase.from('datev_export').insert({
       datum_von: zVon, datum_bis: zBis, inhalt, anzahl_buchungen: v.buchungen.length, summe_umsatz: summe,
       rechnungen: v.rechnungen.map((r) => r.rechnungsnr), datei,
     }))
     vorschau.reload()
     setHistorieTick((t) => t + 1)
+    await download(paket, datei)
   }, 'DATEV-Paket erstellt')
 
   if (!firma) return null

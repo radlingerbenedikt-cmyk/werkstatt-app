@@ -587,8 +587,16 @@ update fahrzeug set naechste_hu = '${iso(f.hu)}' where id = '${f.id}';\n`
       if (t.slice(5) >= '12-20' && t.slice(5) <= '12-23' && !feiertage.has(`${j}-12-INV`)) {
         feiertage.add(`${j}-12-INV`)
         const invId = uuid()
+        // Fehlmengen hier festlegen und mitrechnen: Sonst bestellt der Einkauf zu wenig und der Aufbau bricht mit „Nicht genug Lagerbestand“ ab
+        const diffs = []
+        for (const a of Object.values(A)) {
+          if (!a.lief || a.bestand - a.bedarf < 1 || rnd() >= 0.12) continue
+          const diff = rnd() < 0.7 ? -1 : 1
+          diffs.push(`('${a.id}'::uuid, ${diff})`); a.bestand += diff
+        }
+        const werte0 = diffs.join(',') || "(null::uuid, 0)"
         sql += `insert into inventur (id, bezeichnung, stichtag) values ('${invId}', 'Inventur ${j}', '${t}');
-insert into inventur_position (inventur_id, artikel_id, soll, ist) select '${invId}', id, bestand, greatest(0, bestand + case when random() < 0.12 then case when random() < 0.7 then -1 else 1 end else 0 end) from v_lagerbestand where bestand > 0;
+insert into inventur_position (inventur_id, artikel_id, soll, ist) select '${invId}', l.id, l.bestand, greatest(0, l.bestand + coalesce(d.diff, 0)) from v_lagerbestand l left join (values ${werte0}) d(id, diff) on d.id = l.id where l.bestand > 0;
 select inventur_buchen('${invId}');\n`
       }
 

@@ -11,7 +11,7 @@ import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/for
 import { falls } from '../lib/ladefehler'
 import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
-import { archivOriginal, archivStatus } from '../lib/pdf-archiv'
+import { archivOriginal, archivStatus, archivAblegen } from '../lib/pdf-archiv'
 import { rechnungPdf } from '../lib/pdf'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
@@ -126,23 +126,26 @@ function NeueRechnung({ onClose, onSaved }) {
 
 /** PDF erzeugen; bei festgeschriebenen Rechnungen einmalig unveränderbar ablegen */
 async function ladeArchivOriginal(r) {
-  return archivOriginal(r, async pfad => {
-    const { data, error } = await supabase.storage.from('belege').download(pfad)
-    if (error || !data) throw new Error('PDF-Archiv: Original nicht abrufbar.')
-    return new Uint8Array(await data.arrayBuffer())
-  }, sha256Hex)
+  return archivOriginal(r, ladeBeleg, sha256Hex)
+}
+async function ladeBeleg(pfad) {
+  const { data, error } = await supabase.storage.from('belege').download(pfad)
+  if (error || !data) throw new Error('PDF-Archiv: Original nicht abrufbar.')
+  return new Uint8Array(await data.arrayBuffer())
 }
 
 export async function pdfBytes(r, daten) {
+  // Inzwischen abgelegt (anderes Gerät oder abgebrochener Export)? Die Seite kennt vielleicht nur den alten Stand
+  if (r.status === 'festgeschrieben' && !r.pdf_pfad && !demoMode) r = { ...r, ...(await q(supabase.from('rechnung').select('pdf_pfad, pdf_sha256').eq('id', r.id).single())) }
   const original = await ladeArchivOriginal(r)
   if (original) return original
   const bytes = await rechnungPdf(daten)
   if (r.status === 'festgeschrieben' && !demoMode) {
-    const hash = await sha256Hex(bytes)
-    const pfad = `rechnungen/${r.rechnungsdatum.slice(0, 4)}/${r.rechnungsnr}.pdf`
-    const { error } = await supabase.storage.from('belege').upload(pfad, new Blob([bytes], { type: 'application/pdf' }), { upsert: false })
-    if (error) throw new Error('PDF-Archiv: Ablage fehlgeschlagen. Archivbestand prüfen.')
-    await q(supabase.from('rechnung').update({ pdf_pfad: pfad, pdf_sha256: hash }).eq('id', r.id))
+    await archivAblegen({
+      pfad: `rechnungen/${r.rechnungsdatum.slice(0, 4)}/${r.rechnungsnr}.pdf`, bytes, laden: ladeBeleg, hash: sha256Hex,
+      hochladen: async (pfad, b) => !(await supabase.storage.from('belege').upload(pfad, new Blob([b], { type: 'application/pdf' }), { upsert: false })).error,
+      vermerken: (werte) => q(supabase.from('rechnung').update(werte).eq('id', r.id)),
+    })
   }
   return bytes
 }

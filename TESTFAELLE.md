@@ -37,6 +37,8 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E3 | Server gestört, während Übersicht, Suche, Datenauskunft oder Kundenfreigabe laden | Jede Stelle sagt, was fehlt; keine unvollständige Auskunft; ohne Widerrufsbelehrung kann der Kunde nicht beauftragen |
 | E4 | Kollege war am zweiten Gerät schneller (Auftrag fertig oder storniert, Bankumsatz zugeordnet); Uhr lässt sich nicht starten | Nichts wird überschrieben, die Meldung sagt warum, die Seite zeigt den neuen Stand; Status gilt auch ohne Uhr, wird aber gesagt |
 | E5 | Beträge mit Tausenderpunkt eintippen („1.200“, „1.234,50“, „120.500 km“), Felder nur durchklicken | „1.200“ wird nachgefragt statt als 1,20 € gespeichert; Eindeutiges stimmt; Durchklicken ändert nichts |
+| E6 | DATEV-Paket laden, während jemand eine Rechnung festschreibt; Netz bricht beim Ablegen des PDFs ab; Vermerk scheitert | Hinweis statt veraltetem Paket; nächster Versuch klappt; keine Datei ohne Vermerk; danach Warnung vor doppeltem Export |
+| E7 | Check-in anfangen, Seite verlieren; inzwischen wechselt der Halter oder das Fahrzeug wird gelöscht; weitermachen | Neuer Halter mit Hinweis statt Auftrag auf den alten; bei gelöschtem Fahrzeug klare Meldung |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

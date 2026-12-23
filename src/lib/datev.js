@@ -6,6 +6,8 @@
  * Grundlage: DATEV Developer Portal (DATEV-Format) und DATEV-Hilfe Dok.-Nr. 1003221.
  */
 
+import { round2 } from './steuer.js'
+
 /* ---------- Standardkonten ---------- */
 export const STANDARDKONTEN = {
   '03': { erloes19: 8400, erloes7: 8300, erloes0: 8195, erloesIg: 8125, erloesRc: 8336, erloesAusfuhr: 8120, durchlaufend: 1590, bank: 1200, karte: 1360, kasse: 1000, wareneinkauf19: 3400, wareneinkauf7: 3300, wareneinkauf0: 3200 },
@@ -67,7 +69,8 @@ const leer = (s) => (s === null || s === undefined || s === '' ? '' : s)
 
 /** Windows-1252 kodieren (DATEV erwartet ANSI) */
 const CP1252 = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f }
-export function ansi(str) {
+export function ansi(roh) {
+  const str = roh.normalize('NFC')   // „ü“ vom Mac kann aus zwei Zeichen bestehen, das gäbe „u?“
   const out = new Uint8Array(str.length)
   let i = 0
   for (const ch of str) {
@@ -147,7 +150,26 @@ function buchungszeile(b) {
   return f.map(leer).join(';')
 }
 
-const sicher = (x) => Math.round(Number(x) * 100) / 100
+const sicher = (x) => round2(Number(x))
+
+/**
+ * Lieferantenrechnung je Steuersatz aufteilen. Maßgeblich ist der Bruttobetrag auf dem Beleg. Weichen die Positionen nur um
+ * Rundungscents ab, trägt sie der größte Betrag. Weichen sie mehr ab (Fracht, Rabatt), wird nicht geraten, sondern gewarnt.
+ */
+export function eingangsGruppen(w, positionen) {
+  const name = `${w.lieferant || ''} ${w.rechnung_lieferant_nr}`.trim(), beleg = w.beleg_brutto == null ? null : Number(w.beleg_brutto)
+  const m = new Map()
+  for (const p of positionen) { const s = Number(p.satz ?? 19); m.set(s, sicher((m.get(s) || 0) + sicher(Number(p.menge) * Number(p.ek_netto)))) }
+  if (!m.size) return { gruppen: [], warnung: `${name}: keine Positionen, nicht exportiert. Bitte manuell buchen.` }
+  const gruppen = [...m].map(([satz, netto]) => ({ satz, brutto: sicher(netto * (100 + satz) / 100) }))
+  if (beleg == null) return { gruppen, warnung: null }
+  if (gruppen.length === 1) return { gruppen: [{ satz: gruppen[0].satz, brutto: beleg }], warnung: null }
+  const rest = sicher(beleg - gruppen.reduce((s, g) => s + g.brutto, 0))
+  if (Math.abs(rest) > 0.05) return { gruppen: [], warnung: `${name}: Die Positionen ergeben ${betrag(beleg - rest)} €, auf dem Beleg stehen ${betrag(beleg)} €. Bei mehreren Steuersätzen bitte manuell buchen, nicht exportiert.` }
+  const groesste = gruppen.reduce((a, g) => (Math.abs(g.brutto) > Math.abs(a.brutto) ? g : a))
+  groesste.brutto = sicher(groesste.brutto + rest)
+  return { gruppen, warnung: null }
+}
 
 /**
  * Erzeugt alle Buchungen eines Zeitraums.
@@ -162,6 +184,8 @@ export function buchungen({ firma, rechnungen = [], zahlungen = [], eingang = []
   for (const r of rechnungen) {
     const deb = debitor(r.kunde_snapshot, firma)
     const gruppen = r.ust_aufschluesselung || []
+    const summe = sicher(gruppen.reduce((s, g) => s + Number(g.netto) + Number(g.ust), 0))
+    if (r.summe_brutto != null && summe !== sicher(r.summe_brutto)) { warnungen.push(`${r.rechnungsnr}: Steueraufteilung (${betrag(summe)} €) passt nicht zur Rechnungssumme (${betrag(r.summe_brutto)} €), nicht exportiert. Bitte manuell buchen.`); continue }
     for (const g of gruppen) {
       const brutto = sicher(Number(g.netto) + Number(g.ust))
       if (!brutto) continue
@@ -195,8 +219,10 @@ export function buchungen({ firma, rechnungen = [], zahlungen = [], eingang = []
   }
   const kred = kreditorSammel(firma)
   for (const e of eingang) {
+    if (e.warnung) warnungen.push(e.warnung)
     for (const g of e.gruppen) {
-      const gegen = g.satz === 19 ? k.wareneinkauf19 : g.satz === 7 ? k.wareneinkauf7 : g.satz === 0 ? k.wareneinkauf0 : null
+      // Kleinunternehmer dürfen keine Vorsteuer abziehen: ohne das Automatikkonto, das sie herausrechnen würde
+      const gegen = firma.kleinunternehmer ? k.wareneinkauf0 : g.satz === 19 ? k.wareneinkauf19 : g.satz === 7 ? k.wareneinkauf7 : g.satz === 0 ? k.wareneinkauf0 : null
       if (!gegen || !g.brutto) { if (g.brutto) warnungen.push(`${e.lieferant} ${e.rechnung_lieferant_nr}: Steuersatz ${g.satz} % – bitte manuell buchen.`); continue }
       out.push({
         art: 'eingang', umsatz: Math.abs(g.brutto), sh: g.brutto >= 0 ? 'H' : 'S', konto: kred, gegenkonto: gegen,

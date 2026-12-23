@@ -29,6 +29,8 @@ export function lesbar(t) {
   }
   if (/werte_gueltig/.test(t)) return 'Eine Zahl oder ein Datum ist ungültig. Bitte die Eingabe prüfen.'
   if (/eingaben_gueltig/.test(t)) return 'Eine Eingabe ist ungültig: Text zu lang, Bildformat nicht erlaubt, Datum unmöglich oder unsichtbare Zeichen in der E-Mail-Adresse.'
+  if (/update or delete on table .* violates foreign key/.test(t)) return 'Das wird an anderer Stelle noch verwendet und kann deshalb nicht gelöscht werden.'
+  if (/violates foreign key/.test(t)) return 'Ein Eintrag, der dazugehört (z. B. Kunde oder Fahrzeug), wurde inzwischen gelöscht. Bitte Seite neu laden und neu auswählen.'
   if (/firma_bewertung_link_https/.test(t)) return 'Der Bewertungslink muss mit https:// beginnen.'
   if (/firma_kunden_url_https/.test(t)) return 'Die Adresse der App muss mit https:// beginnen.'
   return t

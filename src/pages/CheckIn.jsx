@@ -65,12 +65,24 @@ export default function CheckIn() {
     const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten }).catch(() => {}), 600)
     return () => clearTimeout(t)
   }, [schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, fertig])
-  const weitermachen = ({ daten: d }) => {
+  const weitermachen = ({ daten: d }) => run(async () => {
+    // Bis zu 24 Stunden alt: Fahrzeug oder Halter können sich inzwischen geändert haben
+    let neuerHalter = null
+    if (d.fz?.id) {
+      try {
+        const jetzt = await q(supabase.from('fahrzeug').select('*, kunde(*)').eq('id', d.fz.id).maybeSingle())
+        if (!jetzt?.kunde) throw new Error('Dieses Fahrzeug wurde inzwischen gelöscht. Bitte den angefangenen Check-in verwerfen und neu beginnen.')
+        if (jetzt.kunde_id !== (d.fz.kunde_id || d.fz.kunde?.id)) neuerHalter = jetzt
+      } catch (e) { if (!istOfflineFehler(e)) throw e }
+    }
+    if (neuerHalter) await waehlen(neuerHalter.id)   // Hinweise, offene Rechnungen und Name gehören zum neuen Halter
     ids.current = d.ids
-    setFz(d.fz); setNeu(d.neu); setTermin(d.termin); setZ(d.z); setAuf(d.auf); setSigName(d.sigName)
+    if (!neuerHalter) { setFz(d.fz); setSigName(d.sigName) }
+    setNeu(d.neu); setTermin(d.termin); setZ(d.z); setAuf(d.auf)
     setPunkte(d.punkte); setBilder(d.bilder); setExtras(d.extras); setAntworten(d.antworten)
     setSchritt(Math.min(d.schritt, SCHRITTE.length - 1)); setAngefangen([])
-  }
+    if (neuerHalter) throw new Error(`Der Halter hat inzwischen gewechselt: jetzt ${neuerHalter.kunde.anzeigename}. Bitte Angaben und Zusagen prüfen.`)
+  })
 
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => ({
@@ -272,7 +284,7 @@ export default function CheckIn() {
               <b>Angefangener Check-in: {e.daten.fz?.kennzeichen || e.daten.neu?.kennzeichen || 'neues Fahrzeug'}</b>
               <div className="muted">{datumZeit(new Date(e.zeit).toISOString())}, Schritt {e.daten.schritt + 1} von {SCHRITTE.length}</div>
               <div className="halle-knoepfe zwei">
-                <Btn className="gross primary" onClick={() => weitermachen(e)}>Weitermachen</Btn>
+                <Btn className="gross primary" disabled={busy} onClick={() => weitermachen(e)}>Weitermachen</Btn>
                 <Btn className="gross" onClick={() => run(async () => { await entwurfLoeschen(e.id); setAngefangen((x) => x.filter((y) => y.id !== e.id)) }, 'Verworfen')}>Verwerfen</Btn>
               </div>
             </div>
