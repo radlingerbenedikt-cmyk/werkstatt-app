@@ -321,7 +321,9 @@ dl.kv dd { margin: 0; }
 .halle-titel { display: grid; min-width: 0; }
 .halle-titel b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .halle-titel .muted { font-size: .84rem; }
-.halle-kopf .actions { flex-wrap: nowrap; gap: 10px; }
+.halle-kopf .actions { flex: none; flex-wrap: nowrap; gap: 10px; }
+.halle-kopf .actions > * { flex: none; }
+.halle-auftrag .zeile-zwischen { flex-wrap: wrap; }
 .halle-karte { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow-xs); }
 .halle-karte h3 { margin: 0 0 10px; font-size: 1rem; }
 .halle-karte.erfolg { text-align: center; border-color: var(--ok); }

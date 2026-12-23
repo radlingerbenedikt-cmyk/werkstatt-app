@@ -172,7 +172,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
-    for (const s of ['/', '/neues', '/tickets', '/tickets?neu=1', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
+    for (const s of ['/', '/neues', '/tickets', '/tickets?neu=1', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/stempeluhr', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,
