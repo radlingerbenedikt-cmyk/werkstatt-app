@@ -1,0 +1,66 @@
+// Speisekarte: per Handscanner buchen, ohne den Auftrag zu öffnen
+import { test, expect } from '@playwright/test'
+
+const gehe = async (page, pfad) => { await page.evaluate((h) => { location.hash = h }, '#' + pfad); await expect(page.locator('.laden')).toHaveCount(0) }
+/** Handscanner: tippt sehr schnell und schließt mit Enter ab */
+const scan = (page, code) => page.evaluate((c) => { for (const k of [...c, 'Enter']) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) }, code)
+
+test('Scannen: Bühne wählt das Auto, Nummer bucht, Rückgängig, merken ohne Auto, Kleinigkeiten im Auftrag', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  const toast = page.locator('.toast')
+  // Auf der Übersicht, kein Auftrag offen: erst die Arbeit, dann das Auto
+  await scan(page, 'S-41')
+  await expect(toast.last()).toContainText('Gemerkt')
+  await gehe(page, '/scannen')
+  await expect(page.getByText('Wartet auf ein Auto: S-41')).toBeVisible()
+  const meldung = page.locator('.scan-meldung'), verlauf = page.locator('.scan-verlauf li'), feld = page.getByLabel('Nummer oder Code')
+  await page.locator('.scan-autos button', { hasText: 'RO-MM 123' }).click()
+  await expect(meldung).toContainText('RO-MM 123: Radschraube fest')
+  await expect(page.locator('.scan-auto')).toContainText('Max Mustermann')
+  await feld.fill('70'); await feld.press('Enter')
+  await expect(meldung).toContainText('Wasserablauf gereinigt')
+  await feld.fill('OEL-5W30'); await feld.press('Enter')
+  await expect(meldung).toContainText('Motoröl')
+  await expect(verlauf).toHaveCount(3)
+  await feld.fill('999'); await feld.press('Enter')
+  await expect(meldung).toContainText('Nichts gefunden')
+  await feld.fill('X-WEG'); await feld.press('Enter')
+  await expect(meldung).toContainText('Zurückgenommen: Motoröl')
+  await expect(verlauf.first()).toContainText('zurückgenommen')
+  // weiter auf einer anderen Seite: das Auto bleibt gewählt
+  await gehe(page, '/rechnungen')
+  await scan(page, 'S-70')
+  await expect(toast.last()).toContainText('RO-MM 123: Wasserablauf gereinigt')
+  // Im Auftrag angekommen, gleiche Arbeit als Menge
+  await gehe(page, '/')
+  await page.locator('.ticket-karte', { hasText: 'RO-MM 123' }).click()
+  const zeile = (t) => page.locator('#positionen tbody tr').filter({ has: page.locator(`input[value="${t}"]`) })
+  await expect(zeile('Wasserablauf gereinigt').getByLabel('Menge')).toHaveValue('0,5')
+  await expect(zeile('Radschraube fest, gelöst')).toHaveCount(1)
+  await page.locator('.zusatz-karte').getByRole('button', { name: /Erschwerter Ausbau/ }).click()
+  await expect(zeile('Erschwerter Ausbau')).toHaveCount(1)
+  await toast.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(zeile('Erschwerter Ausbau')).toHaveCount(0)
+})
+
+test('Speisekarte: Nummer vergeben, doppelte abweisen, drucken', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await gehe(page, '/pakete')
+  await page.getByRole('button', { name: '+ Neues Paket' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByLabel('Name *').fill('Scheibe abgeklebt'); await d.getByLabel(/^Festpreis netto/).fill('12')
+  await d.getByLabel('Gruppe').selectOption('kleinigkeit')
+  await expect(d.getByLabel(/^Nummer auf der Karte/)).toHaveValue('77')
+  await d.getByLabel(/^Nummer auf der Karte/).fill('70'); await d.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.locator('.toast.err')).toContainText('gehört schon zu')
+  await d.getByLabel(/^Nummer auf der Karte/).fill('77'); await d.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.locator('tbody tr', { hasText: 'Scheibe abgeklebt' })).toContainText('77')
+  await page.getByRole('button', { name: 'Drucken', exact: true }).click()
+  await page.getByLabel(/Lagerteile/).check()
+  await page.getByRole('button', { name: 'PDF erstellen' }).click()
+  const laden = page.waitForEvent('download')
+  await page.getByRole('dialog').getByRole('button', { name: /speichern|herunterladen/i }).first().click()
+  expect((await laden).suggestedFilename()).toBe('Speisekarte.pdf')
+})

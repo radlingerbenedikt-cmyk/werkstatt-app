@@ -23,6 +23,8 @@ import ChatThread from '../ChatThread'
 import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
+import ZusatzKarte from '../ZusatzKarte'
+import { useGebucht } from '../ScanAnbieter'
 import { DurchsichtKarte } from '../Durchsicht'
 import Icon, { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
@@ -205,6 +207,7 @@ export function HalleAuftrag() {
     }
     return { a, pos, rechnung: re[0] || null }
   }), [id])
+  useGebucht(id, () => state.reload())
   const [lokal, setLokal] = useState({})     // offline gemachte Änderungen sofort anzeigen
   useEffect(() => abonnieren((st) => { if (st.anzahl === 0 && !st.speicherfehler && !st.offline) setLokal((l) => { if (Object.keys(l).length) state.reload(); return {} }) }), [])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -297,6 +300,8 @@ export function HalleAuftrag() {
       {a.status === 'fertig' && !a.benachrichtigt_am && <Btn disabled={busy || demoMode || !!offlineStand} onClick={async () => { if (await dialog.confirm('Wurde der Kunde tatsächlich informiert?')) run(informiert, 'Kontakt bestätigt') }}>Kontakt als erfolgt bestätigen</Btn>}
       {a.benachrichtigt_am && <div className="muted" style={{ textAlign: 'center' }}>Kunde informiert am {datumZeit(a.benachrichtigt_am)}</div>}
       {(offen || a.status === 'abgerechnet') && <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
+
+      {offen && <ZusatzKarte auftrag={a} />}
 
       <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
       {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}

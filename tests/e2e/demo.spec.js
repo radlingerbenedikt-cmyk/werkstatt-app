@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
-  '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/stempeluhr', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/stempeluhr', '/scannen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
 
 // Listen, deren erste Zeile zur Detailseite führt
 const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
@@ -175,7 +175,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     const groesse = page.viewportSize()
     await page.setViewportSize({ width: 360, height: 780 })
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important }' })   // breite Schrift wie auf anderen Geräten
-    for (const s of ['/', '/neues', '/tickets', '/tickets?neu=1', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/stempeluhr', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
+    for (const s of ['/', '/neues', '/tickets', '/tickets?neu=1', '/auftraege', '/rechnungen', '/kunden', '/plan', '/halle', '/stempeluhr', '/scannen', '/checkin', '/retouren', '/teile-zuordnen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz-hinweis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/impressum', '/widerruf', '/kundenbindung']) {
       await seiteOhneFehler(page, fehler, s)
       const breite = await page.evaluate(() => ({
         seite: document.documentElement.scrollWidth,

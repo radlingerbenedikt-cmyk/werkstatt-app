@@ -1,3 +1,4 @@
+import { code128Zeichnen } from './code128.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { TANK, ja } from './annahme-werte.js'
 import { dataUrlBytes } from './bild'
@@ -72,6 +73,8 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
 
   neueSeite()
   page.drawText('Fahrzeugannahme / Auftragsbestätigung', { x: L, y, size: 16, font: fb, color: schwarz })
+  // Zum Scannen in der Halle: ordnet Arbeiten und Teile diesem Auftrag zu
+  if (/^[ -~]+$/.test(a.auftragsnr || '')) code128Zeichnen(page, a.auftragsnr, { x: R - 46 * MM, y: y - 15, breite: 46 * MM, hoehe: 8 * MM, color: schwarz })
   y -= 18
   page.drawText(san(`Auftrag ${a.auftragsnr} · angenommen ${datZeit(a.annahme_am)}`), { x: L, y, size: 9.5, font: fn, color: grau })
   y -= 10

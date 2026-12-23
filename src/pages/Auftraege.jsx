@@ -22,6 +22,8 @@ import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '.
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
+import ZusatzKarte from '../ZusatzKarte'
+import { useGebucht } from '../ScanAnbieter'
 import AuftragsTafel from '../AuftragsTafel'
 import AngebotKarte from '../Angebot'
 import ZeitUhr from '../ZeitUhr'
@@ -161,6 +163,7 @@ export function AuftragDetail() {
   const [uhrKey, setUhrKey] = useState(0)
   const aendern = useAendern()
   const [frKey, setFrKey] = useState(0)
+  useGebucht(id, () => state.reload())
   const [reiter, setReiter] = useState('arbeit')   // nur am Handy, am Computer steht alles untereinander
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
@@ -314,6 +317,7 @@ export function AuftragDetail() {
       </div>
       {a.fahrzeug && <div className="ab-arbeit nachher"><DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /></div>}
       <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} /></div>
+      {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} /></div>}
       <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
       <div className="grid2 ab-arbeit">
         <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />

@@ -1,3 +1,4 @@
+import ScanAnbieter from './ScanAnbieter'
 import { StempelLeiste } from './Stempel'
 import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
@@ -37,6 +38,7 @@ const Artikel = lazy(() => import('./pages/Artikel'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
 const Tickets = lazy(() => import('./pages/Tickets'))
+const Scannen = lazy(() => import('./pages/Scannen'))
 const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
 const Neues = lazy(() => import('./pages/Neues'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
@@ -207,10 +209,10 @@ function Angemeldet({ session, demo }) {
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
 const NAV = [
-  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
+  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/scannen', 'barcode', 'Scannen'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
-  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
+  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Speisekarte & Pakete']] },
   { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/datenschutz', 'hu', 'Datenschutz'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
 ]
 const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
@@ -324,7 +326,7 @@ function Shell({ session, demo }) {
   const ohneFirma = !firma && loc.pathname !== '/einstellungen'
 
   return (
-    <FirmaCtx.Provider value={{ firma, reloadFirma }}>
+    <FirmaCtx.Provider value={{ firma, reloadFirma }}><ScanAnbieter>
       <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
         <nav className="side" aria-label="Hauptnavigation">
@@ -384,6 +386,7 @@ function Shell({ session, demo }) {
               <Route path="/leitstand" element={<Leitstand key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/tickets" element={<Tickets />} />
               <Route path="/stempeluhr" element={<Stempeluhr />} />
+              <Route path="/scannen" element={<Scannen />} />
               <Route path="/neues" element={<Neues />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/mahnwesen" element={<Mahnwesen />} />
@@ -407,7 +410,7 @@ function Shell({ session, demo }) {
           )}
         </main>
       </div>
-    </FirmaCtx.Provider>
+    </ScanAnbieter></FirmaCtx.Provider>
   )
 }
 

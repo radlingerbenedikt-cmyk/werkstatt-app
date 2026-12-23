@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
 
 const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
-const SEITEN = ['/', '/stempeluhr', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
+const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
   '/bank', '/mahnwesen', '/nachkalkulation', '/kooperation', '/hu', '/artikel', '/bestellungen', '/retouren', '/wareneingang', '/teile-zuordnen', '/posteingang', '/lieferanten', '/inventur', '/pakete',
   '/steuerberater', '/datenuebernahme', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/einstellungen']
 // 1×1-Pixel-JPEG reicht als Foto nicht (App verkleinert es), darum ein kleines PNG

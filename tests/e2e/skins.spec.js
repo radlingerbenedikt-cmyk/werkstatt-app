@@ -6,7 +6,7 @@ import { SKINS } from '../../src/lib/skins.js'
 
 const SEITEN = process.env.SKINS_ALLE
   ? ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank', '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation', '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin', '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/datenschutz', '/termin']
-  : ['/', '/stempeluhr', '/auftraege', '/plan', '/halle', '/tickets', '/einstellungen']
+  : ['/', '/stempeluhr', '/scannen', '/auftraege', '/plan', '/halle', '/tickets', '/einstellungen']
 const FASSUNGEN = SKINS.filter((s) => s.key !== 'orange').flatMap((s) => (s.nurDunkel ? ['dark'] : ['light', 'dark']).map((t) => [s.key, t]))
 
 for (const teil of [0, 1]) {

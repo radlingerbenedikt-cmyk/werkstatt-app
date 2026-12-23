@@ -21,5 +21,6 @@ registriere('durchsicht', async ({ auftrag_id, punkte, angebote, fotos = [] }) =
   return rpc('check_speichern', { p_auftrag: auftrag_id, p_art: 'werkstatt', p_punkte: punkte, p_angebote: angebote })
 })
 registriere('checkin', (p) => speichereCheckin(p))
+registriere('scan', ({ id, auftrag_id, code }) => rpc('scan_buchen', { p_id: id, p_auftrag: auftrag_id, p_code: code }))
 registriere('zeit_start', ({ auftrag_id, zeit }) => rpc('zeit_start', { p_auftrag: auftrag_id, p_zeit: zeit }))
 registriere('zeit_stopp', ({ auftrag_id, zeit }) => rpc('zeit_stopp', { p_auftrag: auftrag_id, p_zeit: zeit }))

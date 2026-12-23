@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 487 – Speisekarte und Scannen
+- **Speisekarte = Pakete mit Nummer** (`paket.nr` 1–999, `paket.gruppe`), Migration `099_speisekarte.sql`. Vorschläge in `src/lib/speisekarte.js`, übernehmbar unter „Speisekarte & Pakete“.
+- **Zuordnung ohne geöffneten Auftrag:** Aufkleber an der Bühne (`B-…`, das Auto kommt aus dem Bühnenplan), Strichcode auf dem Annahmeblatt (`AU-…`), Kennzeichen, Antippen; sonst das Auto, an dem man eingestempelt ist. Ein gescanntes Auto gilt 5 Minuten nach dem letzten Scan. Ohne Auto werden Scans gemerkt.
+- `src/ScanAnbieter.jsx` erkennt Handscanner auf jeder Seite an der Tippgeschwindigkeit (nicht in Eingabefeldern). `S-12` Nummer, `X-WEG` zurücknehmen, `X-ENDE` Auto fertig, `X-PROBE-YZ` prüft die Tastatureinstellung. Alles andere: EAN, Artikel- oder Herstellernummer aus dem Lager.
+- `scan_buchen` ist wiederholungssicher (Buchungsnummer vom Gerät, geht auch ohne Netz), gleiche Einzelzeilen erhöhen die Menge. Verlauf 90 Tage.
+- Druck: `src/lib/speisekarte-pdf.js`, Strichcode 128 selbst gezeichnet (`src/lib/code128.js`, im Test mit ZXing gegengelesen).
+- „War noch was?“ (`src/ZusatzKarte.jsx`) im Auftrag und in der Halle.
+- Mit echtem Handscanner noch nicht erprobt. Demo-Stand v43.
+
 ## Stand 486 – Bühnenplan, sichtbares Ziehen, Auftrag am Handy, Einkaufspreise
 - **Ziehen sieht man:** `src/lib/zugbild.js` hebt ein Abbild der Karte an (hängt am Zeiger, nie selbst Ziel), das Original bleibt blass. Ohne gültiges Ziel oder mit Escape gleitet die Karte zurück. Zeilengriffe und sehr große Bausteine behalten das kleine Schild.
 - **Terminplan:** Ansicht „Bühnen“ (früher „Tag“) ist auf jedem Gerät die erste. `src/Zeitraster.jsx` ist das gemeinsame Stundenraster: Spalten = Bühnen oder Wochentage, gestrichelte Vorschau mit Uhrzeit, gleichzeitige Termine nebeneinander (`bahnen`). In der Woche gilt Tag **und** Uhrzeit der Ablagestelle; im Monat und in der Agenda fragt die App nach der Uhrzeit. Knöpfe je Bühne filtern und sind Ziele. Online-Anfragen lassen sich in den Plan ziehen (mit Rückfrage).
