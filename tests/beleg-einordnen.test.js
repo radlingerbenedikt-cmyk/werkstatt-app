@@ -5,13 +5,20 @@ import { pruefeEingabe } from '../supabase/functions/lieferschein-lesen/eingabe.
 
 // Kleiner Ersatz für den Supabase-Client: merkt sich Filter, RPCs und Updates
 function fakeDb(belege, rpcAntwort = () => ({ data: { zugeordnet: 1 } })) {
-  const log = { filter: [], rpc: [], updates: [] }
+  const log = { filter: [], rpc: [], updates: [], listen: [] }
   const kette = (tabelle) => {
     const k = {
-      select: () => k, order: () => k, limit: async () => ({ data: belege.filter((b) => log.filter.every(([f, w]) => (w === null ? b[f] == null : b[f] === w))) }),
-      eq: (f, w) => { if (k.upd) { log.updates.push({ tabelle, id: w, ...k.upd }); return Promise.resolve({}) } log.filter.push([f, w]); return k },
-      is: (f, w) => { log.filter.push([f, w]); return k },
+      f: [], spalten: '',
+      treffer: () => belege.filter((b) => k.f.every(([f, w]) => (w === null ? b[f] == null : b[f] === w)) && (!k.pdf || ist_pdf(b)))
+        .map((b) => Object.fromEntries(k.spalten.split(', ').map((s) => [s, b[s]]))),
+      select: (s) => { k.spalten = s; return k }, order: () => k,
+      limit: async (n) => { log.listen.push(k.spalten); return { data: k.treffer().slice(0, n) } },
+      maybeSingle: async () => ({ data: k.treffer()[0] ?? null }),
+      or: (o) => { assert.equal(o, 'mime_typ.ilike.*pdf*,dateiname.ilike.*.pdf'); k.pdf = true; return k },
+      eq: (f, w) => { k.f.push([f, w]); log.filter.push([f, w]); return k },
+      is: (f, w) => { k.f.push([f, w]); log.filter.push([f, w]); return k },
       update: (u) => { k.upd = u; return k },
+      then: (ok) => { if (k.upd) for (const b of belege.filter((x) => k.f.every(([f, w]) => x[f] === w))) log.updates.push({ tabelle, id: b.id, ...k.upd }); ok({}) },
     }
     return k
   }
@@ -50,6 +57,32 @@ test('Einordnen: höchstens max Belege pro Lauf; „nochmal“ nimmt auch fehlge
   const db2 = fakeDb(viele)
   await einordnen({ db: db2, lesen: async () => ({}), max: 20, nochmal: true })
   assert.equal(db2.log.rpc.length, 9)
+})
+
+test('Einordnen: viele liegengebliebene XML-Dateien halten neue PDFs nicht auf, Inhalte kommen einzeln', async () => {
+  const belege = [...Array.from({ length: 40 }, (_, i) => ({ id: `x${i}`, status: 'neu', notiz: null, dateiname: `${i}.xml`, mime_typ: 'application/xml', inhalt_base64: 'eA==' })),
+    { id: 'pdf', status: 'neu', notiz: null, dateiname: 'neu.pdf', inhalt_base64: 'eA==' }]
+  const db = fakeDb(belege)
+  const gelesen = []
+  await einordnen({ db, lesen: async (b) => { gelesen.push([b.id, b.inhalt_base64]); return {} } })
+  assert.deepEqual(gelesen, [['pdf', 'eA==']])
+  assert.ok(!db.log.listen[0].includes('inhalt_base64'), 'die Liste lädt keine Dateiinhalte')
+})
+
+test('Einordnen: inzwischen eingeordnete Belege überspringen, nach der Zeitgrenze aufhören', async () => {
+  const neu = () => ['a', 'b', 'c'].map((id) => ({ id, status: 'neu', notiz: null, dateiname: `${id}.pdf`, inhalt_base64: 'eA==' }))
+  const belege = neu()
+  const gelesen = []
+  const r = await einordnen({ db: fakeDb(belege), lesen: async (b) => { gelesen.push(b.id); belege[1].status = 'uebernommen'; return {} } })
+  assert.deepEqual(gelesen, ['a', 'c'])
+  assert.equal(r.fehlgeschlagen, 0)
+  // Ein zweiter Lauf war schneller: keine Fehlernotiz am fertigen Beleg
+  const b2 = neu(); const db2 = fakeDb(b2, () => { b2[0].status = 'uebernommen'; return { error: { message: 'schon da' } } })
+  await einordnen({ db: db2, lesen: async () => ({}), max: 1 })
+  assert.deepEqual(db2.log.updates, [])
+  let zeit = 0
+  const spaet = await einordnen({ db: fakeDb(neu()), lesen: async () => { zeit += 50000; return {} }, jetzt: () => zeit })
+  assert.equal(spaet.eingeordnet, 2)
 })
 
 test('PDF-Erkennung und Leseart „beleg“', () => {

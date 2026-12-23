@@ -24,8 +24,8 @@ Deno.serve(async (req) => {
     const vapid = { publicKey: Deno.env.get('VAPID_PUBLIC_KEY'), privateKey: Deno.env.get('VAPID_PRIVATE_KEY'), subject: Deno.env.get('VAPID_SUBJECT') || 'mailto:info@example.com' }
     if (!vapid.publicKey || !vapid.privateKey) return json(400, { error: 'VAPID-Schlüssel fehlen (siehe Anleitung „Push-Nachrichten“).' })
     const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data: abos, error } = await db.from('push_abo').select('id, endpoint, p256dh, auth').eq('aktiv', true)
-    if (error) throw new Error(error.message)
+    const { data: abos, error } = await db.rpc('push_empfaenger')   // nur freigeschaltete Konten, nicht während der Notsperre
+    if (error) throw new Error(error.code === 'PGRST202' ? 'Bitte zuerst Migration 093 einspielen.' : error.message)
     const r = await anAlle({
       webpush, abos: abos || [], nachricht: nachrichtAus(await req.json().catch(() => ({}))), vapid,
       deaktivieren: async (id: string) => { await db.from('push_abo').update({ aktiv: false }).eq('id', id) },

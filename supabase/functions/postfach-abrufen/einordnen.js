@@ -8,15 +8,24 @@
 export const PRO_LAUF = 5
 export const ist_pdf = (b) => /pdf/i.test(b.mime_typ || '') || /\.pdf$/i.test(b.dateiname || '')
 
-export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false }) {
+/** Danach wird kein weiterer Beleg angefangen: Supabase bricht die Function nach 150 Sekunden ab */
+const ZEIT_MS = 75000
+
+export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false, jetzt = Date.now }) {
   const ergebnis = { eingeordnet: 0, zugeordnet: 0, fehlgeschlagen: 0 }
-  let abfrage = db.from('posteingang').select('id, dateiname, mime_typ, inhalt_base64').eq('status', 'neu')
+  const start = jetzt()
+  // Nur PDFs abfragen: sonst verstopfen liegengebliebene XML-Dateien die Liste. Inhalte einzeln laden (je bis 15 MB).
+  let abfrage = db.from('posteingang').select('id, dateiname, mime_typ').eq('status', 'neu').or('mime_typ.ilike.*pdf*,dateiname.ilike.*.pdf')
   if (!nochmal) abfrage = abfrage.is('notiz', null)   // fehlgeschlagene nur auf ausdrücklichen Wunsch erneut
-  const { data, error } = await abfrage.order('empfangen_am').limit(max * 3)
+  const { data, error } = await abfrage.order('empfangen_am').limit(max)
   if (error) throw new Error(error.message)
   for (const b of (data || []).filter(ist_pdf).slice(0, max)) {
+    if (jetzt() - start > ZEIT_MS) break
     try {
-      const daten = await lesen(b)
+      const inhalt = await db.from('posteingang').select('inhalt_base64').eq('id', b.id).eq('status', 'neu').maybeSingle()
+      if (inhalt.error) throw new Error(inhalt.error.message)
+      if (!inhalt.data) continue   // inzwischen von Hand oder von einem zweiten Lauf eingeordnet
+      const daten = await lesen({ ...b, ...inhalt.data })
       if (!daten || typeof daten !== 'object' || daten.error) throw new Error(daten?.error || 'nichts erkannt')
       const r = await db.rpc('beleg_einlesen', { p_posteingang: b.id, p_daten: daten })
       if (r.error) throw new Error(r.error.message)
@@ -25,7 +34,7 @@ export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false }) 
     } catch (e) {
       ergebnis.fehlgeschlagen++
       const grund = String(e?.message || e).slice(0, 300)
-      await db.from('posteingang').update({ notiz: `Automatisch einordnen fehlgeschlagen: ${grund}` }).eq('id', b.id)
+      await db.from('posteingang').update({ notiz: `Automatisch einordnen fehlgeschlagen: ${grund}` }).eq('id', b.id).eq('status', 'neu')
     }
   }
   return ergebnis

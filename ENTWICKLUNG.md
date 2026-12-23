@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 470 – Push nur an Mitarbeiter, Belege bleiben nicht liegen
+- **Gefunden (Datenschutz):** Beim Sperren eines Kontos blieb das Handy als Push-Empfänger eingetragen und hätte weiter Kundennamen, Kennzeichen und Beträge bekommen. Betraf nur Installationen mit eingerichtetem Push.
+- **Migration 093:** Jedes Gerät gehört fest zu einem Konto. Sperren oder „auf allen Geräten abmelden“ meldet es ab. `push-senden` fragt die Empfänger über `push_empfaenger()` ab (kein gelöschtes Konto, nichts während der Notsperre).
+- **Automatisches Einordnen:** 15 liegengebliebene XML-Belege hätten alle neuen PDFs aufgehalten. Jetzt werden nur PDFs abgefragt, Inhalte einzeln geladen, nach 75 Sekunden kein neuer Beleg begonnen und parallel eingeordnete Belege übersprungen.
+- KI-Dienst und Resend haben eine Zeitgrenze.
+- Alle 27 öffentlichen Funktionen wurden mit bösartigen Eingaben aufgerufen (überlange Texte, unmögliche Daten, fremde Kennungen): keine teure Antwort, kein Datenabfluss gefunden.
+
 ## Stand 469 – Große Datenmengen
 - **Gefunden:** Supabase liefert je Abfrage höchstens 1000 Zeilen und meldet das nicht. Ab 1000 Fahrzeugen hätte der Check-in manche Autos nicht gefunden, ab 1000 Artikeln wären Inventur und Preisliste, ab 1000 Rechnungen im Zeitraum der DATEV-Export unvollständig gewesen.
 - **`src/lib/seiten.js`** liegt unter allen Abfragen: Abgeschnittene Antworten werden in fester Reihenfolge vollständig nachgelesen, zu lange `.in(…)`-Listen aufgeteilt. Geht das nicht, kommt eine Fehlermeldung statt einer unvollständigen Liste. Neue Tabellen oder Sichten ohne `id` dort eintragen, ein Test erinnert daran.

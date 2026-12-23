@@ -136,6 +136,7 @@ Deno.serve(async (req) => {
 
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
+      signal: AbortSignal.timeout(60000),
       headers: {
         'x-api-key': key,
         'anthropic-version': '2023-06-01',

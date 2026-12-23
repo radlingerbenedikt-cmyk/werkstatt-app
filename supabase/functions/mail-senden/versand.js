@@ -70,6 +70,7 @@ export async function sende(nodemailer, cfg, msg) {
   if (cfg.resendKey) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      signal: AbortSignal.timeout(30000),
       headers: { Authorization: `Bearer ${cfg.resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: msg.von,
