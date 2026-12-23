@@ -850,6 +850,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
   await gehe(c.p, '/einstellungen')
   const zeile = c.p.locator('tr', { hasText: R[0] }), wahl = c.p.getByRole('group', { name: 'Rechte von ' + R[0] })
+  await expect(c.p.locator('.sicherheits-check')).toContainText('Offen: Sicherung liegt auch außer Haus')
   await zeile.getByRole('button', { name: 'Freischalten' }).click()
   await expect(wahl.getByRole('checkbox', { checked: true })).toHaveCount(0)
   await knopf(c.p, 'Rechte speichern').click()
@@ -872,6 +873,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   }
   await expect(g.p.getByLabel('IBAN', { exact: true })).toHaveCount(0)
   await expect(knopf(g.p, 'Passwort ändern')).toBeVisible()
+  await expect(g.p.locator('.sicherheits-check')).toHaveCount(0)
 
   // Chef gibt „Bank“ dazu: Rechnungen kommen mit, nach dem Neuladen ist beides da
   await zeile.getByRole('button', { name: `Rechte von ${R[0]} ändern` }).click()

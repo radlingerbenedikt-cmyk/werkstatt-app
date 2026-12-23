@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 479 – Sicherheits-Check
+- **Einstellungen → Zugänge → Sicherheits-Check** (nur Chefs): Zwei-Faktor, Vorprüfung, Sicherungen, zu weite Rechte, vergessene Konten. Was nicht lesbar ist, gilt als offen.
+- **`tests/leck.test.js`:** Legt Belege mit auffälligen Beträgen an und sucht sie als Mitarbeiter ohne Rechte und als Fremder in allen Tabellen, Ansichten und Funktionen. Neue Umwege fallen damit von selbst auf. Bekannte Ausnahme: Portal-Link eines Kunden.
+
 ## Stand 478 – Rechte frei belegen
 - **Migration 096:** Sieben Rechte je Mitarbeiter, Chefs dürfen immer alles. Lesen über einschränkende Zeilenregeln (Rechnungen, Zahlungen, Mahnungen, Bank, Rechnungs-PDFs), Schreiben über Auslöser mit verständlicher Meldung.
 - Funktionen mit erhöhten Rechten prüfen selbst (`werkstatt_intern.recht_noetig`). Schutzprüfungen, die Rechnungen lesen, laufen auch für Konten ohne Rechnungsrecht (`auftrag_berechnet`).

@@ -1123,3 +1123,9 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .rechte-zeile input { width: 22px; height: 22px; flex: none; }
 .rechte-zeile small { display: block; color: var(--muted); }
 .rechte-wahl .btn[aria-pressed="true"] { border-color: var(--accent); }
+
+.sicherheits-check { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin-bottom: 16px; }
+.sicherheits-check summary { min-height: 48px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.sicherheits-check ul { margin: 0 0 12px; padding-left: 18px; }
+.sicherheits-check li { padding: 4px 0; overflow-wrap: anywhere; }
+.sicherheits-check small { display: block; color: var(--muted); }

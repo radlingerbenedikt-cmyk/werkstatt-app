@@ -5,6 +5,7 @@ import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
 import { RechteWaehlen } from './Rechte'
+import { SELBST_PRUEFEN, sicherheitsCheck } from './lib/schutzstand'
 import { rechteMerken, rechteText } from './lib/rechte'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
 import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText, zugangAuswerten } from './lib/zugang'
@@ -49,6 +50,7 @@ export default function Zugaenge() {
   return (
     <Card title="Zugänge und Sicherheit" actions={<Btn className="small" onClick={() => { setStand(null); state.reload() }}>Aktualisieren</Btn>}>
       {daten && !daten.fehlt && !mitRollen && <div className="hinweis">Zwei-Faktor-Anmeldung und Chef-Rechte brauchen Migration 065.</div>}
+      {chef && mitRollen && <SicherheitsCheck zugang={daten} />}
       {mitRollen && <div style={{ marginBottom: 16 }}>
         {daten.zwei_faktor_pruefbar === false && <div className="fehler">Die Datenbank kann nicht prüfen, wer eine zweite Stufe eingerichtet hat. Sie schützt erst, wenn sie Pflicht ist.</div>}
         <ZweiFaktorEigen onChange={() => { setStand(null); state.reload() }} />
@@ -96,6 +98,19 @@ export default function Zugaenge() {
       {mitRollen && chef && <Protokoll />}
     </Card>
   )
+}
+
+/** Nur für Chefs: Was ist geschützt, was fehlt noch */
+function SicherheitsCheck({ zugang }) {
+  const s = useLoad(async () => { const { data, error } = await supabase.rpc('sicherung_stand'); return { stand: error ? null : data } })
+  if (!s.data) return null
+  const punkte = sicherheitsCheck(zugang, s.data.stand), offen = punkte.filter((p) => !p.ok)
+  return <details className="sicherheits-check" open={offen.length > 0 || undefined}>
+    <summary><b>Sicherheits-Check</b> <Badge color={offen.length ? 'gelb' : 'gruen'}>{offen.length ? `${offen.length} offen` : 'alles in Ordnung'}</Badge></summary>
+    <ul>{[...offen, ...punkte.filter((p) => p.ok)].map((p) => <li key={p.text}><b>{p.ok ? '✓ ' : 'Offen: '}</b>{p.text}{!p.ok && <small>{p.tun}</small>}</li>)}</ul>
+    <p className="muted">Das kann die App nicht sehen, bitte selbst prüfen:</p>
+    <ul>{SELBST_PRUEFEN.map((t) => <li key={t}>{t}</li>)}</ul>
+  </details>
 }
 
 /** Nur für Chefs: Notsperre und Zugangszeiten der Mitarbeiter (073) */
