@@ -1,3 +1,4 @@
+import { bruttoAus } from './lib/durchsicht'
 import { zahlLesen, zahlOder } from './lib/zahl'
 import { nachrichtPruefen } from './lib/kundenkommunikation'
 import { useEffect, useRef, useState } from 'react'
@@ -272,7 +273,7 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
         return (
           <div key={fr.id} className="freigabe-zeile">
             <div style={{ flex: 1, minWidth: 0 }}>
-              <b>{fr.text}</b> · {eur(fr.betrag_netto * (1 + fr.ust_satz / 100))} brutto
+              <b>{fr.text}</b> · {eur(bruttoAus(fr.betrag_netto, fr.ust_satz))} brutto
               <div className="muted" style={{ fontSize: '.82rem' }}>
                 angefragt {datumZeit(fr.erstellt_am)}{fr.entschieden_am && ` · ${lab} von ${fr.entschieden_von} am ${datumZeit(fr.entschieden_am)}`}
               </div>
@@ -331,7 +332,7 @@ function FreigabeNeu({ auftrag, onClose, onSaved }) {
 function FreigabeSenden({ auftrag, fr, onClose }) {
   const { firma } = useFirma()
   const K = auftrag.kunde
-  const brutto = eur(fr.betrag_netto * (1 + fr.ust_satz / 100))
+  const brutto = eur(bruttoAus(fr.betrag_netto, fr.ust_satz))
   return (
     <NachrichtModal titel="Freigabe-Anfrage an den Kunden" art="freigabe" auftragId={auftrag.id} an={K.email || ''} onClose={onClose}
       betreff={`Ihre Freigabe: ${auftrag.fahrzeug?.kennzeichen || `Auftrag ${auftrag.auftragsnr}`}`}

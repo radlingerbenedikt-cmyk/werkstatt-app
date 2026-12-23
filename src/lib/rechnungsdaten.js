@@ -3,7 +3,7 @@
  * für PDF und XRechnung. Festgeschriebene Rechnungen nutzen IMMER die Snapshots
  * und die in der Datenbank berechneten Summen.
  */
-import { round2, steuerGruppen } from './steuer.js'
+import { positionNetto, round2, steuerGruppen } from './steuer.js'
 export { round2 }
 
 export function rechnungsDaten(r, positionen, { firma, kunde, fahrzeug, original } = {}) {
@@ -27,7 +27,7 @@ export function rechnungsDaten(r, positionen, { firma, kunde, fahrzeug, original
         satz: klein ? 0 : Number(p.ust_satz),
         art: klein ? null : p.ust_art || null,
         altteil: klein ? 0 : Number(p.altteil_netto || 0),
-        netto: p.betrag_netto != null ? Number(p.betrag_netto) : round2(menge * preis * (1 - rabatt / 100)),
+        netto: positionNetto(p),
       }
     })
 

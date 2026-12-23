@@ -1,3 +1,4 @@
+import { bruttoAus } from '../lib/durchsicht'
 import { zahlLesen } from '../lib/zahl'
 import { useState } from 'react'
 import { supabase, q, rpc } from '../supabase'
@@ -23,7 +24,7 @@ export default function Pakete() {
         <Table rows={state.data} empty="Noch keine Pakete – lege z. B. „Ölwechsel-Paket“ an." onRow={setForm} cols={[
           { key: 'name', label: 'Paket', render: (p) => <><b>{p.name}</b>{!p.aktiv && <> <Badge>inaktiv</Badge></>}{p.beschreibung && <div className="muted" style={{ fontSize: '.85rem' }}>{p.beschreibung}</div>}</> },
           { key: 'inhalt', label: 'Inhalt', render: (p) => <span className="muted">{[...p.paket_position].sort((a, b) => a.pos - b.pos).map((x) => `${num(x.menge)} ${x.einheit} ${x.bezeichnung}`).join(' · ')}</span> },
-          { key: 'preis', label: 'Preis', align: 'r', render: (p) => p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(p.festpreis_netto * (1 + p.ust_satz / 100))} brutto</div></> : <span className="muted">Einzelpreise</span> },
+          { key: 'preis', label: 'Preis', align: 'r', render: (p) => p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto</div></> : <span className="muted">Einzelpreise</span> },
           { key: 'ek', label: 'Wareneinsatz', align: 'r', render: (p) => eur(p.paket_position.reduce((s, x) => s + Number(x.menge) * x.ek, 0)) },
         ]} />
       </Card>
@@ -114,7 +115,7 @@ export function PaketWahl({ auftragId, onClose, onDone }) {
         {(state.data || []).map((p) => (
           <button key={p.id} disabled={busy} onClick={() => nehmen(p)}>
             <b>{p.name}</b>
-            <span>{p.festpreis_netto != null ? `${eur(p.festpreis_netto * (1 + p.ust_satz / 100))} brutto` : 'Einzelpreise'}</span>
+            <span>{p.festpreis_netto != null ? `${eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto` : 'Einzelpreise'}</span>
             {p.beschreibung && <small className="muted">{p.beschreibung}</small>}
           </button>
         ))}

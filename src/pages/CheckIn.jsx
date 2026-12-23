@@ -444,7 +444,7 @@ export default function CheckIn() {
           </div>
           {pakete.length > 0 && <>
             <div className="label">Pakete (kommen gleich in den Auftrag)</div>
-            <Chips werte={pakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(p.festpreis_netto * (1 + p.ust_satz / 100))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
+            <Chips werte={pakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
               onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
           </>}
           <div className="label">Kunde erreichen per</div>

@@ -1,3 +1,4 @@
+import { round2 } from './steuer.js'
 import { zahlLesen, zahlOder } from './zahl.js'
 /**
  * Durchsicht am Auto: Prüfpunkte zum Ankreuzen und die Angebote daraus.
@@ -123,8 +124,8 @@ export function anlaesse({ fz, reifen = [], auftraege = [], letzte = null, jetzt
 }
 
 /** Preis inkl. MwSt. ↔ netto (die Datenbank rechnet netto) */
-export const nettoAus = (brutto, satz) => { const b = zahl(brutto); return b == null ? null : Math.round((b / (1 + satz / 100)) * 100) / 100 }
-export const bruttoAus = (netto, satz) => Math.round(Number(netto) * (1 + satz / 100) * 100) / 100
+export const nettoAus = (brutto, satz) => { const b = zahl(brutto); return b == null ? null : round2(b / (1 + satz / 100)) }
+export const bruttoAus = (netto, satz) => round2((Number(netto) * (100 + Number(satz))) / 100)
 
 /** Für die Datenbank: nur beantwortete Angebote brauchen einen Preis, „Ja“ zwingend */
 export function angeboteFertig(liste, antworten, satz) {

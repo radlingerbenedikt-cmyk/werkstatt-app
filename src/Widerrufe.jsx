@@ -1,3 +1,4 @@
+import { bruttoAus } from './lib/durchsicht'
 import { useState } from 'react'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
@@ -46,8 +47,8 @@ export function Widerrufe() {
         <p className="muted" style={{ marginTop: 0 }}>Diese Kunden haben online freigegeben, aber noch keine Bestätigung mit Widerrufsbelehrung bekommen.</p>
         {d.v.map((v) => { const fr = v.freigabe; const A = v.auftrag; const K = A.kunde; return (
           <div key={v.freigabe_id} className="dok-zeile">
-            <span style={{ flex: '1 1 260px' }}><b>{K?.anzeigename}</b> · {fr.text}<br /><span className="muted">{A.auftragsnr} · {eur(fr.betrag_netto * (1 + fr.ust_satz / 100))} · freigegeben {datum(fr.entschieden_am)}</span></span>
-            {K?.email ? <Btn className="small" disabled={busy} onClick={() => bestaetigen('freigabe_vertrag', 'freigabe_id', v.freigabe_id, (firma) => ({ an: K.email, ...mailAuftrag({ firma, text: fr.text, brutto: fr.betrag_netto * (1 + fr.ust_satz / 100), ust_satz: fr.ust_satz, auftragsnr: A.auftragsnr, kennzeichen: A.fahrzeug?.kennzeichen, am: fr.entschieden_am, name: fr.entschieden_von, sofort_beginn: v.sofort_beginn }) }))}>Per E-Mail senden</Btn>
+            <span style={{ flex: '1 1 260px' }}><b>{K?.anzeigename}</b> · {fr.text}<br /><span className="muted">{A.auftragsnr} · {eur(bruttoAus(fr.betrag_netto, fr.ust_satz))} · freigegeben {datum(fr.entschieden_am)}</span></span>
+            {K?.email ? <Btn className="small" disabled={busy} onClick={() => bestaetigen('freigabe_vertrag', 'freigabe_id', v.freigabe_id, (firma) => ({ an: K.email, ...mailAuftrag({ firma, text: fr.text, brutto: bruttoAus(fr.betrag_netto, fr.ust_satz), ust_satz: fr.ust_satz, auftragsnr: A.auftragsnr, kennzeichen: A.fahrzeug?.kennzeichen, am: fr.entschieden_am, name: fr.entschieden_von, sofort_beginn: v.sofort_beginn }) }))}>Per E-Mail senden</Btn>
               : <Badge color="gelb">keine E-Mail beim Kunden</Badge>}
           </div>) })}
       </Card>}

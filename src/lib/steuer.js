@@ -1,5 +1,9 @@
 // Umsatzsteuer je Position: Sätze, besondere Steuerfälle, Altteilsteuer (reine Logik, testbar)
-export const round2 = (x) => Math.sign(x) * Math.round((Math.abs(x) + Number.EPSILON) * 100) / 100
+/**
+ * Kaufmännisch auf Cent, gleich wie die Datenbank. Der Computer rechnet binär: 1479,09 × 5 × 10 % ist für ihn
+ * 739,54499999999996 statt 739,545. Auf 15 Stellen gelesen steht der gemeinte Wert da, erst dann wird gerundet.
+ */
+export const round2 = (x) => Math.sign(x) * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) / 100
 
 /** Warum keine Umsatzsteuer? kat/code = Kennzeichen in der E-Rechnung (EN 16931 / VATEX) */
 export const UST_ARTEN = {
@@ -22,7 +26,14 @@ export function saetzeLesen(text) {
   return [...new Set(l)].sort((a, b) => b - a)
 }
 
-export const positionNetto = (p) => p.betrag_netto != null ? Number(p.betrag_netto) : round2(Number(p.menge) * Number(p.einzelpreis_netto) * (1 - Number(p.rabatt_prozent || 0) / 100))
+/** Zeilenbetrag in ganzen Zahlen gerechnet (Menge 3, Preis 4, Rabatt 2 Stellen wie in der Datenbank), also immer derselbe Cent */
+export const positionNetto = (p) => {
+  if (p.betrag_netto != null) return Number(p.betrag_netto)
+  const teile = [Math.round(Number(p.menge) * 1000), Math.round(Number(p.einzelpreis_netto) * 10000), 10000 - Math.round(Number(p.rabatt_prozent || 0) * 100)]
+  if (!teile.every(Number.isSafeInteger)) return NaN   // unlesbare Eingabe
+  const n = teile.reduce((x, y) => x * BigInt(y), 1n), halb = 500000000n
+  return Number((n < 0n ? n - halb : n + halb) / 1000000000n) / 100
+}
 
 /** Pauschaler Altteilwert: 10 % des Austauschpreises (Abschn. 10.5 Abs. 3 UStAE) */
 export const altteilPauschal = (p) => round2(positionNetto(p) * 0.1)

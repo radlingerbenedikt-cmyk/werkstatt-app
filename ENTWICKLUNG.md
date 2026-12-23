@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 475 – Überall derselbe Cent
+- **Rundung:** Etwa eine von tausend Positionen zeigte im Entwurf einen Cent anders als die festgeschriebene Rechnung. `positionNetto()` rechnet jetzt in ganzen Zahlen, `round2()` rundet wie die Datenbank. Freigaben, Pakete und Durchsicht nutzen dieselbe Funktion. Festgeschriebene Rechnungen waren und sind richtig, sie rechnet die Datenbank.
+- **E-Rechnung mit Rabatt:** Einzelpreis und Nachlass bis 8 Stellen, damit Menge × Preis genau die Zeile ergibt (strenge Prüfprogramme lehnten sonst große Mengen ab).
+- **Mahnung:** Verzugstage und Frist zählen Kalendertage. Von Winter- auf Sommerzeit fehlte bisher ein Zinstag.
+- `tests/cent.test.js` vergleicht 60 Zufallsrechnungen in Anzeige, Datenbank und E-Rechnung.
+
 ## Stand 474 – „1.200“ wird nicht mehr still zu 1,20 €
 - **`src/lib/zahl.js`** liest alle eingetippten Zahlen: „1.234,56“ geht, „1.200“ wird nachgefragt (1200 oder 1,2?), Unlesbares wird gemeldet. Vorher speicherte die App 1,20 €, in Paketen und Aktionstagen fiel „1.234,56“ still weg. Bei km trennt der Punkt immer Tausender. Ein Test verbietet eigene Umwandlungen in den Seiten.
 - **Bestellungen:** Eine Menge ab 1000 wurde schon beim Durchklicken des Feldes durch 1000 geteilt. Im Vorschlag lässt sich jetzt auch 0,5 eintippen.

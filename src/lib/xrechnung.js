@@ -11,6 +11,9 @@ const d8 = (iso) => String(iso).slice(0, 10).replace(/-/g, '')
 const a2 = (n) => Number(n).toFixed(2)
 const q4 = (n) => String(Math.round(Number(n) * 10000) / 10000)
 
+const genau = (n) => Math.round(n * 1e8) / 1e8
+const stellen = (n) => genau(n).toFixed(8).replace(/\.?0+$/, '')   // nie „1e-7“
+
 const EINHEIT = { Stk: 'H87', L: 'LTR', Std: 'HUR', Satz: 'SET', Paar: 'PR', kg: 'KGM', m: 'MTR', 'pausch.': 'LS' }
 
 /** Prüft die XRechnung-Pflichtangaben und liefert fehlende Felder */
@@ -74,14 +77,15 @@ export function xrechnungXml(d) {
   ].filter(Boolean)
 
   const zeilen = alle.map((p) => {
-    const nettoPreis = p.preis * (1 - p.rabatt / 100)
+    // Ungerundet bis 8 Stellen: Preis minus Nachlass muss genau den Nettopreis ergeben, und Menge × Nettopreis die Zeile
+    const nettoPreis = genau(p.preis * (1 - p.rabatt / 100))
     return `
     <ram:IncludedSupplyChainTradeLineItem>
       <ram:AssociatedDocumentLineDocument><ram:LineID>${p.pos}</ram:LineID></ram:AssociatedDocumentLineDocument>
       <ram:SpecifiedTradeProduct>${p.artikelnr ? `<ram:SellerAssignedID>${esc(p.artikelnr)}</ram:SellerAssignedID>` : ''}<ram:Name>${esc(p.bezeichnung)}</ram:Name></ram:SpecifiedTradeProduct>
       <ram:SpecifiedLineTradeAgreement>
-        ${p.rabatt ? `<ram:GrossPriceProductTradePrice><ram:ChargeAmount>${q4(p.preis)}</ram:ChargeAmount><ram:AppliedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>${q4(p.preis - nettoPreis)}</ram:ActualAmount></ram:AppliedTradeAllowanceCharge></ram:GrossPriceProductTradePrice>` : ''}
-        <ram:NetPriceProductTradePrice><ram:ChargeAmount>${q4(nettoPreis)}</ram:ChargeAmount></ram:NetPriceProductTradePrice>
+        ${p.rabatt ? `<ram:GrossPriceProductTradePrice><ram:ChargeAmount>${q4(p.preis)}</ram:ChargeAmount><ram:AppliedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>${stellen(p.preis - nettoPreis)}</ram:ActualAmount></ram:AppliedTradeAllowanceCharge></ram:GrossPriceProductTradePrice>` : ''}
+        <ram:NetPriceProductTradePrice><ram:ChargeAmount>${stellen(nettoPreis)}</ram:ChargeAmount></ram:NetPriceProductTradePrice>
       </ram:SpecifiedLineTradeAgreement>
       <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${EINHEIT[p.einheit] || 'H87'}">${q4(vz * p.menge)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
       <ram:SpecifiedLineTradeSettlement>

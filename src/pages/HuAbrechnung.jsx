@@ -18,7 +18,7 @@ const TEXT = {
   Nachprüfung: 'Nachprüfung zur Hauptuntersuchung',
   Sonstige: 'Fahrzeugprüfung',
 }
-const plusMonate = (iso, m) => { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return isoDatum(d) }
+const plusMonate = (iso, m) => { const d = new Date(iso + 'T00:00:00'); const t = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() !== t) d.setDate(0); return isoDatum(d) }
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
 export default function HuAbrechnung() {

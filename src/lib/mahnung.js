@@ -1,9 +1,11 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { round2 } from './rechnungsdaten'
+import { isoDatum } from './format.js'
+import { round2 } from './steuer.js'
 
 export const STUFE = { 1: 'Zahlungserinnerung', 2: 'Mahnung', 3: 'Letzte Mahnung' }
-const tage = (von, bis = new Date()) => Math.max(0, Math.floor((new Date(bis).setHours(0, 0, 0, 0) - new Date(von + 'T00:00:00')) / 86400000))
-const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+// Kalendertage, nicht 24-Stunden-Blöcke: Über die Sommerzeit-Umstellung fehlte sonst ein Zinstag
+const nr = (iso) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86400000
+const tage = (von, heute) => Math.max(0, nr(heute) - nr(von))
 const dat = (d) => (d ? new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('de-DE') : '')
 const eurF = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
 
@@ -12,20 +14,19 @@ const eurF = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency
  * v = Zeile aus v_mahnwesen, frueher = bisherige Mahnungen dieser Rechnung
  * Verzug beginnt (vorsichtig gerechnet) mit der ersten Erinnerung.
  */
-export function berechne(v, firma, stufe, frueher = []) {
+export function berechne(v, firma, stufe, frueher = [], heute = isoDatum()) {
   const b2b = v.kunde_typ === 'gewerbe'
   const pauschaleSchon = frueher.some((m) => Number(m.pauschale) > 0)
   const pauschale = b2b && firma?.mahn_pauschale_b2b && stufe >= 2 && !pauschaleSchon ? 40 : 0
   // Bei Geschäftskunden deckt die 40-€-Pauschale die Mahnkosten ab (§ 288 Abs. 5 BGB)
   const gebuehr = b2b && (pauschale || pauschaleSchon) ? 0 : stufe === 2 ? Number(firma?.mahn_gebuehr_2 || 0) : stufe === 3 ? Number(firma?.mahn_gebuehr_3 || 0) : 0
   const zinssatz = round2(Number(firma?.basiszinssatz ?? 0) + (b2b ? 9 : 5))
-  const verzugTage = stufe >= 2 && v.verzug_seit ? tage(v.verzug_seit) : 0
+  const verzugTage = stufe >= 2 && v.verzug_seit ? tage(v.verzug_seit, heute) : 0
   const zinsen = round2((Number(v.offen) * zinssatz * verzugTage) / 100 / 365)
   const bisher = frueher.reduce((s, m) => s + Number(m.gebuehr) + Number(m.pauschale), 0)
-  const frist = new Date(Date.now() + Number(firma?.mahn_frist_tage || 10) * 86400000)
   return {
     stufe, b2b, gebuehr, pauschale, zinssatz, zinsen, verzugTage, bisher: round2(bisher),
-    frist_bis: iso(frist),
+    frist_bis: new Date((nr(heute) + Number(firma?.mahn_frist_tage || 10)) * 86400000).toISOString().slice(0, 10),
     gesamt: round2(Number(v.offen) + bisher + gebuehr + pauschale + zinsen),
   }
 }

@@ -1,3 +1,4 @@
+import { positionNetto } from '../lib/steuer'
 import { kmLesen } from '../lib/zahl'
 import { neuesTicket } from '../lib/tickets'
 import Uebergabe from '../Uebergabe'
@@ -41,7 +42,7 @@ export default function Auftraege() {
 
   const t = term.toLowerCase()
   const rows = (state.data || []).filter((a) => !t || [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch].some((x) => x?.toLowerCase().includes(t)))
-  const summe = (a) => a.auftragsposition.reduce((s, p) => s + p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100), 0)
+  const summe = (a) => a.auftragsposition.reduce((s, p) => s + positionNetto(p), 0)
 
   return (
     <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
