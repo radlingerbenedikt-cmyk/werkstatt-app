@@ -350,7 +350,7 @@ export default function CheckIn() {
                   {f.kennzeichen || f.fin} ist schon bei <b>{f.kunde?.anzeigename}</b> hinterlegt.
                   <div className="halle-knoepfe"><Btn className="gross" onClick={() => run(() => waehlen(f.id))}>Kunde ist {f.kunde?.anzeigename}</Btn></div>
                   <label className="field check" style={{ minHeight: 44 }}>
-                    <input type="checkbox" checked={vorher.includes(f.id)} onChange={(e) => setNeu({ ...neu, vorher: e.target.checked ? [...vorher, f.id] : vorher.filter((x) => x !== f.id) })} />
+                    <input type="checkbox" style={{ width: 24, height: 24, flex: 'none' }} checked={vorher.includes(f.id)} onChange={(e) => setNeu({ ...neu, vorher: e.target.checked ? [...vorher, f.id] : vorher.filter((x) => x !== f.id) })} />
                     <span>Neuer Halter. Beim bisherigen Kunden wird das Auto stillgelegt, seine Aufträge und Rechnungen bleiben dort.</span>
                   </label>
                 </div>
