@@ -23,6 +23,8 @@ export async function speichereCheckin(p) {
       typ: p.neu.firmenname ? 'gewerbe' : 'privat', nachname: p.neu.nachname || null, vorname: p.neu.vorname || null, firmenname: p.neu.firmenname || null,
       strasse: p.neu.strasse || null, plz: p.neu.plz || null, ort: p.neu.ort || null, mobil: p.neu.mobil || null, email: p.neu.email?.trim() || null,
     })
+    // Halterwechsel: Eintrag beim Vorbesitzer stilllegen, er behält seine Historie
+    if (p.neu.vorher?.length && !a?.unterschrieben_am) await q(supabase.from('fahrzeug').update({ aktiv: false }).in('id', p.neu.vorher).neq('id', p.ids.fahrzeug))
     FZ = await anlegen('fahrzeug', p.ids.fahrzeug, {
       kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: p.neu.fin?.length === 17 ? p.neu.fin.toUpperCase() : null,
       hsn: p.neu.hsn?.length === 4 ? p.neu.hsn : null, tsn: p.neu.tsn?.slice(0, 3).length === 3 ? p.neu.tsn.slice(0, 3) : null,

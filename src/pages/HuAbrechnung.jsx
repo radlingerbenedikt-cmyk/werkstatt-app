@@ -6,6 +6,7 @@ import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Page, SearchSelect, Stat, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, eur, isoDatum } from '../lib/format'
 import { fahrzeugText, sucheFahrzeuge } from '../lib/daten'
+import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { round2 } from '../lib/rechnungsdaten'
 
 const PRUEFARTEN = ['HU+AU', 'HU', 'AU', 'Nachprüfung', 'Sonstige']
@@ -16,7 +17,6 @@ const TEXT = {
   Nachprüfung: 'Nachprüfung zur Hauptuntersuchung',
   Sonstige: 'Fahrzeugprüfung',
 }
-const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
 const plusMonate = (iso, m) => { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return isoDatum(d) }
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
@@ -38,13 +38,13 @@ export default function HuAbrechnung() {
   /** Ausgelesene Daten mit Fahrzeugen, offenen Aufträgen und früheren Abrechnungen abgleichen */
   const abgleichen = async (daten) => {
     const [fz, auftraege, frueher] = await Promise.all([
-      q(supabase.from('fahrzeug').select('id, kennzeichen, fin, marke, modell, naechste_hu, kunde_id, kunde(anzeigename, kundennr)').limit(50000)),
+      q(supabase.from('fahrzeug').select('id, kennzeichen, fin, marke, modell, naechste_hu, aktiv, kunde_id, kunde(anzeigename, kundennr)').limit(50000)),
       q(supabase.from('auftrag').select('id, auftragsnr, status, fahrzeug_id').in('status', OFFEN)),
       q(supabase.from('hu_pruefung').select('pruefdatum, kennzeichen, fin, pruefart, sammelrechnung_nr, pruefstelle')),
     ])
     setKopf({ pruefstelle: daten.pruefstelle || '', rechnungsnr: daten.rechnungsnr || '', datum: daten.datum || isoDatum(), netto: daten.netto, ust: daten.ust, brutto: daten.brutto })
     setZeilen((daten.pruefungen || []).map((p, i) => {
-      const f = fz.find((x) => (p.fin && x.fin === p.fin) || (p.kennzeichen && normKz(x.kennzeichen) === normKz(p.kennzeichen))) || null
+      const { eindeutig: f, treffer } = fahrzeugFinden(fz, p)     // steht das Kennzeichen bei zwei Kunden, entscheidet der Mensch
       const a = f ? auftraege.find((x) => x.fahrzeug_id === f.id) : null
       const ek = round2(Number(p.netto) || 0)
       const art = PRUEFARTEN.includes(p.pruefart) ? p.pruefart : 'Sonstige'
@@ -53,6 +53,7 @@ export default function HuAbrechnung() {
       return {
         i, datum: p.datum || daten.datum || isoDatum(), kennzeichen: p.kennzeichen || f?.kennzeichen || '', fin: p.fin || null,
         pruefart: art, bericht_nr: p.bericht_nr || '', fahrzeugText: p.fahrzeug, ek, vk: round2(ek * (1 + aufschlag / 100)),
+        mehrere: !f && treffer.length ? treffer.map((x) => x.kunde?.anzeigename).filter(Boolean).join(', ') : '',
         fahrzeug: f, auftrag: a, ziel: schon ? 'nicht' : f ? (a ? 'auftrag' : 'neu') : 'zuordnen',
         naechste_hu: art.startsWith('HU') ? plusMonate(p.datum || isoDatum(), 24) : '', schon, an: !schon,
       }
@@ -152,6 +153,7 @@ export default function HuAbrechnung() {
             { key: 'kz', label: 'Fahrzeug / Kunde', render: (z) => (
               <div style={{ minWidth: 240 }}>
                 <b>{z.kennzeichen || z.fin}</b>{z.fahrzeugText && <span className="muted"> · {z.fahrzeugText}</span>}
+                {z.mehrere && !z.fahrzeug && <div className="muted" style={{ fontSize: '.85rem' }}>Nicht eindeutig, hinterlegt bei: {z.mehrere}. Bitte auswählen.</div>}
                 {z.schon && <div><Badge color="rot">bereits abgerechnet</Badge></div>}
                 {z.fahrzeug
                   ? <div className="muted" style={{ fontSize: '.85rem' }}>{z.fahrzeug.kunde?.anzeigename} · {[z.fahrzeug.marke, z.fahrzeug.modell].filter(Boolean).join(' ')}</div>

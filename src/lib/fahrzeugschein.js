@@ -14,6 +14,8 @@ export function pruefeSchein(raw, liste = []) {
   if (felder.firmenname) {delete felder.vorname; delete felder.nachname}
   const treffer=liste.filter(f => (felder.fin && text(f.fin).toUpperCase()===felder.fin) || (felder.kennzeichen && kz(f.kennzeichen)===kz(felder.kennzeichen)))
   if (treffer.length>1) warnungen.push('Mehrere Bestandsfahrzeuge passen – manuell auswählen.')
+  const halter = text(felder.firmenname || felder.nachname).toLowerCase()
+  if (halter && treffer.length && treffer.every(f => f.kunde && !text(f.kunde.anzeigename).toLowerCase().includes(halter))) warnungen.push('Im Schein steht ein anderer Halter als beim hinterlegten Kunden. Wurde das Auto verkauft?')
   if (!felder.fin && !felder.kennzeichen) warnungen.push('Keine eindeutige Fahrzeugkennung erkannt.')
   return {felder,warnungen,treffer}
 }

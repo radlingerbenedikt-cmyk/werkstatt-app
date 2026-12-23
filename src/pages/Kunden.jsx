@@ -53,21 +53,28 @@ export default function Kunden() {
 function KennzeichenSuche() {
   const nav = useNavigate()
   const [kz, setKz] = useState('')
+  const [liste, setListe] = useState([])
   const [run] = useAction()
   const suchen = (e) => {
     e.preventDefault()
     run(async () => {
       const t = kz.trim()
-      const r = await q(supabase.from('fahrzeug').select('kunde_id').or(`kennzeichen.ilike.%${t}%,fin.ilike.%${t}%`).limit(1))
+      const r = await q(supabase.from('fahrzeug').select('id, kennzeichen, aktiv, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.%${t}%,fin.ilike.%${t}%`).order('aktiv', { ascending: false }).limit(10))
       if (!r.length) throw new Error('Kein Fahrzeug gefunden')
+      if (new Set(r.map((x) => x.kunde_id)).size > 1) return setListe(r)
       nav(`/kunden/${r[0].kunde_id}`)
     })
   }
   return (
+    <>
     <form onSubmit={suchen} style={{ display: 'flex', gap: 8, flex: '1 1 260px', minWidth: 0 }}>
       <input placeholder="Kennzeichen oder FIN" value={kz} onChange={(e) => setKz(e.target.value)} style={{ minWidth: 0, flex: 1 }} />
       <Btn>Fahrzeug suchen</Btn>
     </form>
+      {liste.length > 0 && <Modal title="Mehrere Treffer" onClose={() => setListe([])}>
+        {liste.map((x) => <Btn key={x.id} type="button" style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 8, textAlign: 'left' }} onClick={() => nav(`/kunden/${x.kunde_id}`)}>{x.kennzeichen || 'ohne Kennzeichen'} · {x.kunde?.anzeigename}{x.aktiv ? '' : ' (nicht mehr aktiv)'}</Btn>)}
+      </Modal>}
+    </>
   )
 }
 
@@ -196,7 +203,7 @@ export function KundeDetail() {
         </Card>
         <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
           <Table rows={fahrzeuge} empty="Noch kein Fahrzeug" onRow={(x) => setFz(x)} cols={[
-            { key: 'kennzeichen', label: 'Kennzeichen', render: (x) => <b>{x.kennzeichen || '–'}</b> },
+            { key: 'kennzeichen', label: 'Kennzeichen', render: (x) => <><b>{x.kennzeichen || '–'}</b>{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
             { key: 'modell', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
             { key: 'km_stand', label: 'km', align: 'r', render: (x) => num(x.km_stand) },
             { key: 'hu', label: 'HU', render: (x) => x.naechste_hu ? <span style={{ color: new Date(x.naechste_hu) < new Date() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span> : '–' },

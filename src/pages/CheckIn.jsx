@@ -5,6 +5,7 @@ import { useFirma } from '../App'
 import { Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
+import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { annahmePdf, TANK } from '../lib/annahme-pdf'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
@@ -16,7 +17,6 @@ import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, 
 import { signatur } from '../MailVersand'
 import PdfViewer from '../PdfViewer'
 
-const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
@@ -126,9 +126,9 @@ export default function CheckIn() {
     const r = await kiLesen('kennzeichen', bild)
     if (!r.kennzeichen) throw new Error('Kennzeichen nicht lesbar – bitte eintippen')
     setSuche(r.kennzeichen)
-    const f = (alle.data || []).find((x) => normKz(x.kennzeichen) === normKz(r.kennzeichen))
-    if (f) await waehlen(f.id)
-    else setNeu((n) => ({ ...(n || {}), kennzeichen: r.kennzeichen }))
+    const { treffer: gleiche, eindeutig } = fahrzeugFinden(alle.data, { kennzeichen: r.kennzeichen })
+    if (eindeutig) await waehlen(eindeutig.id)
+    else if (!gleiche.length) setNeu((n) => ({ ...(n || {}), kennzeichen: r.kennzeichen }))
   })
 
   const scheinFoto = (bild) => run(async () => {
@@ -149,6 +149,10 @@ export default function CheckIn() {
   const kmWarnung = kmZahl != null && kmAlt && kmZahl < kmAlt
   const name = neu ? (neu.firmenname || [neu.vorname, neu.nachname].filter(Boolean).join(' ')) : fz?.kunde?.anzeigename
 
+  // Auto ist schon bekannt, der Kunde aber neu: Halterwechsel
+  const bekannt = useMemo(() => (neu ? fahrzeugFinden(alle.data, neu) : { treffer: [], perFin: [] }), [neu, alle.data])
+  const vorher = (neu?.vorher || []).filter((id) => bekannt.treffer.some((f) => f.id === id))
+
   const satz = satzVon(firma)
   const vorschlaege = fz?.hinweise?.anlaesse || []
   const angebote = angebotsliste(punkte, extras)
@@ -160,6 +164,7 @@ export default function CheckIn() {
       if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
       if (!fz && !neu) return run(async () => { throw new Error('Fahrzeug suchen oder neuen Kunden anlegen') })
       if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
+      if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
       if (neu && !sigName) setSigName(name)
     }
     if (schritt === 3) {
@@ -184,7 +189,7 @@ export default function CheckIn() {
     const durchsicht = { punkte, angebote: angeboteFertig(angebote, antworten, satz) }
     const payload = {
       ids: ids.current,
-      neu, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand, kennzeichen: fz.kennzeichen, marke: fz.marke, modell: fz.modell, fin: fz.fin }, terminId: termin?.id || null,
+      neu: neu && { ...neu, vorher }, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand, kennzeichen: fz.kennzeichen, marke: fz.marke, modell: fz.modell, fin: fz.fin }, terminId: termin?.id || null,
       felder: {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
         felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
@@ -285,8 +290,8 @@ export default function CheckIn() {
               <b>Erkannte Daten – vor Übernahme prüfen</b>
               {schein.warnungen.map(w => <div key={w} className="hw gelb">{w}</div>)}
               {Object.entries(schein.felder).map(([k,v]) => <Field key={k} label={k}><input value={v} readOnly/></Field>)}
-              {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { await waehlen(f.id); setSchein(null) })}>Bestandsfahrzeug: {f.kennzeichen} · {f.fin}</Btn>)}
-              {!termin && !schein.treffer.length && <Btn onClick={() => { setFz(null); setNeu({...schein.felder}); setSchein(null) }}>Als neuen Entwurf übernehmen</Btn>}
+              {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { await waehlen(f.id); setSchein(null) })}>Bestandsfahrzeug: {[f.kennzeichen, f.fin, f.kunde?.anzeigename].filter(Boolean).join(' · ')}</Btn>)}
+              {!termin && <Btn onClick={() => { setFz(null); setNeu({...schein.felder}); setSchein(null) }}>{schein.treffer.length ? 'Neuer Halter: als neuen Kunden aufnehmen' : 'Als neuen Entwurf übernehmen'}</Btn>}
               <Btn onClick={() => setSchein(null)}>Verwerfen</Btn>
             </div>}
 
@@ -340,6 +345,16 @@ export default function CheckIn() {
                     onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field>
                 ))}
               </div>
+              {bekannt.treffer.map((f) => (
+                <div key={f.id} className="hw gelb">
+                  {f.kennzeichen || f.fin} ist schon bei <b>{f.kunde?.anzeigename}</b> hinterlegt.
+                  <div className="halle-knoepfe"><Btn className="gross" onClick={() => run(() => waehlen(f.id))}>Kunde ist {f.kunde?.anzeigename}</Btn></div>
+                  <label className="field check" style={{ minHeight: 44 }}>
+                    <input type="checkbox" checked={vorher.includes(f.id)} onChange={(e) => setNeu({ ...neu, vorher: e.target.checked ? [...vorher, f.id] : vorher.filter((x) => x !== f.id) })} />
+                    <span>Neuer Halter. Beim bisherigen Kunden wird das Auto stillgelegt, seine Aufträge und Rechnungen bleiben dort.</span>
+                  </label>
+                </div>
+              ))}
             </div>
           )}
         </>

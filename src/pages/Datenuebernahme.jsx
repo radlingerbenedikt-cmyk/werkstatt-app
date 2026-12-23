@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Page, Stat, Table, useAction, useDialog } from '../ui'
 import { FELDER, autoZuordnung, kundenSchluessel, leseTabelle, teileName, wandleZeile } from '../lib/datenuebernahme'
+import { importTreffer } from '../lib/fahrzeugtreffer'
 import { bestandsDifferenz, blockweise } from '../lib/bloecke'
 
 const ARTEN = {
@@ -9,7 +10,6 @@ const ARTEN = {
   fahrzeug: { titel: 'Nur Fahrzeuge', typen: ['fahrzeug'], text: 'Für eine eigene Fahrzeugliste. Die Kunden müssen schon da sein – zugeordnet wird über die alte Kundennummer oder den Namen.' },
   artikel: { titel: 'Artikel & Lagerbestand', typen: ['artikel'], text: 'Teile, Öle, Reifen, Arbeitswerte. Eine Bestandsspalte wird als Anfangsbestand gebucht.' },
 }
-const normKz = (s) => String(s || '').toUpperCase().replace(/[\s-]/g, '')
 const nur = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''))
 const BLOCK = 100
 const tabelle = (t) => ({
@@ -61,8 +61,7 @@ export default function Datenuebernahme() {
     }
 
     if (typen.includes('fahrzeug')) {
-      const fz = await q(supabase.from('fahrzeug').select('id, fin, kennzeichen, kunde_id').limit(50000))
-      const findeFz = (f) => fz.find((v) => (f.fin && v.fin === f.fin) || (f.kennzeichen && normKz(v.kennzeichen) === normKz(f.kennzeichen)))
+      const fz = await q(supabase.from('fahrzeug').select('id, fin, kennzeichen, kunde_id, aktiv').limit(50000))
       if (art === 'fahrzeug') {
         const kunden = await q(supabase.from('kunde').select('id, kundennr, alt_nr, anzeigename').limit(20000))
         for (const z of ok) {
@@ -76,10 +75,10 @@ export default function Datenuebernahme() {
             res.fehler.push(z)
             continue
           }
-          res.fahrzeuge.push({ daten: z.fahrzeug, kunde_id: kandidaten[0].id, vorhanden: findeFz(z.fahrzeug) || null })
+          res.fahrzeuge.push({ daten: z.fahrzeug, kunde_id: kandidaten[0].id, ...importTreffer(fz, z.fahrzeug, kandidaten[0].id) })
         }
       } else {
-        for (const k of res.kunden) k.fahrzeuge = k.fahrzeuge.map((f) => ({ daten: f, vorhanden: findeFz(f) || null }))
+        for (const k of res.kunden) k.fahrzeuge = k.fahrzeuge.map((f) => ({ daten: f, ...importTreffer(fz, f, k.vorhanden?.id) }))
       }
     }
 
@@ -101,7 +100,7 @@ export default function Datenuebernahme() {
   const importieren = async () => {
     const p = pruefung
     const aktualisieren = modus === 'aktualisieren'
-    const zahl = (l) => l.filter((x) => !x.vorhanden || aktualisieren).length
+    const zahl = (l) => l.filter((x) => !x.vorhanden || (aktualisieren && !x.fremd)).length
     const anzahl = art === 'artikel' ? zahl(p.artikel) : art === 'fahrzeug' ? zahl(p.fahrzeuge) : zahl(p.kunden) + p.kunden.reduce((s, k) => s + zahl(k.fahrzeuge), 0)
     if (!(await dialog.confirm(`${anzahl} Datensätze ${aktualisieren ? 'anlegen bzw. aktualisieren' : 'neu anlegen'}?\nZeilen mit Fehlern (${p.fehler.length}) werden übersprungen.`, { ok: 'Übernehmen', title: 'Daten übernehmen' }))) return false
     run(async () => {
@@ -144,7 +143,7 @@ export default function Datenuebernahme() {
 
   async function fahrzeugeSchreiben(liste, aktualisieren, r, schritt) {
     r.fahrzeugeNeu = await blockweise(liste.filter((f) => !f.vorhanden), (f) => ({ ...nur(f.daten), kunde_id: f.kunde_id }), tabelle('fahrzeug'), { block: BLOCK, fortschritt: (i, n) => schritt('Lege Fahrzeuge an …', i, n) })
-    for (const f of liste.filter((x) => x.vorhanden)) {
+    for (const f of liste.filter((x) => x.vorhanden && !x.fremd)) {
       if (aktualisieren) { await q(supabase.from('fahrzeug').update(nur(f.daten)).eq('id', f.vorhanden.id)); r.fahrzeugeAkt++ }
     }
   }
@@ -234,6 +233,7 @@ function Pruefung({ p, art, modus, setModus, onImport, busy, fortschritt }) {
   const neu = liste.filter((x) => !x.vorhanden).length
   const da = liste.length - neu
   const fz = art === 'kunde' ? p.kunden.flatMap((k) => k.fahrzeuge) : []
+  const fremde = (art === 'fahrzeug' ? p.fahrzeuge : fz).filter((f) => f.fremd)
   const vorschau = liste.slice(0, 15)
   const name = (d) => d.firmenname || [d.vorname, d.nachname].filter(Boolean).join(' ')
 
@@ -246,6 +246,7 @@ function Pruefung({ p, art, modus, setModus, onImport, busy, fortschritt }) {
         {art === 'artikel' && <Stat label="Mit Anfangsbestand" value={p.artikel.filter((a) => a.bestand).length} />}
         <Stat label="Zeilen mit Fehler" value={p.fehler.length} color={p.fehler.length ? 'warn' : ''} sub={p.fehler.length ? 'werden übersprungen' : ''} />
       </div>
+      {fremde.length > 0 && <div className="hinweis">{fremde.length === 1 ? 'Ein Fahrzeug ist' : `${fremde.length} Fahrzeuge sind`} schon bei einem anderen Kunden hinterlegt und {fremde.length === 1 ? 'wird' : 'werden'} nicht angefasst: {fremde.slice(0, 10).map((f) => f.daten.kennzeichen || f.daten.fin).join(', ')}{fremde.length > 10 ? ' …' : ''}</div>}
       {p.fehler.length > 0 && (
         <details open={p.fehler.length < 6} style={{ marginBottom: 10 }}>
           <summary style={{ cursor: 'pointer', color: 'var(--rot)' }}>{p.fehler.length} Zeilen mit Fehlern</summary>

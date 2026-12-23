@@ -20,6 +20,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | B7 | 100 € bar, Rest mit Karte, dann Storno | Rest 37,43 € vorgeschlagen, Gegenrechnung mit eigener Nummer |
 | B8 | Rechnungskette prüfen, CSV laden | Keine Abweichung, Datei kommt |
 | B9 | Dateiablage fällt beim Festschreiben aus | Klare Meldung, PDF wird beim nächsten Öffnen nachgeholt |
+| B10 | Käufer bringt ein Auto, das beim Vorbesitzer hinterlegt ist | Hinweis in Schritt 1, neuer Kunde mit eigenem Eintrag, alter Eintrag stillgelegt, alte Aufträge bleiben |
 | C1 | Neues Mitarbeiterkonto meldet sich an | Sieht nichts, bis der Chef freischaltet |
 | C2 | Mitarbeiter öffnet alle Seiten und ändert die IBAN | Seiten laufen, IBAN bleibt unverändert |
 | C3 | Zwei Geräte schreiben direkt nacheinander fest | Keine doppelte Nummer, keine Lücke |

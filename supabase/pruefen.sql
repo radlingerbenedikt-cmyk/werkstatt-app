@@ -300,10 +300,18 @@ begin
 
   -- 091
   nr := 40; pruefung := '091 Zuordnung und Grenzen';
-  ok := (select count(*) from pg_trigger where tgname in ('ac_zuordnung', 'ad_grenzen', 'ad_fristen') and tgenabled <> 'D') = 12
+  ok := (select count(*) from pg_trigger where tgname in ('ac_zuordnung', 'ad_grenzen', 'ad_fristen') and tgenabled <> 'D') >= 12
     and coalesce((select prosrc like '%telefon_kurz%' from pg_proc where oid = to_regprocedure('public.termin_uebernehmen(uuid,uuid)')), false);
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '091_zuordnung_grenzen.sql (erneut) ausführen' end;
+  return next;
+
+  -- 092
+  nr := 41; pruefung := '092 Halterwechsel';
+  ok := coalesce((select pg_get_indexdef(to_regclass('public.fahrzeug_fin_uidx')) like '%UNIQUE%aktiv%'), false)
+    and (select count(*) from pg_trigger where tgname in ('ac_fin_frei', 'ac_passt_zum_auftrag') and tgenabled <> 'D') = 3;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '092_halterwechsel.sql (erneut) ausführen' end;
   return next;
 
   -- 055

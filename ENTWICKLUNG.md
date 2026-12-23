@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 467 – Halterwechsel
+- **Check-in:** Kommt ein bekanntes Auto mit neuem Halter, scheiterte das Speichern bisher nach der Unterschrift an der doppelten FIN. Jetzt zeigt Schritt 1, bei wem das Auto steht; „Neuer Halter“ legt den alten Eintrag still. Der neue Halter bekommt einen eigenen Eintrag, Historie und Fotos bleiben beim Vorbesitzer. Weicht der Halter im Fahrzeugschein ab, kommt ein Hinweis.
+- **Migration 092:** FIN nur noch unter aktiven Fahrzeugen einmalig, verständliche Meldung; HU-Prüfung, Nachricht und Reifeneinlagerung müssen zu Kunde und Auftrag passen.
+- **HU-Sammelrechnung, Kennzeichenfoto, Fahrzeugsuche:** nehmen nicht mehr den ersten Treffer, wenn ein Kennzeichen bei zwei Kunden steht (`src/lib/fahrzeugtreffer.js`).
+- **Datenübernahme:** überschreibt kein Fahrzeug mehr, das einem anderen Kunden gehört.
+
 ## Stand 466 – Richtig zugeordnet
 - **Online-Termine (Migration 091):** `termin_uebernehmen` ordnete allein nach dem Kennzeichen zu. Bei einem verkauften Auto landete der Auftrag beim Vorbesitzer und stand in dessen Kundenportal. Jetzt müssen Name, Telefon oder E-Mail dazu passen; sonst entsteht ein neuer Kunde mit Hinweis in der internen Notiz. Portal-Buchungen gehen direkt an den Portal-Kunden. Telefonnummern werden mit und ohne +49 erkannt.
 - **Zuordnung:** Auftrag und Rechnung nehmen kein Fahrzeug eines anderen Kunden mehr an, eine Rechnung muss zu Kunde und Fahrzeug ihres Auftrags passen. Ein späterer Halterwechsel stört offene Aufträge nicht.
