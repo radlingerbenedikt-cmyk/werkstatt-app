@@ -1,4 +1,5 @@
 import AuftragsTafel from '../AuftragsTafel'
+import { WerArbeitet } from '../Stempel'
 import { einwilligungen } from '../lib/werbung'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { artVon, lesen, normalisieren } from '../lib/dashboardLayout'
@@ -136,6 +137,7 @@ schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe
 autos: () => (<Card title="Autos der Woche" actions={<Btn className="small" onClick={() => nav('/auftraege?neu=1')}>+ Neuer Auftrag</Btn>}>
         <AuftragsTafel auftraege={d.auftraege} onOeffnen={(a) => nav(`/auftraege/${a.id}`)} onGeaendert={state.reload} />
       </Card>),
+stempel: () => <WerArbeitet auftraege={d.auftraege} actions={<Btn className="small" onClick={() => nav('/stempeluhr')}>Stempeluhr</Btn>} />,
 neues: () => <NeuesKarte />,
 tickets: () => <TicketKarte />,
 posteingang: () => <PostKarte />,

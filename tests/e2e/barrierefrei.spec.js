@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank', '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
-  '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin', '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/datenschutz', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf', '/gibt-es-nicht']
+  '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin', '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/stempeluhr', '/datenschutz', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf', '/gibt-es-nicht']
 
 for (const thema of ['hell', 'dunkel']) {
   test(`Barrierefreiheit ${thema}`, async ({ page }) => {

@@ -6,7 +6,7 @@ test('iPhone: Demo startet, Hauptseiten laufen, nichts ragt über den Rand', asy
   page.on('pageerror', (e) => fehler.push(e.message))
   await page.goto('/')
   await expect(page.locator('.halle, .main h1').first()).toBeVisible({ timeout: 240000 })
-  for (const s of ['/halle', '/checkin', '/', '/kunden', '/auftraege', '/rechnungen', '/plan', '/reifenhotel', '/einstellungen', '/wareneingang', '/artikel', '/bank', '/hu', '/nachkalkulation', '/bestellungen', '/pakete', '/leitstand', '/termin']) {
+  for (const s of ['/halle', '/stempeluhr', '/checkin', '/', '/kunden', '/auftraege', '/rechnungen', '/plan', '/reifenhotel', '/einstellungen', '/wareneingang', '/artikel', '/bank', '/hu', '/nachkalkulation', '/bestellungen', '/pakete', '/leitstand', '/termin']) {
     await page.evaluate((h) => { location.hash = h }, '#' + s)
     await expect(page.locator('.laden')).toHaveCount(0, { timeout: 60000 })
     await page.waitForTimeout(300)
@@ -17,8 +17,8 @@ test('iPhone: Demo startet, Hauptseiten laufen, nichts ragt über den Rand', asy
   }
   // PDF ansehen: eigener Baustein, der auf älteren iPhones am ehesten hakt
   await page.evaluate(() => { location.hash = '#/rechnungen' })
-  await page.locator('tbody tr.klick').first().click()
-  await page.getByRole('button', { name: /PDF/ }).first().click()
+  await page.locator('tbody tr.klick').first().tap()   // Finger wie am iPhone
+  await page.getByRole('button', { name: /PDF/ }).first().tap()
   await expect(page.locator('canvas.pdf-seite').first()).toBeVisible({ timeout: 60000 })
   expect(fehler).toEqual([])
 })

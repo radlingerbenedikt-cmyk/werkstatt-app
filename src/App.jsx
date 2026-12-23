@@ -1,3 +1,4 @@
+import { StempelLeiste } from './Stempel'
 import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
@@ -36,6 +37,7 @@ const Artikel = lazy(() => import('./pages/Artikel'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
 const Tickets = lazy(() => import('./pages/Tickets'))
+const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
 const Neues = lazy(() => import('./pages/Neues'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
@@ -205,7 +207,7 @@ function Angemeldet({ session, demo }) {
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
 const NAV = [
-  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
+  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
   { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Festpreis-Pakete']] },
@@ -235,7 +237,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
   }, [offen])
   const aktiv = (to) => navAktiv(loc.pathname, to)
   const darf = useRechte(), nav = navFuer(darf)
-  const unten = UNTEN.map((l) => (darf(seitenRecht(l[0])) ? l : ['/auftraege', 'auftrag', 'Aufträge']))
+  const unten = UNTEN.map((l) => (darf(seitenRecht(l[0])) ? l : ['/stempeluhr', 'uhr', 'Stempeluhr']))
   const gruppen = navFiltern(nav, navSuche)
   const inMehr = !unten.some(([to]) => aktiv(to))
   const verborgen = nav.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !unten.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
@@ -347,6 +349,7 @@ function Shell({ session, demo }) {
         <MobilNav neues={neues} abmelden={session.dev ? null : abmelden} firma={firma} suchen={() => setSuche(true)} />
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
+          <StempelLeiste />
           <OfflineLeiste />
           <SicherheitsWarnung />
           <NotsperreHinweis />
@@ -380,6 +383,7 @@ function Shell({ session, demo }) {
               <Route path="/halle" element={<Halle />} />
               <Route path="/leitstand" element={<Leitstand key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/tickets" element={<Tickets />} />
+              <Route path="/stempeluhr" element={<Stempeluhr />} />
               <Route path="/neues" element={<Neues />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/mahnwesen" element={<Mahnwesen />} />

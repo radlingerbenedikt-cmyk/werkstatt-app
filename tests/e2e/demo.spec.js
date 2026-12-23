@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 const SEITEN = ['/', '/kunden', '/artikel', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
   '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
-  '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
+  '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/stempeluhr', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
 
 // Listen, deren erste Zeile zur Detailseite führt
 const DETAILS = [['/kunden', /#\/kunden\/[0-9a-f-]{36}$/], ['/auftraege', /#\/auftraege\/[0-9a-f-]{36}$/],
@@ -210,12 +210,12 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await page.getByRole('button', { name: 'Übersicht umbauen' }).click()
     await page.locator('.baustein', { hasText: 'Termine heute' }).dragTo(page.locator('[data-baustein=heute]'), { targetPosition: { x: 80, y: 20 } })
     const reihe = () => page.locator('[data-baustein]').evaluateAll((l) => l.map((x) => x.dataset.baustein).slice(0, 4))
-    await expect.poll(reihe).toEqual(['autos', 'schnell', 'termine', 'heute'])
+    await expect.poll(reihe).toEqual(['autos', 'stempel', 'schnell', 'termine'])
     await page.getByRole('button', { name: 'Rückgängig' }).click()
-    await expect.poll(reihe).toEqual(['autos', 'schnell', 'heute', 'neues'])
+    await expect.poll(reihe).toEqual(['autos', 'stempel', 'schnell', 'heute'])
     await page.getByLabel('Größe von Heute zu tun').selectOption('6')
     await page.getByRole('button', { name: 'Fertig', exact: true }).click()
-    await expect(page.locator('.dash-raster > section').nth(2)).toHaveClass(/g6/)
+    await expect(page.locator('.dash-raster > section').nth(3)).toHaveClass(/g6/)
     expect(fehler, 'Konsolenfehler bei Tickets und Übersicht').toEqual([])
   })
 

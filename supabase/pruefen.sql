@@ -352,6 +352,14 @@ begin
   hinweis := case when ok then '' else '097_autos_der_woche.sql (erneut) ausführen' end;
   return next;
 
+  -- 098
+  nr := 47; pruefung := '098 Stempeluhr';
+  ok := to_regprocedure('public.stempel_liste()') is not null and exists (select 1 from pg_trigger where tgname = 'ab_stempel_eigen' and tgenabled <> 'D')
+        and exists (select 1 from pg_indexes where indexname = 'auftrag_zeit_laeuft_uidx' and indexdef like '%erfasst_von%');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '098_stempeluhr.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

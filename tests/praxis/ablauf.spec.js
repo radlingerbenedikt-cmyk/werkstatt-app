@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
 
 const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
-const SEITEN = ['/', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
+const SEITEN = ['/', '/stempeluhr', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
   '/bank', '/mahnwesen', '/nachkalkulation', '/kooperation', '/hu', '/artikel', '/bestellungen', '/retouren', '/wareneingang', '/teile-zuordnen', '/posteingang', '/lieferanten', '/inventur', '/pakete',
   '/steuerberater', '/datenuebernahme', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/einstellungen']
 // 1×1-Pixel-JPEG reicht als Foto nicht (App verkleinert es), darum ein kleines PNG
@@ -889,5 +889,37 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toBeVisible()
   await gehe(g.p, '/rechnungen'); await expect(g.p.locator('tbody tr').first()).toBeVisible()
   await expect(menue.getByRole('link', { name: 'Lieferanten', exact: true })).toHaveCount(0)
+  await c.k.close(); await g.k.close()
+})
+
+test('E11 Stempeluhr: Geselle stempelt, Chef sieht wer woran arbeitet, Kollegen sehen keine Namen', async ({ browser }) => {
+  const K = ['uli.stempel@test.example', 'Stempel-Testwort-66'], F = '00000000-0000-0000-0e11-0000000000f1', A = '00000000-0000-0000-0e11-0000000000a1'
+  await s.kontoAnlegen(...K)
+  await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) select id, email, 'mitarbeiter', '{}' from auth.users where email = '${K[0]}' on conflict (user_id) do nothing`)
+  await s.sql(`insert into fahrzeug (id, kunde_id, kennzeichen, marke, modell) values ('${F}', '00000000-0000-0000-00e1-000000000001', 'TS-E 11', 'VW', 'Golf')`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, da_seit) values ('${A}', '00000000-0000-0000-00e1-000000000001', '${F}', 'E11', now())`)
+  // Ein Kollege arbeitet schon am selben Auto
+  await s.sql(`insert into auftrag_zeit (auftrag_id, start, erfasst_von) values ('${A}', now() - interval '30 minutes', 'fremder.kollege@test.example')`)
+  const c = await neuesGeraet(browser), g = await neuesGeraet(browser)
+  await anmelden(g.p, K); await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await expect(g.p.getByText('Wer arbeitet gerade')).toHaveCount(0)
+  await gehe(g.p, '/stempeluhr')
+  await expect(g.p.locator('.autos-liste li', { hasText: 'TS-E 11' })).toContainText('Gerade dran: ein Kollege')
+  await expect(g.p.locator('body')).not.toContainText('Fremder Kollege')
+  await g.p.getByRole('button', { name: 'Einstempeln: TS-E 11' }).click()
+  await expect(g.p.locator('.stempel-leiste')).toContainText('TS-E 11')
+  expect((await s.sql(`select status from auftrag where id = '${A}'`))[0].status).toBe('in_arbeit')
+
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
+  const wer = c.p.locator('.card', { hasText: 'Wer arbeitet gerade' })
+  await expect(wer.locator('li', { hasText: 'Uli Stempel' })).toContainText('TS-E 11')
+  await expect(wer.locator('li', { hasText: 'Fremder Kollege' })).toContainText('TS-E 11')
+  await expect(c.p.locator('.stempel-leiste')).toHaveCount(0)
+  await gehe(c.p, '/stempeluhr')
+  await c.p.getByRole('button', { name: 'Uli Stempel ausstempeln' }).click()
+  await expect(wer.locator('li', { hasText: 'Uli Stempel' })).toContainText('gerade nicht eingestempelt')
+  const z = await s.sql(`select erfasst_von v, ende is null laeuft from auftrag_zeit where auftrag_id = '${A}' order by start`)
+  expect(z).toEqual([{ v: 'fremder.kollege@test.example', laeuft: true }, { v: K[0], laeuft: false }])
+  expect([...g.f, ...c.f]).toEqual([])
   await c.k.close(); await g.k.close()
 })

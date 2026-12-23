@@ -205,13 +205,13 @@ export function useZugang(aktiv, runde = 0) {
   useEffect(() => {
     if (!aktiv) return
     let lebt = true
-    supabase.rpc('zugang_ich').then((r) => { if (!lebt) return; rechteMerken(r.data?.rechte); setZ(zugangAuswerten(r)) }, () => lebt && setZ('frei'))
+    supabase.rpc('zugang_ich').then((r) => { if (!lebt) return; rechteMerken(r.data?.rechte, r.data?.chef); setZ(zugangAuswerten(r)) }, () => lebt && setZ('frei'))
     // Auch während der Arbeit nachsehen: Sperre und Fernabmeldung sollen nicht erst beim nächsten Start wirken
     let zuletzt = Date.now()
     const nachsehen = () => {
       if (document.hidden || !navigator.onLine || Date.now() - zuletzt < 60000) return
       zuletzt = Date.now()
-      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && r.data?.rechte) rechteMerken(r.data.rechte); if (lebt && n !== 'frei') setZ(n) }, () => {})
+      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && r.data?.rechte) rechteMerken(r.data.rechte, r.data.chef); if (lebt && n !== 'frei') setZ(n) }, () => {})
     }
     const uhr = setInterval(nachsehen, 300000)
     document.addEventListener('visibilitychange', nachsehen)

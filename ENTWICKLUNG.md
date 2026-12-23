@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 485 – Stempeluhr und „Wer arbeitet gerade“
+- **Seite `/stempeluhr`** (`src/pages/Stempeluhr.jsx`): ein Tipp aufs Auto stempelt ein, beim Wechsel endet die vorige Zeit. Einstempeln setzt „Angenommen“ auf „In Arbeit“. Geht auch ohne Netz.
+- **Leiste auf jeder Seite** (`StempelLeiste` in `src/Stempel.jsx`), solange die eigene Uhr läuft. Nach 10 Stunden fragt „Ausstempeln“ nach dem Feierabend, statt die Nacht mitzuzählen.
+- **Chef:** Baustein `stempel` „Wer arbeitet gerade“ auf der Übersicht, Namen auf den Karten der Tafel, Kollegen ausstempeln. Recht `chef` kommt aus `zugang_ich().chef` (`src/lib/rechte.js`).
+- **Migration 098:** eine laufende Uhr je Mechaniker und Auftrag (vorher je Auftrag), Start und Stopp nur für die eigene, Name kommt vom Konto, `stempel_liste()` nennt Kollegen nur dem Chef. Die Tabelle `auftrag_zeit` selbst ist für alle Mitarbeiterkonten lesbar (Arbeitszeit im Auftrag).
+- Gemeinsamer Stand `src/useStempel.js`: alle 30 Sekunden und nach jedem `zeit_*`-Aufruf.
+- Das ist Auftragszeit für Nachkalkulation und Überblick, keine Arbeitszeiterfassung mit Kommen, Gehen und Pausen.
+- Tests: `tests/stempel.test.js`, `test_098.sql`, `tests/e2e/ziehen.spec.js`.
+
 ## Stand 484 – Autos der Woche: alles auf einen Blick
 - **Zielgröße (Vorgabe des Nutzers):** Ein Betrieb hat etwa 15 Autos in 7 Tagen (4 auf dem Hof, 5–6 kommen, 3–4 brauchen ein Angebot) und 500–600 Autos im Stamm. Danach richten sich Ansichten und Demo-Daten.
 - **Übersicht, erster Baustein „Autos der Woche“** und Aufträge → Tafel: vier Spalten „Braucht Angebot“, „Kommt bald“, „Auf dem Hof“, „Fertig“ (`src/lib/autos.js`, `src/AuftragsTafel.jsx`). Termine nach mehr als 7 Tagen sind eingeklappt, Aufträge ohne Auto stehen nur in der Liste. Ersetzt die Status-Spalten aus Stand 483.

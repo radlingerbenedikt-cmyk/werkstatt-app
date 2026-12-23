@@ -2,7 +2,7 @@
 export const GROESSEN = { 3: 'Klein', 6: 'Mittel', 12: 'Groß' }
 const b = (name, g, gruppe) => ({ name, g, gruppe })
 export const MODULES = {
-  autos: b('Autos der Woche', 12, 'Arbeit'),
+  autos: b('Autos der Woche', 12, 'Arbeit'), stempel: b('Wer arbeitet gerade', 12, 'Arbeit'),
   heute: b('Heute zu tun', 12, 'Arbeit'), schnell: b('Schnellzugriffe', 12, 'Arbeit'), neues: b('Neuigkeiten', 6, 'Arbeit'), tickets: b('Tickets', 6, 'Arbeit'), termine: b('Termine heute', 6, 'Arbeit'),
   auftraege: b('Offene Aufträge', 6, 'Arbeit'), posteingang: b('Posteingang', 6, 'Arbeit'), lager: b('Nachbestellen', 6, 'Arbeit'), qualitaet: b('Qualitätsziele heute', 6, 'Arbeit'),
   rechnungen: b('Überfällige Rechnungen', 6, 'Geld'), tag: b('Tagescockpit', 12, 'Geld'), zahlen: b('Alle Kennzahlen', 12, 'Geld'), trend: b('Jahresverlauf', 12, 'Geld'), skonto: b('Skonto', 12, 'Geld'),
@@ -19,10 +19,10 @@ const eigen = (o, k) => typeof k === 'string' && Object.hasOwn(o, k)
 export const artVon = (id) => (/^notiz-\d{1,3}$/.test(id) ? 'notiz' : eigen(MODULES, id) && id !== 'notiz' ? id : null)
 
 export const PRESETS = {
-  standard: ['Standard', ['autos', 'schnell', 'heute', 'neues', 'tickets', 'rechnungen', 'tag', 'trend', 'zahlen', 'hu', 'lager']],
+  standard: ['Standard', ['autos', 'stempel', 'schnell', 'heute', 'neues', 'tickets', 'rechnungen', 'tag', 'trend', 'zahlen', 'hu', 'lager']],
   werkstatt: ['Werkstatt', ['autos', 'schnell', 'heute', 'termine', 'tickets', 'lager', 'hu']],
   buero: ['Büro', ['heute', 'posteingang', 'neues', 'rechnungen', 'tickets', 'skonto', 'kz_op', 'kz_mahn', 'kz_bank', 'kz_skonto']],
-  unternehmer: ['Chef', ['kz_umsatz', 'kz_ertrag', 'kz_op', 'kz_stunde', 'heute', 'tag', 'trend', 'rechnungen', 'tickets']],
+  unternehmer: ['Chef', ['autos', 'stempel', 'kz_umsatz', 'kz_ertrag', 'kz_op', 'kz_stunde', 'heute', 'tag', 'trend', 'rechnungen', 'tickets']],
   leer: ['Leer', []],
 }
 export const vorlage = (name) => (PRESETS[name] || PRESETS.standard)[1].map((id) => ({ id, g: MODULES[id].g }))

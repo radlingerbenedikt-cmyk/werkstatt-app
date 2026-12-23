@@ -5,6 +5,9 @@ import { supabase, q } from './supabase'
 import { Btn, useAction, useDialog, useLoad } from './ui'
 import { versuche, mitCache } from './lib/offline'
 import './lib/offline-jobs'
+import useStempel from './useStempel'
+import { laufende, werIstDran } from './lib/stempel'
+import { autorName } from './ChatThread'
 
 export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`)
 const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
@@ -19,11 +22,15 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
   const [lokal, setLokal] = useState(null)       // offline gestartet/gestoppt
   const state = useLoad(() => mitCache(`zeit-${auftragId}`, async () => ({ liste: await q(supabase.from('auftrag_zeit').select('*').eq('auftrag_id', auftragId).order('start')) })), [auftragId])
   const liste = state.data?.liste || []
+  // Kollegen am selben Auto haben ihre eigene Uhr. Hier startet und stoppt man nur die eigene
+  const { liste: stempel } = useStempel()
+  const fremd = new Set(laufende(stempel).filter((z) => !z.eigen).map((z) => z.id)), meine = (z) => !z.ende && !fremd.has(z.id)
+  const kollegen = werIstDran(stempel.filter((z) => !z.eigen), auftragId, autorName)
   let zeiten = liste
-  if (lokal?.start) zeiten = [...zeiten.filter((z) => z.ende), { id: 'lokal', start: lokal.start, ende: null }]
-  if (lokal?.stopp) zeiten = zeiten.map((z) => (z.ende ? z : { ...z, ende: lokal.stopp }))
-  const laeuft = zeiten.find((z) => !z.ende)
-  useEffect(() => { if (!laeuft) return; const t = setInterval(() => setJetzt(new Date()), 15000); return () => clearInterval(t) }, [laeuft])
+  if (lokal?.start) zeiten = [...zeiten.filter((z) => !meine(z)), { id: 'lokal', start: lokal.start, ende: null }]
+  if (lokal?.stopp) zeiten = zeiten.map((z) => (!meine(z) ? z : { ...z, ende: lokal.stopp }))
+  const laeuft = zeiten.find(meine), jemand = zeiten.some((z) => !z.ende)
+  useEffect(() => { if (!jemand) return; const t = setInterval(() => setJetzt(new Date()), 15000); return () => clearInterval(t) }, [jemand])
   const summe = zeiten.reduce((s, z) => s + minuten(z, jetzt), 0)
 
   const start = () => run(async () => {
@@ -60,7 +67,8 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
         <div>
           <h3 style={{ margin: 0 }}><Icon name="uhr" /> Arbeitszeit</h3>
           <div className={`uhr ${laeuft ? 'laeuft' : ''}`}>{dauer(summe)}</div>
-          {laeuft && <div className="muted">läuft seit {uhrzeit(laeuft.start)} Uhr{lokal?.start ? ' (offline)' : ''}</div>}
+          {kollegen && <div className="dran"><i className="puls" aria-hidden="true" /> {kollegen}</div>}
+          {laeuft && <div className="muted">deine Uhr läuft seit {uhrzeit(laeuft.start)} Uhr{lokal?.start ? ' (offline)' : ''}</div>}
         </div>
         {!gesperrt && (
           <div className="actions">

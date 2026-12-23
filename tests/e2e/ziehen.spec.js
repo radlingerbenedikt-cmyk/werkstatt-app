@@ -166,3 +166,32 @@ test('Angebot: vom Wunsch über PDF und Zusage bis zum Termin', async ({ page })
   await gehe(page, '/')
   await expect(spalte('Kommt bald').locator('.ticket-karte', { hasText: 'Zahnriemen' })).toContainText('Termin fehlt')
 })
+
+test('Stempeluhr: einstempeln, wechseln, überall sichtbar, Chef sieht wer woran arbeitet', async ({ page }) => {
+  await start(page, '/')
+  const wer = page.locator('.card', { hasText: 'Wer arbeitet gerade' })
+  await expect(wer.locator('.stempel-liste li')).toHaveCount(2)
+  await expect(wer).toContainText('Stefan')
+  await expect(page.getByRole('region', { name: 'Auf dem Hof', exact: true }).locator('.ticket-karte', { hasText: 'RO-MM 123' })).toContainText('Gerade dran: Lukas, Stefan')
+  await expect(page.locator('.stempel-leiste')).toHaveCount(0)
+
+  await gehe(page, '/stempeluhr')
+  await page.getByRole('button', { name: 'Einstempeln: RO-MM 123' }).click()
+  const leiste = page.locator('.stempel-leiste')
+  await expect(leiste).toContainText('RO-MM 123')
+  await expect(wer.locator('.stempel-liste li')).toHaveCount(3)      // drei am selben Auto, jeder mit eigener Uhr
+  // Wechseln: genau eine eigene Uhr läuft, das neue Auto ist jetzt in Arbeit
+  const anderes = page.locator('.autos-liste li', { hasNotText: 'RO-MM 123' }).first(), kz = await anderes.locator('.kz').innerText()
+  await anderes.getByRole('button').click()
+  await expect(leiste).toHaveCount(1)
+  await expect(leiste).toContainText(kz)
+  await gehe(page, '/rechnungen')
+  await expect(leiste).toContainText(kz)
+  await leiste.getByRole('button', { name: 'Ausstempeln' }).click()
+  await expect(leiste).toHaveCount(0)
+  // Der Chef stempelt jemanden aus, der es vergessen hat
+  await gehe(page, '/stempeluhr')
+  await page.getByRole('button', { name: 'Stefan ausstempeln' }).click()
+  await expect(wer.locator('li', { hasText: 'Stefan' })).toContainText('gerade nicht eingestempelt')
+  await expect(wer.locator('li', { hasText: 'Lukas' }).locator('.kz')).toHaveText('RO-MM 123')
+})

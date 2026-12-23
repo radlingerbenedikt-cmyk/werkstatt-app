@@ -55,4 +55,8 @@ export async function q(query) {
 }
 
 /** Aufruf einer Datenbankfunktion */
-export const rpc = (name, args) => q(supabase.rpc(name, args))
+export const rpc = async (name, args) => {
+  const r = await q(supabase.rpc(name, args))
+  if (/^zeit_/.test(name) && typeof window !== 'undefined') window.dispatchEvent(new Event('werkstatt-stempel'))   // Anzeige „eingestempelt“ sofort nachziehen
+  return r
+}

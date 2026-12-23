@@ -4,11 +4,15 @@ import { Btn, Kennzeichen, useAction, useToast } from './ui'
 import { SPALTEN, aufteilen, hinweis, spalte, verschieben, wann } from './lib/autos'
 import { useZiehen } from './lib/ziehen'
 import ZugSchild from './ZugSchild'
+import useStempel from './useStempel'
+import { werIstDran } from './lib/stempel'
+import { autorName } from './ChatThread'
 
 /** Alle Autos der Woche auf einen Blick, gebaut für etwa 15 Stück. Ziehen in eine andere Spalte ändert den Stand. */
 export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
   const [run, busy] = useAction()
   const toast = useToast()
+  const { liste: stempel } = useStempel()
   const [mehr, setMehr] = useState(false)
   const kz = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
   const { spalten, spaeter, ohneAuto } = aufteilen(auftraege)
@@ -35,13 +39,14 @@ export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
   const zeigen = (k) => document.getElementById(`autos-${k}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
 
   const karte = (a) => {
-    const h = hinweis(a)
+    const h = hinweis(a), dran = werIstDran(stempel, a.id, autorName)
     return (
       <button key={a.id} type="button" className={`ticket-karte ziehbar ${zug?.id === a.id ? 'weg' : ''}`} disabled={busy} onClick={() => onOeffnen(a)} onPointerDown={(e) => ziehen(e, a.id, kz(a))}>
         <span className="ticket-kopf"><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><span>{wann(a)}</span></span>
         <b className="eine-zeile">{a.kunde?.anzeigename}</b>
         <small className="eine-zeile">{[[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' '), a.kundenwunsch?.split('\n')[0]].filter(Boolean).join(' · ')}</small>
-        {h && <small className={h.eilt ? 'spaet' : ''}>{h.text}</small>}
+        {dran && <small className="dran"><i className="puls" aria-hidden="true" /> {dran}</small>}
+        {h && !(dran && h.text === 'In Arbeit') && <small className={h.eilt ? 'spaet' : ''}>{h.text}</small>}
       </button>
     )
   }

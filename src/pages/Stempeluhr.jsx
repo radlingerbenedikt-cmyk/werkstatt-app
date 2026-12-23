@@ -1,0 +1,55 @@
+import { supabase, q } from '../supabase'
+import { Btn, Card, Kennzeichen, Loading, Page, useAction, useLoad } from '../ui'
+import { useRechte } from '../Rechte'
+import { autorName } from '../ChatThread'
+import { dauer } from '../ZeitUhr'
+import { mitCache, versuche } from '../lib/offline'
+import { aufteilen } from '../lib/autos'
+import { isoDatum, uhr } from '../lib/format'
+import { laufende, minuten, werIstDran } from '../lib/stempel'
+import useStempel, { stempelLaden } from '../useStempel'
+import { WerArbeitet, useAusstempeln } from '../Stempel'
+
+/** Stempeluhr: ein Tipp aufs Auto genügt. Wer umsteigt, wird beim vorigen Auto automatisch ausgestempelt. */
+export default function Stempeluhr() {
+  const s = useStempel(), darf = useRechte()
+  const [run, busy] = useAction()
+  const [aus, stoppt] = useAusstempeln()
+  const state = useLoad(() => mitCache('stempel-autos', async () => ({ l: await q(supabase.from('auftrag').select('*, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit']).order('annahme_am', { ascending: false }).limit(300)) })).then((x) => x.l))
+  const mein = laufende(s.liste).find((z) => z.eigen)
+  const heute = s.liste.filter((z) => z.eigen)
+  const { spalten } = aufteilen(state.data || [])
+  const autos = [...spalten.hof, ...spalten.kommt.filter((a) => a.termin && isoDatum(new Date(a.termin)) === isoDatum())]
+  const ein = (a) => run(async () => {
+    const r = await versuche('zeit_start', { auftrag_id: a.id, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: Uhr gestartet`)
+    if (!r.offline && a.status === 'angenommen') await q(supabase.from('auftrag').update({ status: 'in_arbeit' }).eq('id', a.id).eq('status', 'angenommen'))
+    await stempelLaden(); state.reload()
+  }, `Eingestempelt: ${a.fahrzeug?.kennzeichen || a.auftragsnr}`)
+
+  return (
+    <Page title="Stempeluhr" sub="Auf ein Auto einstempeln. Beim Wechsel endet die vorige Zeit von selbst.">
+      <Card title="Woran arbeitest du?">
+        <Loading state={state} />
+        <ul className="stempel-liste autos-liste">
+          {autos.map((a) => {
+            const an = mein?.auftrag_id === a.id, dran = werIstDran(s.liste, a.id, autorName)
+            return (
+              <li key={a.id} className={an ? 'an' : ''}>
+                <span className="woran"><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><b className="eine-zeile">{a.kunde?.anzeigename}</b>
+                  <small className="eine-zeile">{a.kundenwunsch?.split('\n')[0]}</small>{dran && <small className="dran"><i className="puls" aria-hidden="true" /> {dran}</small>}</span>
+                {an ? <Btn variant="danger" onClick={() => aus(mein, a)} disabled={stoppt}>■ Ausstempeln</Btn>
+                  : <Btn variant={mein ? undefined : 'primary'} onClick={() => ein(a)} disabled={busy} aria-label={`Einstempeln: ${a.fahrzeug?.kennzeichen || a.auftragsnr}`}>▶ {mein ? 'Wechseln' : 'Einstempeln'}</Btn>}
+              </li>
+            )
+          })}
+        </ul>
+        {state.data && !autos.length && <p className="muted">Kein Auto auf dem Hof und heute kein Termin.</p>}
+      </Card>
+      <Card title={`Deine Zeiten heute: ${dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0))}`}>
+        {heute.length ? <ul className="zeitliste">{heute.map((z) => <li key={z.id}><span>{uhr(z.start)}–{z.ende ? uhr(z.ende) : 'läuft'} · <a href={`#/auftraege/${z.auftrag_id}`}>{s.auftraege[z.auftrag_id]?.fahrzeug?.kennzeichen || s.auftraege[z.auftrag_id]?.auftragsnr}</a></span><span>{dauer(minuten(z, s.jetzt))}</span></li>)}</ul>
+          : <p className="muted" style={{ margin: 0 }}>Heute noch nichts gestempelt.</p>}
+      </Card>
+      {darf('chef') && <WerArbeitet auftraege={state.data || []} alle />}
+    </Page>
+  )
+}

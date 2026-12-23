@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `097` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `098` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -67,6 +67,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `095_app_fehler.sql` | Abstürze der App landen ohne Namen und Kennzeichen beim Chef (Einstellungen → App-Fehler); Mitarbeiter sehen die Liste nicht |
 | `096_rechte.sql` | Neues Konto sieht keine Rechnungen und keine Bank; angekreuzte Bereiche gehen auf; Verkaufspreis ändern wird ohne „Preise“ abgelehnt |
 | `097_autos_der_woche.sql` | Auftrag merkt sich Angebot (offen, verschickt, zugesagt) und seit wann das Auto auf dem Hof steht |
+| `098_stempeluhr.sql` | Zwei Mechaniker am selben Auto haben je eine Uhr; Ausstempeln betrifft nur die eigene; Namen der Kollegen sieht nur ein Chef |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

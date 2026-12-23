@@ -35,17 +35,18 @@ export function rechteText(rechte) {
   return v ? (v[1].length ? v[0] : 'Nur Werkstatt') : l.map(rechtName).join(', ')
 }
 
-let stand = null
+let stand = null, chef = true   // chef unbekannt: anzeigen, die Datenbank gibt Namen nur an Chefs heraus
 const hoerer = new Set()
-export function rechteMerken(liste) {
+export function rechteMerken(liste, istChef) {
+  const c = istChef !== false
   const neu = Array.isArray(liste) ? ALLE.filter((r) => liste.includes(r)) : null
-  if (String(neu) === String(stand) && (neu === null) === (stand === null)) return
-  stand = neu
+  if (String(neu) === String(stand) && (neu === null) === (stand === null) && c === chef) return
+  stand = neu; chef = c
   hoerer.forEach((f) => f())
 }
 export const rechteStand = () => stand
 export const rechteHoeren = (f) => { hoerer.add(f); return () => hoerer.delete(f) }
-export const darf = (k, rechte = stand) => !k || !rechte || rechte.includes(k)
+export const darf = (k, rechte = stand) => (k === 'chef' ? chef : !k || !rechte || rechte.includes(k))
 
 const SEITEN = {
   rechnungen: 'rechnungen', mahnwesen: 'rechnungen', nachkalkulation: 'rechnungen', kooperation: 'rechnungen', steuerberater: 'rechnungen', bank: 'bank',
@@ -55,6 +56,6 @@ const SEITEN = {
 /** Welches Recht eine Seite braucht (null: keins) */
 export const seitenRecht = (pfad) => { const k = String(pfad).split(/[/?]/)[1] || ''; return Object.hasOwn(SEITEN, k) ? SEITEN[k] : null }
 
-const BAUSTEINE = { rechnungen: ['rechnungen', 'tag', 'zahlen', 'trend', 'kz_umsatz', 'kz_ertrag', 'kz_op', 'kz_koop', 'kz_mahn', 'kz_stunde'], bank: ['kz_bank'], einkauf: ['skonto', 'kz_skonto', 'posteingang'] }
+const BAUSTEINE = { chef: ['stempel'], rechnungen: ['rechnungen', 'tag', 'zahlen', 'trend', 'kz_umsatz', 'kz_ertrag', 'kz_op', 'kz_koop', 'kz_mahn', 'kz_stunde'], bank: ['kz_bank'], einkauf: ['skonto', 'kz_skonto', 'posteingang'] }
 /** Baustein der Übersicht: Ohne Recht stünde dort „0 €“, und das wäre falsch */
 export const bausteinRecht = (id) => Object.keys(BAUSTEINE).find((r) => BAUSTEINE[r].includes(id)) || null

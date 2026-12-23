@@ -16,7 +16,7 @@ registriere('nachricht', async (n) => {
   if (!da.length) await q(supabase.from('nachricht').insert(n))
 })
 
-export const autorName = (a) => (!a || /^(postgres|demo|authenticated|anon|authenticator)$/.test(a) ? 'Du' : a.split('@')[0])
+export const autorName = (a) => (!a || /^(postgres|demo|authenticated|anon|authenticator)$/.test(a) ? 'Du' : a.split('@')[0].split(/[._]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '))
 
 const zeit = (d) => {
   const t = new Date(d)
