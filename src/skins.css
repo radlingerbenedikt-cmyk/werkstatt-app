@@ -1,0 +1,70 @@
+/* =====================================================================
+   Skins: wählbares Aussehen (Einstellungen → Darstellung)
+   Name und Vorschaufarben stehen in src/lib/skins.js.
+   Reihenfolge je Skin: Form, helle Farben, dunkle Farben, eigene Regeln.
+   Der Standard „orange“ hat hier keinen Block, er steht in styles.css.
+   ===================================================================== */
+:root[data-skin] { --focus: var(--accent); }
+
+/* rennsport */
+:root[data-skin='rennsport'] { --radius: 8px; }
+:root[data-skin='rennsport'][data-theme='light'] { --bg: #eef2ee; --surface-2: #f5f8f5; --surface-3: #e5ece6; --line: #dae3dc; --line-strong: #bccabf; --side: #0f3325; --side-2: #1a4634; --side-text: #b5ccbf; --side-line: #1f4f3b; --accent: #14593d; --accent-hover: #0e4630; --accent-soft: #dfeee5; --accent-text: #14593d; --accent-2: #b98a2f; }
+:root[data-skin='rennsport'][data-theme='dark'] { --side: #0a2118; --side-2: #143527; --side-text: #a9c4b6; --side-line: #1a4030; --accent: #4fc08d; --accent-hover: #6fd3a5; --accent-soft: rgba(79, 192, 141, .14); --accent-text: #86dbb3; --on-accent: #04190f; --accent-2: #8a6a2a; }
+:root[data-skin='rennsport'] .side a.active:not(.brand) { box-shadow: inset 3px 0 0 #d2a648; }
+:root[data-skin='rennsport'] .side a.active:not(.brand) .icon { color: #d2a648; }
+:root[data-skin='rennsport'] .side .brand .logo { background: #d2a648; color: #0f3325; }
+
+/* blaumann */
+:root[data-skin='blaumann'][data-theme='light'] { --bg: #edf1f7; --surface-2: #f5f8fc; --surface-3: #e4eaf4; --line: #d8e0ec; --line-strong: #b8c5d8; --side: #1d3f7a; --side-2: #2b5296; --side-text: #c9d8f0; --side-line: #2f569a; --accent: #1f57b8; --accent-hover: #174592; --accent-soft: #e2ebfa; --accent-text: #1b4c9f; --accent-2: #8fb3ec; }
+:root[data-skin='blaumann'][data-theme='dark'] { --side: #0f2145; --side-2: #1a3264; --side-text: #b3c6e8; --side-line: #213b70; --accent: #6ea3ff; --accent-hover: #8fb8ff; --accent-soft: rgba(110, 163, 255, .14); --accent-text: #a9c8ff; --on-accent: #06142e; --accent-2: #2f569a; }
+:root[data-skin='blaumann'] .side a.active:not(.brand) { box-shadow: inset 3px 0 0 #fff; }
+:root[data-skin='blaumann'] .side a.active:not(.brand) .icon { color: #fff; }
+:root[data-skin='blaumann'] .side .brand .logo { background: #fff; color: #1d3f7a; }
+
+/* signalgelb */
+:root[data-skin='signalgelb'] { --radius: 2px; --radius-s: 2px; }
+:root[data-skin='signalgelb'][data-theme='light'] { --bg: #ececea; --surface-2: #f6f6f3; --surface-3: #e6e6e1; --line: #cfcfca; --line-strong: #8e8e88; --text: #111111; --muted: #555c66; --faint: #5a616b; --side: #111111; --side-2: #2a2a28; --side-text: #c4c4be; --side-line: #2f2f2c; --accent: #ffc800; --accent-hover: #eab700; --accent-soft: #fff3c2; --accent-text: #6b5200; --on-accent: #111111; --accent-2: #111111; }
+:root[data-skin='signalgelb'][data-theme='dark'] { --bg: #0f0f0e; --surface: #191918; --surface-2: #1f1f1d; --surface-3: #2b2b28; --line: #2e2e2b; --line-strong: #55554f; --side: #000000; --side-2: #23231f; --side-text: #bdbdb5; --side-line: #23231f; --accent: #ffc800; --accent-hover: #ffd740; --accent-soft: rgba(255, 200, 0, .14); --accent-text: #ffd95c; --on-accent: #111111; --accent-2: #8a6d00; }
+:root[data-skin='signalgelb'] h1 { font-weight: 850; }
+:root[data-skin='signalgelb'] .btn, :root[data-skin='signalgelb'] .chip, :root[data-skin='signalgelb'] .badge, :root[data-skin='signalgelb'] input, :root[data-skin='signalgelb'] select, :root[data-skin='signalgelb'] textarea, :root[data-skin='signalgelb'] .side a, :root[data-skin='signalgelb'] .side .brand .logo { border-radius: 2px; }
+:root[data-skin='signalgelb'] .card, :root[data-skin='signalgelb'] .stat { border-top: 3px solid var(--text); }
+
+/* oldtimer */
+:root[data-skin='oldtimer'] { --radius: 6px; }
+:root[data-skin='oldtimer'][data-theme='light'] { --bg: #f3eee3; --surface: #fffdf8; --surface-2: #f9f5ec; --surface-3: #ebe4d5; --input-bg: #fffdf8; --line: #e2d9c8; --line-strong: #c8bba3; --text: #2b201c; --muted: #6a5b52; --faint: #6f6057; --side: #4a1420; --side-2: #61202e; --side-text: #dfc3c0; --side-line: #692735; --accent: #7d1f31; --accent-hover: #651626; --accent-soft: #f5e2e2; --accent-text: #7d1f31; --accent-2: #c19a5b; }
+:root[data-skin='oldtimer'][data-theme='dark'] { --bg: #17100f; --surface: #211817; --surface-2: #291e1c; --surface-3: #352826; --input-bg: #1a1211; --line: #382a27; --line-strong: #5a4641; --text: #f1e8dc; --muted: #bfaea2; --faint: #b0a094; --side: #2a0b12; --side-2: #3f1520; --side-text: #d2b1ad; --side-line: #451a25; --accent: #e08a98; --accent-hover: #eaa3af; --accent-soft: rgba(224, 138, 152, .14); --accent-text: #f0b3bd; --on-accent: #2a0b12; --accent-2: #8a6a3a; }
+:root[data-skin='oldtimer'] h1, :root[data-skin='oldtimer'] h2, :root[data-skin='oldtimer'] .stat-value, :root[data-skin='oldtimer'] .side .brand { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0; }
+:root[data-skin='oldtimer'] .side a.active:not(.brand) { box-shadow: inset 3px 0 0 #d9b271; }
+:root[data-skin='oldtimer'] .side a.active:not(.brand) .icon { color: #d9b271; }
+:root[data-skin='oldtimer'] .side .brand .logo { background: #d9b271; color: #4a1420; }
+
+/* nachtschicht */
+:root[data-skin='nachtschicht'][data-theme='dark'] { --bg: #08191f; --surface: #0f262e; --surface-2: #143039; --surface-3: #1c3c47; --line: #1e414c; --line-strong: #33606d; --input-bg: #0a1e25; --text: #e4f2f5; --muted: #96b4bd; --faint: #8aa8b1; --side: #051217; --side-2: #0f2a33; --side-text: #93b3bd; --side-line: #12303a; --accent: #2dd4bf; --accent-hover: #5be3d2; --accent-soft: rgba(45, 212, 191, .14); --accent-text: #6fe6d7; --on-accent: #04201d; --accent-2: #1b7f78; }
+
+/* carbon */
+:root[data-skin='carbon'] { --radius: 4px; --radius-s: 4px; }
+:root[data-skin='carbon'][data-theme='dark'] { --bg: #0c0c0d; --surface: #171718; --surface-2: #1e1e20; --surface-3: #29292c; --line: #2b2b2e; --line-strong: #48484d; --input-bg: #101011; --text: #f2f2f3; --muted: #a5a5ab; --faint: #96969c; --side: #000000; --side-2: #1b1b1d; --side-text: #a8a8ad; --side-line: #222225; --accent: #d8142a; --accent-hover: #b90f22; --accent-soft: rgba(255, 60, 80, .14); --accent-text: #ff8d99; --on-accent: #ffffff; --accent-2: #7d1420; }
+:root[data-skin='carbon'] h1 { font-style: italic; font-weight: 800; }
+:root[data-skin='carbon'] .btn, :root[data-skin='carbon'] input, :root[data-skin='carbon'] select, :root[data-skin='carbon'] .side .brand .logo { border-radius: 4px; }
+
+/* klarlack */
+:root[data-skin='klarlack'] { --radius: 10px; --shadow-xs: none; --shadow-s: none; }
+:root[data-skin='klarlack'][data-theme='light'] { --bg: #ffffff; --surface-2: #fafafa; --surface-3: #f0f0f0; --line: #e6e6e6; --line-strong: #c6c6c6; --text: #161616; --side: #ffffff; --side-2: #f0f0f0; --side-text: #5c5c5c; --side-strong: #111111; --side-line: #e6e6e6; --accent: #161616; --accent-hover: #3a3a3a; --accent-soft: #efefef; --accent-text: #161616; --accent-2: #9a9a9a; }
+:root[data-skin='klarlack'][data-theme='dark'] { --bg: #101010; --surface: #1a1a1a; --surface-2: #202020; --surface-3: #2b2b2b; --line: #2d2d2d; --line-strong: #4a4a4a; --input-bg: #141414; --text: #f0f0f0; --muted: #a8a8a8; --faint: #9a9a9a; --side: #101010; --side-2: #242424; --side-text: #a8a8a8; --side-line: #2d2d2d; --accent: #f2f2f2; --accent-hover: #ffffff; --accent-soft: rgba(255, 255, 255, .1); --accent-text: #f2f2f2; --on-accent: #111111; --accent-2: #6a6a6a; }
+
+/* chiemsee */
+:root[data-skin='chiemsee'] { --radius: 20px; --radius-s: 14px; }
+:root[data-skin='chiemsee'][data-theme='light'] { --bg: #e9f3f6; --surface-2: #f3f9fb; --surface-3: #deedf1; --line: #d3e5ea; --line-strong: #aecbd3; --text: #12313a; --muted: #48646d; --faint: #4f6a73; --side: #d7eaf0; --side-2: #ffffff; --side-text: #38606c; --side-strong: #0c3a48; --side-line: #c3dde5; --accent: #0b7285; --accent-hover: #095c6b; --accent-soft: #d9f0f4; --accent-text: #0a6172; --accent-2: #f2b84b; }
+:root[data-skin='chiemsee'][data-theme='dark'] { --bg: #0b1a20; --surface: #12262e; --surface-2: #172e37; --surface-3: #203a45; --line: #223e49; --line-strong: #3b5d69; --input-bg: #0e2027; --text: #e3f0f4; --muted: #9ab5be; --faint: #8fabb4; --side: #0a2028; --side-2: #16343f; --side-text: #9dbdc7; --side-line: #1a3a46; --accent: #4cc3d9; --accent-hover: #74d3e4; --accent-soft: rgba(76, 195, 217, .14); --accent-text: #8fdcea; --on-accent: #04222a; --accent-2: #a87a24; }
+:root[data-skin='chiemsee'] .btn { border-radius: 99px; }
+:root[data-skin='chiemsee'] .side a { border-radius: 12px; }
+:root[data-skin='chiemsee'] .side a.active:not(.brand) { box-shadow: none; }
+
+/* klartext */
+:root[data-skin='klartext'] { --radius: 6px; --shadow-xs: none; --shadow-s: none; font-size: 17px; }
+:root[data-skin='klartext'][data-theme='light'] { --bg: #ffffff; --surface-2: #ffffff; --surface-3: #e8e8e8; --line: #000000; --line-strong: #000000; --text: #000000; --muted: #2e2e2e; --faint: #2e2e2e; --side: #000000; --side-2: #333333; --side-text: #ffffff; --side-line: #444444; --accent: #0038c7; --accent-hover: #002a96; --accent-soft: #dfe7ff; --accent-text: #002a96; --accent-2: #000000; }
+:root[data-skin='klartext'][data-theme='dark'] { --bg: #000000; --surface: #000000; --surface-2: #000000; --surface-3: #2b2b2b; --line: #ffffff; --line-strong: #ffffff; --input-bg: #000000; --text: #ffffff; --muted: #e2e2e2; --faint: #e2e2e2; --side: #000000; --side-2: #333333; --side-text: #ffffff; --side-line: #444444; --accent: #9dbaff; --accent-hover: #c2d4ff; --accent-soft: #17255a; --accent-text: #c2d4ff; --on-accent: #000000; --accent-2: #ffffff; }
+:root[data-skin='klartext'] .btn, :root[data-skin='klartext'] .card, :root[data-skin='klartext'] .stat, :root[data-skin='klartext'] input, :root[data-skin='klartext'] select, :root[data-skin='klartext'] textarea { border-width: 2px; }
+:root[data-skin='klartext'] .btn.primary { border-color: transparent; }
+:root[data-skin='klartext'] .side a.active:not(.brand) { background: #fff; color: #000; }
+:root[data-skin='klartext'] .side a.active:not(.brand) .icon { color: #000; }

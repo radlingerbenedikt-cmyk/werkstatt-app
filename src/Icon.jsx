@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { aufTheme, setTheme, themeWahl } from './lib/theme'
+import { aufTheme, nurDunkel, setTheme, themeWahl } from './lib/theme'
 
 /** Schlichte Linien-Symbole (24×24), Farbe = Textfarbe */
 const P = {
@@ -62,7 +62,9 @@ export default function Icon({ name, size = 18, ...rest }) {
 /** Umschalter Hell / Auto / Dunkel */
 export function ThemeSchalter({ kompakt, flaeche }) {
   const [w, setW] = useState(themeWahl())
-  useEffect(() => aufTheme(setW), [])
+  const [fest, setFest] = useState(nurDunkel())
+  useEffect(() => aufTheme((x) => { setW(x); setFest(nurDunkel()) }), [])
+  if (fest) return kompakt ? null : <small className="theme-fest">Dieses Aussehen ist immer dunkel.</small>
   const opt = [['hell', 'sonne', 'Hell'], ['auto', 'auto', 'Automatisch'], ['dunkel', 'mond', 'Dunkel']]
   return (
     <div className={`theme-schalter ${kompakt ? 'kompakt' : ''} ${flaeche ? 'hell-flaeche' : ''}`} role="radiogroup" aria-label="Darstellung">

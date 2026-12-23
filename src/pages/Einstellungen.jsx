@@ -1,3 +1,4 @@
+import SkinWahl from '../SkinWahl'
 import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
@@ -60,9 +61,10 @@ export default function Einstellungen() {
   const darstellung = (
     <Card title="Darstellung">
       <div className="zeile-zwischen" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="muted">Hell, dunkel oder automatisch wie das Gerät. Gilt nur für dieses Gerät.</span>
+        <span className="muted">Alles hier gilt nur für dieses Gerät.</span>
         <ThemeSchalter flaeche />
       </div>
+      <SkinWahl />
     </Card>
   )
   if (firma && !darf('einstellungen')) {
@@ -206,7 +208,7 @@ function AuditLog() {
         { key: 'benutzer', label: 'Benutzer' },
         { key: 'tabelle', label: 'Tabelle' },
         { key: 'aktion', label: 'Aktion', render: (r) => <Badge color={r.aktion === 'DELETE' ? 'rot' : r.aktion === 'INSERT' ? 'gruen' : 'blau'}>{r.aktion}</Badge> },
-        { key: 'was', label: 'Datensatz', render: (r) => <span className="mono">{(r.neu || r.alt)?.rechnungsnr || (r.neu || r.alt)?.anzeigename || (r.neu || r.alt)?.bezeichnung || r.datensatz_id?.slice(0, 8)}</span> },
+        { key: 'was', label: 'Datensatz', render: (r) => <span>{(r.neu || r.alt)?.rechnungsnr || (r.neu || r.alt)?.anzeigename || (r.neu || r.alt)?.bezeichnung || r.datensatz_id?.slice(0, 8)}</span> },
       ]} />
     </Card>
   )

@@ -7,7 +7,12 @@
     <meta name="theme-color" content="#f4f5f7" />
     <script>
       // Darstellung vor dem ersten Zeichnen setzen (kein helles Aufblitzen im Dunkelmodus)
-      try { var t = localStorage.getItem('werkstatt-theme'); if (t === 'dunkel' || t === 'hell') document.documentElement.setAttribute('data-theme', t === 'dunkel' ? 'dark' : 'light') } catch (e) {}
+      try {
+        var e = document.documentElement, t = localStorage.getItem('werkstatt-theme'), s = localStorage.getItem('werkstatt-skin')
+        var d = ['nachtschicht', 'carbon'].includes(s) || t === 'dunkel' || (t !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)
+        e.setAttribute('data-theme', d ? 'dark' : 'light')
+        if (s && s !== 'orange') e.setAttribute('data-skin', s)
+      } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

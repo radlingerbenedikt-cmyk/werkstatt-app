@@ -7,6 +7,7 @@ import { DialogProvider, ToastProvider } from './ui'
 import './lib/theme'
 import Absturz, { fehlerBeobachten } from './Absturz'
 import './styles.css'
+import './skins.css'
 
 fehlerBeobachten()
 ReactDOM.createRoot(document.getElementById('root')).render(

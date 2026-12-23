@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 482 – Zehn Skins zur Auswahl
+- Einstellungen → Darstellung → Aussehen. Gilt je Gerät (`localStorage` `werkstatt-skin`), auch ohne das Recht „Einstellungen“.
+- `src/lib/skins.js` (Name, Vorschau), `src/skins.css` (Farben, Formen), `src/SkinWahl.jsx`. Acht Skins haben eine helle und eine dunkle Fassung, „Nachtschicht“ und „Carbon Rot“ sind immer dunkel.
+- `data-theme` ist jetzt immer gesetzt, auch bei „Automatisch“.
+- Schrift und Symbole im Akzent nehmen `--accent-text`, nicht `--accent`: Sonst ist Signalgelb auf Weiß nicht lesbar.
+- Neuer Skin: Eintrag in `skins.js`, Block in `skins.css`, bei „immer dunkel“ auch `index.html`. `tests/skins.test.js` und `tests/e2e/skins.spec.js` prüfen das (`SKINS_ALLE=1` für alle Seiten).
+- Behoben: Schraubenschlüssel im Logo war auf der Startseite unsichtbar.
+
 ## Stand 481 – Der nächste Schritt ist immer klar
 - `src/lib/ablauf.js`: Stand und nächster Schritt eines Auftrags (Annahme, Arbeit, Fertig, Rechnung, Bezahlt), getestet in `tests/ablauf.test.js`.
 - Auftrag und zugehörige Rechnung zeigen dieselbe Leiste (`AblaufLeiste`). Der orange Knopf ist der nächste Schritt, alles andere bleibt erreichbar.
