@@ -1,3 +1,4 @@
+import { zahlLesen } from '../lib/zahl'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
@@ -158,8 +159,8 @@ function LagerModal({ artikel, onClose, onSaved }) {
   const [run, busy] = useAction()
   const bestand = Number(artikel.bestand || 0)
   const buchen = () => run(async () => {
-    const wert = Number(String(ist).replace(',', '.'))
-    if (Number.isNaN(wert) || ist === '') throw new Error('Menge angeben')
+    const wert = zahlLesen(ist)
+    if (wert === null) throw new Error('Menge angeben')
     const menge = art === 'inventur' ? wert - bestand : (art === 'korrektur' ? wert : -Math.abs(wert))
     if (menge === 0) throw new Error('Keine Änderung')
     await q(supabase.from('lagerbewegung').insert({ artikel_id: artikel.id, menge, art, ek_netto: artikel.ek_netto, bemerkung: bemerkung || null }))

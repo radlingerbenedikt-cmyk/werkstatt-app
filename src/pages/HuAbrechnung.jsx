@@ -1,3 +1,4 @@
+import { feldSpeichern, zahlFeld, zahlLesen } from '../lib/zahl'
 import { ausleseFehler } from '../lib/auslesen'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -89,8 +90,8 @@ export default function HuAbrechnung() {
   const upd = (i, w) => setZeilen((z) => z.map((x) => (x.i === i ? { ...x, ...w } : x)))
 
   const aufschlagSpeichern = (wert) => run(async () => {
-    const v = Number(String(wert).replace(',', '.'))
-    if (Number.isNaN(v) || v < 0) throw new Error('Ungültiger Aufschlag')
+    const v = zahlLesen(wert)
+    if (v === null || v < 0) throw new Error('Ungültiger Aufschlag')
     await q(supabase.from('firma').update({ hu_aufschlag_prozent: v }).eq('id', 1))
     await reloadFirma()
     if (zeilen) setZeilen((z) => z.map((x) => ({ ...x, vk: round2(x.ek * (1 + v / 100)) })))
@@ -131,7 +132,7 @@ export default function HuAbrechnung() {
       <Card>
         <div className="form" style={{ alignItems: 'end' }}>
           <Field label="Aufschlag auf den Prüfpreis (%)" hint={`Beispiel: 100,00 € EK → ${eur(100 * (1 + aufschlag / 100))} VK netto`}>
-            <input defaultValue={aufschlag} key={aufschlag} inputMode="decimal" onBlur={(e) => Number(e.target.value.replace(',', '.')) !== aufschlag && aufschlagSpeichern(e.target.value)} />
+            <input defaultValue={zahlFeld(aufschlag)} key={aufschlag} inputMode="decimal" onBlur={(e) => feldSpeichern(e, aufschlag, aufschlagSpeichern)} />
           </Field>
         </div>
       </Card>
@@ -165,10 +166,10 @@ export default function HuAbrechnung() {
               <select aria-label={`Prüfart ${z.i + 1}`} value={z.pruefart} onChange={(e) => upd(z.i, { pruefart: e.target.value, naechste_hu: e.target.value.startsWith('HU') ? plusMonate(z.datum, 24) : '' })} style={{ width: 130 }}>
                 {PRUEFARTEN.map((p) => <option key={p}>{p}</option>)}
               </select>) },
-            { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={z.ek} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
-                onBlur={(e) => { const v = round2(Number(e.target.value.replace(',', '.')) || 0); upd(z.i, { ek: v, vk: round2(v * (1 + aufschlag / 100)) }) }} /> },
-            { key: 'vk', label: 'VK netto', align: 'r', render: (z) => <input defaultValue={z.vk} key={`vk${z.i}${z.vk}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
-                onBlur={(e) => upd(z.i, { vk: round2(Number(e.target.value.replace(',', '.')) || 0) })} /> },
+            { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={zahlFeld(z.ek)} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
+                onBlur={(e) => feldSpeichern(e, z.ek, (t) => run(() => { const v = round2(zahlLesen(t) ?? 0); upd(z.i, { ek: v, vk: round2(v * (1 + aufschlag / 100)) }) }))} /> },
+            { key: 'vk', label: 'VK netto', align: 'r', render: (z) => <input defaultValue={zahlFeld(z.vk)} key={`vk${z.i}${z.vk}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
+                onBlur={(e) => feldSpeichern(e, z.vk, (t) => run(() => upd(z.i, { vk: round2(zahlLesen(t) ?? 0) })))} /> },
             { key: 'ziel', label: 'Berechnen', render: (z) => (
               <select aria-label={`Ziel ${z.i + 1}`} value={z.ziel} onChange={(e) => upd(z.i, { ziel: e.target.value })} style={{ width: 200 }}>
                 {z.auftrag && <option value="auftrag">an Auftrag {z.auftrag.auftragsnr}</option>}

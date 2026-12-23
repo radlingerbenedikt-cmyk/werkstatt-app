@@ -1,3 +1,4 @@
+import { zahlFeld, zahlLesen } from '../lib/zahl'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -67,12 +68,12 @@ export function InventurDetail() {
   const waehlen = (a) => {
     const schon = pos.find((p) => p.artikel_id === a.id)
     setAkt(a)
-    setIst(schon ? String(schon.ist) : '')
+    setIst(schon ? zahlFeld(schon.ist) : '')
     setSk((x) => x + 1)
   }
   const speichern = () => run(async () => {
-    const n = Number(String(ist).replace(',', '.'))
-    if (ist === '' || Number.isNaN(n) || n < 0) throw new Error('Gezählte Menge eingeben')
+    const n = zahlLesen(ist)
+    if (n === null || n < 0) throw new Error('Gezählte Menge eingeben')
     const schon = pos.find((p) => p.artikel_id === akt.id)
     if (schon) await q(supabase.from('inventur_position').update({ ist: n, gezaehlt_am: new Date().toISOString() }).eq('id', schon.id))
     else {

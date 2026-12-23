@@ -1,8 +1,7 @@
+import { zahlOder } from './zahl.js'
 export function dezimal(v) {
-  const s = String(v ?? '').trim().replace(',', '.')
-  if (!/^\d+(?:\.\d+)?$/.test(s)) return null
-  const n = Number(s)
-  return Number.isFinite(n) ? n : null
+  const n = zahlOder(v)
+  return n !== null && n >= 0 ? n : null
 }
 export function pruefeDiktat(p) {
   const menge = dezimal(p.menge), preis = dezimal(p.preis)

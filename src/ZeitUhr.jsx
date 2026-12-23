@@ -1,3 +1,4 @@
+import { zahlOder } from './lib/zahl'
 import { useEffect, useState } from 'react'
 import { supabase, q } from './supabase'
 import { Btn, useAction, useDialog, useLoad } from './ui'
@@ -45,7 +46,7 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
     const eingabe = await dialog.prompt('Wie lange hast du an dem Auftrag gearbeitet? (z. B. 45 oder 1:30)', { label: 'Dauer', title: 'Zeit nachtragen' })
     if (!eingabe) return false
     const m = /^(\d+):(\d{1,2})$/.exec(eingabe.trim())
-    const min = m ? Number(m[1]) * 60 + Number(m[2]) : Number(eingabe.replace(',', '.')) * (/[h,.]/.test(eingabe) && Number(eingabe.replace(',', '.')) < 12 ? 60 : 1)
+    const min = m ? Number(m[1]) * 60 + Number(m[2]) : zahlOder(eingabe.replace(/h/i, ''), NaN) * (/[h,.]/i.test(eingabe) && zahlOder(eingabe.replace(/h/i, ''), NaN) < 12 ? 60 : 1)
     if (!(min >= 1 && min <= 24 * 60)) throw new Error('Bitte Minuten (45) oder Stunden:Minuten (1:30) eingeben')
     const ende = new Date()
     await q(supabase.from('auftrag_zeit').insert({ auftrag_id: auftragId, start: new Date(ende - min * 60000).toISOString(), ende: ende.toISOString(), notiz: 'nachgetragen' }))

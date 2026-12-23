@@ -1,9 +1,9 @@
+import { zahlOder } from './zahl.js'
 // KI-Ausgaben sind unbestätigte Vorschläge, keine Buchungsdaten.
 export function belegZahl(v) {
   if (typeof v !== 'number' && typeof v !== 'string') return null
-  if (typeof v === 'string' && !/^\d+(?:[.,]\d+)?$/.test(v.trim())) return null
-  const n = Number(typeof v === 'string' ? v.trim().replace(',', '.') : v)
-  return Number.isFinite(n) && n >= 0 ? n : null
+  const n = zahlOder(v)
+  return n !== null && n >= 0 ? n : null
 }
 export function pruefeBelegZeilen(zeilen) {
   const aktiv = (zeilen || []).filter(z => z.uebernehmen)

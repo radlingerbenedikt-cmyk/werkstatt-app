@@ -649,3 +649,35 @@ test('E4 Zweites Gerät war schneller: nichts wird überschrieben, nichts still 
   expect((await s.sql("select status from bankumsatz where import_hash = 'e4'"))[0].status).toBe('zugeordnet')
   await g.k.close()
 })
+
+test('E5 Tausenderpunkt: „1.200“ wird nie still zu 1,20 €', async ({ browser }) => {
+  const g = await neuesGeraet(browser), A = '00000000-0000-0000-00e5-0000000000c1', B = '00000000-0000-0000-00e5-0000000000b1'
+  const preis = async () => Number((await s.sql(`select einzelpreis_netto p from auftragsposition where auftrag_id = '${A}'`))[0].p)
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch) values ('${A}', '00000000-0000-0000-00e1-000000000001', 'E5')`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, menge, einheit, einzelpreis_netto) values ('${A}', 1, 'Motor E5', 1, 'Stk', 777)`)
+  await s.sql("insert into lieferant (id, name) values ('00000000-0000-0000-00e5-0000000000d1', 'Schrauben E5')")
+  await s.sql(`insert into bestellung (id, nr, lieferant_id) values ('${B}', 'E5', '00000000-0000-0000-00e5-0000000000d1')`)
+  await s.sql(`insert into bestellposition (bestellung_id, bezeichnung, menge) values ('${B}', 'Schraube E5', 1200)`)
+  await anmelden(g.p, CHEF)
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+
+  await gehe(g.p, `/auftraege/${A}`)
+  const feld = g.p.locator('input[value="777"]')
+  await feld.fill('1.200'); await feld.blur()
+  await expect(g.p.locator('.toast.err').last()).toContainText('nicht eindeutig. Bitte 1200 oder 1,2 eingeben')
+  await expect(feld).toHaveValue('777')
+  expect(await preis()).toBe(777)
+  await feld.fill('1.234,50'); await feld.blur()
+  await expect.poll(preis).toBe(1234.5)
+  const km = g.p.getByLabel('km-Stand')
+  await km.fill('120.500'); await km.blur()
+  await expect.poll(async () => (await s.sql(`select km_stand from auftrag where id = '${A}'`))[0].km_stand).toBe(120500)
+
+  // Bestellmenge nur anklicken und verlassen
+  await gehe(g.p, `/bestellungen/${B}`)
+  const menge = g.p.getByLabel('Menge Schraube E5')
+  await menge.focus(); await menge.blur(); await g.p.waitForTimeout(400)
+  expect(Number((await s.sql(`select menge from bestellposition where bestellung_id = '${B}'`))[0].menge)).toBe(1200)
+  expect(g.f).toEqual([])
+  await g.k.close()
+})

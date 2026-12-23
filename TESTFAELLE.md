@@ -36,6 +36,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E2 | Chat mit 320 Nachrichten, 620 Kunden, 35 Aufträge eines Kunden | Neueste Nachrichten sind zu sehen, ein gescheiterter Text bleibt stehen, jeder Kunde ist beim Bonus wählbar, ältere Aufträge lassen sich nachladen |
 | E3 | Server gestört, während Übersicht, Suche, Datenauskunft oder Kundenfreigabe laden | Jede Stelle sagt, was fehlt; keine unvollständige Auskunft; ohne Widerrufsbelehrung kann der Kunde nicht beauftragen |
 | E4 | Kollege war am zweiten Gerät schneller (Auftrag fertig oder storniert, Bankumsatz zugeordnet); Uhr lässt sich nicht starten | Nichts wird überschrieben, die Meldung sagt warum, die Seite zeigt den neuen Stand; Status gilt auch ohne Uhr, wird aber gesagt |
+| E5 | Beträge mit Tausenderpunkt eintippen („1.200“, „1.234,50“, „120.500 km“), Felder nur durchklicken | „1.200“ wird nachgefragt statt als 1,20 € gespeichert; Eindeutiges stimmt; Durchklicken ändert nichts |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

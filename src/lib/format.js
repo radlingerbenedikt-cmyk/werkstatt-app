@@ -1,3 +1,4 @@
+import { kmLesen, zahlLesen } from './zahl.js'
 const WERKSTATT_ZONE = 'Europe/Berlin'
 const berlinFmt = new Intl.DateTimeFormat('en-GB', { timeZone: WERKSTATT_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const berlinTeile = d => Object.fromEntries(berlinFmt.formatToParts(d).map(({type, value}) => [type, value]))
@@ -34,7 +35,8 @@ export function clean(obj, zahlen = []) {
   const out = {}
   for (const [k, v] of Object.entries(obj)) {
     if (v === '' || v === undefined) out[k] = null
-    else if (zahlen.includes(k)) out[k] = Number(String(v).replace(',', '.'))
+    else if (k === 'km_stand' && zahlen.includes(k)) out[k] = kmLesen(v)
+    else if (zahlen.includes(k)) out[k] = zahlLesen(v)
     else out[k] = v
   }
   return out

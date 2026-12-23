@@ -1,3 +1,4 @@
+import { zahlOder } from '../lib/zahl'
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Stat, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
@@ -128,7 +129,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
         <In f={f} set={set} k="runflat" type="checkbox" label="Runflat" />
         {f.mit_felge && <In f={f} set={set} k="felgen_info" label="Felge" placeholder="Alu 8x17 ET40" />}
         <In f={f} set={set} k="eingelagert_am" label="Eingelagert am" type="date" />
-        <In f={f} set={set} k="preis_saison_netto" label="Preis/Saison netto (€)" inputMode="decimal" hint={f.preis_saison_netto ? eur(Number(String(f.preis_saison_netto).replace(',', '.')) * 1.19) + ' brutto' : ''} />
+        <In f={f} set={set} k="preis_saison_netto" label="Preis/Saison netto (€)" inputMode="decimal" hint={zahlOder(f.preis_saison_netto) ? eur(zahlOder(f.preis_saison_netto) * 1.19) + ' brutto' : ''} />
         <Txt f={f} set={set} k="zustand_notiz" label="Zustand / Schäden" rows={2} />
       </div>
       {etikett && <PdfViewer bytes={etikett} titel={`Etiketten ${eintrag.einlagerungsnr} (100 × 60 mm)`} onClose={() => setEtikett(null)} onSave={() => download(etikett, `Etiketten_${eintrag.einlagerungsnr}.pdf`, 'application/pdf')} />}

@@ -1,3 +1,4 @@
+import { feldSpeichern, zahlFeld, zahlLesen } from '../lib/zahl'
 import { ausleseFehler } from '../lib/auslesen'
 import { belegZahl, pruefeBelegZeilen } from "../lib/belegpruefung.js"
 import Rechnungspruefung from "./Rechnungspruefung"
@@ -126,7 +127,7 @@ export function WareneingangDetail() {
   const naechstePos = () => (pos.length ? Math.max(...pos.map((p) => p.pos)) + 1 : 1)
 
   const kopfSpeichern = (feld, wert) => run(async () => {
-    await q(supabase.from('wareneingang').update({ [feld]: wert || null }).eq('id', id))
+    await q(supabase.from('wareneingang').update({ [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }).eq('id', id))
     state.reload()
   })
 
@@ -146,8 +147,7 @@ export function WareneingangDetail() {
   })
 
   const posAendern = (p, feld, wert) => run(async () => {
-    const v = Number(String(wert).replace(',', '.'))
-    if (Number.isNaN(v)) throw new Error('Ungültige Zahl')
+    const v = zahlLesen(wert) ?? 0
     await q(supabase.from('wareneingang_position').update({ [feld]: v }).eq('id', p.id))
     state.reload()
   })
@@ -230,7 +230,7 @@ export function WareneingangDetail() {
         <Card title="Zahlung & Skonto">
           <div className="form">
             <Field label="Skonto (%)" hint={w.lieferant?.skonto_prozent ? `Lieferant: ${String(w.lieferant.skonto_prozent).replace('.', ',')} % in ${w.lieferant.skonto_tage} Tagen` : 'leer = Vorgabe des Lieferanten'}>
-              <input defaultValue={w.skonto_prozent ?? ''} inputMode="decimal" aria-label="Skonto Prozent" onBlur={(e) => e.target.value !== String(w.skonto_prozent ?? '') && kopfSpeichern('skonto_prozent', e.target.value ? Number(e.target.value.replace(',', '.')) : null)} />
+              <input defaultValue={zahlFeld(w.skonto_prozent)} inputMode="decimal" aria-label="Skonto Prozent" onBlur={(e) => feldSpeichern(e, w.skonto_prozent, (t) => kopfSpeichern('skonto_prozent', t))} />
             </Field>
             <Field label="Skonto bis"><input type="date" defaultValue={w.skonto_bis || ''} aria-label="Skonto bis" onBlur={(e) => e.target.value !== (w.skonto_bis || '') && kopfSpeichern('skonto_bis', e.target.value)} /></Field>
             {w.beleg_brutto != null && (w.skonto_prozent || w.lieferant?.skonto_prozent) && (
@@ -275,10 +275,10 @@ export function WareneingangDetail() {
           { key: 'nr', label: 'Artikel-Nr.', render: (p) => <span className="mono">{p.artikel.artikelnr}</span> },
           { key: 'bez', label: 'Bezeichnung', render: (p) => p.artikel.bezeichnung },
           { key: 'menge', label: 'Menge', align: 'r', render: (p) => offen
-            ? <input defaultValue={p.menge} key={`${p.id}-m-${p.menge}`} aria-label={`Menge ${p.pos}`} style={{ width: 80, textAlign: 'right' }} onBlur={(e) => Number(e.target.value.replace(',', '.')) !== Number(p.menge) && posAendern(p, 'menge', e.target.value)} />
+            ? <input defaultValue={zahlFeld(p.menge)} key={`${p.id}-m-${p.menge}`} aria-label={`Menge ${p.pos}`} style={{ width: 80, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.menge, (t) => posAendern(p, 'menge', t))} />
             : `${num(p.menge)} ${p.artikel.einheit}` },
           { key: 'ek', label: 'EK netto', align: 'r', render: (p) => offen
-            ? <input defaultValue={p.ek_netto} key={`${p.id}-e-${p.ek_netto}`} style={{ width: 100, textAlign: 'right' }} onBlur={(e) => Number(e.target.value.replace(',', '.')) !== Number(p.ek_netto) && posAendern(p, 'ek_netto', e.target.value)} />
+            ? <input defaultValue={zahlFeld(p.ek_netto)} key={`${p.id}-e-${p.ek_netto}`} style={{ width: 100, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.ek_netto, (t) => posAendern(p, 'ek_netto', t))} />
             : eur(p.ek_netto) },
           { key: 'sum', label: 'Summe', align: 'r', render: (p) => eur(p.menge * p.ek_netto) },
           { key: 'auftrag', label: 'Für Auftrag', render: (p) => <div className="we-zuordnung">
@@ -312,7 +312,7 @@ function ZuordnenModal({ position, rest, auftraege, onClose, onSaved }) {
   const s = suche.trim().toLowerCase()
   const liste = auftraege.filter((a) => !s || [a.fahrzeug?.kennzeichen, a.kunde?.anzeigename, a.auftragsnr, a.kundenwunsch].some((t) => (t || '').toLowerCase().includes(s)))
   const waehlen = (a) => run(async () => {
-    const m = Number(String(menge).replace(',', '.'))
+    const m = zahlLesen(menge)
     if (!(m > 0)) throw new Error('Menge eintragen')
     if (m > rest) throw new Error(`Nur noch ${num(rest)} übrig`)
     await rpc('wareneingang_zuordnen', { p_position: position.id, p_auftrag: a.id, p_menge: m })

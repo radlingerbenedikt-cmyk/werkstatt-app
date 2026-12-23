@@ -1,3 +1,4 @@
+import { kmLesen } from '../lib/zahl'
 import { neuesTicket } from '../lib/tickets'
 import Uebergabe from '../Uebergabe'
 import Unfallakte from '../Unfallakte'
@@ -88,11 +89,11 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
   const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
+    if (fz && f.km_stand) await q(supabase.from('fahrzeug').update({ km_stand: kmLesen(f.km_stand), km_datum: isoDatum() }).eq('id', fz.id))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
     const a = await q(supabase.from('auftrag').insert({
       kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
       dauer_min: Number(f.dauer_min) || 60,
     }).select().single())
-    if (fz && f.km_stand) await q(supabase.from('fahrzeug').update({ km_stand: Number(f.km_stand), km_datum: isoDatum() }).eq('id', fz.id))
     onSaved(a)
   })
 
@@ -155,8 +156,9 @@ export function AuftragDetail() {
   const st = AUFTRAG_STATUS[a.status]
 
   const feld = (k, v) => run(async () => {
+    if (k === 'km_stand') v = kmLesen(v)
     if (!(await aendern('auftrag', { [k]: v === '' ? null : v }, undefined, a))) { state.reload(); return false }
-    if (k === 'km_stand' && a.fahrzeug_id && v) await q(supabase.from('fahrzeug').update({ km_stand: Number(v), km_datum: isoDatum() }).eq('id', a.fahrzeug_id))
+    if (k === 'km_stand' && a.fahrzeug_id && v) await q(supabase.from('fahrzeug').update({ km_stand: v, km_datum: isoDatum() }).eq('id', a.fahrzeug_id))
     state.reload()
   })
 

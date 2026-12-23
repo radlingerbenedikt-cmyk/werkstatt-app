@@ -1,3 +1,4 @@
+import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
 import { useState } from 'react'
 import { einrichtungsCheck } from '../lib/freigabe'
@@ -35,13 +36,13 @@ export default function Einstellungen() {
   const speichern = () => run(async () => {
     if (!f.name) throw new Error('Firmenname fehlt')
     for (const k of ['ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag']) {
-      if (f[k] != null && f[k] !== '' && (!Number.isFinite(Number(String(f[k]).replace(',', '.'))) || Number(String(f[k]).replace(',', '.')) <= 0 || (k === 'ziel_stunden_tag' && Number(String(f[k]).replace(',', '.')) > 24))) throw new Error('Bitte gültige positive Ziele eingeben (Arbeitsstunden höchstens 24).')
+      if (f[k] != null && f[k] !== '' && (!Number.isFinite(zahlOder(f[k], NaN)) || zahlOder(f[k], NaN) <= 0 || (k === 'ziel_stunden_tag' && zahlOder(f[k], NaN) > 24))) throw new Error('Bitte gültige positive Ziele eingeben (Arbeitsstunden höchstens 24).')
     }
     for (const k of ARBEITSFELDER) {
-      if (f[k] != null && f[k] !== '' && (!Number.isFinite(Number(String(f[k]).replace(',', '.'))) || Number(String(f[k]).replace(',', '.')) < 0 || Number(String(f[k]).replace(',', '.')) > 24)) throw new Error('Arbeitszeit muss zwischen 0 und 24 Stunden liegen.')
+      if (f[k] != null && f[k] !== '' && (!Number.isFinite(zahlOder(f[k], NaN)) || zahlOder(f[k], NaN) < 0 || zahlOder(f[k], NaN) > 24)) throw new Error('Arbeitszeit muss zwischen 0 und 24 Stunden liegen.')
     }
     for (const k of PLANFELDER) {
-      const v = Number(String(f[k]).replace(',', '.'))
+      const v = zahlOder(f[k], NaN)
       if (f[k] != null && f[k] !== '' && (!Number.isFinite(v) || v < 0 || (k === 'plan_arbeitswochen_jahr' && (v <= 0 || v > 52)))) throw new Error('Bitte gültige Planwerte eingeben (Arbeitswochen über 0 bis 52).')
     }
     const saetze = Array.isArray(f.ust_saetze) || f.ust_saetze == null ? ustSaetze(firma) : saetzeLesen(f.ust_saetze)

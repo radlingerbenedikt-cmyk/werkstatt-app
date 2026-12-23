@@ -1,6 +1,7 @@
+import { zahlOder } from './zahl.js'
 // Deterministische lokale Assistenz; keine KI-Aussagen oder Schreibaktionen.
 export function kalkulation({minuten,satz,material,aufschlag,puffer}) {
- const vals=[minuten,satz,material,aufschlag,puffer].map(v=>String(v??'').trim()===''?NaN:Number(String(v).replace(',','.')))
+ const vals=[minuten,satz,material,aufschlag,puffer].map(v=>zahlOder(v,NaN))
  if(vals.some(v=>!Number.isFinite(v)||v<0||v>1000000)||vals[3]>1000||vals[4]>100) throw Error('Bitte gültige nichtnegative Kalkulationswerte eingeben.')
  const [m,s,e,a,p]=vals, cent=v=>Math.round(v*100)/100
  const arbeit=cent(m/60*s), teile=cent(e*(1+a/100)), netto=cent(arbeit+teile), ober=cent(netto*(1+p/100))

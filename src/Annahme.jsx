@@ -1,3 +1,4 @@
+import { zahlLesen, zahlOder } from './lib/zahl'
 import { nachrichtPruefen } from './lib/kundenkommunikation'
 import { useEffect, useRef, useState } from 'react'
 import { fotoTeilbar } from "./lib/portalfotos"
@@ -301,12 +302,13 @@ function FreigabeNeu({ auftrag, onClose, onSaved }) {
   const [text, setText] = useState('')
   const [betrag, setBetrag] = useState('')
   const [foto, setFoto] = useState(null)
-  const netto = Number(String(betrag).replace(',', '.')) || 0
+  const [fotoDa, setFotoDa] = useState(null)
+  const netto = zahlOder(betrag, 0)
   const speichern = () => run(async () => {
     if (!text.trim()) throw new Error('Was soll gemacht werden?')
-    if (!netto) throw new Error('Preis fehlt')
-    let fotoId = null
-    if (foto) fotoId = (await q(supabase.from('auftrag_foto').insert({ auftrag_id: auftrag.id, art: 'freigabe', bild: foto, notiz: text.trim() }).select('id').single())).id
+    if (!zahlLesen(betrag)) throw new Error('Preis fehlt')
+    let fotoId = fotoDa?.bild === foto ? fotoDa.id : null   // zweiter Versuch nach einem Abbruch: Foto nicht doppelt anlegen
+    if (foto && !fotoId) { fotoId = (await q(supabase.from('auftrag_foto').insert({ auftrag_id: auftrag.id, art: 'freigabe', bild: foto, notiz: text.trim() }).select('id').single())).id; setFotoDa({ bild: foto, id: fotoId }) }
     const fr = await q(supabase.from('freigabe').insert({ auftrag_id: auftrag.id, text: text.trim(), betrag_netto: netto, foto_id: fotoId }).select().single())
     onSaved(fr)
   })

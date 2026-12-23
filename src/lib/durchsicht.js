@@ -1,3 +1,4 @@
+import { zahlLesen, zahlOder } from './zahl.js'
 /**
  * Durchsicht am Auto: Prüfpunkte zum Ankreuzen und die Angebote daraus.
  * Nur was jemand am Auto gesehen und angekreuzt hat, gilt als Befund. Nicht Angekreuztes bleibt „nicht geprüft“.
@@ -63,7 +64,7 @@ export const ANGEBOTE = {
 }
 
 export const STUFEN = { ok: 'in Ordnung', bald: 'bald', jetzt: 'jetzt' }
-export const zahl = (v) => { const n = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' || !Number.isFinite(n) ? null : n }
+export const zahl = (v) => zahlOder(v)
 
 /** Profiltiefe → Stufe. Unter 1,6 mm ist verboten; empfohlen sind im Sommer 3 mm, im Winter 4 mm. */
 export function profilStufe(mm, monat = new Date().getMonth() + 1) {
@@ -129,6 +130,7 @@ export const bruttoAus = (netto, satz) => Math.round(Number(netto) * (1 + satz /
 export function angeboteFertig(liste, antworten, satz) {
   return liste.map((a) => {
     const w = antworten[a.key] || {}
+    zahlLesen(w.brutto)   // Unlesbares melden, nicht als „ohne Preis“ speichern
     const netto = nettoAus(w.brutto, satz)
     const text = (w.text ?? a.arbeit).trim() || a.arbeit
     if (netto != null && netto <= 0) throw new Error(`Der Preis für „${text}“ muss über 0 € liegen.`)

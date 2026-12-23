@@ -1,3 +1,4 @@
+import { kmLesen, zahlLesen } from '../lib/zahl'
 import { rechnungsAngabenFehlen } from '../lib/freigabe'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -182,7 +183,7 @@ export function RechnungDetail() {
   const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
 
   const feld = (k, v) => run(async () => {
-    await q(supabase.from('rechnung').update({ [k]: v === '' ? null : v }).eq('id', id))
+    await q(supabase.from('rechnung').update({ [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }).eq('id', id))
     state.reload()
   })
 
@@ -391,7 +392,7 @@ function ZahlungModal({ rechnungId, offen, onClose, onSaved }) {
   const [f, set] = useForm({ betrag: String(offen).replace('.', ','), art: 'ueberweisung', datum: isoDatum() })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
-    const betrag = Number(String(f.betrag).replace(',', '.'))
+    const betrag = zahlLesen(f.betrag)
     if (!betrag) throw new Error('Betrag angeben')
     await q(supabase.from('zahlung').insert({ rechnung_id: rechnungId, betrag, art: f.art, datum: f.datum, bemerkung: f.bemerkung || null }))
     onSaved()

@@ -33,13 +33,19 @@ export default function ReifenAngebote({ kompakt }) {
   const liste = (state.data || []).filter((e) => alle || !e.angebot_am)
 
   const vorbereiten = (e, weg) => run(async () => {
+    // Fenster sofort öffnen: Nach dem Laden hält der Browser es für Werbung und blockiert es, und das Angebot stünde trotzdem als verschickt da
+    const fenster = weg === 'whatsapp' ? window.open('', '_blank') : null
+    if (weg === 'whatsapp' && !fenster) throw new Error('Der Browser hat das WhatsApp-Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.')
+    try {
     const [k, a] = await Promise.all([q(supabase.from('kunde').select('anrede, vorname, nachname, firmenname').eq('id', e.kunde_id).single()), angebot(e)])
     const voll = { ...e, ...k }
     const text = angebotText(voll, a, firma)
     if (weg === 'whatsapp') {
-      window.open(`https://wa.me/${waNr(e.telefon)}?text=${encodeURIComponent(text)}`, '_blank')
+      fenster.opener = null
+      fenster.location.href = `https://wa.me/${waNr(e.telefon)}?text=${encodeURIComponent(text)}`
       await erledigt(e)
     } else setMail({ e, text })
+    } catch (fehler) { fenster?.close(); throw fehler }
   })
   const erledigt = async (e) => {
     await q(supabase.from('reifeneinlagerung').update({ angebot_am: new Date().toISOString() }).eq('id', e.id))

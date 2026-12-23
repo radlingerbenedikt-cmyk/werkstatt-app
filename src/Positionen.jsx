@@ -1,3 +1,4 @@
+import { feldSpeichern, zahlFeld, zahlLesen } from './lib/zahl'
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
@@ -50,8 +51,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const aendern = (p, feld, wert) => run(async () => {
     let v = wert
     if (['menge', 'einzelpreis_netto', 'rabatt_prozent', 'ust_satz'].includes(feld)) {
-      v = Number(String(wert).replace(',', '.'))
-      if (Number.isNaN(v)) throw new Error('Ungültige Zahl')
+      v = zahlLesen(wert) ?? 0
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
     }
     await q(supabase.from(table).update({ [feld]: v }).eq('id', p.id))
@@ -59,8 +59,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   })
 
   const altteil = (p, wert) => run(async () => {
-    const v = String(wert).trim() === '' ? null : Number(String(wert).replace(',', '.'))
-    if (Number.isNaN(v)) throw new Error('Ungültige Zahl')
+    const v = zahlLesen(wert)
     await q(supabase.from(table).update({ altteil_netto: v ? round2(Math.abs(v) * Math.sign(p.menge)) : null }).eq('id', p.id))
     onChange()
   })
@@ -89,9 +88,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
 
   const zahl = (p, feld, breite = 80) => locked
     ? null
-    : <input defaultValue={p[feld] ?? ''} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal"
+    : <input defaultValue={zahlFeld(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal"
         style={{ width: breite, textAlign: 'right' }}
-        onBlur={(e) => Number(String(e.target.value).replace(',', '.')) !== Number(p[feld]) && aendern(p, feld, e.target.value)} />
+        onBlur={(e) => feldSpeichern(e, p[feld], (t) => aendern(p, feld, t))} />
 
   const sortiert = [...rows].sort((a, b) => a.pos - b.pos)
   const { gruppen, netto, ust } = summen(sortiert, { klein, standard: firma?.standard_ust })
@@ -138,8 +137,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </select>
           {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && (p.altteil_netto
             ? <label className="muted" style={{ whiteSpace: 'nowrap', fontSize: '.8rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
-                <input aria-label="Altteilwert" defaultValue={p.altteil_netto} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
-                  onBlur={(e) => Number(String(e.target.value).replace(',', '.')) !== Number(p.altteil_netto) && altteil(p, e.target.value)} /></label>
+                <input aria-label="Altteilwert" defaultValue={zahlFeld(p.altteil_netto)} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
+                  onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>
             : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
           </div>) },
         { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <b>{eur(betrag(p))}</b> },

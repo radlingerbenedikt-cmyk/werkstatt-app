@@ -1,3 +1,4 @@
+import { zahlLesen } from '../lib/zahl'
 import { useState } from 'react'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
@@ -41,17 +42,20 @@ function PaketForm({ paket, onClose, onSaved }) {
     .map((x) => ({ artikel_id: x.artikel_id, bezeichnung: x.bezeichnung, menge: x.menge, einheit: x.einheit, einzelpreis_netto: x.einzelpreis_netto ?? '' })))
   const [sk, setSk] = useState(0)
   const upd = (i, w) => setPos((p) => p.map((x, j) => (j === i ? { ...x, ...w } : x)))
-  const zahl = (v) => (v === '' || v == null ? null : Number(String(v).replace(',', '.')))
+  const zahl = zahlLesen
+  const [da, setDa] = useState(paket)   // nach einem Abbruch schon angelegt: beim zweiten Versuch weiterschreiben
 
   const speichern = () => run(async () => {
     if (!k.name.trim()) throw new Error('Name fehlt')
     if (!pos.length) throw new Error('Mindestens eine Position')
+    const mengen = pos.map((x) => zahl(x.menge)), preise = pos.map((x) => zahl(x.einzelpreis_netto))   // vor dem Speichern prüfen
     const daten = { name: k.name.trim(), beschreibung: k.beschreibung.trim() || null, festpreis_netto: zahl(k.festpreis), aktiv: k.aktiv }
-    const p = paket ? await q(supabase.from('paket').update(daten).eq('id', paket.id).select().single()) : await q(supabase.from('paket').insert(daten).select().single())
+    const p = da ? await q(supabase.from('paket').update(daten).eq('id', da.id).select().single()) : await q(supabase.from('paket').insert(daten).select().single())
+    setDa(p)
     // Erst die neuen anlegen, dann die alten löschen: Bricht das Netz dazwischen ab, ist das Paket nicht leer
-    const alte = paket ? (await q(supabase.from('paket_position').select('id').eq('paket_id', p.id))).map((x) => x.id) : []
+    const alte = da ? (await q(supabase.from('paket_position').select('id').eq('paket_id', p.id))).map((x) => x.id) : []
     await q(supabase.from('paket_position').insert(pos.map((x, i) => ({
-      paket_id: p.id, pos: i + 1, artikel_id: x.artikel_id || null, bezeichnung: x.bezeichnung.trim() || 'Position', menge: zahl(x.menge) || 1, einheit: x.einheit || 'Stk', einzelpreis_netto: zahl(x.einzelpreis_netto),
+      paket_id: p.id, pos: i + 1, artikel_id: x.artikel_id || null, bezeichnung: x.bezeichnung.trim() || 'Position', menge: mengen[i] || 1, einheit: x.einheit || 'Stk', einzelpreis_netto: preise[i],
     }))))
     if (alte.length) await q(supabase.from('paket_position').delete().in('id', alte))
     onSaved()

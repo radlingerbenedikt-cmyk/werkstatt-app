@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 474 – „1.200“ wird nicht mehr still zu 1,20 €
+- **`src/lib/zahl.js`** liest alle eingetippten Zahlen: „1.234,56“ geht, „1.200“ wird nachgefragt (1200 oder 1,2?), Unlesbares wird gemeldet. Vorher speicherte die App 1,20 €, in Paketen und Aktionstagen fiel „1.234,56“ still weg. Bei km trennt der Punkt immer Tausender. Ein Test verbietet eigene Umwandlungen in den Seiten.
+- **Bestellungen:** Eine Menge ab 1000 wurde schon beim Durchklicken des Feldes durch 1000 geteilt. Im Vorschlag lässt sich jetzt auch 0,5 eintippen.
+- **HU-Abrechnung:** Durchklicken des EK-Feldes überschreibt keinen von Hand gesetzten VK mehr.
+- **Abbruch auf halbem Weg:** Neues Paket, Freigabe mit Foto und neuer Auftrag mit km-Stand lassen sich nach einer Störung einfach nochmal speichern, ohne Doppel.
+- **Reifenangebot per WhatsApp:** Gilt nur noch als verschickt, wenn sich das Fenster öffnen ließ.
+- Praxisfall E5.
+
 ## Stand 473 – Ein Gerät mit altem Stand überschreibt nichts mehr
 - **Migration 094:** Gebuchte Bankzuordnung verschwindet nur über „Zuordnung aufheben“; zwei Umsätze gleichzeitig auf dieselbe Rechnung werden abgelehnt. Bestätigte Anfragen, gelieferte Bestellungen und übernommene Belege bleiben, wie sie sind. Ein gelöschter Wareneingangs-Entwurf gibt seinen Beleg frei (Löschen ging bisher nicht).
 - **`src/lib/treffer.js`** unter allen Abfragen: Ändern oder Löschen eines Eintrags (`id=eq.…`) ohne Treffer ist jetzt ein Fehler. Vorher stand „Gespeichert“ da, obwohl nichts geändert wurde. Mit `.select()` prüft der Aufrufer selbst.

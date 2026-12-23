@@ -1,3 +1,4 @@
+import { zahlLesen, zahlOder } from '../lib/zahl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -193,7 +194,7 @@ export default function CheckIn() {
       felder: {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
         felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
-        kostengrenze: auf.grenze ? Number(String(auf.grenze).replace(',', '.')) : null,
+        kostengrenze: zahlLesen(auf.grenze),
         abholung: auf.abholung ? new Date(auf.abholung).toISOString() : null, kontakt_weg: auf.kontakt,
       },
       fotos, ohneBildText: ohne.length ? 'Vorschäden ohne Foto: ' + ohne.join('; ') : null,
@@ -471,7 +472,7 @@ export default function CheckIn() {
               <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length + befunde.filter((k) => bilder[punkte[k].foto]).length}</dd>
               <dt>Auftrag</dt><dd>{auf.wunsch}{auf.pakete.length > 0 && <div className="muted">Pakete: {auf.pakete.map((id) => pakete.find((p) => p.id === id)?.name).join(', ')}</div>}</dd>
               {zugesagt.length > 0 && <><dt>Zusätzlich beauftragt</dt><dd>{zugesagt.map((a) => <div key={a.key}>{antworten[a.key].text || a.arbeit} · <b>{eur(bruttoAus(nettoAus(antworten[a.key].brutto, satz) || 0, satz))}</b></div>)}</dd></>}
-              <dt>Kostengrenze</dt><dd>{auf.grenze ? `${eur(Number(String(auf.grenze).replace(',', '.')))} netto` : 'Rücksprache bei Mehrkosten'}</dd>
+              <dt>Kostengrenze</dt><dd>{auf.grenze ? (zahlOder(auf.grenze) == null ? <b className="fehler">bitte prüfen: {auf.grenze}</b> : `${eur(zahlOder(auf.grenze))} netto`) : 'Rücksprache bei Mehrkosten'}</dd>
             </dl>
           </div>
           <div className="halle-karte">

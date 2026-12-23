@@ -1,3 +1,4 @@
+import { zahlLesen } from '../lib/zahl'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -463,7 +464,7 @@ function Aktionstage() {
     const f = form
     if (!f.titel || !f.datum || !f.leistung) throw new Error('Titel, Datum und Leistung ausfüllen')
     const row = { titel: f.titel, datum: f.datum, von: f.von, bis: f.bis, raster_min: Number(f.raster_min), plaetze_je_slot: Number(f.plaetze_je_slot),
-      leistung: f.leistung, festpreis_brutto: f.festpreis_brutto === '' ? null : Number(String(f.festpreis_brutto).replace(',', '.')), beschreibung: f.beschreibung || null, oeffentlich: !!f.oeffentlich }
+      leistung: f.leistung, festpreis_brutto: zahlLesen(f.festpreis_brutto), beschreibung: f.beschreibung || null, oeffentlich: !!f.oeffentlich }
     if (f.id) await q(supabase.from('aktionstag').update(row).eq('id', f.id))
     else await q(supabase.from('aktionstag').insert(row))
     setForm(null); state.reload()

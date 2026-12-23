@@ -1,3 +1,4 @@
+import { feldSpeichern, zahlFeld, zahlLesen, zahlOder } from '../lib/zahl'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -35,10 +36,11 @@ function Vorschlag() {
     ;(m[k] ||= { id: r.lieferant_id, name: r.lieferant || 'Ohne Lieferant', email: r.lieferant_email, rows: [] }).rows.push(r)
     return m
   }, {}))
-  const wert = (r) => (mengen[r.artikel_id] ?? Number(r.vorschlag))
+  const wert = (r) => zahlOder(mengen[r.artikel_id] ?? Number(r.vorschlag), 0)
 
   const anlegen = (g) => run(async () => {
     if (!g.id) throw new Error('Diesen Artikeln ist kein Lieferant zugeordnet – bitte im Artikelstamm eintragen.')
+    for (const r of g.rows) if (!aus[r.artikel_id]) zahlLesen(mengen[r.artikel_id])   // Tippfehler melden statt weglassen
     const pos = g.rows.filter((r) => !aus[r.artikel_id] && wert(r) > 0)
     if (!pos.length) throw new Error('Keine Position ausgewählt')
     const id = await rpc('bestellung_anlegen', { p_lieferant: g.id, p_positionen: pos.map((r) => ({ artikel_id: r.artikel_id, bezeichnung: r.bezeichnung, artikelnr: r.artikelnr, menge: wert(r), einheit: r.einheit, ek_netto: r.ek_netto })) })
@@ -63,7 +65,7 @@ function Vorschlag() {
               { key: 'mindestbestand', label: 'Mindest', align: 'r', render: (r) => menge(r.mindestbestand) },
               { key: 'bedarf_4w', label: 'Bedarf 4 Wo.', align: 'r', render: (r) => menge(Math.round(Number(r.bedarf_4w) * 10) / 10) },
               { key: 'bedarf_auftrag', label: 'Aufträge', align: 'r', render: (r) => r.bedarf_auftrag == null ? '–' : menge(r.bedarf_auftrag) },
-              { key: 'vorschlag', label: 'Bestellen', align: 'r', render: (r) => <input style={{ width: 80, textAlign: 'right' }} inputMode="decimal" value={wert(r)} onChange={(e) => setMengen({ ...mengen, [r.artikel_id]: Number(e.target.value.replace(',', '.')) || 0 })} aria-label={`Menge ${r.bezeichnung}`} /> },
+              { key: 'vorschlag', label: 'Bestellen', align: 'r', render: (r) => <input style={{ width: 80, textAlign: 'right' }} inputMode="decimal" value={mengen[r.artikel_id] ?? zahlFeld(r.vorschlag)} onChange={(e) => setMengen({ ...mengen, [r.artikel_id]: e.target.value })} aria-label={`Menge ${r.bezeichnung}`} /> },
               { key: 'ek', label: 'EK', align: 'r', render: (r) => eur(r.ek_netto) },
             ]} />
             {!g.id && <div className="hinweis" style={{ marginTop: 10, marginBottom: 0 }}>Kein Lieferant hinterlegt – im Artikel eintragen, dann landet er automatisch hier.</div>}
@@ -134,7 +136,8 @@ export function BestellungDetail() {
     if (s === 'geliefert') nav('/wareneingang')
     else state.reload()
   }, msg)
-  const posAendern = (p, m) => run(async () => {
+  const posAendern = (p, eingabe) => run(async () => {
+    const m = zahlLesen(eingabe)
     if (!(m > 0)) await q(supabase.from('bestellposition').delete().eq('id', p.id))
     else await q(supabase.from('bestellposition').update({ menge: m }).eq('id', p.id))
     state.reload()
@@ -155,7 +158,7 @@ export function BestellungDetail() {
           <Table rows={pos} cols={[
             { key: 'bezeichnung', label: 'Artikel', render: (p) => <><b>{p.bezeichnung}</b><div className="muted mono">{p.artikelnr}</div></> },
             { key: 'menge', label: 'Menge', align: 'r', render: (p) => b.status === 'entwurf'
-              ? <input style={{ width: 80, textAlign: 'right' }} key={p.menge} defaultValue={menge(p.menge)} inputMode="decimal" onBlur={(e) => { const m = Number(e.target.value.replace(',', '.')); if (m !== Number(p.menge)) posAendern(p, m) }} aria-label={`Menge ${p.bezeichnung}`} />
+              ? <input style={{ width: 80, textAlign: 'right' }} key={p.menge} defaultValue={zahlFeld(p.menge)} inputMode="decimal" onBlur={(e) => feldSpeichern(e, p.menge, (t) => posAendern(p, t))} aria-label={`Menge ${p.bezeichnung}`} />
               : <>{menge(p.menge)} {p.einheit}</> },
             { key: 'ek', label: 'EK', align: 'r', render: (p) => eur(p.ek_netto) },
             { key: 'summe', label: 'Summe', align: 'r', render: (p) => eur(Number(p.menge) * Number(p.ek_netto || 0)) },
