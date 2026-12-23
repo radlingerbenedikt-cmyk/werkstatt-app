@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { FRIST_TEXT, VERZEICHNIS, auskunftAbschnitte, hinweisAbschnitte, monateText, restzeit } from '../src/lib/datenschutz.js'
+import { DIENSTLEISTER, FRIST_TEXT, KI_DATEN, VERZEICHNIS, auskunftAbschnitte, hinweisAbschnitte, monateText, restzeit } from '../src/lib/datenschutz.js'
+import { MODI } from '../supabase/functions/lieferschein-lesen/eingabe.js'
 import { zugangAuswerten } from '../src/lib/zugang.js'
 
 test('Restzeit: abgelaufen, 72 Stunden, Tage', () => {
@@ -22,6 +23,13 @@ test('Datenschutzhinweis: Pflichtangaben, eigene Fristen, ohne leere Zeilen', ()
   for (const w of ['Werkstatt X', 'a@b.de', 'Auskunft', 'Beschwerde', 'Terminanfragen: 3 Monate', '8 Jahre', 'widerrufen']) assert.ok(t.includes(w), w)
   assert.ok(!/undefined|null/.test(t))
   assert.ok(VERZEICHNIS.every((v) => Object.values(v).every(Boolean)))
+})
+test('Alles, was an den KI-Dienst geht, steht in den Datenschutztexten', () => {
+  assert.deepEqual(Object.keys(KI_DATEN).sort(), [...MODI].sort())
+  const eintrag = DIENSTLEISTER.find(([n]) => n.startsWith('Anthropic'))[1]
+  for (const t of Object.values(KI_DATEN)) assert.ok(eintrag.includes(t), t)
+  const hinweis = hinweisAbschnitte({}).flat().join(' ')
+  for (const w of ['KI-Dienst', 'Fahrzeugschein', 'Kennzeichen', 'Tacho', 'diktierte']) assert.ok(hinweis.includes(w), w)
 })
 test('Auskunft: lesbar, leere Bereiche fehlen, Bilder nicht als Zeichensalat', () => {
   const a = auskunftAbschnitte({ stammdaten: { anzeigename: 'Petra', email: null, erinnerung_ok: true }, fahrzeuge: [], auftraege: [{ auftragsnr: 'AU-1', annahme_am: '2026-12-01T09:00:00Z', unterschrift: 'data:image/png;base64,xx', positionen: [{ menge: 1, bezeichnung: 'Öl' }] }] })

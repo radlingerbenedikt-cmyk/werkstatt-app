@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 468 – Datenschutztexte zum KI-Dienst
+- Hinweis für Kunden, Verarbeitungsverzeichnis und Dienstleisterliste nannten nur Lieferscheine. Jetzt stehen dort auch Fahrzeugschein, Kennzeichen, Tacho, HU-Sammelrechnungen, Warenkörbe und Diktate sowie der Browser-Anbieter bei Spracheingabe. Quelle ist `KI_DATEN` in `src/lib/datenschutz.js`; ein Test vergleicht sie mit der Function `lieferschein-lesen`.
+
 ## Stand 467 – Halterwechsel
 - **Check-in:** Kommt ein bekanntes Auto mit neuem Halter, scheiterte das Speichern bisher nach der Unterschrift an der doppelten FIN. Jetzt zeigt Schritt 1, bei wem das Auto steht; „Neuer Halter“ legt den alten Eintrag still. Der neue Halter bekommt einen eigenen Eintrag, Historie und Fotos bleiben beim Vorbesitzer. Weicht der Halter im Fahrzeugschein ab, kommt ein Hinweis.
 - **Migration 092:** FIN nur noch unter aktiven Fahrzeugen einmalig, verständliche Meldung; HU-Prüfung, Nachricht und Reifeneinlagerung müssen zu Kunde und Auftrag passen.

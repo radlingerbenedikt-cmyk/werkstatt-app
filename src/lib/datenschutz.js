@@ -40,7 +40,7 @@ export function hinweisAbschnitte(f = {}) {
     ['Wer ist verantwortlich?', [f.name, f.inhaber, anschrift(f), f.telefon && `Telefon: ${f.telefon}`, f.email && `E-Mail: ${f.email}`, f.kontakt && `Kontakt für Datenschutz: ${f.kontakt}`].filter(Boolean).join('\n')],
     ['Wofür verarbeiten wir Ihre Daten?', 'Für Ihre Terminanfrage, den Werkstattauftrag, Kostenfreigaben, Rechnungen und Ihre Nachrichten an uns (Art. 6 Abs. 1 Buchstabe b DSGVO). Rechnungen und Buchungsunterlagen bewahren wir auf, weil das Gesetz es verlangt (Buchstabe c). Fotos und Unterschriften bei der Annahme sowie Erinnerungen, zum Beispiel an die Hauptuntersuchung, beruhen auf unserem berechtigten Interesse an sicherem Nachweis und gutem Service (Buchstabe f). Werbung erhalten Sie nur, wenn Sie eingewilligt haben oder das Gesetz es erlaubt.'],
     ['Welche Daten sind das?', 'Name, Kontaktdaten, Kennzeichen, Fahrzeugdaten mit Fahrgestellnummer, Auftrags- und Rechnungsdaten, Ihre Nachrichten und, falls nötig, Fotos des Fahrzeugs und Unterschriften. Bei Leihwagen kommen Führerscheindaten dazu. Ohne Name und eine Kontaktmöglichkeit können wir Termine nicht bestätigen.'],
-    ['Wer bekommt die Daten?', 'Dienstleister, die unsere Werkstatt-Software, die Datenbank, die Webseite und den E-Mail-Versand betreiben, arbeiten nach unseren Weisungen. Soweit im Einzelfall nötig, geben wir Daten an die Prüforganisation (HU/AU), unser Steuerbüro und die Bank weiter, bei Unfallschäden mit Ihrer Zustimmung auch an die Versicherung. Gibt ein Dienstleister Daten in ein Land außerhalb der EU weiter, geschieht das nur mit den Garantien der Art. 44 ff. DSGVO.'],
+    ['Wer bekommt die Daten?', 'Dienstleister, die unsere Werkstatt-Software, die Datenbank, die Webseite und den E-Mail-Versand betreiben, arbeiten nach unseren Weisungen. Soweit im Einzelfall nötig, geben wir Daten an die Prüforganisation (HU/AU), unser Steuerbüro und die Bank weiter, bei Unfallschäden mit Ihrer Zustimmung auch an die Versicherung. Setzen wir zum Auslesen einen KI-Dienst ein, erhält er Fotos von Fahrzeugschein (mit Name und Anschrift des Halters), Kennzeichen und Tacho sowie Belege und diktierte Arbeiten. Wir prüfen die ausgelesenen Angaben, der Dienst trifft keine Entscheidungen über Sie. Gibt ein Dienstleister Daten in ein Land außerhalb der EU weiter, geschieht das nur mit den Garantien der Art. 44 ff. DSGVO.'],
     ['Wie lange speichern wir?', [`Terminanfragen: ${monateText(fr.terminanfragen ?? 6)}.`, `Chat und Nachrichten: ${monateText(fr.chat ?? 36)}.`, `Fotos und Unterschriften: ${monateText(fr.auftragsbeweise ?? 36)} ab Jahresende.`, 'Rechnungen: 8 Jahre ab Jahresende (gesetzliche Pflicht).', 'Übrige Kundendaten löschen oder anonymisieren wir, wenn sie nicht mehr gebraucht werden.'].join('\n')],
     ['Ihre Rechte', 'Sie können Auskunft, Berichtigung, Löschung, Einschränkung und die Übertragung Ihrer Daten verlangen. Einwilligungen können Sie jederzeit für die Zukunft widerrufen. Erinnerungen, Werbung und Verarbeitungen aus berechtigtem Interesse können Sie widersprechen. Eine kurze Nachricht an uns genügt.'],
     ['Beschwerde', `Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren${f.aufsicht ? `, für uns zuständig: ${f.aufsicht}` : ', zum Beispiel in Ihrem Bundesland'}.`],
@@ -50,13 +50,13 @@ export function hinweisAbschnitte(f = {}) {
 
 /** Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO) – Vorlage passend zu den Funktionen der App */
 export const VERZEICHNIS = [
-  ['Aufträge und Kundenverwaltung', 'Annahme, Reparatur, Abrechnung', 'Kunden, Fahrzeughalter', 'Kontakt-, Fahrzeug- und Auftragsdaten, Fotos, Unterschriften', 'Art. 6 Abs. 1 b, f', 'Betreiber der Datenbank', 'siehe Löschfristen'],
+  ['Aufträge und Kundenverwaltung', 'Annahme, Reparatur, Abrechnung', 'Kunden, Fahrzeughalter', 'Kontakt-, Fahrzeug- und Auftragsdaten, Fotos, Unterschriften', 'Art. 6 Abs. 1 b, f', 'Betreiber der Datenbank; KI-Dienst für Fotos von Fahrzeugschein, Kennzeichen und Tacho sowie Diktate (nur wenn eingerichtet); Anbieter des Browsers bei Spracheingabe', 'siehe Löschfristen'],
   ['Rechnungen und Buchführung', 'Rechnung, Zahlung, Mahnung, DATEV', 'Kunden, Lieferanten', 'Rechnungs- und Zahlungsdaten', 'Art. 6 Abs. 1 b, c; § 147 AO, § 14b UStG', 'Steuerbüro, Bank, Finanzamt', 'Belege 8 Jahre, Bücher und Abschlüsse 10 Jahre'],
   ['Online-Termin und Kundenportal', 'Terminbuchung, Freigabe, Nachrichten', 'Kunden, Interessenten', 'Name, Kontakt, Kennzeichen, Nachrichten', 'Art. 6 Abs. 1 b', 'Betreiber von Datenbank und Webseite', 'siehe Löschfristen'],
   ['Erinnerungen und Werbung', 'HU, Service, Aktionen', 'Kunden', 'Name, E-Mail, Telefon, Einwilligung', 'Art. 6 Abs. 1 a, f; § 7 UWG', 'E-Mail-Dienst', 'bis Widerspruch, siehe Löschfristen'],
   ['Unfallschäden', 'Abwicklung mit Versicherung', 'Kunden, Unfallgegner', 'Unfalldaten, Kennzeichen, Schadennummer', 'Art. 6 Abs. 1 a, b, f', 'Versicherung, Gutachter, Anwalt', 'siehe Löschfristen'],
   ['Leihwagen', 'Verleih, Vermietung, Haftung', 'Fahrer', 'Name, Geburtsdatum, Führerscheinnummer', 'Art. 6 Abs. 1 b, f', 'Versicherung, Behörden im Einzelfall', 'siehe Löschfristen'],
-  ['Lieferscheine und Posteingang', 'Belege lesen und zuordnen', 'Lieferanten, vereinzelt Kunden', 'Belege, Fahrgestellnummer', 'Art. 6 Abs. 1 c, f', 'E-Mail-Dienst, KI-Dienst (nur wenn eingerichtet)', '8 Jahre für Buchungsbelege'],
+  ['Lieferscheine, Posteingang, HU-Sammelrechnungen', 'Belege lesen und zuordnen', 'Lieferanten, Kunden', 'Belege, Kennzeichen, Fahrgestellnummer', 'Art. 6 Abs. 1 c, f', 'E-Mail-Dienst, KI-Dienst (nur wenn eingerichtet)', '8 Jahre für Buchungsbelege'],
   ['Mitarbeiter-Zugänge und Zeiten', 'Anmeldung, Schutz vor fremdem Zugriff, Arbeitszeit, Protokoll', 'Mitarbeiter', 'E-Mail, Anmeldezeiten, Art des Geräts, Zeiten je Auftrag', 'Art. 6 Abs. 1 b, c, f; § 26 BDSG', 'Betreiber der Datenbank', 'bis Ende der Beschäftigung und Ablauf gesetzlicher Fristen; Sicherheitsprotokoll 12 Monate'],
 ].map(([name, zweck, personen, daten, grundlage, empfaenger, dauer]) => ({ name, zweck, personen, daten, grundlage, empfaenger, dauer }))
 
@@ -73,9 +73,17 @@ export const MASSNAHMEN = [
   'Löschfristen und Anonymisierung mit Nachweis',
 ]
 
+/** Was die Function lieferschein-lesen an den KI-Dienst schickt, je modus. Neue Funktionen hier eintragen (geprüft im Test). */
+export const KI_DATEN = {
+  lieferschein: 'Lieferscheine und Warenkörbe', beleg: 'Rechnungen von Lieferanten aus dem Postfach', hu: 'HU-Sammelrechnungen mit Kennzeichen', fahrzeugschein: 'Fotos vom Fahrzeugschein mit Name und Anschrift des Halters',
+  kennzeichen: 'Fotos vom Kennzeichen', tacho: 'Fotos vom Tacho', positionen: 'diktierte Arbeiten als Text',
+}
+const KI_TEXT = `liest aus: ${Object.values(KI_DATEN).join('; ')}. Nur wenn eingerichtet. Vorher Vertrag zur Auftragsverarbeitung und Übermittlung in die USA prüfen`
+
 export const DIENSTLEISTER = [
   ['Supabase', 'Datenbank, Anmeldung, Dateien', true], ['Netlify oder anderer Webspace', 'liefert die App aus', true],
-  ['E-Mail-Anbieter, z. B. Google', 'Versand und Lieferschein-Postfach', true], ['Anthropic', 'liest Lieferscheine aus, nur wenn eingerichtet', false],
+  ['E-Mail-Anbieter, z. B. Google', 'Versand und Lieferschein-Postfach', true], ['Anthropic (KI-Dienst, USA)', KI_TEXT, false],
+  ['Anbieter des Browsers, z. B. Google oder Apple', 'wandelt beim Diktieren Sprache in Text um. Nur bei Spracheingabe, keine Kundennamen diktieren', false],
   ['Speicher außer Haus, z. B. Backblaze oder Hetzner', 'verschlüsselte Kopie der Nachtsicherung, nur wenn eingerichtet', false],
 ]
 

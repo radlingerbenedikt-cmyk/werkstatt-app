@@ -284,7 +284,7 @@ export default function CheckIn() {
               <FotoKnopf onFoto={kennzeichenFoto} className="gross">📷 Kennzeichen</FotoKnopf>
               <FotoKnopf onFoto={scheinFoto} className="gross">📄 Fahrzeugschein</FotoKnopf>
             </div>
-            <p className="muted">Fahrzeugschein-Foto wird zur Erkennung an den konfigurierten externen KI-Dienst übertragen.</p>
+            <p className="muted">Fotos von Kennzeichen, Fahrzeugschein und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>
             {busy && <div className="laden">Lese Foto …</div>}
             {schein && <div className="halle-karte">
               <b>Erkannte Daten – vor Übernahme prüfen</b>
