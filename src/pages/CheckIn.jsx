@@ -1,9 +1,10 @@
 import { zahlLesen, zahlOder } from '../lib/zahl'
+import Icon from '../Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Field, useAction, useLoad } from '../ui'
+import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
 import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
@@ -233,7 +234,7 @@ export default function CheckIn() {
           <h2 style={{ margin: '4px 0' }}>{fertig.FZ?.kennzeichen} angenommen – offline</h2>
           <div className="muted">Kein Netz: Check-in, Fotos und Unterschrift sind auf dem Handy gespeichert und werden automatisch übertragen, sobald wieder Verbindung da ist. Das Protokoll kannst du danach im Auftrag mailen.</div>
         </div>
-        <div className="halle-knoepfe"><Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Nächster Check-in</Btn><Btn className="gross" onClick={() => nav('/halle')}>Zur Halle</Btn></div>
+        <div className="halle-knoepfe"><Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn><Btn className="gross" onClick={() => nav('/halle')}>Zur Halle</Btn></div>
       </div>
     )
   }
@@ -250,10 +251,10 @@ export default function CheckIn() {
           {freigaben.length > 0 && <div style={{ marginTop: 8 }}><b>{freigaben.length === 1 ? 'Eine Empfehlung wartet' : `${freigaben.length} Empfehlungen warten`} noch auf Antwort.</b> Die Links stehen in der E-Mail mit dem Protokoll.</div>}
         </div>
         <div className="halle-knoepfe">
-          <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}>📄 Annahmeprotokoll ansehen</Btn>
-          <Btn className="gross" onClick={() => setMail(true)}>✉ Protokoll an Kunden mailen</Btn>
-          <Btn className="gross" onClick={() => nav(`/halle/${a.id}`)}>🔧 Zum Auftrag</Btn>
-          <Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Nächster Check-in</Btn>
+          <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}><Icon name="rechnung" /> Annahmeprotokoll ansehen</Btn>
+          <Btn className="gross" onClick={() => setMail(true)}><Icon name="mail" /> Protokoll an Kunden mailen</Btn>
+          <Btn className="gross" onClick={() => nav(`/halle/${a.id}`)}><Icon name="auftrag" /> Zum Auftrag</Btn>
+          <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn>
         </div>
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
         {mail && <NachrichtModal titel="Annahmeprotokoll senden" art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
@@ -294,8 +295,8 @@ export default function CheckIn() {
               <input className="gross" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />
             </Field>
             <div className="halle-knoepfe zwei">
-              <FotoKnopf onFoto={kennzeichenFoto} className="gross">📷 Kennzeichen</FotoKnopf>
-              <FotoKnopf onFoto={scheinFoto} className="gross">📄 Fahrzeugschein</FotoKnopf>
+              <FotoKnopf onFoto={kennzeichenFoto} className="gross"><Icon name="kamera" /> Kennzeichen</FotoKnopf>
+              <FotoKnopf onFoto={scheinFoto} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
             </div>
             <p className="muted">Fotos von Kennzeichen, Fahrzeugschein und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>
             {busy && <div className="laden">Lese Foto …</div>}
@@ -312,7 +313,7 @@ export default function CheckIn() {
               <div className="trefferliste">
                 {treffer.map((f) => (
                   <button key={f.id} onClick={() => run(() => waehlen(f.id))}>
-                    <b>{f.kennzeichen || f.fin}</b> <span>{[f.marke, f.modell].filter(Boolean).join(' ')}</span>
+                    <Kennzeichen kz={f.kennzeichen} ersatz={f.fin} /> <span>{[f.marke, f.modell].filter(Boolean).join(' ')}</span>
                     <span className="muted">{f.kunde?.anzeigename}</span>
                   </button>
                 ))}
@@ -334,14 +335,14 @@ export default function CheckIn() {
               <div className="hinweise">
                 {huBald && <div className="hw rot">HU fällig {datum(fz.naechste_hu)} – gleich anbieten</div>}
                 {H.reifen.map((r) => <div key={r.einlagerungsnr} className="hw blau">{r.saison === 'winter' ? 'Winter' : r.saison === 'sommer' ? 'Sommer' : ''}reifen eingelagert · Platz {r.lagerplatz}{r.dimension ? ` · ${r.dimension}` : ''}</div>)}
-                {H.reifenAlt.map((r) => <div key={r.einlagerungsnr} className="hw rot">🛞 Eingelagerte Reifen: {r.grund} – neue Reifen anbieten</div>)}
+                {H.reifenAlt.map((r) => <div key={r.einlagerungsnr} className="hw rot"><Icon name="reifen" /> Eingelagerte Reifen: {r.grund} – neue Reifen anbieten</div>)}
                 {H.op.length > 0 && <div className="hw gelb">Offene Rechnung: {eur(H.op.reduce((s, o) => s + Number(o.offen), 0))} ({H.op.map((o) => o.rechnungsnr).join(', ')})</div>}
                 {!termin && H.offen.map((o) => (
                   <div key={o.id} className="hw gelb">Offener Auftrag {o.auftragsnr}{o.kundenwunsch ? `: ${o.kundenwunsch.slice(0, 40)}` : ''}
                     {!o.unterschrieben_am && <> · <button className="link" onClick={() => run(async () => { const a = await q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', o.id).single()); setTermin(a); setAuf((x) => ({ ...x, wunsch: a.kundenwunsch || x.wunsch })) })}>diesen einchecken</button></>}
                   </div>
                 ))}
-                {H.offline && <div className="hw gelb">📶 Offline – Hinweise (HU, Reifen, offene Rechnungen) gerade nicht verfügbar</div>}
+                {H.offline && <div className="hw gelb"><Icon name="funk" /> Offline – Hinweise (HU, Reifen, offene Rechnungen) gerade nicht verfügbar</div>}
                 {fz.km_stand && <div className="hw">Letzter km-Stand: {num(fz.km_stand)} km ({datum(fz.km_datum)})</div>}
               </div>
             </div>
@@ -379,7 +380,7 @@ export default function CheckIn() {
             <h3>Tacho</h3>
             <div className="foto-zeile">
               {z.tacho ? <img src={z.tacho} alt="Tacho" className="vorschau" /> : null}
-              <FotoKnopf onFoto={async (b) => tachoFoto(b)} className="gross">📷 Tacho fotografieren</FotoKnopf>
+              <FotoKnopf onFoto={async (b) => tachoFoto(b)} className="gross"><Icon name="kamera" /> Tacho fotografieren</FotoKnopf>
             </div>
             <Field label="km-Stand" hint={kmAlt ? `zuletzt ${num(kmAlt)} km` : ''}>
               <input className="gross" inputMode="numeric" value={z.km} onChange={(e) => setZ({ ...z, km: e.target.value })} />
@@ -398,7 +399,7 @@ export default function CheckIn() {
               {SEITEN.map(([k, l]) => (
                 <div key={k} className="rundum-feld">
                   {z.fotos[k] ? <img src={z.fotos[k]} alt={l} /> : <div className="leer">{l}</div>}
-                  <FotoKnopf onFoto={async (b) => setZ((x) => ({ ...x, fotos: { ...x.fotos, [k]: b } }))} aria-label={`Foto ${l}`}>📷 {l}</FotoKnopf>
+                  <FotoKnopf onFoto={async (b) => setZ((x) => ({ ...x, fotos: { ...x.fotos, [k]: b } }))} aria-label={`Foto ${l}`}><Icon name="kamera" /> {l}</FotoKnopf>
                 </div>
               ))}
             </div>

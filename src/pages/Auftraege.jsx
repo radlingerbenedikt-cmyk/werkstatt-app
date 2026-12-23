@@ -1,4 +1,5 @@
 import { positionNetto } from '../lib/steuer'
+import Icon from '../Icon'
 import { kmLesen } from '../lib/zahl'
 import { neuesTicket } from '../lib/tickets'
 import Uebergabe from '../Uebergabe'
@@ -9,7 +10,7 @@ import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -62,7 +63,7 @@ export default function Auftraege() {
           { key: 'annahme_am', handy: 'weg', label: 'Annahme', render: (a) => datum(a.annahme_am) },
           { key: 'termin', handy: 'r2', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },
           { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}</> },
-          { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => fahrzeugText(a.fahrzeug) },
+          { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <FahrzeugZelle f={a.fahrzeug} /> },
           { key: 'kundenwunsch', handy: 'l3', label: 'Auftrag', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 50)}</span> },
           { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
@@ -210,7 +211,7 @@ export function AuftragDetail() {
         <Btn onClick={() => nav(neuesTicket({ auftrag: id, kunde: a.kunde_id }))}>+ Ticket</Btn>
         {a.status === 'angenommen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
         {a.status === 'in_arbeit' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
-        {a.status === 'fertig' && <Btn onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
+        {a.status === 'fertig' && <Btn onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
         {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && !rechnungen.length &&
           <Btn variant="danger" onClick={async () => { const n = await nichtGeliefert().then((l) => l.length, () => null); return (await dialog.confirm(n === null ? 'Auftrag stornieren? Ob noch bestellte Teile unterwegs sind, konnte gerade nicht geprüft werden.' : n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         {entwurf ? <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>
@@ -221,7 +222,7 @@ export function AuftragDetail() {
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
             <dt>Telefon</dt><dd>{a.kunde.mobil || a.kunde.telefon || '–'}</dd>
-            <dt>Fahrzeug</dt><dd>{a.fahrzeug ? fahrzeugText(a.fahrzeug) : '–'}</dd>
+            <dt>Fahrzeug</dt><dd><FahrzeugZelle f={a.fahrzeug} /></dd>
             {a.fahrzeug?.fin && <><dt>FIN</dt><dd className="mono">{a.fahrzeug.fin}</dd></>}
             {a.fahrzeug?.hsn && <><dt>HSN/TSN</dt><dd className="mono">{a.fahrzeug.hsn} / {a.fahrzeug.tsn}</dd></>}
             {a.fahrzeug?.motorcode && <><dt>Motor</dt><dd>{a.fahrzeug.motorcode}</dd></>}
@@ -238,8 +239,8 @@ export function AuftragDetail() {
         </Card>
       </div>
       <Card title="Fahrzeugannahme" actions={unterschrieben
-        ? <Btn onClick={protokoll} disabled={busy}>📄 Annahmeprotokoll</Btn>
-        : !gesperrt && <Btn variant="primary" onClick={() => nav(`/checkin?auftrag=${id}`)}>🚗 Check-in durchführen</Btn>}>
+        ? <Btn onClick={protokoll} disabled={busy}><Icon name="rechnung" /> Annahmeprotokoll</Btn>
+        : !gesperrt && <Btn variant="primary" onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>}>
         {unterschrieben ? (
           <dl className="kv">
             <dt>Unterschrieben</dt><dd>{a.unterschrift_name} · {datumZeit(a.unterschrieben_am)}</dd>

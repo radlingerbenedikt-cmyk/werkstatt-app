@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Loading, Modal, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
+import { Badge, Btn, Kennzeichen, Loading, Modal, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datumZeit, eur, num } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-werte'
@@ -21,7 +21,7 @@ import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
 import { DurchsichtKarte } from '../Durchsicht'
-import { ThemeSchalter } from '../Icon'
+import Icon, { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
 
@@ -83,18 +83,18 @@ export default function Halle() {
           <span className="muted">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
         <span className="actions">
-          {demoMode && <button className="link" onClick={() => { setSimuliert(!sim); setSim(!sim) }} title="Offline-Modus ausprobieren" aria-label={sim ? '📵 offline' : '📶 Offline testen'}>{sim ? '📵 offline' : '📶 Offline'}</button>}
+          {demoMode && <button className="link" onClick={() => { setSimuliert(!sim); setSim(!sim) }} title="Offline-Modus ausprobieren" aria-label={sim ? '📵 offline' : '📶 Offline testen'}><Icon name="funk" /> {sim ? 'offline' : 'Offline'}</button>}
           <ThemeSchalter kompakt flaeche />
           <button className="link" onClick={() => nav('/')}>Büro</button>
         </span>
       </div>
-      {state.data?._offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}>📶 Offline – Stand von {new Date(state.data._offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Änderungen werden gespeichert und später übertragen.</div>}
+      {state.data?._offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {new Date(state.data._offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Änderungen werden gespeichert und später übertragen.</div>}
       <div className="halle-knoepfe zwei">
-        <Btn className="gross primary" onClick={() => nav('/checkin')}>🚗 Check-in</Btn>
-        <Btn className="gross" onClick={() => setScan(true)}>📷 Scannen</Btn>
-        <Btn className="gross" onClick={() => nav('/wareneingang')}>📦 Wareneingang</Btn>
-        <Btn className="gross" onClick={() => nav('/inventur')}>📋 Inventur</Btn>
-        <Btn className="gross" onClick={() => nav("/leitstand")}>📊 Leitstand</Btn>
+        <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Check-in</Btn>
+        <Btn className="gross" onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn>
+        <Btn className="gross" onClick={() => nav('/wareneingang')}><Icon name="artikel" /> Wareneingang</Btn>
+        <Btn className="gross" onClick={() => nav('/inventur')}><Icon name="inventur" /> Inventur</Btn>
+        <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
       </div>
       <Meldungsliste />
       {scan && <Scanner titel="Scannen" hinweis="Reifenetikett (QR), Barcode eines Teils oder Auftragsnummer" onClose={() => setScan(false)} onCode={gescannt} />}
@@ -127,11 +127,11 @@ export default function Halle() {
           {plan.plaetze.map(p => <div className="hallenplan-platz" key={p.id}>
             <b>{p.name}</b>
             <Badge color={p.status === 'konflikt' ? 'rot' : p.status === 'belegt' ? 'gelb' : 'grau'}>{p.status === 'konflikt' ? 'Mehrfach zugeordnet' : p.status === 'belegt' ? 'In Arbeit' : 'Kein laufender Auftrag'}</Badge>
-            {p.laufend.map(a => <button className="halle-auftrag" key={a.id} onClick={() => nav(`/halle/${a.id}`)}>{a.fahrzeug?.kennzeichen || a.auftragsnr}</button>)}
+            {p.laufend.map(a => <button className="halle-auftrag" key={a.id} onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /></button>)}
           </div>)}
         </div>
         <p>Wartend: {plan.wartend.length} · Abholbereit: {plan.fertig.length} · In Arbeit ohne aktiven Platz: {plan.ohnePlatz.length}</p>
-        {plan.ohnePlatz.map(a => <button key={a.id} className="halle-auftrag" onClick={() => nav(`/halle/${a.id}`)}>{a.fahrzeug?.kennzeichen || a.auftragsnr} – ohne aktiven Platz</button>)}
+        {plan.ohnePlatz.map(a => <button key={a.id} className="halle-auftrag" onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /> ohne aktiven Platz</button>)}
       </section>}
       {gruppen.map(([titel, liste]) => (
         <section key={titel}>
@@ -144,18 +144,18 @@ export default function Halle() {
             return (
               <button key={a.id} className="halle-auftrag" onClick={() => nav(titel === 'Erwartet' ? `/checkin?auftrag=${a.id}` : `/halle/${a.id}`)}>
                 <div className="zeile-zwischen">
-                  <span className="kz">{a.fahrzeug?.kennzeichen || a.auftragsnr}</span>
+                  <Kennzeichen groesse="" kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} />
                   <Badge color={AUFTRAG_STATUS[a.status].color}>{titel === 'Erwartet' ? (heute(a.termin) ? 'heute' : zeit(a.termin) || 'Termin') : AUFTRAG_STATUS[a.status].label}</Badge>
                 </div>
                 <div>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')} · {a.kunde?.anzeigename}</div>
                 {a.kundenwunsch && <div className="muted">{a.kundenwunsch.slice(0, 80)}</div>}
                 <div className="halle-tags">
-                  {titel === 'Erwartet' && a.termin && <span>🕑 {zeit(a.termin)}</span>}
-                  {a.schluessel_fach && <span>🔑 Fach {a.schluessel_fach}</span>}
-                  {a.abholung && titel !== 'Erwartet' && <span>⏱ Abholung {zeit(a.abholung)}</span>}
-                  {offen > 0 && <span className="gelb">⏳ {offen} Freigabe offen</span>}
+                  {titel === 'Erwartet' && a.termin && <span><Icon name="uhr" /> {zeit(a.termin)}</span>}
+                  {a.schluessel_fach && <span><Icon name="schluessel" /> Fach {a.schluessel_fach}</span>}
+                  {a.abholung && titel !== 'Erwartet' && <span><Icon name="uhr" /> Abholung {zeit(a.abholung)}</span>}
+                  {offen > 0 && <span className="gelb"><Icon name="uhr" /> {offen} Freigabe offen</span>}
                   {neuFrei.map((x, i) => <span key={i} className={x.status === 'freigegeben' ? 'gruen' : 'rot'}>{x.status === 'freigegeben' ? '✔ freigegeben' : '✕ abgelehnt'}</span>)}
-                  {a.status === 'fertig' && (a.benachrichtigt_am ? <span className="gruen">✉ Kunde informiert</span> : <span className="gelb">Kunde noch nicht informiert</span>)}
+                  {a.status === 'fertig' && (a.benachrichtigt_am ? <span className="gruen"><Icon name="mail" /> Kunde informiert</span> : <span className="gelb">Kunde noch nicht informiert</span>)}
                 </div>
               </button>
             )
@@ -239,7 +239,7 @@ export function HalleAuftrag() {
         <b>{a.auftragsnr}</b>
         <button className="link" onClick={() => nav(`/auftraege/${id}`)}>Büro</button>
       </div>
-      {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}>📶 Offline – Stand von {new Date(offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}
+      {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {new Date(offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}
 
       <div className="halle-karte">
         <div className="zeile-zwischen"><span className="kz gross">{a.fahrzeug?.kennzeichen || '–'}</span><Badge color={st.color}>{st.label}</Badge></div>
@@ -247,14 +247,14 @@ export function HalleAuftrag() {
         <div style={{ marginTop: 6 }}><b>{K.anzeigename}</b>{a.kontakt_weg && <span className="muted"> · möchte {KONTAKT.find(([k]) => k === a.kontakt_weg)?.[1] || a.kontakt_weg}</span>}</div>
         {telNr(K) && (
           <div className="halle-knoepfe zwei" style={{ marginTop: 10 }}>
-            <a className="btn gross" href={`tel:${telNr(K).replace(/\s/g, '')}`}>📞 Anrufen</a>
-            <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>
+            <a className="btn gross" href={`tel:${telNr(K).replace(/\s/g, '')}`}><Icon name="telefon" /> Anrufen</a>
+            <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp</a>
           </div>
         )}
       </div>
 
       {!a.unterschrieben_am && offen && (
-        <Btn className={`gross voll ${a.status === 'angenommen' ? 'primary' : ''}`} onClick={() => nav(`/checkin?auftrag=${id}`)}>🚗 Check-in durchführen</Btn>
+        <Btn className={`gross voll ${a.status === 'angenommen' ? 'primary' : ''}`} onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>
       )}
 
       <div className="halle-karte">
@@ -262,11 +262,11 @@ export function HalleAuftrag() {
         <p style={{ marginTop: 0, whiteSpace: 'pre-wrap' }}>{a.kundenwunsch || '–'}</p>
         <div className="halle-tags">
           {a.kostengrenze != null ? <span className="gelb">Freigegeben bis {eur(a.kostengrenze)} netto</span> : <span>Mehrkosten: Rücksprache</span>}
-          {a.schluessel_fach && <span>🔑 Fach {a.schluessel_fach}</span>}
+          {a.schluessel_fach && <span><Icon name="schluessel" /> Fach {a.schluessel_fach}</span>}
           {a.tank != null && <span>⛽ {TANK[a.tank]}</span>}
           {a.warnleuchten?.map((w) => <span key={w} className="rot">⚠ {w}</span>)}
           {a.felgenschloss && <span>Felgenschloss dabei</span>}
-          {a.abholung && <span>⏱ Abholung {zeit(a.abholung)}</span>}
+          {a.abholung && <span><Icon name="uhr" /> Abholung {zeit(a.abholung)}</span>}
         </div>
       </div>
 
@@ -275,10 +275,10 @@ export function HalleAuftrag() {
           {a.status === 'angenommen' && <Btn className="gross primary" onClick={() => status('in_arbeit')} disabled={busy}>▶ Arbeit beginnen</Btn>}
           {a.status === 'in_arbeit' && <Btn className="gross primary" onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
           {a.status === 'fertig' && <>
-            <Btn className="gross primary" onClick={() => setMail(true)}>✉ Kunde: abholbereit{a.benachrichtigt_am ? ' (nochmal)' : ''}</Btn>
+            <Btn className="gross primary" onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' (nochmal)' : ''}</Btn>
             {telNr(K) && <div className="halle-knoepfe zwei" style={{ margin: 0 }}>
-              <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" >💬 WhatsApp öffnen</a>
-              <a className="btn gross" href={`sms:${telNr(K).replace(/\s/g, '')}?&body=${encodeURIComponent(waText)}`} >✉ SMS öffnen</a>
+              <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" ><Icon name="chat" /> WhatsApp öffnen</a>
+              <a className="btn gross" href={`sms:${telNr(K).replace(/\s/g, '')}?&body=${encodeURIComponent(waText)}`} ><Icon name="mail" /> SMS öffnen</a>
             </div>}
           </>}
         </div>
@@ -305,9 +305,9 @@ export function HalleAuftrag() {
       <div className="halle-karte">
         <div className="zeile-zwischen"><h3 style={{ margin: 0 }}>Positionen</h3><b>{eur(gesamt)}</b></div>
         {offen && <div className="halle-knoepfe" style={{ marginTop: 10 }}>
-          <Btn className="gross primary" onClick={() => setDiktat(true)}>🎤 Positionen diktieren</Btn>
+          <Btn className="gross primary" onClick={() => setDiktat(true)}><Icon name="mikro" /> Positionen diktieren</Btn>
           <div className="halle-knoepfe zwei" style={{ margin: 0 }}>
-            <Btn className="gross" onClick={() => setScanTeil(true)}>📷 Teil scannen</Btn>
+            <Btn className="gross" onClick={() => setScanTeil(true)}><Icon name="kamera" /> Teil scannen</Btn>
             <Btn className="gross" onClick={() => setPaket(true)}>+ Paket</Btn>
           </div>
         </div>}
@@ -331,8 +331,8 @@ export function HalleAuftrag() {
       </div>
 
       {offen && a.status !== 'fertig' && <div className="halle-knoepfe">
-        <Btn onClick={() => setMail('eingang')}>✉ Eingangsbestätigung vorbereiten</Btn>
-        <Btn onClick={() => setMail('rueckfrage')}>✉ Rücksprache vorbereiten</Btn>
+        <Btn onClick={() => setMail('eingang')}><Icon name="mail" /> Eingangsbestätigung vorbereiten</Btn>
+        <Btn onClick={() => setMail('rueckfrage')}><Icon name="mail" /> Rücksprache vorbereiten</Btn>
       </div>}
       {typeof mail === 'string' && <NachrichtModal titel="Kundenkontakt vorbereiten" art="assistent" auftragId={id} an={K.email || ''} betreff={mail === 'eingang' ? 'Ihr Fahrzeug ist eingetroffen' : 'Rücksprache zu Ihrem Fahrzeug'} text={kontaktEntwurf(mail, { kennzeichen: a.fahrzeug?.kennzeichen, firma: firma?.name })} onClose={() => setMail(false)} />}
       {mail === true && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={K.email || ''}

@@ -1,4 +1,5 @@
 import { zahlLesen } from '../lib/zahl'
+import Icon from '../Icon'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -305,7 +306,7 @@ function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
   const [dauer, setDauer] = useState(a.dauer_min || 60)
   return (
     <Modal title={`${a.fahrzeug?.kennzeichen || a.auftragsnr} · ${a.kunde?.anzeigename || ''}`} onClose={onClose}
-      footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}>🚗 Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
+      footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
       {a.kundenwunsch && <p className="notizen">{a.kundenwunsch}</p>}
       <div className="form">
         <Field label="Termin"><input type="datetime-local" value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
@@ -422,13 +423,13 @@ function AntwortSenden({ t, ja, firma, onClose, onOpen, onCheckin, auftragId }) 
   const betreff = ja ? `Terminbestätigung ${datum(t.start)} ${uhr(t.start)} Uhr` : 'Ihre Terminanfrage'
   return (
     <Modal title={ja ? '✔ Übernommen – Kunde Bescheid geben' : 'Kunde Bescheid geben'} onClose={onClose}
-      footer={<>{ja && auftragId && onCheckin && <Btn onClick={onCheckin}>🚗 Check-in starten</Btn>}{ja && auftragId && <Btn onClick={onOpen}>Auftrag öffnen</Btn>}<Btn onClick={onClose}>Fertig</Btn></>}>
+      footer={<>{ja && auftragId && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in starten</Btn>}{ja && auftragId && <Btn onClick={onOpen}>Auftrag öffnen</Btn>}<Btn onClick={onClose}>Fertig</Btn></>}>
       <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} aria-label="Nachricht" />
       <div className="halle-knoepfe zwei" style={{ marginTop: 12 }}>
-        {t.telefon && <a className="btn" href={`https://wa.me/${waNr(t.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">💬 WhatsApp</a>}
-        {t.telefon && <a className="btn" href={`sms:${tel(t.telefon)}?&body=${encodeURIComponent(text)}`}>✉ SMS</a>}
-        {t.email && <a className="btn" href={`mailto:${t.email}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`}>📧 E-Mail</a>}
-        {t.telefon && <a className="btn" href={`tel:${tel(t.telefon)}`}>📞 Anrufen</a>}
+        {t.telefon && <a className="btn" href={`https://wa.me/${waNr(t.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp</a>}
+        {t.telefon && <a className="btn" href={`sms:${tel(t.telefon)}?&body=${encodeURIComponent(text)}`}><Icon name="mail" /> SMS</a>}
+        {t.email && <a className="btn" href={`mailto:${t.email}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`}><Icon name="mail" /> E-Mail</a>}
+        {t.telefon && <a className="btn" href={`tel:${tel(t.telefon)}`}><Icon name="telefon" /> Anrufen</a>}
       </div>
     </Modal>
   )
@@ -507,8 +508,8 @@ function Aktionstage() {
               <AktionKalkulation ak={ak} firma={firma} />
               {!vergangen && (
                 <div className="actions" style={{ marginTop: 12 }}>
-                  <Btn className="small" onClick={() => einladenStarten(ak)} disabled={busy}>📧 Kunden einladen</Btn>
-                  <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(teilen(ak))}`} target="_blank" rel="noreferrer">💬 Teilen</a>
+                  <Btn className="small" onClick={() => einladenStarten(ak)} disabled={busy}><Icon name="mail" /> Kunden einladen</Btn>
+                  <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(teilen(ak))}`} target="_blank" rel="noreferrer"><Icon name="chat" /> Teilen</a>
                   <Btn className="small" onClick={() => navigator.clipboard?.writeText(teilen(ak))}>Text kopieren</Btn>
                 </div>
               )}

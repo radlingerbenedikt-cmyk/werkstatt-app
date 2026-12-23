@@ -6,12 +6,14 @@ test('iPhone: Demo startet, Hauptseiten laufen, nichts ragt über den Rand', asy
   page.on('pageerror', (e) => fehler.push(e.message))
   await page.goto('/')
   await expect(page.locator('.halle, .main h1').first()).toBeVisible({ timeout: 240000 })
-  for (const s of ['/halle', '/checkin', '/', '/kunden', '/auftraege', '/rechnungen', '/plan', '/reifenhotel', '/einstellungen', '/termin']) {
+  for (const s of ['/halle', '/checkin', '/', '/kunden', '/auftraege', '/rechnungen', '/plan', '/reifenhotel', '/einstellungen', '/wareneingang', '/artikel', '/bank', '/hu', '/nachkalkulation', '/bestellungen', '/pakete', '/termin']) {
     await page.evaluate((h) => { location.hash = h }, '#' + s)
     await expect(page.locator('.laden')).toHaveCount(0, { timeout: 60000 })
     await page.waitForTimeout(300)
     expect.soft(await page.locator('.fehler').allTextContents(), s).toEqual([])
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), s).toBeLessThanOrEqual(0)
+    // Listen dürfen am Handy nicht rechts abgeschnitten sein
+    expect.soft(await page.locator('.table-wrap').evaluateAll((l) => l.filter((t) => t.scrollWidth > t.clientWidth + 4).map((t) => t.textContent.slice(0, 60))), s).toEqual([])
   }
   // PDF ansehen: eigener Baustein, der auf älteren iPhones am ehesten hakt
   await page.evaluate(() => { location.hash = '#/rechnungen' })

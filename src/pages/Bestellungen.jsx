@@ -1,4 +1,5 @@
 import { feldSpeichern, zahlFeld, zahlLesen, zahlOder } from '../lib/zahl'
+import Icon from '../Icon'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -148,7 +149,7 @@ export function BestellungDetail() {
       actions={<>
         {b.status === 'entwurf' && <Btn className="danger" onClick={() => markieren('storniert', 'Storniert')}>Verwerfen</Btn>}
         {b.status === 'entwurf' && <Btn variant={L.email ? 'default' : 'primary'} onClick={() => markieren('bestellt', 'Als bestellt markiert')}>Telefonisch bestellt</Btn>}
-        {b.status === 'entwurf' && L.email && <Btn variant="primary" onClick={perMail} disabled={busy}>📧 Per E-Mail bestellen</Btn>}
+        {b.status === 'entwurf' && L.email && <Btn variant="primary" onClick={perMail} disabled={busy}><Icon name="mail" /> Per E-Mail bestellen</Btn>}
         {b.status === 'bestellt' && <Btn className="danger" onClick={() => markieren('storniert', 'Storniert')}>Stornieren</Btn>}
         {b.status === 'bestellt' && <Btn variant="primary" onClick={() => markieren('geliefert', 'Geliefert – jetzt Wareneingang buchen')}>Ware ist da → Wareneingang</Btn>}
       </>}>
@@ -171,7 +172,7 @@ export function BestellungDetail() {
             <Btn className="small" onClick={() => navigator.clipboard?.writeText(text)}>Text kopieren</Btn>
             <Btn className="small" onClick={() => download(new TextEncoder().encode(csvExport(pos.map((p) => ({ Bestellnummer: p.artikelnr || '', Bezeichnung: p.bezeichnung, Menge: Number(p.menge), Einheit: p.einheit })))), `Bestellung_${b.nr}.csv`, 'text/csv')}>CSV für den Shop</Btn>
             {L.email && <a className="btn small" href={`mailto:${L.email}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`}>Im Mailprogramm öffnen</a>}
-            {L.telefon && <a className="btn small" href={`tel:${L.telefon}`}>📞 {L.telefon}</a>}
+            {L.telefon && <a className="btn small" href={`tel:${L.telefon}`}><Icon name="telefon" /> {L.telefon}</a>}
           </div>
         </Card>
       </div>

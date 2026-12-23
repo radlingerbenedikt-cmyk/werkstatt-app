@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
@@ -113,7 +114,7 @@ function MahnungModal({ v, onClose, onDone }) {
 
   return (
     <Modal title={`${STUFE[stufe]} – ${v.rechnungsnr}`} onClose={onClose} wide footer={fertig
-      ? <><Btn onClick={() => run(async () => setPdf(await pdfErzeugen(fertig)))}>📄 PDF ansehen</Btn><Btn onClick={() => setMail(true)} variant="primary">✉ Per E-Mail senden</Btn><Btn onClick={onClose}>Fertig</Btn></>
+      ? <><Btn onClick={() => run(async () => setPdf(await pdfErzeugen(fertig)))}><Icon name="rechnung" /> PDF ansehen</Btn><Btn onClick={() => setMail(true)} variant="primary"><Icon name="mail" /> Per E-Mail senden</Btn><Btn onClick={onClose}>Fertig</Btn></>
       : <><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>{STUFE[stufe]} erstellen</Btn></>}>
       {fertig && <div className="info">✔ Gespeichert. Jetzt als PDF ausdrucken oder per E-Mail schicken (Rechnung hängt mit dran).</div>}
       <div className="stats">

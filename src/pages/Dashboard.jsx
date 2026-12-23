@@ -15,7 +15,7 @@ import { useRechte } from '../Rechte'
 import { bausteinRecht } from '../lib/rechte'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
-import { Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
+import { Kennzeichen, Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
 import { datum, eur, isoDatum, num } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { AUFTRAG_STATUS, fahrzeugText } from '../lib/daten'
@@ -138,7 +138,7 @@ posteingang: () => <PostKarte />,
 termine: () => (<Card title="Termine heute" actions={<Btn className="small" onClick={() => nav('/plan')}>Terminplan</Btn>}>
         {heuteTermine.map((a) => <button key={a.id} type="button" className="neues-zeile" onClick={() => nav(`/auftraege/${a.id}`)}>
           <time dateTime={a.termin}>{new Date(a.termin).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time>
-          <span><b>{a.fahrzeug?.kennzeichen || a.auftragsnr}</b><small>{a.kunde?.anzeigename}</small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
+          <span><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.kunde?.anzeigename}</small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
         </button>)}
         {!heuteTermine.length && <p className="muted">Heute keine Termine.</p>}
       </Card>),
@@ -190,7 +190,7 @@ auftraege: () => (<Card title={`Offene Aufträge (${d.auftraege.length})`} actio
           <Table rows={d.auftraege.slice(0, 8)} empty="Keine offenen Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
             { key: 'auftragsnr', handy: 'l3', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => a.kunde?.anzeigename },
-            { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <span className="nr">{a.fahrzeug?.kennzeichen || '–'}</span> },
+            { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <Kennzeichen kz={a.fahrzeug?.kennzeichen} /> },
             { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           ]} />
         </Card>),

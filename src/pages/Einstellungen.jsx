@@ -72,10 +72,7 @@ export default function Einstellungen() {
   return (
     <Page title="Einstellungen" sub="Firmendaten erscheinen auf jeder Rechnung">
       {!firma && <div className="hinweis">Willkommen! Bitte zuerst die Firmendaten eintragen.</div>}
-      <Card title="Ersteinrichtung – gespeicherte Konfiguration">
-        <p className="muted">Nur Vollständigkeitsprüfung, keine Produktionsfreigabe. Änderungen zuerst speichern.</p>
-        {einrichtungsCheck(firma || {}).map(x => <div key={x.name}>{x.ok ? '✓' : 'Offen:'} {x.name}</div>)}
-      </Card>
+      <Einrichtung punkte={einrichtungsCheck(firma || {})} />
       <Card title="Firma" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="name" label="Firmenname *" />
@@ -213,4 +210,11 @@ function AuditLog() {
       ]} />
     </Card>
   )
+}
+
+/** Was für die erste Rechnung noch fehlt. Ist alles da, reicht eine Zeile. */
+function Einrichtung({ punkte }) {
+  const offen = punkte.filter((x) => !x.ok)
+  if (!offen.length) return <div className="info">✓ Alle Grundangaben sind eingetragen.</div>
+  return <div className="hinweis"><b>Es {offen.length === 1 ? 'fehlt' : 'fehlen'} noch {offen.length} von {punkte.length} Grundangaben:</b> {offen.map((x) => x.name).join(', ')}. Unten eintragen und speichern.</div>
 }

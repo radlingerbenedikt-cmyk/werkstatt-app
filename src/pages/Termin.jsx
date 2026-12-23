@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Icon from '../Icon'
 import { rpc } from '../supabase'
 import { useLoad } from '../ui'
 import { RechtLinks } from './Rechtliches'
@@ -70,7 +71,7 @@ export default function Termin() {
             <h2>Anfrage ist da!</h2>
             <p><b>{tagLang(fertig.start)}, {uhr(fertig.start)} Uhr</b><br />{fertig.leistung}</p>
             <p className="muted">Wir bestätigen den Termin kurz per {f.telefon ? 'Telefon/WhatsApp' : 'E-Mail'}. Falls etwas nicht passt, melden wir uns.</p>
-            {F.telefon && <a className="btn" href={`tel:${F.telefon}`}>📞 {F.telefon}</a>}
+            {F.telefon && <a className="btn" href={`tel:${F.telefon}`}><Icon name="telefon" /> {F.telefon}</a>}
           </div>
         ) : a && F.online && (
           <>

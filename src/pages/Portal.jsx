@@ -1,4 +1,5 @@
 import { RechtLinks } from './Rechtliches'
+import Icon from '../Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Modal, useAction, useLoad } from '../ui'
@@ -193,8 +194,8 @@ export default function Portal({ token }) {
           <h2>Kontakt</h2>
           <p style={{ margin: 0 }}>{F.name}<br />{F.strasse}, {F.plz} {F.ort}{F.oeffnungszeiten && <><br /><span className="muted">{F.oeffnungszeiten}</span></>}</p>
           <div className="freigabe-knoepfe">
-            {F.telefon && <a className="btn gross" href={`tel:${F.telefon.replace(/\s/g, '')}`}>📞 {F.telefon}</a>}
-            {F.email && <a className="btn gross" href={`mailto:${F.email}`}>✉ E-Mail schreiben</a>}
+            {F.telefon && <a className="btn gross" href={`tel:${F.telefon.replace(/\s/g, '')}`}><Icon name="telefon" /> {F.telefon}</a>}
+            {F.email && <a className="btn gross" href={`mailto:${F.email}`}><Icon name="mail" /> E-Mail schreiben</a>}
             {F.bewertung_link && <a className="btn gross" href={F.bewertung_link} target="_blank" rel="noreferrer">⭐ Bewertung abgeben</a>}
           </div>
         </section>
@@ -241,7 +242,7 @@ function PortalChat({ token, firma }) {
   })
   return (
     <section className="portal-karte">
-      <h2>💬 Nachricht an {firma || 'die Werkstatt'}</h2>
+      <h2><Icon name="chat" /> Nachricht an {firma || 'die Werkstatt'}</h2>
       {liste.length > 0 && (
         <div className="chat-verlauf" ref={box} style={{ maxHeight: 300 }}>
           {liste.map((n) => (

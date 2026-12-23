@@ -1,5 +1,6 @@
 import Kundenbonus from "../Kundenbonus"
 import { useMemo, useState } from 'react'
+import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, demoMode } from '../supabase'
 import { useFirma } from '../App'
@@ -84,7 +85,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
         return (
           <Card key={typ} title={`${TYPEN[typ].icon} ${TYPEN[typ].label} (${liste.length})`} actions={liste.some((z) => z.email && !gesperrt(z, 'mail')) && <>
             <Btn className="small" disabled={!mitMail.length} onClick={() => setWahl((w) => { const n = new Set(w); const alle = mitMail.every((z) => n.has(z.schluessel)); mitMail.forEach((z) => (alle ? n.delete(z.schluessel) : n.add(z.schluessel))); return n })}>Alle mit Einwilligung</Btn>
-            <Btn className="small" variant="primary" disabled={!gew.length} onClick={() => setVersand({ typ, rows: gew })}>✉ {gew.length || ''} per E-Mail</Btn>
+            <Btn className="small" variant="primary" disabled={!gew.length} onClick={() => setVersand({ typ, rows: gew })}><Icon name="mail" /> {gew.length || ''} per E-Mail</Btn>
           </>}>
             {liste.map((z) => {
               const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma))
@@ -97,9 +98,9 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
                     {einw.data && !darf(z, 'mail') && <a href={`#/kunden/${z.kunde_id}`} style={{ fontSize: '.85rem' }}>Keine Einwilligung für E-Mail-Werbung</a>}
                   </div>
                   <div className="actions">
-                    {z.telefon && !gesperrt(z, 'telefon') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">💬 WhatsApp öffnen</a>}
+                    {z.telefon && !gesperrt(z, 'telefon') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp öffnen</a>}
                     {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
-                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}>📞 angerufen</Btn>}
+                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}><Icon name="telefon" /> angerufen</Btn>}
                     <Btn className="small" title="Kunde möchte keine Erinnerungen" onClick={() => abmelden(z)}>🚫</Btn>
                   </div>
                 </div>
@@ -213,7 +214,7 @@ function Aktion({ onChange }) {
     && (!Number(f.monate) || !k.letzter || new Date(k.letzter) < new Date(Date.now() - Number(f.monate) * 30.4 * 86400000))), [state.data, f])
   const mitMail = kampagnenEmpfaenger(liste.filter(k => auswahl.includes(k.kunde_id)))
   return (
-    <Card title="Aktion an ausgewählte Kunden" actions={<Btn variant="primary" disabled={!mitMail.length} onClick={() => setVersand(true)}>✉ Aktion an {mitMail.length} senden</Btn>}>
+    <Card title="Aktion an ausgewählte Kunden" actions={<Btn variant="primary" disabled={!mitMail.length} onClick={() => setVersand(true)}><Icon name="mail" /> Aktion an {mitMail.length} senden</Btn>}>
       <div className="form">
         <Field label="Kampagne"><select value={kampagne} onChange={e => { const key = e.target.value; setKampagne(key); setAuswahl([]); setF(old => ({ ...old, monate: KAMPAGNEN[key].monate, reifen: KAMPAGNEN[key].reifen })) }}>{Object.entries(KAMPAGNEN).map(([key,k]) => <option key={key} value={key}>{k.label}</option>)}</select></Field>
         <Field label="Einwilligung in Werbung"><select value={f.einw} onChange={(e) => { setAuswahl([]); setF({ ...f, einw: e.target.value }) }}><option value="ja">nur mit Einwilligung</option><option value="egal">alle zeigen (§ 7 Abs. 3 UWG selbst prüfen)</option></select></Field>

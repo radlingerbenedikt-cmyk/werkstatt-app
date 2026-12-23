@@ -1,4 +1,5 @@
 import { feldSpeichern, zahlFeld, zahlLesen } from './lib/zahl'
+import Icon from './Icon'
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
@@ -109,8 +110,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
               <Btn onClick={() => einfuegen({ bezeichnung: 'Arbeitszeit', menge: 1, einheit: 'Std', einzelpreis_netto: Number(firma.stundensatz_netto || 0) })} disabled={busy}>+ Arbeitszeit</Btn>
               <Btn onClick={() => einfuegen({ bezeichnung: 'Position', menge: 1, einheit: 'Stk', einzelpreis_netto: 0 })} disabled={busy}>+ Freie Position</Btn>
               {table === 'auftragsposition' && <Btn onClick={() => setPaket(true)} disabled={busy}>+ Paket</Btn>}
-              {table === 'auftragsposition' && <Btn onClick={() => setDiktat(true)} disabled={busy}>🎤 Diktieren</Btn>}
-              <Btn onClick={() => setScan(true)} disabled={busy}>📷 Scannen</Btn>
+              {table === 'auftragsposition' && <Btn onClick={() => setDiktat(true)} disabled={busy}><Icon name="mikro" /> Diktieren</Btn>}
+              <Btn onClick={() => setScan(true)} disabled={busy}><Icon name="kamera" /> Scannen</Btn>
             </div>
           </div>
         </div>

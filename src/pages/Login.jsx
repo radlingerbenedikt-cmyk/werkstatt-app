@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from '../Icon'
 import { rueckkehr, rueckkehrFertig, supabase } from '../supabase'
 import { passwortFehler } from '../lib/passwort'
 import { Btn, Field, lesbar } from '../ui'
@@ -32,7 +33,7 @@ export default function Login() {
   return (
     <main className="login">
       <form className="card" onSubmit={los}>
-        <h1 style={{ marginBottom: 16 }}>🔧 Werkstatt</h1>
+        <h1 style={{ marginBottom: 16 }}><Icon name="auftrag" /> Werkstatt</h1>
         {fehler && <div className="fehler" role="alert">{fehler}</div>}
         {gesendet
           ? <div className="hinweis" role="status">Wenn es zu dieser Adresse ein Konto gibt, kommt gleich eine E-Mail mit einem Link. Bitte auch im Spam-Ordner nachsehen. Der Link gilt nur kurze Zeit und nur einmal.</div>

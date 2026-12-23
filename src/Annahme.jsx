@@ -1,4 +1,5 @@
 import { bruttoAus } from './lib/durchsicht'
+import Icon from './Icon'
 import { zahlLesen, zahlOder } from './lib/zahl'
 import { nachrichtPruefen } from './lib/kundenkommunikation'
 import { useEffect, useRef, useState } from 'react'
@@ -18,7 +19,7 @@ export const WARNLEUCHTEN = ['Motorkontrolle', 'ABS', 'Airbag', 'Öldruck', 'Bat
 export const KONTAKT = [['telefon', 'Anruf'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['email', 'E-Mail']]
 
 /* ---------- Foto aufnehmen (Handy öffnet direkt die Kamera) ---------- */
-export function FotoKnopf({ onFoto, children = '📷 Foto', className = '', multiple = false, ...p }) {
+export function FotoKnopf({ onFoto, children = <><Icon name="kamera" /> Foto</>, className = '', multiple = false, ...p }) {
   const ref = useRef()
   const [run, busy] = useAction()
   return (
@@ -157,7 +158,7 @@ export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart 
       <Modal title="Vorschau – so würde die E-Mail verschickt" onClose={onClose} wide footer={<Btn variant="primary" onClick={onClose}>Schließen</Btn>}>
         <div className="hinweis">Demo: Es wurde nichts verschickt.</div>
         <dl className="kv"><dt>An</dt><dd>{vorschau.an}</dd><dt>Betreff</dt><dd><b>{betreff}</b></dd>
-          {vorschau.anh.length > 0 && <><dt>Anhänge</dt><dd>{vorschau.anh.map((a) => <div key={a}>📎 {a}</div>)}</dd></>}</dl>
+          {vorschau.anh.length > 0 && <><dt>Anhänge</dt><dd>{vorschau.anh.map((a) => <div key={a}><Icon name="klammer" /> {a}</div>)}</dd></>}</dl>
         <pre className="mail-text">{text}</pre>
       </Modal>
     )
@@ -217,7 +218,7 @@ export function FotoKarte({ auftragId, gross }) {
       <select value={art} onChange={(e) => setArt(e.target.value)} aria-label="Art des Fotos" style={{ width: 'auto' }}>
         {['sonstiges', 'fertig', 'schaden', 'annahme'].map((a) => <option key={a} value={a}>{ARTEN[a]}</option>)}
       </select>
-      <FotoKnopf onFoto={neu} multiple className={gross ? 'gross' : ''}>📷 Foto</FotoKnopf>
+      <FotoKnopf onFoto={neu} multiple className={gross ? 'gross' : ''}><Icon name="kamera" /> Foto</FotoKnopf>
     </>}>
       {!fotos.data?.liste?.length && !wartend.length && <p className="muted" style={{ margin: 0 }}>Noch keine Fotos.</p>}
       <div className="foto-raster">
@@ -321,7 +322,7 @@ function FreigabeNeu({ auftrag, onClose, onSaved }) {
         <Field label="Preis netto (€)" hint={netto ? `= ${eur(netto * 1.19)} inkl. MwSt.` : ''}><input inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Field>
         <Field label="Foto">
           {foto ? <div><img src={foto} alt="" style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 6 }} /><button className="link" onClick={() => setFoto(null)}>entfernen</button></div>
-            : <FotoKnopf onFoto={async (b) => setFoto(b)}>📷 Foto aufnehmen</FotoKnopf>}
+            : <FotoKnopf onFoto={async (b) => setFoto(b)}><Icon name="kamera" /> Foto aufnehmen</FotoKnopf>}
         </Field>
       </div>
       {auftrag.kostengrenze != null && <p className="muted">Kostengrenze laut Annahme: {eur(auftrag.kostengrenze)} netto.</p>}

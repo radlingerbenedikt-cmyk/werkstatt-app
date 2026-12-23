@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from '../Icon'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
@@ -204,7 +205,7 @@ function Vertrag({ id, onClose }) {
   const stornieren = async () => (await dialog.confirm('Reservierung stornieren?', { ok: 'Stornieren', danger: true })) && run(async () => { await q(supabase.from('leihvertrag').update({ status: 'storniert' }).eq('id', id)); state.reload() })
   const berechnen = () => run(async () => { await rpc('leihvertrag_berechnen', { p_id: id }); state.reload() }, 'Als Position am Auftrag eingetragen')
   return <Modal title={`${v.art === 'miete' ? 'Mietvertrag' : 'Leihvertrag'} ${v.nummer}`} onClose={onClose} wide footer={<>
-    <Btn onClick={drucken} disabled={busy}>📄 {v.status === 'reserviert' ? 'Entwurf ansehen' : 'Vertrag'}</Btn>
+    <Btn onClick={drucken} disabled={busy}><Icon name="rechnung" /> {v.status === 'reserviert' ? 'Entwurf ansehen' : 'Vertrag'}</Btn>
     {v.status === 'reserviert' && <><Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn><Btn variant="primary" onClick={() => setSchritt('ausgabe')}>Ausgeben</Btn></>}
     {v.status === 'ausgegeben' && <><Btn onClick={verlaengern} disabled={busy}>Verlängern</Btn><Btn variant="primary" onClick={() => setSchritt('rueckgabe')}>Zurücknehmen</Btn></>}
     {v.status === 'zurueck' && v.art === 'miete' && v.auftrag_id && !v.auftragsposition_id && <Btn variant="primary" onClick={berechnen} disabled={busy}>Auf Auftrag übernehmen</Btn>}
@@ -260,7 +261,7 @@ function Uebergabe({ phase, v, fotos, onFoto, onClose, onSaved }) {
       <Field label="Tank"><select value={f.tank} onChange={set('tank')}>{TANK.map((t, i) => <option key={t} value={i}>{t}</option>)}</select></Field>
       <Txt f={f} set={set} k="schaeden" label={aus ? 'Vorhandene Schäden' : 'Schäden bei Rückgabe (alte und neue)'} rows={2} />
     </div>
-    <div className="actions" style={{ margin: '12px 0' }}><FotoKnopf onFoto={foto} multiple>📷 Fotos vom Zustand</FotoKnopf><span className="muted">{fotos.length} Fotos</span></div>
+    <div className="actions" style={{ margin: '12px 0' }}><FotoKnopf onFoto={foto} multiple><Icon name="kamera" /> Fotos vom Zustand</FotoKnopf><span className="muted">{fotos.length} Fotos</span></div>
     {fotos.length > 0 && <div className="leih-fotos">{fotos.map((x) => <img key={x.id} src={x.bild} alt="Übergabefoto" />)}</div>}
     {aus && <details><summary>Bedingungen lesen</summary><p style={{ whiteSpace: 'pre-wrap' }}>{vorlage.data?.text}</p></details>}
     <h3>Unterschrift {aus ? '*' : '(empfohlen)'}</h3>

@@ -5,7 +5,7 @@ import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
-import { AeltereLaden, Badge, Btn, Card, In, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
 import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
@@ -32,7 +32,7 @@ export default function Kunden() {
   const state = useLoad(() => sucheKunden(term).then((l) => l), [term])
   return (
     <Page title="Kunden & Fahrzeuge" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neuer Kunde</Btn>}>
-      <div className="toolbar">
+      <div className="toolbar breit">
         <input placeholder="Name, Kundennr., Telefon, Ort …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
         <KennzeichenSuche />
       </div>
@@ -73,7 +73,7 @@ function KennzeichenSuche() {
       <Btn>Fahrzeug suchen</Btn>
     </form>
       {liste.length > 0 && <Modal title="Mehrere Treffer" onClose={() => setListe([])}>
-        {liste.map((x) => <Btn key={x.id} type="button" style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 8, textAlign: 'left' }} onClick={() => nav(`/kunden/${x.kunde_id}`)}>{x.kennzeichen || 'ohne Kennzeichen'} · {x.kunde?.anzeigename}{x.aktiv ? '' : ' (nicht mehr aktiv)'}</Btn>)}
+        {liste.map((x) => <Btn key={x.id} type="button" style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 8, textAlign: 'left' }} onClick={() => nav(`/kunden/${x.kunde_id}`)}><Kennzeichen kz={x.kennzeichen} ersatz="ohne Kennzeichen" /> · {x.kunde?.anzeigename}{x.aktiv ? '' : ' (nicht mehr aktiv)'}</Btn>)}
       </Modal>}
     </>
   )
@@ -205,31 +205,30 @@ export function KundeDetail() {
         </Card>
         <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
           <Table rows={fahrzeuge} empty="Noch kein Fahrzeug" onRow={(x) => setFz(x)} cols={[
-            { key: 'kennzeichen', label: 'Kennzeichen', render: (x) => <><b>{x.kennzeichen || '–'}</b>{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
-            { key: 'modell', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
-            { key: 'km_stand', label: 'km', align: 'r', render: (x) => num(x.km_stand) },
-            { key: 'hu', label: 'HU', render: (x) => x.naechste_hu ? <span style={{ color: new Date(x.naechste_hu) < new Date() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span> : '–' },
-            { key: 'qr', label: 'QR', render: (x) => <Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn> },
-            { key: 'a', label: '', align: 'r', render: (x) => <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn> },
+            { key: 'kennzeichen', handy: 'l1', label: 'Kennzeichen', render: (x) => <><Kennzeichen kz={x.kennzeichen} />{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
+            { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
+            { key: 'km_stand', handy: 'l3', label: 'km', align: 'r', render: (x) => x.km_stand == null ? '–' : <>{num(x.km_stand)}<span className="nur-handy"> km</span></> },
+            { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: new Date(x.naechste_hu) < new Date() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
+            { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn><Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn></span> },
           ]} />
         </Card>
       </div>
       <div className="grid2">
         <Card title="Aufträge">
           <Table rows={auftraege} empty="Keine Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
-            { key: 'auftragsnr', label: 'Nr.' },
-            { key: 'annahme_am', label: 'Datum', render: (a) => datum(a.annahme_am) },
-            { key: 'fz', label: 'Fahrzeug', render: (a) => a.fahrzeug?.kennzeichen },
-            { key: 'status', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
+            { key: 'auftragsnr', handy: 'l1', label: 'Nr.' },
+            { key: 'annahme_am', handy: 'l2', label: 'Datum', render: (a) => datum(a.annahme_am) },
+            { key: 'fz', handy: 'r2', label: 'Fahrzeug', render: (a) => <Kennzeichen kz={a.fahrzeug?.kennzeichen} /> },
+            { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           ]} />
           <AeltereLaden anzahl={auftraege.length} max={max} setMax={setMax} was="Aufträge" />
         </Card>
         {darf('rechnungen') && <Card title="Rechnungen">
           <Table rows={rechnungen} empty="Keine Rechnungen" onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
-            { key: 'rechnungsnr', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge>Entwurf</Badge> },
-            { key: 'rechnungsdatum', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
-            { key: 'typ', label: '', render: (r) => r.typ === 'storno' && <Badge color="rot">Storno</Badge> },
-            { key: 'summe_brutto', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
+            { key: 'rechnungsnr', handy: 'l1', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge>Entwurf</Badge> },
+            { key: 'rechnungsdatum', handy: 'l2', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
+            { key: 'typ', handy: 'r2', label: '', render: (r) => r.typ === 'storno' && <Badge color="rot">Storno</Badge> },
+            { key: 'summe_brutto', handy: 'r1', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
           ]} />
           <AeltereLaden anzahl={rechnungen.length} max={max} setMax={setMax} was="Rechnungen" />
         </Card>}

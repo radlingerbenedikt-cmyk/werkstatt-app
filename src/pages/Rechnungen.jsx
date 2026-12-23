@@ -1,10 +1,11 @@
 import { kmLesen, zahlLesen } from '../lib/zahl'
+import Icon from '../Icon'
 import { rechnungsAngabenFehlen } from '../lib/freigabe'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import PdfViewer from '../PdfViewer'
 import MailModal from '../MailVersand'
 import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
@@ -252,11 +253,13 @@ export function RechnungDetail() {
         : <>{r.kunde.anzeigename}{r.auftrag && ` · aus Auftrag ${r.auftrag.auftragsnr}`}</>}
       actions={<>
         <Btn onClick={() => pdf(true)} disabled={busy}>{fest ? 'PDF ansehen' : 'Vorschau'}</Btn>
-        {fest && <Btn onClick={() => pdf(false)} disabled={busy}>PDF speichern</Btn>}
-        {fest && <Btn onClick={() => setMail(r.typ === 'storno' ? 'storno' : 'rechnung')} disabled={busy}>✉️ Per E-Mail senden</Btn>}
+        {fest && <Btn onClick={() => setMail(r.typ === 'storno' ? 'storno' : 'rechnung')} disabled={busy}><Icon name="mail" /> Per E-Mail senden</Btn>}
         {fest && r.typ === 'rechnung' && !storno && offen > 0 && r.zahlungsziel < isoDatum() && <Btn onClick={() => setMail('erinnerung')} disabled={busy}>Zahlungserinnerung</Btn>}
-        {fest && <Btn onClick={xml} disabled={busy || xmlFehlt.length > 0} title={xmlFehlt.length ? 'Fehlt: ' + xmlFehlt.join(', ') : ''}>E-Rechnung (XML)</Btn>}
-        {fest && r.typ === 'rechnung' && !storno && <Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn>}
+        {fest && <WeitereAktionen>
+          <Btn onClick={() => pdf(false)} disabled={busy}>PDF speichern</Btn>
+          <Btn onClick={xml} disabled={busy || xmlFehlt.length > 0} title={xmlFehlt.length ? 'Fehlt: ' + xmlFehlt.join(', ') : ''}>E-Rechnung (XML)</Btn>
+          {r.typ === 'rechnung' && !storno && <Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn>}
+        </WeitereAktionen>}
         {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn variant="primary" onClick={() => setZahlung(true)}>Zahlung erfassen</Btn>}
         {!fest && <Btn variant="danger" onClick={loeschen} disabled={busy}>Entwurf löschen</Btn>}
         {!fest && <Btn variant="primary" onClick={festschreiben} disabled={busy || !pos.length}>Festschreiben</Btn>}
@@ -294,7 +297,7 @@ export function RechnungDetail() {
             <dt>Kunde</dt><dd><a href={`#/kunden/${r.kunde_id}`}>{daten.K.anzeigename}</a> ({daten.K.kundennr})</dd>
             <dt>Adresse</dt><dd>{[daten.K.strasse, [daten.K.plz, daten.K.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || <span style={{ color: 'var(--rot)' }}>fehlt</span>}</dd>
             {daten.K.ust_id && <><dt>USt-IdNr.</dt><dd>{daten.K.ust_id}</dd></>}
-            {daten.FZ && <><dt>Fahrzeug</dt><dd>{fahrzeugText(daten.FZ)}</dd></>}
+            {daten.FZ && <><dt>Fahrzeug</dt><dd><FahrzeugZelle f={daten.FZ} /></dd></>}
           </dl>
           {fest && <p className="muted" style={{ marginBottom: 0, fontSize: '.8rem' }}>Daten zum Zeitpunkt des Festschreibens eingefroren.</p>}
         </Card>

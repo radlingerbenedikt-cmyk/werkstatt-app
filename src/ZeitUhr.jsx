@@ -1,4 +1,5 @@
 import { zahlOder } from './lib/zahl'
+import Icon from './Icon'
 import { useEffect, useState } from 'react'
 import { supabase, q } from './supabase'
 import { Btn, useAction, useDialog, useLoad } from './ui'
@@ -57,7 +58,7 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
     <div className={gross ? 'halle-karte' : 'card'}>
       <div className="zeituhr">
         <div>
-          <h3 style={{ margin: 0 }}>⏱ Arbeitszeit</h3>
+          <h3 style={{ margin: 0 }}><Icon name="uhr" /> Arbeitszeit</h3>
           <div className={`uhr ${laeuft ? 'laeuft' : ''}`}>{dauer(summe)}</div>
           {laeuft && <div className="muted">läuft seit {uhrzeit(laeuft.start)} Uhr{lokal?.start ? ' (offline)' : ''}</div>}
         </div>

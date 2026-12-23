@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon'
 import { supabase, q, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Btn, Field, Modal, useAction, useToast } from './ui'
@@ -131,7 +132,7 @@ export default function MailModal({ art, rechnung, daten, offen, pdfBytes, onClo
           <dt>An</dt><dd>{vorschau.an}</dd>
           {vorschau.cc && <><dt>Kopie</dt><dd>{vorschau.cc}</dd></>}
           <dt>Betreff</dt><dd><b>{vorschau.betreff}</b></dd>
-          <dt>Anhänge</dt><dd>{vorschau.anhaenge.map((a) => <div key={a}>📎 {a}</div>)}</dd>
+          <dt>Anhänge</dt><dd>{vorschau.anhaenge.map((a) => <div key={a}><Icon name="klammer" /> {a}</div>)}</dd>
         </dl>
         <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: 'var(--surface-2)', padding: 14, borderRadius: 6, margin: 0 }}>{vorschau.text}</pre>
       </Modal>
@@ -153,10 +154,10 @@ export default function MailModal({ art, rechnung, daten, offen, pdfBytes, onClo
       </div>
       <div style={{ marginTop: 12 }}>
         <div className="muted" style={{ fontSize: '.85rem', marginBottom: 4 }}>Anhänge</div>
-        <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={pdf} onChange={(e) => setPdf(e.target.checked)} /><span>📎 {daten.nr}.pdf</span></label>
+        <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={pdf} onChange={(e) => setPdf(e.target.checked)} /><span><Icon name="klammer" /> {daten.nr}.pdf</span></label>
         <label className="field check" style={{ padding: '6px 0 0' }}>
           <input type="checkbox" checked={xml && !xmlFehlt.length} disabled={xmlFehlt.length > 0} onChange={(e) => setXml(e.target.checked)} />
-          <span>📎 {daten.nr}_xrechnung.xml <span className="muted">(E-Rechnung{gewerbe ? ', für Geschäftskunden ab 2028 Pflicht' : ''})</span></span>
+          <span><Icon name="klammer" /> {daten.nr}_xrechnung.xml <span className="muted">(E-Rechnung{gewerbe ? ', für Geschäftskunden ab 2028 Pflicht' : ''})</span></span>
         </label>
         {art !== 'erinnerung' && xmlFehlt.length > 0 && <div className="muted" style={{ fontSize: '.8rem', marginTop: 4 }}>E-Rechnung nicht möglich, es fehlt: {xmlFehlt.join(', ')}</div>}
       </div>

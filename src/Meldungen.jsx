@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
 import { Btn, lesbar, useDialog, useToast } from './ui'
@@ -63,7 +64,7 @@ export function Meldungsliste() {
   if (!heute.length) return null
   return (
     <div className="halle-karte meldungen">
-      <h3>🔔 Neu</h3>
+      <h3><Icon name="glocke" /> Neu</h3>
       {heute.map((m) => (
         <button key={m.id} className="meldung" onClick={() => m.link && nav(m.link.replace(/^#/, ''))}>
           <b>{m.titel}</b><span className="muted">{m.text}</span>
@@ -89,7 +90,7 @@ export function OfflineLeiste() {
   return (
     <div role="status" aria-live="polite" className={`offline-leiste ${st.offline ? 'aus' : ''}`}>
       {st.speicherfehler || st.anzahl == null ? <span>Lokale Warteschlange nicht lesbar – bitte App nicht zurücksetzen.</span> : st.blockiert ? <span>Übertragung gestoppt{h ? ` bei „${h.was}“: ${lesbar(h.grund) || 'unbekannter Grund'}` : '.'} · {st.anzahl} {st.anzahl === 1 ? 'Änderung bleibt' : 'Änderungen bleiben'} auf dem Gerät gespeichert.</span> : st.offline
-        ? <span>📵 Offline{st.simuliert ? ' (Test)' : ''}{st.anzahl ? ` – ${st.anzahl} Änderung${st.anzahl === 1 ? '' : 'en'} warten auf Netz` : ' – Änderungen werden auf dem Gerät gespeichert'}</span>
+        ? <span><Icon name="funk" /> Offline{st.simuliert ? ' (Test)' : ''}{st.anzahl ? ` – ${st.anzahl} Änderung${st.anzahl === 1 ? '' : 'en'} warten auf Netz` : ' – Änderungen werden auf dem Gerät gespeichert'}</span>
         : <span>{st.laeuft ? '⏳ Übertrage' : '⏳'} {st.anzahl} Änderung{st.anzahl === 1 ? '' : 'en'} …</span>}
       {st.wartestatus?.aeltesteMinuten >= 1 && <span>Ältester Vorgang: {st.wartestatus.aeltesteMinuten} Min.</span>}
       {!st.offline && st.anzahl > 0 && !st.laeuft && <Btn className="small" onClick={() => abarbeiten(true)}>Jetzt senden</Btn>}

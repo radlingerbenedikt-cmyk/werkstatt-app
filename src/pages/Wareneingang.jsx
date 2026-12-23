@@ -1,4 +1,5 @@
 import { feldSpeichern, zahlFeld, zahlLesen } from '../lib/zahl'
+import Icon from '../Icon'
 import { ausleseFehler } from '../lib/auslesen'
 import { belegZahl, pruefeBelegZeilen } from "../lib/belegpruefung.js"
 import Rechnungspruefung from "./Rechnungspruefung"
@@ -47,12 +48,12 @@ export default function Wareneingaenge() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data} onRow={(w) => nav(`/wareneingang/${w.id}`)} cols={[
-          { key: 'nummer', label: 'Nr.', render: (w) => w.nummer || <Badge color="gelb">Entwurf</Badge> },
-          { key: 'datum', label: 'Datum', render: (w) => datum(w.datum) },
-          { key: 'lieferant', label: 'Lieferant', render: (w) => w.lieferant?.name },
-          { key: 'lieferschein_nr', label: 'Beleg', render: (w) => <>{w.lieferschein_nr || w.rechnung_lieferant_nr}{w.beleg_format && <> <Badge color="blau">E-Rechnung</Badge></>}</> },
-          { key: 'pos', label: 'Pos.', align: 'r', render: (w) => w.wareneingang_position.length },
-          { key: 'summe', label: 'Summe EK', align: 'r', render: (w) => eur(w.wareneingang_position.reduce((s, p) => s + p.menge * p.ek_netto, 0)) },
+          { key: 'nummer', handy: 'l3', label: 'Nr.', render: (w) => w.nummer || <Badge color="gelb">Entwurf</Badge> },
+          { key: 'datum', handy: 'r2', label: 'Datum', render: (w) => datum(w.datum) },
+          { key: 'lieferant', handy: 'l1', label: 'Lieferant', render: (w) => w.lieferant?.name },
+          { key: 'lieferschein_nr', handy: 'l2', label: 'Beleg', render: (w) => <>{w.lieferschein_nr || w.rechnung_lieferant_nr}{w.beleg_format && <> <Badge color="blau">E-Rechnung</Badge></>}</> },
+          { key: 'pos', handy: 'weg', label: 'Pos.', align: 'r', render: (w) => w.wareneingang_position.length },
+          { key: 'summe', handy: 'r1', label: 'Summe EK', align: 'r', render: (w) => eur(w.wareneingang_position.reduce((s, p) => s + p.menge * p.ek_netto, 0)) },
         ]} />
         <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Wareneingänge" />
       </Card>
@@ -259,7 +260,7 @@ export function WareneingangDetail() {
           <div className="form">
             <SearchSelect label="Artikel hinzufügen" placeholder="Artikel suchen (Name, Nr., EAN) …" search={sucheArtikel}
               render={artikelText} onSelect={artikelHinzu} />
-            <div className="field"><span>&nbsp;</span><div className="actions"><Btn onClick={() => setScan(true)}>📷 Scannen</Btn><Btn onClick={() => setNeuArtikel({})}>+ Neuer Artikel</Btn></div></div>
+            <div className="field"><span>&nbsp;</span><div className="actions"><Btn onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn><Btn onClick={() => setNeuArtikel({})}>+ Neuer Artikel</Btn></div></div>
             <Field label="Lieferschein-PDF / Foto auslesen (Claude)">
               <input type="file" accept="application/pdf,image/*" disabled={busy}
                 onChange={(e) => e.target.files[0] && pdfAuslesen(e.target.files[0])} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon'
 import { Btn, Modal } from './ui'
 
 /**
@@ -84,7 +85,7 @@ export default function Scanner({ titel = 'Scannen', hinweis, onCode, onClose, b
       <div className="scanner"><video ref={video} muted playsInline /><div className="scanner-rahmen" /></div>
       <div className="muted" style={{ margin: '8px 0' }}>{status}{zuletzt && bleibOffen && <> · zuletzt: <b>{zuletzt}</b></>}</div>
       <div className="actions">
-        <Btn onClick={() => fotoRef.current?.click()}>📷 Foto statt Kamera</Btn>
+        <Btn onClick={() => fotoRef.current?.click()}><Icon name="kamera" /> Foto statt Kamera</Btn>
         <input ref={fotoRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fotoLesen(f) }} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); treffer(hand, true); setHand('') }} style={{ display: 'flex', gap: 6, marginTop: 10 }}>

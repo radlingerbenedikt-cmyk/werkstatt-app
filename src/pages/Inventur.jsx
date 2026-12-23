@@ -1,4 +1,5 @@
 import { zahlFeld, zahlLesen } from '../lib/zahl'
+import Icon from '../Icon'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -103,7 +104,7 @@ export function InventurDetail() {
         <Card title="Zählen">
           {!akt ? (
             <div className="halle-knoepfe zwei" style={{ alignItems: 'end' }}>
-              <Btn className="gross primary" onClick={() => setScan(true)}>📷 Scannen</Btn>
+              <Btn className="gross primary" onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn>
               <SearchSelect key={sk} label="oder Artikel suchen" search={sucheArtikel} render={artikelText} onSelect={waehlen} />
             </div>
           ) : (

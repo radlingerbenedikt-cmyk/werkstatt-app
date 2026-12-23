@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, useAction, useLoad } from './ui'
@@ -68,8 +69,8 @@ export default function ReifenAngebote({ kompakt }) {
           </div>
           {e.dringend && <Badge color="rot">dringend</Badge>}
           <div className="actions">
-            <Btn className="small" onClick={() => vorbereiten(e, 'mail')}>✉ Angebot</Btn>
-            {e.telefon && <Btn className="small" onClick={() => vorbereiten(e, 'whatsapp')}>💬 WhatsApp</Btn>}
+            <Btn className="small" onClick={() => vorbereiten(e, 'mail')}><Icon name="mail" /> Angebot</Btn>
+            {e.telefon && <Btn className="small" onClick={() => vorbereiten(e, 'whatsapp')}><Icon name="chat" /> WhatsApp</Btn>}
             {!e.angebot_am && <Btn className="small" onClick={() => run(() => erledigt(e))}>erledigt</Btn>}
           </div>
         </div>

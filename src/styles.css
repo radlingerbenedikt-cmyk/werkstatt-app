@@ -347,6 +347,19 @@ input.gross, textarea.gross { font-size: 1.15rem; padding: 12px; }
 /* Kennzeichen sieht immer aus wie ein echtes Schild */
 .kz { display: inline-block; font-family: 'DIN Alternate', 'Arial Narrow', Arial, sans-serif; font-weight: 700; font-size: 1.25rem; letter-spacing: .04em; color: #111; border: 2px solid #111; border-left: 10px solid #1d4ed8; border-radius: 5px; padding: 1px 8px; background: #fff; line-height: 1.25; }
 .kz.gross { font-size: 1.6rem; }
+.kz { white-space: nowrap; }
+.kz.klein { font-size: .98rem; letter-spacing: .03em; border-width: 1.5px; border-left-width: 7px; border-radius: 4px; padding: 0 6px; line-height: 1.35; }
+.fz-zelle { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.nur-handy { display: none; }
+/* Weitere Aktionen: am Computer alles offen, am Handy hinter einem Knopf */
+.weitere { display: contents; }
+.btn.weitere-knopf { display: none; }
+.toolbar.breit > input, .toolbar.breit > form { flex: 1 1 300px; }
+.btn .icon { flex: none; }
+:is(h1, h2, h3, dd, label, .link, .halle-tags, .hw, .badge, .muted) .icon { display: inline-block; vertical-align: -.2em; }
+.zeilen-knoepfe { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.halle-knoepfe > .breit:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.halle-karte > input + .halle-knoepfe, .halle-karte > .field + .halle-knoepfe { margin-top: 12px; }
 .zeile-zwischen { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .schritte { display: flex; gap: 4px; margin-bottom: 12px; }
 .schritte span { flex: 1; text-align: center; font-size: .76rem; font-weight: 600; padding: 6px 2px; border-bottom: 3px solid var(--line); color: var(--faint); }
@@ -1081,6 +1094,11 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .cockpit-schnell { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   .page-head .actions > .btn.small { flex: 0 1 auto; }
+  .page-head .actions > .btn.primary { order: -1; flex: 1 1 100%; }
+  .btn.weitere-knopf { display: inline-flex; order: 11; color: var(--muted); }
+  .weitere { display: none; }
+  .weitere.offen { display: flex; flex-wrap: wrap; gap: 8px; order: 12; width: 100%; }
+  .weitere.offen > .btn { flex: 1 1 auto; }
 
   /* Listen als Karten: nichts wird mehr abgeschnitten */
   .karten { overflow: visible; }
@@ -1099,6 +1117,24 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .karten .h-l2, .karten .h-r2 { grid-row: 2; }
   .karten .h-l3, .karten .h-r3 { grid-row: 3; }
   .karten .h-l4, .karten .h-r4 { grid-row: 4; }
+  .beschriftet { overflow: visible; }
+  .beschriftet table, .beschriftet tbody, .beschriftet tfoot { display: block; }
+  .beschriftet thead { display: none; }
+  .beschriftet tbody tr { display: grid; gap: 4px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .beschriftet tbody tr:last-child { border-bottom: 0; }
+  .beschriftet tbody td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .beschriftet tbody td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; color: var(--muted); }
+  .beschriftet tbody td:first-child { font-weight: 650; text-align: left; }
+  .beschriftet tbody td:first-child::before { display: none; }
+  .beschriftet .zelle { min-width: 0; }
+  .beschriftet tbody td:has(> .zelle:empty) { display: none; }
+  .beschriftet tbody td.leer { display: block; text-align: center; padding: 20px; font-weight: 400; }
+  .beschriftet tr.klick:hover td { background: none; box-shadow: none; }
+  .beschriftet tr.klick:active { background: var(--surface-2); }
+  .karten .h-r12 { grid-row: 1 / span 3; }
+  .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .karten .h-l3.r, .karten .h-l4.r { text-align: left; }
+  .nur-handy { display: inline; }
   .karten .h-l1 { font-weight: 650; font-size: 1rem; }
   .karten .h-l3, .karten .h-l4, .karten .h-r2, .karten .h-r3 { color: var(--muted); }
 }

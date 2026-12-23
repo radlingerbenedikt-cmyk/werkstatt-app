@@ -170,6 +170,27 @@ export function Badge({ color = 'grau', children }) {
   return <span className={`badge ${color}`}>{children}</span>
 }
 
+/** Kennzeichen als Nummernschild. Ohne Kennzeichen steht der Ersatztext schlicht da. */
+export function Kennzeichen({ kz, ersatz = '–', groesse = 'klein' }) {
+  return kz ? <span className={`kz ${groesse}`}>{kz}</span> : <span className="nr">{ersatz}</span>
+}
+
+/** Schild und Modell, für Listen */
+export function FahrzeugZelle({ f }) {
+  if (!f) return '–'
+  const modell = [f.marke, f.modell].filter(Boolean).join(' ')
+  return <span className="fz-zelle">{f.kennzeichen && <Kennzeichen kz={f.kennzeichen} />}{modell && <span>{modell}</span>}</span>
+}
+
+/** Seltene Aktionen: am Computer normal sichtbar, am Handy hinter einem Knopf */
+export function WeitereAktionen({ children }) {
+  const [offen, setOffen] = useState(false)
+  return <>
+    <Btn className="weitere-knopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>{offen ? 'Weniger anzeigen' : 'Weitere Aktionen'}</Btn>
+    <div className={`weitere ${offen ? 'offen' : ''}`}>{children}</div>
+  </>
+}
+
 /** Technische Datenbankmeldungen in verständlichen Text übersetzen */
 export function fehlerText(e) {
   const msg = e?.message || String(e ?? '')
@@ -261,9 +282,10 @@ export function Txt({ f, set, k, label, rows = 3 }) {
 /** handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
 export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
   const karten = cols.some((c) => c.handy)
+  const beschriftet = !karten && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
   if (!rows) return null
   return (
-    <div className={`table-wrap ${karten ? 'karten' : ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
+    <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
           <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
@@ -276,8 +298,8 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot }) {
             <tr key={r.id ?? i} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
               onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r) } : undefined} className={onRow ? 'klick' : ''}>
               {cols.map((c) => (
-                <td key={c.key || c.label} className={[c.align, c.handy && `h-${c.handy}`].filter(Boolean).join(' ') || undefined}>
-                  {c.render ? c.render(r) : r[c.key]}
+                <td key={c.key || c.label} data-label={beschriftet && c.label ? c.label : undefined} className={[c.align, c.handy && `h-${c.handy}`].filter(Boolean).join(' ') || undefined}>
+                  {beschriftet ? <div className="zelle">{c.render ? c.render(r) : r[c.key]}</div> : c.render ? c.render(r) : r[c.key]}
                 </td>
               ))}
             </tr>

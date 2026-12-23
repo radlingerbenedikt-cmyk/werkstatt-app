@@ -166,7 +166,7 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(2)
   await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
   await knopf(seite, '✔ Fertig').click()
-  await expect(seite.getByText('✉ Kunde: abholbereit')).toBeVisible()
+  await expect(seite.getByText('Kunde: abholbereit')).toBeVisible()
   await knopf(seite, 'Rechnung erstellen').click()
   await expect(seite).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}$/)
   wert.rechnung = seite.url().split('/').pop()

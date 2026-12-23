@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon'
 import { supabase, q } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, In, Loading, Modal, Sel, Txt, useAction, useDialog, useForm, useLoad } from './ui'
@@ -44,7 +45,7 @@ export default function Unfallakte({ auftrag, positionen = [] }) {
     </>}
     {d.doks.map((x) => <div key={x.id} className="dok-zeile"><span><b>{x.titel}</b> <span className="muted">{datumZeit(x.unterschrieben_am || x.erstellt_am)}</span> {x.widerrufen_am ? <Badge color="rot">widerrufen</Badge> : x.unterschrieben_am ? <Badge color="gruen">unterschrieben</Badge> : braucht(x) ? <Badge color="gelb">Unterschrift fehlt</Badge> : null}</span>
       <span className="actions"><Btn className="small" disabled={busy} onClick={() => run(async () => setPdf({ bytes: await bauen(x), titel: x.titel }))}>PDF</Btn>
-        {!x.widerrufen_am && <Btn className="small" onClick={() => setMail(x)}>✉ Senden</Btn>}
+        {!x.widerrufen_am && <Btn className="small" onClick={() => setMail(x)}><Icon name="mail" /> Senden</Btn>}
         {!x.unterschrieben_am && braucht(x) && <Btn className="small" variant="primary" onClick={() => setNeu({ dokument: x, vorlage: d.vorlagen.find((v) => v.id === x.vorlage_id), text: x.text, fehlt: [] })}>Unterschreiben</Btn>}
         {!x.unterschrieben_am ? <Btn className="small" aria-label={`${x.titel} löschen`} onClick={async () => (await dialog.confirm(`„${x.titel}“ löschen?`, { ok: 'Löschen', danger: true })) && run(async () => { await q(supabase.from('dokument').delete().eq('id', x.id)); state.reload() })}>🗑</Btn>
           : !x.widerrufen_am && <Btn className="small" onClick={async () => (await dialog.confirm(`„${x.titel}“ als widerrufen markieren? Das lässt sich nicht rückgängig machen.`, { ok: 'Widerrufen', danger: true })) && run(async () => { await q(supabase.from('dokument').update({ widerrufen_am: new Date().toISOString() }).eq('id', x.id)); state.reload() })}>Widerruf</Btn>}</span></div>)}

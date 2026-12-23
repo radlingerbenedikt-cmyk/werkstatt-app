@@ -1,4 +1,5 @@
 import { ausleseFehler } from '../lib/auslesen'
+import Icon from '../Icon'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -120,7 +121,7 @@ export default function Posteingang() {
         {demoMode && <Btn onClick={beispielLieferschein} disabled={busy}>Beispiel-Lieferschein mit FIN</Btn>}
         {!demoMode && <Btn onClick={automatisch} disabled={busy}>🤖 Automatisch einordnen</Btn>}
         <Btn onClick={() => nav('/teile-zuordnen')}>Teile zuordnen</Btn>
-        <Btn variant="primary" onClick={abrufen} disabled={busy}>📥 Postfach abrufen</Btn>
+        <Btn variant="primary" onClick={abrufen} disabled={busy}><Icon name="posteingang" /> Postfach abrufen</Btn>
       </>}>
       <SmartOffice belege={state.data || []} />
       {abrufbericht && <Card title="Letzter Postfachabruf">
