@@ -7,6 +7,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import PdfViewer from '../PdfViewer'
+import AblaufLeiste from '../AblaufLeiste'
 import MailModal from '../MailVersand'
 import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
 import { falls } from '../lib/ladefehler'
@@ -249,8 +250,8 @@ export function RechnungDetail() {
     <Page back="/rechnungen"
       title={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf`}
       sub={fest
-        ? <>{datum(r.rechnungsdatum)} · {r.kunde.anzeigename} · festgeschrieben {datumZeit(r.festgeschrieben_am)} von {r.festgeschrieben_von}</>
-        : <>{r.kunde.anzeigename}{r.auftrag && ` · aus Auftrag ${r.auftrag.auftragsnr}`}</>}
+        ? <>{datum(r.rechnungsdatum)} · {r.kunde.anzeigename} · festgeschrieben {datumZeit(r.festgeschrieben_am)} von {r.festgeschrieben_von}{r.auftrag && <> · <a href={`#/auftraege/${r.auftrag_id}`}>Auftrag {r.auftrag.auftragsnr}</a></>}</>
+        : <>{r.kunde.anzeigename}{r.auftrag && <> · aus <a href={`#/auftraege/${r.auftrag_id}`}>Auftrag {r.auftrag.auftragsnr}</a></>}</>}
       actions={<>
         <Btn onClick={() => pdf(true)} disabled={busy}>{fest ? 'PDF ansehen' : 'Vorschau'}</Btn>
         {fest && <Btn onClick={() => setMail(r.typ === 'storno' ? 'storno' : 'rechnung')} disabled={busy}><Icon name="mail" /> Per E-Mail senden</Btn>}
@@ -265,6 +266,13 @@ export function RechnungDetail() {
         {!fest && <Btn variant="primary" onClick={festschreiben} disabled={busy || !pos.length}>Festschreiben</Btn>}
       </>}>
 
+      {r.auftrag && r.typ === 'rechnung' && !storno && <AblaufLeiste weg={!fest
+        ? { stand: 3, text: 'Positionen und Preise prüfen, dann festschreiben.' }
+        : offen > 0
+          ? { stand: 4, text: versand.some((v) => v.art === 'rechnung') ? 'Die Rechnung ist verschickt. Sobald das Geld da ist, die Zahlung erfassen.' : 'Rechnung verschicken oder ausdrucken. Wird gleich bezahlt, die Zahlung erfassen.' }
+          : { stand: 5, text: 'Bezahlt. Hier ist alles erledigt.' }}>
+        {fest && offen <= 0 && <a href="#/auftraege">Zu den offenen Aufträgen</a>}
+      </AblaufLeiste>}
       {storno && <div className="hinweis">Diese Rechnung wurde storniert durch <a href={`#/rechnungen/${storno.id}`}>{storno.rechnungsnr}</a>.</div>}
       {original && <div className="info">Storno zu <a href={`#/rechnungen/${original.id}`}>{original.rechnungsnr}</a> · Grund: {r.storno_grund}</div>}
       {fest && xmlFehlt.length > 0 && r.kunde.typ === 'gewerbe' && (

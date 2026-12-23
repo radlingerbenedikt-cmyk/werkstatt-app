@@ -167,6 +167,9 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
   await knopf(seite, '✔ Fertig').click()
   await expect(seite.getByText('Kunde: abholbereit')).toBeVisible()
+  // Der orange Knopf ist immer der nächste Schritt
+  await expect(seite.locator('.ablauf [aria-current=step]')).toHaveText('Rechnung')
+  await expect(seite.locator('.page-head .btn.primary')).toHaveText('Rechnung erstellen')
   await knopf(seite, 'Rechnung erstellen').click()
   await expect(seite).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}$/)
   wert.rechnung = seite.url().split('/').pop()
@@ -234,6 +237,7 @@ test('B7 Teilzahlung, Rest und Storno', async () => {
     await expect(seite.locator('tbody tr', { hasText: art === 'bar' ? 'Bar' : 'Karte' })).toBeVisible()
   }
   await expect(knopf(seite, 'Zahlung erfassen')).toHaveCount(0)
+  await expect(seite.locator('.ablauf')).toContainText('Bezahlt. Hier ist alles erledigt.')
   await knopf(seite, 'Stornieren').click()
   await dialog(seite).getByLabel('Stornogrund').fill('Testfall')
   await dialog(seite).getByRole('button', { name: /OK|Stornieren|Weiter|Speichern/ }).last().click()

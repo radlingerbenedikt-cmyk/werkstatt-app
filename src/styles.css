@@ -1165,3 +1165,14 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .sicherheits-check ul { margin: 0 0 12px; padding-left: 18px; }
 .sicherheits-check li { padding: 4px 0; overflow-wrap: anywhere; }
 .sicherheits-check small { display: block; color: var(--muted); }
+
+/* Weg des Auftrags: Annahme bis bezahlt */
+.ablauf { margin-bottom: 16px; }
+.ablauf ol { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.ablauf li { flex: 1; min-width: 0; padding: 0 2px 7px; border-bottom: 4px solid var(--line-strong); color: var(--muted); font-size: .86rem; font-weight: 600; }
+.ablauf li.erledigt { border-color: var(--ok); color: var(--ok-text); }
+.ablauf li.jetzt { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.ablauf p { margin: 9px 2px 0; }
+.ablauf-filter { margin-bottom: 14px; }
+#positionen { scroll-margin-top: 16px; }
+@media (max-width: 420px) { .ablauf li { font-size: .78rem; } }

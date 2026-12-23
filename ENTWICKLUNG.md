@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 481 – Der nächste Schritt ist immer klar
+- `src/lib/ablauf.js`: Stand und nächster Schritt eines Auftrags (Annahme, Arbeit, Fertig, Rechnung, Bezahlt), getestet in `tests/ablauf.test.js`.
+- Auftrag und zugehörige Rechnung zeigen dieselbe Leiste (`AblaufLeiste`). Der orange Knopf ist der nächste Schritt, alles andere bleibt erreichbar.
+- Ist der offene Betrag nicht bekannt (Störung, kein Recht), steht dort nie „bezahlt“.
+- Auftragsliste: Knöpfe „Annahme offen“, „In Arbeit“, „Abrechnen“ mit Anzahl.
+- Rechnung und Auftrag sind gegenseitig verlinkt.
+
 ## Stand 480 – Oberfläche aufgeräumt
 - Kennzeichen als Nummernschild in Aufträgen, Rechnung, Kunde, Check-in, Halle und Übersicht (`Kennzeichen`, `FahrzeugZelle` in `ui.jsx`).
 - Handy: Tabellen ab vier Spalten ohne eigene `handy`-Anordnung werden automatisch zu beschrifteten Karten. Hauptaktion steht oben in voller Breite, seltene Aktionen stecken in `WeitereAktionen`.
