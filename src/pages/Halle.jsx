@@ -24,7 +24,8 @@ import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
 import ZusatzKarte from '../ZusatzKarte'
-import { useGebucht } from '../ScanAnbieter'
+import { useGebucht, useScan } from '../ScanAnbieter'
+import { autoFinden, codeLesen } from '../lib/speisekarte'
 import { DurchsichtKarte } from '../Durchsicht'
 import Icon, { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
@@ -44,8 +45,11 @@ export default function Halle() {
   const [run] = useAction()
   const [scan, setScan] = useState(false)
   const [info, setInfo] = useState(null)
+  const { scan: buchen, laden: autosLaden } = useScan()
   const gescannt = (code) => run(async () => {
-    const c = code.trim()
+    const c = code.trim(), art = codeLesen(c)?.art
+    if (art === 'buehne') { const { autos, buehnen } = await autosLaden(); return nav(`/halle/${autoFinden(codeLesen(c), autos, buehnen).id}`) }
+    if (art === 'karte' || art === 'befehl' || art === 'probe') { buchen(c); return false }
     if (/^EL-/i.test(c)) {
       const e = (await q(supabase.from('reifeneinlagerung').select('*, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)').eq('einlagerungsnr', c.toUpperCase()).limit(1)))[0]
       if (!e) throw new Error(`Einlagerung ${c} nicht gefunden`)
@@ -111,7 +115,7 @@ export default function Halle() {
         <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
       </div>
       <Meldungsliste />
-      {scan && <Scanner titel="Scannen" hinweis="Reifenetikett (QR), Barcode eines Teils oder Auftragsnummer" onClose={() => setScan(false)} onCode={gescannt} />}
+      {scan && <Scanner titel="Scannen" hinweis="Bühne, Speisekarte, Reifenetikett, Teil oder Auftrag" onClose={() => setScan(false)} onCode={gescannt} />}
       {info && <Modal title={info.art === 'reifen' ? `Reifen ${info.e.einlagerungsnr}` : info.a.bezeichnung} onClose={() => setInfo(null)}
         footer={<><Btn onClick={() => { setInfo(null); setScan(true) }}>Nächster Scan</Btn><Btn variant="primary" onClick={() => setInfo(null)}>OK</Btn></>}>
         {info.art === 'reifen' ? (
@@ -192,6 +196,7 @@ export function HalleAuftrag() {
   const [paket, setPaket] = useState(false)
   const [diktat, setDiktat] = useState(false)
   const [scanTeil, setScanTeil] = useState(false)
+  const { scan: buchen } = useScan()
   const [uhrKey, setUhrKey] = useState(0)
   const [frKey, setFrKey] = useState(0)
   const state = useLoad(() => mitCache(`halle-auftrag-${id}`, async () => {
@@ -323,13 +328,14 @@ export function HalleAuftrag() {
         {offen && <div className="halle-knoepfe" style={{ marginTop: 10 }}>
           <Btn className="gross primary" onClick={() => setDiktat(true)}><Icon name="mikro" /> Positionen diktieren</Btn>
           <div className="halle-knoepfe zwei" style={{ margin: 0 }}>
-            <Btn className="gross" onClick={() => setScanTeil(true)}><Icon name="kamera" /> Teil scannen</Btn>
+            <Btn className="gross" onClick={() => setScanTeil(true)}><Icon name="kamera" /> Teil oder Arbeit scannen</Btn>
             <Btn className="gross" onClick={() => setPaket(true)}>+ Paket</Btn>
           </div>
         </div>}
         {diktat && <DiktatPositionen auftragId={id} kundeId={a.kunde_id} onClose={() => setDiktat(false)} onDone={state.reload} />}
-        {scanTeil && <Scanner titel="Teil scannen" hinweis="Barcode auf der Verpackung – kommt direkt in den Auftrag." bleibOffen onClose={() => setScanTeil(false)}
+        {scanTeil && <Scanner titel="Teil oder Arbeit scannen" hinweis="Packung oder Speisekarte in den Rahmen halten, kommt direkt in den Auftrag." bleibOffen onClose={() => setScanTeil(false)}
           onCode={(c) => run(async () => {
+            if (codeLesen(c)?.art === 'karte') { buchen(c, a); return false }
             const ar = await artikelZuCode(supabase, q, c)
             if (!ar) throw new Error(`Kein Artikel mit Code ${c}`)
             const da = await q(supabase.from('auftragsposition').select('id, pos, artikel_id, menge').eq('auftrag_id', id))

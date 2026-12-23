@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 488 – Scannen in der Halle versteht Bühne und Speisekarte
+- „Scannen“ in der Halle: Aufkleber der Bühne öffnet das Auto dort, Nummern gehen an das aktuelle Auto. Im Hallen-Auftrag nimmt „Teil oder Arbeit scannen“ auch Kartennummern (`S-12`).
+- `NACHTPLAN.md`: Regeln, offene Schritte und Rückkehrpunkte (`stand-NNN` als git-Tag).
+
 ## Stand 487 – Speisekarte und Scannen
 - **Speisekarte = Pakete mit Nummer** (`paket.nr` 1–999, `paket.gruppe`), Migration `099_speisekarte.sql`. Vorschläge in `src/lib/speisekarte.js`, übernehmbar unter „Speisekarte & Pakete“.
 - **Zuordnung ohne geöffneten Auftrag:** Aufkleber an der Bühne (`B-…`, das Auto kommt aus dem Bühnenplan), Strichcode auf dem Annahmeblatt (`AU-…`), Kennzeichen, Antippen; sonst das Auto, an dem man eingestempelt ist. Ein gescanntes Auto gilt 5 Minuten nach dem letzten Scan. Ohne Auto werden Scans gemerkt.

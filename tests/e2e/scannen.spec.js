@@ -64,3 +64,22 @@ test('Speisekarte: Nummer vergeben, doppelte abweisen, drucken', async ({ page }
   await page.getByRole('dialog').getByRole('button', { name: /speichern|herunterladen/i }).first().click()
   expect((await laden).suggestedFilename()).toBe('Speisekarte.pdf')
 })
+
+test('Halle: Bühnen-Aufkleber öffnet das Auto, Nummer von der Karte landet im Auftrag', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await gehe(page, '/halle')
+  const code = page.getByRole('dialog').getByLabel('Code')
+  await page.getByRole('button', { name: 'Scannen', exact: true }).click()
+  await code.fill('B-FFFFFFFF'); await code.press('Enter')
+  await expect(page.locator('.toast.err').last()).toContainText('neuen Aufkleber')
+  // Der Code des Aufklebers kommt aus der Kennung der Bühne, auf der RO-MM 123 steht
+  const id = await page.locator('[data-ziel]', { hasText: 'RO-MM 123' }).first().getAttribute('data-ziel')
+  const uuid = /[0-9a-f]{8}-[0-9a-f-]{27}/.exec(id)[0]
+  await page.getByRole('button', { name: 'Scannen', exact: true }).click()
+  await code.fill(`B-${uuid.slice(0, 8)}`); await code.press('Enter')
+  await expect(page).toHaveURL(/#\/halle\/[0-9a-f-]{36}$/)
+  await page.getByRole('button', { name: /Teil oder Arbeit scannen/ }).click()
+  await code.fill('S-70'); await code.press('Enter')
+  await expect(page.locator('.pos-zeile', { hasText: 'Wasserablauf gereinigt' })).toHaveCount(1)
+})
