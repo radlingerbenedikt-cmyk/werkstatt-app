@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
 import { supabase, q, rpc, demoMode } from '../supabase'
-import { Badge, Btn, Card, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad, useToast } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datum, eur } from '../lib/format'
 import { leseKontoauszug, vorschlaegeAusgang, vorschlaegeEingang, sichereZuordnungen } from '../lib/bankimport'
 
-async function laden() {
+async function laden(max) {
   const [umsaetze, offene, eingang, skonto] = await Promise.all([
     q(supabase.from('bankumsatz').select('*, rechnung(rechnungsnr), wareneingang(nummer, rechnung_lieferant_nr)')
-      .order('buchungsdatum', { ascending: false }).order('id', { ascending: false }).limit(1000)),
+      .order('buchungsdatum', { ascending: false }).order('id', { ascending: false }).limit(max)),
     q(supabase.from('v_offene_posten').select('*')),
     q(supabase.from('v_eingangsrechnungen').select('*').eq('status', 'gebucht').eq('bezahlt', false)),
     q(supabase.from('v_skonto').select('id, zahlbetrag')).catch(() => []),
@@ -24,7 +24,8 @@ export default function Bank() {
   const [term, setTerm] = useState('')
   const [waehle, setWaehle] = useState(null)
   const dateiRef = useRef()
-  const state = useLoad(laden)
+  const [max, setMax] = useState(1000)
+  const state = useLoad(() => laden(max), [max])
   const d = state.data
 
   const mitVorschlag = (d?.umsaetze || []).map((u) => {
@@ -174,6 +175,7 @@ export default function Bank() {
                 {u.status !== 'offen' && <Btn className="small" onClick={() => aufheben(u)} disabled={busy}>{u.status === 'ignoriert' ? 'Wieder öffnen' : 'Aufheben'}</Btn>}
               </div>) },
           ]} />
+          <AeltereLaden anzahl={d.umsaetze.length} max={max} setMax={setMax} was="Umsätze" />
         </Card>
         <p className="muted">
           So exportierst du den Auszug: im Online-Banking unter Umsätze → Export → <b>CAMT (XML)</b> oder <b>CSV</b>.

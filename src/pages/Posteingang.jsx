@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad } from '../ui'
 import { neuesAktualisieren } from '../lib/neues'
 import { datumZeit } from '../lib/format'
 import { leseERechnungDatei } from '../lib/erechnung-import'
@@ -23,14 +23,15 @@ export default function Posteingang() {
   const [abrufbericht, setAbrufbericht] = useState(null)
   const [suche, setSuche] = useState('')
   const [alle, setAlle] = useState(false)
+  const [max, setMax] = useState(200)
   const neuLaden = () => { state.reload(); neuesAktualisieren().catch(() => {}) }   // Zahl im Menü sofort anpassen
   const [importDaten, setImportDaten] = useState(null)
   const [ansicht, setAnsicht] = useState(null)
   const state = useLoad(() => {
-    let s = supabase.from('posteingang').select('id, absender, betreff, empfangen_am, dateiname, mime_typ, groesse, sha256, status, wareneingang_id, notiz').order('empfangen_am', { ascending: false }).limit(200)
+    let s = supabase.from('posteingang').select('id, absender, betreff, empfangen_am, dateiname, mime_typ, groesse, sha256, status, wareneingang_id, notiz').order('empfangen_am', { ascending: false }).limit(max)
     if (!alle) s = s.eq('status', 'neu')
     return q(s)
-  }, [alle])
+  }, [alle, max])
 
   const laden = async (p) => q(supabase.from('posteingang').select('*').eq('id', p.id).single())
   const abrufen = () => run(async () => {
@@ -67,7 +68,7 @@ export default function Posteingang() {
       if (grund) throw new Error(grund)
       return data
     }
-    const r = await einordnen({ db: supabase, lesen, max: 20, nochmal: true })
+    const r = await einordnen({ db: supabase, lesen, max: 20, nochmal: true, zeitMs: Infinity })
     setAbrufbericht((b) => ({ ...(b || {}), einordnen: r }))
     neuLaden()
   })
@@ -140,6 +141,7 @@ export default function Posteingang() {
             {p.status === 'neu' && <><Btn className="small" variant="primary" disabled={busy} onClick={() => importieren(p)}>Importieren</Btn><Btn className="small" disabled={busy} onClick={() => ignorieren(p)}>Ignorieren</Btn></>}
           </span> },
         ]} />
+        <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Belege" />
       </Card>
       <p className="muted" style={{ fontSize: '.85rem' }}>Lass Lieferanten ihre Rechnungen an eine eigene Adresse schicken (z. B. rechnung@deine-firma.de). Die App holt alle PDF- und XML-Anhänge ab; E-Rechnungen werden direkt eingelesen, normale PDFs per KI. Die Original-Anhänge bleiben gespeichert und unveränderbar (GoBD).</p>
       {importDaten && <ERechnungImport daten={importDaten} onClose={() => setImportDaten(null)}

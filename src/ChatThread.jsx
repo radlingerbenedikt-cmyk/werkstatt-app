@@ -23,6 +23,8 @@ const zeit = (d) => {
   return t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
+const MAX = 300   // die neuesten; ältere bleiben gespeichert
+
 /** Ein Gesprächsverlauf: Kunden-Chat (kanal 'kunde') oder Team-Chat (kanal 'team', optional zu einem Auftrag) */
 export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360, onGesendet }) {
   const { firma } = useFirma()
@@ -34,11 +36,11 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
   const box = useRef()
 
   const laden = async () => {
-    let s = supabase.from('nachricht').select('*').eq('kanal', kanal).order('erstellt_am').limit(300)
+    let s = supabase.from('nachricht').select('*').eq('kanal', kanal).order('erstellt_am', { ascending: false }).limit(MAX)
     if (kanal === 'kunde') s = s.eq('kunde_id', kunde.id)
     else s = auftragId ? s.eq('auftrag_id', auftragId) : s.is('auftrag_id', null)
     try {
-      const l = await q(s)
+      const l = (await q(s)).reverse()
       setListe(l)
       if (kanal === 'kunde' && l.some((n) => n.von === 'kunde' && !n.gelesen_am)) {
         await q(supabase.from('nachricht').update({ gelesen_am: new Date().toISOString() }).eq('kunde_id', kunde.id).eq('von', 'kunde').is('gelesen_am', null))
@@ -47,14 +49,15 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
     } catch { setListe((x) => x || []) }
   }
   useEffect(() => { laden(); const t = setInterval(laden, 8000); return () => clearInterval(t) }, [kanal, kunde?.id, auftragId]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [liste?.length, wartend.length])
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [liste?.at(-1)?.id, wartend.length])
 
   const senden = () => run(async () => {
     const t = text.trim()
     if (!t) return
     const n = { id: crypto.randomUUID(), kanal, kunde_id: kanal === 'kunde' ? kunde.id : null, auftrag_id: auftragId, von: 'werkstatt', text: t }
     setText('')
-    const r = await versuche('nachricht', n, 'Nachricht')
+    let r
+    try { r = await versuche('nachricht', n, 'Nachricht') } catch (e) { setText((x) => x || t); throw e }   // nichts verloren, wenn das Senden scheitert
     if (r.offline) setWartend((w) => [...w, { ...n, erstellt_am: new Date().toISOString(), wartet: true }])
     else await laden()
     if (kanal === 'kunde' && mail && kunde.email && !r.offline) {
@@ -76,6 +79,7 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
       <div className="chat-verlauf" ref={box} style={{ maxHeight: hoehe }}>
         {liste === null && <div className="muted">Lädt …</div>}
         {liste && !alle.length && <div className="muted chat-leer">{kanal === 'kunde' ? 'Noch keine Nachrichten. Der Kunde sieht sie in seinem Portal.' : 'Noch nichts geschrieben.'}</div>}
+        {liste?.length >= MAX && <div className="muted chat-leer">Hier stehen die neuesten {MAX} Nachrichten.</div>}
         {alle.map((n) => (
           <div key={n.id} className={`blase ${n.von === 'werkstatt' ? 'ich' : 'du'}`}>
             {(kanal === 'team' || n.von === 'kunde') && <div className="blase-autor">{n.von === 'kunde' ? (n.autor || kunde?.anzeigename) : autorName(n.autor)}</div>}

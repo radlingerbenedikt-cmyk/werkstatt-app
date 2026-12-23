@@ -100,7 +100,7 @@ export function WareneingangDetail() {
       q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')),
       q(supabase.from('posteingang').select('id, dateiname, absender, empfangen_am').eq('wareneingang_id', id)).catch(() => []),
       q(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, termin, fahrzeug(kennzeichen, marke, modell), kunde(anzeigename)')
-        .in('status', ['angenommen', 'in_arbeit', 'fertig']).order('erstellt_am', { ascending: false }).limit(200)),
+        .in('status', ['angenommen', 'in_arbeit', 'fertig']).order('erstellt_am', { ascending: false }).limit(1000)),
     ])
     const zuordnungen = pos.length ? await q(supabase.from('auftragsposition')
       .select('id, menge, auftrag_id, wareneingang_position_id, auftrag(auftragsnr, status)')
@@ -218,7 +218,7 @@ export function WareneingangDetail() {
               <div style={{ flex: 1 }}><b>{p.dateiname}</b><div className="muted" style={{ fontSize: '.85rem' }}>{p.absender} · {datum(p.empfangen_am)}</div></div>
               <div className="actions">
                 <Btn className="small" onClick={() => run(async () => setPostPdf(new Uint8Array(await (await postBeleg(p)).arrayBuffer())))}>Ansehen</Btn>
-                {offen && <Btn className="small" variant="primary" onClick={() => run(async () => pdfAuslesen(await postBeleg(p)))}>Per KI auslesen</Btn>}
+                {offen && <Btn className="small" variant="primary" disabled={busy} onClick={() => run(async () => pdfAuslesen(await postBeleg(p)))}>Per KI auslesen</Btn>}
               </div>
             </div>
           ))}
@@ -283,7 +283,7 @@ export function WareneingangDetail() {
           { key: 'sum', label: 'Summe', align: 'r', render: (p) => eur(p.menge * p.ek_netto) },
           { key: 'auftrag', label: 'Für Auftrag', render: (p) => <div className="we-zuordnung">
             {zuVon(p).map((z) => <span key={z.id} className="we-chip">{auftragName(z.auftrag_id, z.auftrag?.auftragsnr)} · {num(z.menge)}
-              {['angenommen', 'in_arbeit', 'fertig'].includes(z.auftrag?.status) && <button type="button" className="we-chip-x" aria-label="Zuordnung entfernen" onClick={() => zuordnungLoesen(z)}>×</button>}</span>)}
+              {['angenommen', 'in_arbeit', 'fertig'].includes(z.auftrag?.status) && <button type="button" className="we-chip-x" disabled={busy} aria-label="Zuordnung entfernen" onClick={() => zuordnungLoesen(z)}>×</button>}</span>)}
             {rest(p) > 0 ? <Btn className="small" onClick={() => setZuordnen(p)} disabled={busy}>→ Auftrag{zuVon(p).length ? ` (${num(rest(p))} übrig)` : ''}</Btn>
               : <Badge color="gruen">komplett verteilt</Badge>}
           </div> },

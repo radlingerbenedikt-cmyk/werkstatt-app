@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 471 – Listen, die still abgeschnitten waren
+- **Chat (ernst):** Geladen wurden die *ältesten* 300 Nachrichten. Ab der 301. wäre im Team- und Kundenchat keine neue mehr erschienen. Jetzt die neuesten 300. Scheitert das Senden, bleibt der getippte Text stehen. Ungelesenes wird in der Gesprächsliste immer angezeigt, egal wie alt.
+- **Kundenbonus:** Suchfeld statt Auswahlliste, die nach 500 Kunden endete.
+- **Leitstand:** fällige HU-Termine, Wartungsziele, offene Posten und Material vollständig (vorher höchstens 500 Fahrzeuge bzw. 1000 Zeilen), offene Aufträge bis 1000.
+- **Lagercontrolling, Kundenwert, Leistungswert, CRM:** rechnen bis 20 000 Zeilen, vorher war bei 1000 Schluss.
+- **Kundenakte, Dokumente, Posteingang, Bank:** „Ältere laden“.
+- Sieben Knöpfe (neue Leistung, neuer Platz, Betriebsruhe, KI-Auslesen, Zuordnung lösen, Position verschieben) sind während des Speicherns gesperrt.
+- Praxisfall E2.
+
 ## Stand 470 – Push nur an Mitarbeiter, Belege bleiben nicht liegen
 - **Gefunden (Datenschutz):** Beim Sperren eines Kontos blieb das Handy als Push-Empfänger eingetragen und hätte weiter Kundennamen, Kennzeichen und Beträge bekommen. Betraf nur Installationen mit eingerichtetem Push.
 - **Migration 093:** Jedes Gerät gehört fest zu einem Konto. Sperren oder „auf allen Geräten abmelden“ meldet es ab. `push-senden` fragt die Empfänger über `push_empfaenger()` ab (kein gelöschtes Konto, nichts während der Notsperre).

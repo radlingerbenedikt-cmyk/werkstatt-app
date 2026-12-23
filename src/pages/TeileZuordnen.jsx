@@ -31,7 +31,7 @@ export default function TeileZuordnen() {
     const [teile, auftraege] = await Promise.all([
       rpc('teile_offen'),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, kundenwunsch, fahrzeug(kennzeichen, marke, modell, fin), kunde(anzeigename), auftragsposition(id, bezeichnung, menge, einheit, wareneingang_position_id)')
-        .in('status', ['angenommen', 'in_arbeit', 'fertig']).order('termin', { ascending: true, nullsFirst: false }).limit(200)),
+        .in('status', ['angenommen', 'in_arbeit', 'fertig']).order('termin', { ascending: true, nullsFirst: false }).limit(1000)),
     ])
     return { teile: Array.isArray(teile) ? teile : [], auftraege }
   }, [])

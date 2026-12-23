@@ -118,8 +118,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       <Table rows={sortiert} empty="Noch keine Positionen" cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
           <span style={{ whiteSpace: 'nowrap' }}>
-            <button className="link" onClick={() => verschieben(p, -1)} title="nach oben">▲</button>
-            <button className="link" onClick={() => verschieben(p, 1)} title="nach unten">▼</button>
+            <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben">▲</button>
+            <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span> : (
           <input defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} style={{ minWidth: 220 }}

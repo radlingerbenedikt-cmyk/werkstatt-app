@@ -60,7 +60,7 @@ export default function Halle() {
   const state = useLoad(() => mitCache('halle', async () => {
     const [auftraege, freigaben, plaetze] = await Promise.all([
       q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, abholung, kundenwunsch, schluessel_fach, unterschrieben_am, benachrichtigt_am, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)')
-        .in('status', OFFEN).not('fahrzeug_id', 'is', null).order('termin', { ascending: true, nullsFirst: false }).limit(200)),
+        .in('status', OFFEN).not('fahrzeug_id', 'is', null).order('termin', { ascending: true, nullsFirst: false }).limit(1000)),
       q(supabase.from('freigabe').select('auftrag_id, status, entschieden_am').in('status', ['offen', 'freigegeben', 'abgelehnt']).gte('erstellt_am', new Date(Date.now() - 14 * 86400000).toISOString())),
       q(supabase.from('hebebuehne').select('id, name, art, aktiv').eq('aktiv', true).order('sort')),
     ])

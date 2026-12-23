@@ -511,3 +511,46 @@ test('E1 Großer Betrieb: über 1000 Fahrzeuge, keines fehlt', async ({ browser 
   expect(s.protokoll).toEqual([]); expect(g.f).toEqual([])
   await g.k.close()
 })
+
+test('E2 Langer Chat, viele Kunden, viele Aufträge: Neues bleibt sichtbar, nichts geht verloren', async ({ browser }) => {
+  const K = '00000000-0000-0000-00e1-000000000001'
+  await s.sql(`insert into nachricht (kanal, kunde_id, von, autor, text, erstellt_am, gelesen_am) select 'kunde', '${K}', 'kunde', 'Großkunde', 'Verlauf ' || i, now() - interval '1 day' + i * interval '1 minute', now() from generate_series(1, 320) i`)
+  await s.sql("insert into kunde (nachname) select 'Reihe ' || lpad(i::text, 4, '0') from generate_series(1, 620) i")
+  await s.sql(`insert into auftrag (kunde_id, kundenwunsch, annahme_am) select '${K}', 'Menge ' || i, now() - i * interval '1 day' from generate_series(1, 35) i`)
+  const g = await neuesGeraet(browser)
+  await anmelden(g.p, CHEF)
+
+  // Chat: die neuesten Nachrichten, nicht die ältesten
+  await gehe(g.p, `/chat?kunde=${K}`)
+  await expect(g.p.getByText('Verlauf 320', { exact: true }).last()).toBeVisible()
+  await expect(g.p.getByText('Hier stehen die neuesten 300 Nachrichten.')).toHaveCount(1)
+  // Senden scheitert: Der Text bleibt stehen und geht beim zweiten Mal genau einmal raus
+  await g.p.route('**/rest/v1/nachricht*', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Störung"}' }) : r.fallback()))
+  await g.p.getByLabel('Nachricht', { exact: true }).fill('Auto ist fertig')
+  await knopf(g.p, 'Senden').click()
+  await expect(g.p.locator('.toast.err')).toBeVisible()
+  await expect(g.p.getByLabel('Nachricht', { exact: true })).toHaveValue('Auto ist fertig')
+  await g.p.unroute('**/rest/v1/nachricht*')
+  await knopf(g.p, 'Senden').click()
+  await expect(g.p.locator('.blase-text', { hasText: 'Auto ist fertig' })).toBeVisible()
+  expect((await s.sql("select count(*)::int n from nachricht where text = 'Auto ist fertig'"))[0].n).toBe(1)
+
+  // Kundenbonus: jeder Kunde ist wählbar, nicht nur die ersten 500
+  await gehe(g.p, '/kundenbindung')
+  await g.p.getByRole('button', { name: /bonus/i }).first().click()
+  await g.p.getByLabel('Kunde', { exact: true }).fill('Reihe 0617')
+  await g.p.getByText('Reihe 0617').last().click()
+  await expect(g.p.getByText('0 Punkte')).toBeVisible()
+
+  // Kundenakte: ältere Aufträge nachladen
+  await gehe(g.p, `/kunden/${K}`)
+  await expect(g.p.getByText('Hier stehen nur die neuesten 30 Aufträge.')).toBeVisible()
+  await knopf(g.p, 'Ältere laden').first().click()
+  await expect(g.p.getByText('Hier stehen nur die neuesten')).toHaveCount(0)
+  await gehe(g.p, '/leitstand')
+  await expect(g.p.getByRole('heading', { name: 'Werkstatt-Leitstand' })).toBeVisible()
+  await expect(g.p.getByText('Nicht vollständig prüfbar: Fahrzeuge')).toHaveCount(0)
+  expect(s.protokoll).toEqual([])
+  expect(g.f.filter((x) => !/500/.test(x))).toEqual([])
+  await g.k.close()
+})

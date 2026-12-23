@@ -86,7 +86,11 @@ function KundenChats({ aktiv, waehlen }) {
   const [tick, setTick] = useState(0)
   const [neu, setNeu] = useState(false)
   const state = useLoad(async () => {
-    const n = await q(supabase.from('nachricht').select('kunde_id, von, text, gelesen_am, erstellt_am, kunde(id, anzeigename, kundennr, email, anrede, vorname, nachname, firmenname, portal_token, portal_bis)').eq('kanal', 'kunde').order('erstellt_am', { ascending: false }).limit(500))
+    // Die letzten Gespräche und dazu alles Ungelesene, egal wie alt
+    const lesen = () => supabase.from('nachricht').select('id, kunde_id, von, text, gelesen_am, erstellt_am, kunde(id, anzeigename, kundennr, email, anrede, vorname, nachname, firmenname, portal_token, portal_bis)').eq('kanal', 'kunde').order('erstellt_am', { ascending: false })
+    const [neueste, ungelesen] = await Promise.all([q(lesen().limit(500)), q(lesen().eq('von', 'kunde').is('gelesen_am', null))])
+    const da = new Set(neueste.map((x) => x.id))
+    const n = [...neueste, ...ungelesen.filter((x) => !da.has(x.id))]
     const m = new Map()
     for (const x of n) {
       if (!m.has(x.kunde_id)) m.set(x.kunde_id, { kunde: x.kunde, letzte: x, ungelesen: 0 })

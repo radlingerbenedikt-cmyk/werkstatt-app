@@ -14,13 +14,14 @@ import { werkstattaufgaben } from '../lib/werkstattaufgaben'
 import { werkstattassistent } from '../lib/werkstattassistent'
 import Kapazitaet from './Kapazitaet'
 import Workflow from './Workflow'
+const MAX_AUFTRAEGE = 1000   // offene Aufträge; alles andere wird vollständig gelesen
 const stunden = m => `${Math.floor(m/60)} h ${m%60} min`
 export default function Leitstand({userId}){
  const nav=useNavigate(), [filter,setFilter]=useState('alle')
  const state=useLoad(()=>mitCache('leitstand',async()=>{
-  const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(200))
+  const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(MAX_AUFTRAEGE))
   const zeiten=auftraege.length?await q(supabase.from('v_auftrag_zeit').select('auftrag_id,minuten,laeuft_seit').in('auftrag_id',auftraege.map(a=>a.id))):[]
-  const positionen=auftraege.length?await q(supabase.from('auftragsposition').select('auftrag_id,artikel_id,menge').in('auftrag_id',auftraege.map(a=>a.id)).order('id').limit(1000)):[]
+  const positionen=auftraege.length?await q(supabase.from('auftragsposition').select('auftrag_id,artikel_id,menge').in('auftrag_id',auftraege.map(a=>a.id)).order('id')):[]
   const ids=[...new Set(positionen.map(p=>p.artikel_id).filter(Boolean))]
   const artikel=[], bestand=[]
   for(let i=0;i<ids.length;i+=50){
@@ -31,13 +32,17 @@ export default function Leitstand({userId}){
   const freigaben=[], rechnungen=[]
   for(let i=0;i<auftraege.length;i+=50){
    const batch=auftraege.slice(i,i+50).map(a=>a.id)
-   freigaben.push(...await q(supabase.from('freigabe').select('id,auftrag_id,status,gueltig_bis').in('auftrag_id',batch).eq('status','offen').order('id').limit(1000)))
-   rechnungen.push(...await q(supabase.from('rechnung').select('id,auftrag_id,typ,status,storno_von_id').in('auftrag_id',batch).eq('status','festgeschrieben').order('id').limit(1000)))
+   freigaben.push(...await q(supabase.from('freigabe').select('id,auftrag_id,status,gueltig_bis').in('auftrag_id',batch).eq('status','offen').order('id')))
+   rechnungen.push(...await q(supabase.from('rechnung').select('id,auftrag_id,typ,status,storno_von_id').in('auftrag_id',batch).eq('status','festgeschrieben').order('id')))
   }
-  const posten=await q(supabase.from('v_offene_posten').select('id,rechnungsnr,zahlungsziel,offen,tage_ueberfaellig').limit(1000)).catch(()=>null)
-  const retouren=await q(supabase.from('retourenfall').select('status,frist').in('status',['offen','versandt']).limit(1000)).catch(()=>null)
-  const fahrzeuge=await q(supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum').eq('aktiv',true).order('id').limit(500)).catch(()=>null)
-  const wartung=await q(supabase.from('wartungsintervall').select('id,fahrzeug_id,arbeit,faellig_am,faellig_km').order('erstellt_am',{ascending:false}).order('id',{ascending:false}).limit(1000)).catch(()=>null)
+  const posten=await q(supabase.from('v_offene_posten').select('id,rechnungsnr,zahlungsziel,offen,tage_ueberfaellig')).catch(()=>null)
+  const retouren=await q(supabase.from('retourenfall').select('status,frist').in('status',['offen','versandt'])).catch(()=>null)
+  const wartung=await q(supabase.from('wartungsintervall').select('id,fahrzeug_id,arbeit,faellig_am,faellig_km').order('erstellt_am',{ascending:false}).order('id',{ascending:false})).catch(()=>null)
+  // Nur Autos, zu denen es etwas zu prüfen gibt: HU fällig oder Wartungsziel eingetragen
+  const auto=()=>supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum').eq('aktiv',true)
+  const mitZiel=[...new Set((wartung||[]).map(w=>w.fahrzeug_id))]
+  const fahrzeuge=await Promise.all([q(auto().lte('naechste_hu',isoDatum(new Date(Date.now()+31*86400000)))),mitZiel.length?q(auto().in('id',mitZiel)):[]])
+   .then(l=>[...new Map(l.flat().map(a=>[a.id,a])).values()]).catch(()=>null)
   return {auftraege,zeiten,positionen,artikel,bestand,freigaben,rechnungen,posten,retouren,fahrzeuge,wartung,stand:new Date().toISOString()}
  }),[])
  const d=state.data, k=d&&leitstand(d.auftraege,d.zeiten,new Date(d.stand))
@@ -47,12 +52,12 @@ export default function Leitstand({userId}){
  const liste=k?.liste.filter(a=>filter==='alle'||(filter==='heute'&&a.heute&&a.status!=='fertig')||(filter==='ueber'&&a.ueber)||(filter==='fertig'&&a.status==='fertig'))||[]
  return <div className="leitstand"><h1>Werkstatt-Leitstand</h1><Kapazitaet/><Btn variant="primary" onClick={state.reload} disabled={state.loading}>Aktualisieren</Btn><Loading state={state}/>{d&&<>
  <p className="muted">Stand: {datumZeit(d.stand)} {d._offlineStand?'· Offline, gespeicherter Stand':''}</p>
- {d.auftraege.length===200&&<p className="hinweis">Anzeige auf 200 Aufträge begrenzt. Summen können unvollständig sein.</p>}
+ {d.auftraege.length>=MAX_AUFTRAEGE&&<p className="hinweis">Anzeige auf {MAX_AUFTRAEGE} Aufträge begrenzt. Summen können unvollständig sein.</p>}
  <div className="leitstand-stats">{[['Offen',k.offen],['Heute geplant',k.heute],['Abholbereit',k.fertig],['Termin überzogen',k.ueber],['Geschätzter Restaufwand',stunden(k.rest)]].map(([label,v])=><div className="halle-karte" key={label}><span className="muted">{label}</span><strong>{v}</strong></div>)}</div>
  <p className="muted">Restaufwand = geplante Dauer minus erfasste Zeit, mindestens null. Keine Zusage freier Kapazität.</p>
  <section className="halle-karte"><h2>Digitaler Werkstattassistent</h2>
  <p className="muted">Tagesbesprechung zum geladenen Stand · P1 dringend, P2 zeitnah, P3 Dokumentation. Keine automatischen Aktionen.</p>
- {(assistent.unvollstaendig||d.auftraege.length>=200||d.positionen?.length>=1000||d.posten?.length>=1000)&&<p className="hinweis">Daten fehlen oder Abfragelimit erreicht. Hinweise können unvollständig sein.</p>}
+ {(assistent.unvollstaendig||d.auftraege.length>=MAX_AUFTRAEGE)&&<p className="hinweis">Daten fehlen oder Abfragelimit erreicht. Hinweise können unvollständig sein.</p>}
  <p>{assistent.hinweise.filter(a=>a.prioritaet===1).length} dringende Hinweise · {assistent.hinweise.length} insgesamt</p>
  {!assistent.hinweise.length&&<p>Keine Hinweise aus den verfügbaren Daten; keine Vollständigkeitsgarantie.</p>}
  {assistent.hinweise.slice(0,12).map(a=><div key={a.id}><p><strong>P{a.prioritaet}</strong> · {a.text}</p><Btn onClick={()=>nav(a.ziel)}>Prüfen</Btn></div>)}
@@ -64,8 +69,8 @@ export default function Leitstand({userId}){
  {!aufgaben?<p className="hinweis">Aufgabenstand fehlt. Bitte online aktualisieren.</p>:<><p className="hinweis">Abfrage begrenzt; fehlende Datensätze können Hinweise verfälschen. Vor Bearbeitung Auftrag prüfen.</p>{aufgaben.length===0&&<p>Keine Hinweise in den geladenen Aufträgen.</p>}{aufgaben.map(a=><div key={a.id}><p><strong>P{a.prioritaet} · {a.titel}</strong> · {a.text}</p><Btn onClick={()=>nav(`/halle/${a.auftrag_id}`)}>Auftrag prüfen</Btn></div>)}</>}
  </section>
  <section className="halle-karte"><h2>Materialbedarf prüfen</h2><p className="muted">Gesamtbedarf offener Aufträge gegen Lagerbestand. Keine Reservierung; bereits verbaute Teile und offene Bestellungen werden nicht abgezogen.</p>
- {(!material||d.positionen.length>=1000||d.auftraege.length>=200)&&<p className="hinweis">Datenstand unvollständig. Bitte Bestand und Aufträge einzeln prüfen.</p>}
- {material?.length===0&&d.positionen.length<1000&&d.auftraege.length<200&&<p>Keine rechnerische Unterdeckung bei erfassten Lagerartikeln.</p>}
+ {(!material||d.auftraege.length>=MAX_AUFTRAEGE)&&<p className="hinweis">Datenstand unvollständig. Bitte Bestand und Aufträge einzeln prüfen.</p>}
+ {material?.length===0&&d.auftraege.length<MAX_AUFTRAEGE&&<p>Keine rechnerische Unterdeckung bei erfassten Lagerartikeln.</p>}
  {material?.map(b=><div key={b.artikel.id}><strong>{b.artikel.bezeichnung}</strong><p>Bedarf: {b.menge} {b.artikel.einheit} · {b.fehlt===null?'Bestand nicht prüfbar':`Fehlmenge: ${b.fehlt} ${b.artikel.einheit}`} · {b.auftraege.length} Aufträge</p></div>)}
  <Btn onClick={()=>nav('/bestellungen')}>Bestellungen prüfen</Btn></section>
  <label>Aufträge anzeigen <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="alle">Alle</option><option value="heute">Heute</option><option value="ueber">Termin überzogen</option><option value="fertig">Abholbereit</option></select></label>

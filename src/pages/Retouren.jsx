@@ -16,7 +16,7 @@ export default function Retouren() {
   const [filter, setFilter] = useState('aktiv')
   const [run, busy] = useAction()
   const dialog = useDialog()
-  const state = useLoad(() => q(supabase.from('v_retouren').select('*').order('frist').limit(1000)))
+  const state = useLoad(() => q(supabase.from('v_retouren').select('*').order('frist')))
   const rows = state.data || [], heute = isoDatum(), a = retourenUebersicht(rows, heute)
   const ohnePfand = rows.filter((r) => r.status === 'offen' && r.betrag == null).length
   const feld = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) })
@@ -57,7 +57,6 @@ export default function Retouren() {
             <Stat label="Frist überschritten" value={a.ueberfaellig} color={a.ueberfaellig ? 'warn' : ''} />
             <Stat label="Gutgeschrieben" value={eur(a.gutgeschrieben)} />
           </div>
-          {rows.length >= 1000 && <p className="fehler">Abfragegrenze erreicht; Übersicht unvollständig.</p>}
           <Table rows={rows.filter((r) => filter === 'alle' || retourenFolge(r.status).length)} empty="Nichts zurückzugeben" cols={[
             { key: 'referenz', handy: 'l1', label: 'Teil', render: (r) => <><b>{r.menge != null && `${Number(r.menge)} × `}{r.referenz}</b> {r.art === 'retoure' && <Badge>Retoure</Badge>}</> },
             { key: 'lieferant', handy: 'l2', label: 'Händler' },

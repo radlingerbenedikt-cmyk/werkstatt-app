@@ -33,6 +33,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | D3 | Ohne Netz arbeiten | Halle zeigt den letzten Stand, Eingabe bleibt beim Speicherfehler erhalten |
 | D4 | Abmelden | Keine Kundendaten mehr auf dem Gerät |
 | E1 | Betrieb mit 2300 Fahrzeugen | Check-in findet jedes, obwohl der Server je Abfrage nur 1000 Zeilen liefert |
+| E2 | Chat mit 320 Nachrichten, 620 Kunden, 35 Aufträge eines Kunden | Neueste Nachrichten sind zu sehen, ein gescheiterter Text bleibt stehen, jeder Kunde ist beim Bonus wählbar, ältere Aufträge lassen sich nachladen |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

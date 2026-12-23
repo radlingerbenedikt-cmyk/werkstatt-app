@@ -11,7 +11,7 @@ export const ist_pdf = (b) => /pdf/i.test(b.mime_typ || '') || /\.pdf$/i.test(b.
 /** Danach wird kein weiterer Beleg angefangen: Supabase bricht die Function nach 150 Sekunden ab */
 const ZEIT_MS = 75000
 
-export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false, jetzt = Date.now }) {
+export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false, zeitMs = ZEIT_MS, jetzt = Date.now }) {
   const ergebnis = { eingeordnet: 0, zugeordnet: 0, fehlgeschlagen: 0 }
   const start = jetzt()
   // Nur PDFs abfragen: sonst verstopfen liegengebliebene XML-Dateien die Liste. Inhalte einzeln laden (je bis 15 MB).
@@ -20,7 +20,7 @@ export async function einordnen({ db, lesen, max = PRO_LAUF, nochmal = false, je
   const { data, error } = await abfrage.order('empfangen_am').limit(max)
   if (error) throw new Error(error.message)
   for (const b of (data || []).filter(ist_pdf).slice(0, max)) {
-    if (jetzt() - start > ZEIT_MS) break
+    if (jetzt() - start > zeitMs) break
     try {
       const inhalt = await db.from('posteingang').select('inhalt_base64').eq('id', b.id).eq('status', 'neu').maybeSingle()
       if (inhalt.error) throw new Error(inhalt.error.message)

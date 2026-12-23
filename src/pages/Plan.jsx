@@ -615,7 +615,7 @@ function BuchungEinrichten() {
       </div>
       <Loading state={daten} />
       {daten.data && <>
-        <Card title="Buchbare Leistungen" actions={<Btn className="small" onClick={() => zeileSpeichern('termin_leistung', { name: `Neue Leistung ${daten.data.leistungen.length + 1}`, dauer_min: 60, platz_art: 'buehne', sort: daten.data.leistungen.length + 1, aktiv: false }, ['name', 'dauer_min', 'platz_art', 'sort', 'aktiv'])}>+ Leistung</Btn>}>
+        <Card title="Buchbare Leistungen" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('termin_leistung', { name: `Neue Leistung ${daten.data.leistungen.length + 1}`, dauer_min: 60, platz_art: 'buehne', sort: daten.data.leistungen.length + 1, aktiv: false }, ['name', 'dauer_min', 'platz_art', 'sort', 'aktiv'])}>+ Leistung</Btn>}>
           <Table rows={daten.data.leistungen} cols={[
             { key: 'name', label: 'Leistung', render: (l) => <input key={l.name} defaultValue={l.name} onBlur={(e) => e.target.value !== l.name && zeileSpeichern('termin_leistung', { ...l, name: e.target.value }, ['name'])} aria-label="Name" /> },
             { key: 'dauer_min', label: 'Dauer', render: (l) => <select value={l.dauer_min} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, dauer_min: Number(e.target.value) }, ['dauer_min'])}>{[15, 30, 45, 60, 90, 120, 150, 180, 240].map((m) => <option key={m} value={m}>{m} Min.</option>)}</select> },
@@ -625,14 +625,14 @@ function BuchungEinrichten() {
           ]} />
         </Card>
         <div className="grid2">
-          <Card title="Arbeitsplätze" actions={<Btn className="small" onClick={() => zeileSpeichern('hebebuehne', { name: `Platz ${daten.data.buehnen.length + 1}`, art: 'platz', sort: daten.data.buehnen.length + 1, aktiv: true }, ['name', 'art', 'sort', 'aktiv'])}>+ Platz</Btn>}>
+          <Card title="Arbeitsplätze" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('hebebuehne', { name: `Platz ${daten.data.buehnen.length + 1}`, art: 'platz', sort: daten.data.buehnen.length + 1, aktiv: true }, ['name', 'art', 'sort', 'aktiv'])}>+ Platz</Btn>}>
             <Table rows={daten.data.buehnen} cols={[
               { key: 'name', label: 'Name', render: (b) => <input key={b.name} defaultValue={b.name} onBlur={(e) => e.target.value !== b.name && zeileSpeichern('hebebuehne', { ...b, name: e.target.value }, ['name'])} aria-label="Name" /> },
               { key: 'art', label: 'Art', render: (b) => <select value={b.art} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, art: e.target.value }, ['art'])}><option value="buehne">Hebebühne</option><option value="reifenplatz">Reifenplatz</option><option value="platz">Sonstiger Platz</option></select> },
               { key: 'aktiv', label: 'Aktiv', render: (b) => <input type="checkbox" checked={b.aktiv} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /> },
             ]} />
           </Card>
-          <Card title="Betriebsruhe" actions={<Btn className="small" onClick={ruheNeu}>+ Zeitraum</Btn>}>
+          <Card title="Betriebsruhe" actions={<Btn disabled={busy} className="small" onClick={ruheNeu}>+ Zeitraum</Btn>}>
             <Table rows={daten.data.ruhe} empty="Nichts eingetragen" cols={[
               { key: 'von', label: 'Von', render: (r) => datum(r.von) }, { key: 'bis', label: 'Bis', render: (r) => datum(r.bis) }, { key: 'grund', label: 'Grund' },
               { key: 'x', label: '', align: 'r', render: (r) => <button className="link" onClick={() => run(async () => { await q(supabase.from('betriebsruhe').delete().eq('id', r.id)); daten.reload() })}>löschen</button> },

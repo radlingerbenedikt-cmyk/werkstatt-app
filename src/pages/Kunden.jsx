@@ -5,7 +5,7 @@ import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
-import { Badge, Btn, Card, In, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, In, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
 import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
@@ -167,17 +167,18 @@ export function KundeDetail() {
   const nav = useNavigate()
   const [edit, setEdit] = useState(false)
   const [qr, setQr] = useState(null)
+  const [max, setMax] = useState(30)
   const [fz, setFz] = useState(null) // null | 'neu' | fahrzeug
   const state = useLoad(async () => {
     const [kunde, fahrzeuge, auftraege, rechnungen, reifen] = await Promise.all([
       q(supabase.from('kunde').select('*').eq('id', id).single()),
       q(supabase.from('fahrzeug').select('*').eq('kunde_id', id).order('erstellt_am')),
-      q(supabase.from('auftrag').select('*, fahrzeug(kennzeichen)').eq('kunde_id', id).order('annahme_am', { ascending: false }).limit(30)),
-      q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, rechnungsdatum, summe_brutto').eq('kunde_id', id).order('erstellt_am', { ascending: false }).limit(30)),
+      q(supabase.from('auftrag').select('*, fahrzeug(kennzeichen)').eq('kunde_id', id).order('annahme_am', { ascending: false }).limit(max)),
+      q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, rechnungsdatum, summe_brutto').eq('kunde_id', id).order('erstellt_am', { ascending: false }).limit(max)),
       q(supabase.from('reifeneinlagerung').select('*').eq('kunde_id', id).eq('status', 'eingelagert')),
     ])
     return { kunde, fahrzeuge, auftraege, rechnungen, reifen }
-  }, [id])
+  }, [id, max])
 
   if (!state.data) return <Page title="Kunde"><Loading state={state} /></Page>
   const { kunde: k, fahrzeuge, auftraege, rechnungen, reifen } = state.data
@@ -220,6 +221,7 @@ export function KundeDetail() {
             { key: 'fz', label: 'Fahrzeug', render: (a) => a.fahrzeug?.kennzeichen },
             { key: 'status', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           ]} />
+          <AeltereLaden anzahl={auftraege.length} max={max} setMax={setMax} was="Aufträge" />
         </Card>
         <Card title="Rechnungen">
           <Table rows={rechnungen} empty="Keine Rechnungen" onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
@@ -228,6 +230,7 @@ export function KundeDetail() {
             { key: 'typ', label: '', render: (r) => r.typ === 'storno' && <Badge color="rot">Storno</Badge> },
             { key: 'summe_brutto', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
           ]} />
+          <AeltereLaden anzahl={rechnungen.length} max={max} setMax={setMax} was="Rechnungen" />
         </Card>
       </div>
       <Fahrzeugtechnik fahrzeuge={fahrzeuge} />
