@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 473 – Ein Gerät mit altem Stand überschreibt nichts mehr
+- **Migration 094:** Gebuchte Bankzuordnung verschwindet nur über „Zuordnung aufheben“; zwei Umsätze gleichzeitig auf dieselbe Rechnung werden abgelehnt. Bestätigte Anfragen, gelieferte Bestellungen und übernommene Belege bleiben, wie sie sind. Ein gelöschter Wareneingangs-Entwurf gibt seinen Beleg frei (Löschen ging bisher nicht).
+- **`src/lib/treffer.js`** unter allen Abfragen: Ändern oder Löschen eines Eintrags (`id=eq.…`) ohne Treffer ist jetzt ein Fehler. Vorher stand „Gespeichert“ da, obwohl nichts geändert wurde. Mit `.select()` prüft der Aufrufer selbst.
+- **Arbeitszeit-Uhr:** hält bei fertig, storniert und abgerechnet in der Datenbank an; ein Fehler beim Starten wird gemeldet. Eine gestartete Uhr hält nur noch die eigene andere Uhr an (nach Anmeldung), nicht die der Kollegen.
+- Praxisfall E4.
+
 ## Stand 472 – Eine Störung sieht nicht mehr aus wie „nichts vorhanden“
 - **`src/lib/ladefehler.js`:** `falls()` für wichtige Angaben (Ersatz nur, wenn die Migration fehlt, sonst Fehler), `mitLuecken()` für Nebenangaben (Seite geht weiter und nennt, was fehlt; Anzeige über `Luecken` in `ui.jsx`). Kein `.catch(() => [])` mehr für Daten, auf die sich jemand verlässt.
 - **Kundenfreigabe (ernst):** Lud der Vertragsteil nicht, fehlte die Widerrufsbelehrung und der Kunde konnte trotzdem beauftragen. Jetzt erst nach „Nochmal laden“. Eine Netzstörung heißt nicht mehr „Link ungültig“.

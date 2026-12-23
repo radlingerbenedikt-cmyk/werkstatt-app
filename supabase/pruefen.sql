@@ -320,6 +320,13 @@ begin
   hinweis := case when ergebnis = 'OK' then '' else '093_push_nur_mitarbeiter.sql einspielen' end;
   return next;
 
+  -- 094
+  nr := 43; pruefung := '094 Kein veralteter Stand';
+  ok := (select count(*) from pg_trigger where tgname in ('ad_stand', 'zz_beleg_freigeben', 'zz_uhr_anhalten') and tgenabled <> 'D') = 6;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '094_kein_veralteter_stand.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

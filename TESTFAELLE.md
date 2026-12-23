@@ -35,6 +35,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E1 | Betrieb mit 2300 Fahrzeugen | Check-in findet jedes, obwohl der Server je Abfrage nur 1000 Zeilen liefert |
 | E2 | Chat mit 320 Nachrichten, 620 Kunden, 35 Aufträge eines Kunden | Neueste Nachrichten sind zu sehen, ein gescheiterter Text bleibt stehen, jeder Kunde ist beim Bonus wählbar, ältere Aufträge lassen sich nachladen |
 | E3 | Server gestört, während Übersicht, Suche, Datenauskunft oder Kundenfreigabe laden | Jede Stelle sagt, was fehlt; keine unvollständige Auskunft; ohne Widerrufsbelehrung kann der Kunde nicht beauftragen |
+| E4 | Kollege war am zweiten Gerät schneller (Auftrag fertig oder storniert, Bankumsatz zugeordnet); Uhr lässt sich nicht starten | Nichts wird überschrieben, die Meldung sagt warum, die Seite zeigt den neuen Stand; Status gilt auch ohne Uhr, wird aber gesagt |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

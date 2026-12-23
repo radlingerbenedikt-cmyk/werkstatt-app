@@ -87,14 +87,13 @@ export default function Bank() {
     const grund = await dialog.prompt(`${eur(u.betrag)} – ${u.gegenpartei || ''}\nDieser Umsatz gehört zu keiner Rechnung (z. B. Miete, Gebühren, Privatentnahme).`, { label: 'Grund / Notiz', title: 'Umsatz ignorieren' })
     if (!grund) return false
     run(async () => {
-      await q(supabase.from('bankumsatz').update({ status: 'ignoriert', notiz: grund }).eq('id', u.id))
-      state.reload()
+      await q(supabase.from('bankumsatz').update({ status: 'ignoriert', notiz: grund }).eq('id', u.id).eq('status', 'offen')).finally(state.reload)
     })
   }
 
   const aufheben = async (u) => {
     if (u.status === 'ignoriert') {
-      run(async () => { await q(supabase.from('bankumsatz').update({ status: 'offen' }).eq('id', u.id)); state.reload() })
+      run(async () => { await q(supabase.from('bankumsatz').update({ status: 'offen' }).eq('id', u.id).eq('status', 'ignoriert')).finally(state.reload) })
       return
     }
     const grund = await dialog.prompt('Zuordnung aufheben. Die gebuchte Zahlung wird per Gegenbuchung storniert.', { label: 'Grund', title: 'Zuordnung aufheben' })

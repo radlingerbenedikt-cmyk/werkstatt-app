@@ -123,7 +123,8 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
         const ab = Number(u.searchParams.get('offset') || 0)
         return [r.status, inhalt, { 'Content-Range': inhalt.length ? `${ab}-${ab + inhalt.length - 1}/*` : '*/*' }]
       }
-      return [r.status, inhalt]
+      const zahl = r.headers.get('content-range')
+      return zahl ? [r.status, inhalt, { 'Content-Range': zahl }] : [r.status, inhalt]
     } catch (e) {
       const status = e.code === '42501' ? (claims ? 403 : 401) : ['23503', '23505'].includes(e.code) ? 409 : 400
       return [status, { code: e.code || 'XX000', message: e.message, details: e.detail || null, hint: e.hint || null }]

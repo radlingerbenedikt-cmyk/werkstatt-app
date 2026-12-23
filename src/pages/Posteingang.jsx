@@ -105,7 +105,7 @@ export default function Posteingang() {
       nav(`/wareneingang/${w.id}`)
     }
   })
-  const ignorieren = (p) => run(async () => { await q(supabase.from('posteingang').update({ status: 'ignoriert' }).eq('id', p.id)); neuLaden() })
+  const ignorieren = (p) => run(async () => { await q(supabase.from('posteingang').update({ status: 'ignoriert' }).eq('id', p.id).eq('status', 'neu')).finally(neuLaden) })
   const zeigen = (p) => run(async () => {
     const voll = await laden(p)
     const bytes = bytesAus(voll.inhalt_base64)

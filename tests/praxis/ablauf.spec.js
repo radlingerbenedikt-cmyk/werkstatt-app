@@ -602,3 +602,50 @@ test('E3 Störung sieht nie aus wie „nichts vorhanden“', async ({ browser })
   expect(g.f.filter((x) => !/500/.test(x))).toEqual([]); expect(k.f.filter((x) => !/500/.test(x))).toEqual([])
   await g.k.close(); await k.k.close()
 })
+
+test('E4 Zweites Gerät war schneller: nichts wird überschrieben, nichts still verschluckt', async ({ browser }) => {
+  const g = await neuesGeraet(browser), A = '00000000-0000-0000-00e4-0000000000c1', B = '00000000-0000-0000-00e4-0000000000c2'
+  const status = async (id) => (await s.sql(`select status from auftrag where id = '${id}'`))[0].status
+  const meldung = (t) => expect(g.p.locator('.toast.err').last()).toContainText(t)
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch) values ('${A}', '00000000-0000-0000-00e1-000000000001', 'E4 A'), ('${B}', '00000000-0000-0000-00e1-000000000001', 'E4 B')`)
+  await s.sql("insert into bankumsatz (buchungsdatum, betrag, gegenpartei, import_hash) values (current_date, 77.77, 'E4 Zahler', 'e4')")
+  await anmelden(g.p, CHEF)
+  await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+
+  // Auftrag: Kollege hat schon fertig gemeldet
+  await gehe(g.p, `/auftraege/${A}`)
+  await s.sql(`update auftrag set status = 'fertig' where id = '${A}'`)
+  await knopf(g.p, '▶ In Arbeit').click()
+  await meldung('Nicht gespeichert')
+  expect(await status(A)).toBe('fertig')
+  await expect(knopf(g.p, '▶ In Arbeit')).toHaveCount(0)   // Seite zeigt den neuen Stand
+
+  // Halle: Kollege hat storniert
+  await gehe(g.p, `/halle/${B}`)
+  await s.sql(`update auftrag set status = 'storniert' where id = '${B}'`)
+  await knopf(g.p, '▶ Arbeit beginnen').click()
+  await meldung('inzwischen „Storniert“')
+  expect(await s.sql(`select 1 from auftrag_zeit where auftrag_id = '${B}'`)).toEqual([])
+
+  // Uhr startet nicht: Status gilt, aber es wird gesagt
+  await g.p.route('**/rpc/zeit_start', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Störung"}' }))
+  for (const [seiteVon, name] of [[`/auftraege/${B}`, '▶ In Arbeit'], [`/halle/${B}`, '▶ Arbeit beginnen']]) {
+    await gehe(g.p, '/')
+    await s.sql(`update auftrag set status = 'angenommen' where id = '${B}'`)
+    await expect(g.p.locator('.toast.err')).toHaveCount(0, { timeout: 12000 })
+    await gehe(g.p, seiteVon)
+    await knopf(g.p, name).click()
+    await meldung('Der Status ist gespeichert, aber die Arbeitszeit-Uhr nicht.')
+    expect(await status(B)).toBe('in_arbeit')
+  }
+
+  // Bank: Büro hat den Umsatz schon zugeordnet
+  await gehe(g.p, '/bank')
+  await s.sql("update bankumsatz set status = 'zugeordnet' where import_hash = 'e4'")
+  await g.p.locator('tr', { hasText: 'E4 Zahler' }).getByRole('button', { name: 'Ignorieren' }).click()
+  await dialog(g.p).locator('input, textarea').first().fill('Miete')
+  await dialog(g.p).getByRole('button', { name: /OK|Ignorieren|Speichern|Weiter/ }).last().click()
+  await meldung('Nicht gespeichert')
+  expect((await s.sql("select status from bankumsatz where import_hash = 'e4'"))[0].status).toBe('zugeordnet')
+  await g.k.close()
+})

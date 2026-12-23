@@ -1,5 +1,6 @@
 import { offlineScope, setOfflineScope } from './lib/offline'
 import { mitSeiten } from './lib/seiten'
+import { mitTreffer } from './lib/treffer'
 import { mitBestaetigung } from './lib/anmeldung'
 import { createClient } from '@supabase/supabase-js'
 
@@ -30,10 +31,10 @@ export const supabase = createClient(
   key,
   devJwt
     ? {
-        global: { headers: { Authorization: `Bearer ${devJwt}` }, fetch: mitSeiten(netz(basisFetch)) },
+        global: { headers: { Authorization: `Bearer ${devJwt}` }, fetch: mitSeiten(mitTreffer(netz(basisFetch))) },
         auth: { persistSession: false, autoRefreshToken: false },
       }
-    : { global: { fetch: mitSeiten(mitBestaetigung(netz(basisFetch), async () => (await supabase.auth.getSession()).data.session?.access_token)) } },
+    : { global: { fetch: mitSeiten(mitTreffer(mitBestaetigung(netz(basisFetch), async () => (await supabase.auth.getSession()).data.session?.access_token))) } },
 )
 
 /** Führt eine Supabase-Abfrage aus und wirft bei Fehler eine lesbare Meldung. */

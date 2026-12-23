@@ -7,7 +7,7 @@ import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -163,11 +163,13 @@ export function AuftragDetail() {
   const status = (s) => run(async () => {
     const upd = { status: s }
     if (s === 'fertig' && !a.fertig_am) upd.fertig_am = new Date().toISOString()
-    await q(supabase.from('auftrag').update(upd).eq('id', id))
-    if (s === 'in_arbeit') await rpc('zeit_start', { p_auftrag: id }).catch(() => {})
-    if (s === 'fertig' || s === 'storniert') await rpc('zeit_stopp', { p_auftrag: id }).catch(() => {})
+    await q(supabase.from('auftrag').update(upd).eq('id', id).eq('status', a.status)).catch((e) => { state.reload(); throw e })   // nur, wenn kein anderes Gerät schneller war
+    let uhr
+    if (s === 'in_arbeit') await rpc('zeit_start', { p_auftrag: id }).catch((e) => { uhr = e })
+    if (s === 'fertig' || s === 'storniert') await rpc('zeit_stopp', { p_auftrag: id }).catch((e) => { uhr = e })
     setUhrKey((k) => k + 1)
     state.reload()
+    if (uhr) throw new Error('Der Status ist gespeichert, aber die Arbeitszeit-Uhr nicht. Bitte unter „Arbeitszeit“ prüfen. ' + lesbar(uhr.message))
   })
 
   /** Bestellte Teile, deren Lieferung weder zugeordnet noch an der Bestellung vermerkt ist */

@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `093` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `094` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -63,6 +63,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `091_zuordnung_grenzen.sql` | Online-Termin nicht mehr allein nach Kennzeichen zugeordnet; Auto und Rechnung passen zum Kunden; Grenzen gegen Tippfehler |
 | `092_halterwechsel.sql` | Verkauftes Auto beim neuen Halter mit FIN anlegen; HU-Prüfung, Nachricht und Reifen passen zu Kunde und Auftrag |
 | `093_push_nur_mitarbeiter.sql` | Push-Nachrichten nur an Geräte freigeschalteter Konten, keine während der Notsperre |
+| `094_kein_veralteter_stand.sql` | Ein Gerät mit altem Stand überschreibt keine gebuchte Bankzuordnung, bestätigte Anfrage oder gelieferte Bestellung; Uhr hält bei „Fertig“ an |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

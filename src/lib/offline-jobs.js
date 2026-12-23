@@ -10,7 +10,9 @@ registriere('foto', async (d) => {
 registriere('notiz', ({ auftrag_id, zeile }) => rpc('auftrag_notiz', { p_auftrag: auftrag_id, p_zeile: zeile }))
 registriere('status', async ({ auftrag_id, status, zeit }) => {
   const a = await q(supabase.from('auftrag').select('status, fertig_am').eq('id', auftrag_id).single())
-  if (['abgerechnet', 'storniert'].includes(a.status)) return
+  if (['abgerechnet', 'storniert'].includes(a.status) || (status === 'in_arbeit' && a.status === 'fertig')) return { schon: a.status }   // jemand war schneller
+  // Schon einmal fertig gewesen: Zeitpunkt vom Handy an die Uhr geben, sonst zählt die Zeit bis zur Übertragung
+  if (status === 'fertig' && a.fertig_am) await rpc('zeit_stopp', { p_auftrag: auftrag_id, p_zeit: zeit }).catch(() => {})   // meldet sonst der eigene Eintrag „Uhr gestoppt“
   await q(supabase.from('auftrag').update({ status, ...(status === 'fertig' && !a.fertig_am ? { fertig_am: zeit } : {}) }).eq('id', auftrag_id))
 })
 registriere('durchsicht', async ({ auftrag_id, punkte, angebote, fotos = [] }) => {

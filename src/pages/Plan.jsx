@@ -387,7 +387,7 @@ function Anfragen({ onChange }) {
   }, 'Termin übernommen – Auftrag angelegt')
   const ablehnen = (t) => run(async () => {
     if (!(await dialog.confirm(`Anfrage von ${t.name} (${datum(t.start)} ${uhr(t.start)}) ablehnen?`, { ok: 'Ablehnen', danger: true }))) return false
-    await q(supabase.from('termin_anfrage').update({ status: 'abgelehnt', bearbeitet_am: new Date().toISOString() }).eq('id', t.id))
+    await q(supabase.from('termin_anfrage').update({ status: 'abgelehnt', bearbeitet_am: new Date().toISOString() }).eq('id', t.id).eq('status', 'neu')).catch((e) => { state.reload(); throw e })
     state.reload(); onChange?.()
     setAntwort({ t, ja: false })
   })

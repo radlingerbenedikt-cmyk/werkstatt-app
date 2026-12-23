@@ -181,7 +181,11 @@ export async function tabelle(db, meta, method, tab, sp, headers, body) {
   }
 
   const rows = (await zeitQuery(db, sql, params)).rows[0].j
-  if (method !== 'GET' && !mitRueckgabe) return json(method === 'POST' ? 201 : 204)
+  if (method !== 'GET' && !mitRueckgabe) {
+    const antwort = json(method === 'POST' ? 201 : 204)
+    if ((headers.get('prefer') || '').includes('count=exact')) antwort.headers.set('content-range', `*/${rows.length}`)
+    return antwort
+  }
   if (einzeln) {
     if (rows.length !== 1) {
       return json(406, { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned', details: `${rows.length} rows`, hint: null })

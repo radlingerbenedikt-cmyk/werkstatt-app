@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Loading, Modal, useAction, useDialog, useLoad } from '../ui'
+import { Badge, Btn, Loading, Modal, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datumZeit, eur, num } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-pdf'
@@ -171,6 +171,7 @@ export function HalleAuftrag() {
   const { id } = useParams()
   const nav = useNavigate()
   const dialog = useDialog()
+  const toast = useToast()
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [notiz, setNotiz] = useState('')
@@ -206,8 +207,10 @@ export function HalleAuftrag() {
 
   const status = (s) => run(async () => {
     const r = await versuche('status', { auftrag_id: id, status: s, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: ${s === 'fertig' ? 'fertig' : 'in Arbeit'}`)
+    if (r.wert?.schon) { state.reload(); throw new Error(`Nicht geändert: Der Auftrag ist inzwischen „${AUFTRAG_STATUS[r.wert.schon]?.label || r.wert.schon}“.`) }
     // Uhr läuft automatisch mit: Arbeit beginnen = Start, Fertig = Stopp
-    await versuche(s === 'in_arbeit' ? 'zeit_start' : 'zeit_stopp', { auftrag_id: id, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: Uhr ${s === 'in_arbeit' ? 'gestartet' : 'gestoppt'}`).catch(() => {})
+    await versuche(s === 'in_arbeit' ? 'zeit_start' : 'zeit_stopp', { auftrag_id: id, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: Uhr ${s === 'in_arbeit' ? 'gestartet' : 'gestoppt'}`)
+      .catch((e) => toast.err('Der Status ist gespeichert, aber die Arbeitszeit-Uhr nicht. Bitte unter „Arbeitszeit“ prüfen. ' + lesbar(e.message)))
     setUhrKey((k) => k + 1)
     if (r.offline) { setLokal((l) => ({ ...l, status: s })); return }
     state.reload()
