@@ -14,8 +14,11 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Leitstand lädt 2 Sekunden: Ursache suchen und beschleunigen
 - [ ] Skin „Cupertino“: nur den Plan mit betroffenen Dateien schreiben, noch nichts bauen
+- [ ] Einstellungen am Handy (15.000 px): in Bereiche gliedern, die man aufklappt
+- [ ] Nachkalkulation und Steuerberater am Handy (15.000 und 26.000 px): kompakte Karten, lange Listen kürzen
+- [ ] Alle übrigen Seiten auf Abfragen prüfen, die nacheinander statt gleichzeitig laufen
+- [ ] Übersicht am Handy (7.700 px): prüfen, was man morgens wirklich braucht
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -39,3 +42,4 @@
 | `stand-496` | GitHub: hängender Browser-Download wird neu versucht |
 | `stand-497` | Monatsübersicht: Was Kleinigkeiten und Mehraufwand gebracht haben |
 | `stand-498` | Lange Listen zeigen erst den Anfang, Rest auf Knopfdruck |
+| `stand-499` | Leitstand lädt schneller |

@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 499 – Leitstand lädt schnell
+- Zugeklappte Auswertungen holen ihre Daten erst beim ersten Aufklappen (`Klappe`), danach bleiben sie bestehen.
+- Die Abfragen des Leitstands laufen gleichzeitig statt nacheinander: drei Runden statt zwölf. Ergebnis und Verhalten bei Teilausfällen sind gleich.
+
 ## Stand 498 – Lange Listen kurz
 - Alle Seiten mit dem Demo-Bestand gemessen: Laden unter 0,2 s (Leitstand 2 s), aber Listen bis 50.000 px am Handy.
 - `Table` zeigt bei Übersichten (`onRow`, ohne `art` und `foot`) erst 30 Zeilen, dann je 50 mehr (`MehrZeigen` in ui.jsx, die Restzahl steht am Knopf). Suche, Filter und Summen rechnen weiter über alle geladenen Zeilen. Positionen und Listen zum Ausfüllen sind immer vollständig.

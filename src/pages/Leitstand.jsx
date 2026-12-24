@@ -23,30 +23,34 @@ export default function Leitstand({userId}){
  const nav=useNavigate(), [filter,setFilter]=useState('alle')
  const state=useLoad(()=>mitCache('leitstand',async()=>{
   const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,buehne_id,unterschrieben_am,da_seit,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(MAX_AUFTRAEGE))
-  const zeiten=auftraege.length?await q(supabase.from('v_auftrag_zeit').select('auftrag_id,minuten,laeuft_seit').in('auftrag_id',auftraege.map(a=>a.id))):[]
-  const positionen=auftraege.length?await q(supabase.from('auftragsposition').select('auftrag_id,artikel_id,menge').in('auftrag_id',auftraege.map(a=>a.id)).order('id')):[]
-  const ids=[...new Set(positionen.map(p=>p.artikel_id).filter(Boolean))]
-  const artikel=[], bestand=[]
-  for(let i=0;i<ids.length;i+=50){
-   const batch=ids.slice(i,i+50)
-   artikel.push(...await q(supabase.from('artikel').select('id,bezeichnung,einheit,bestandsgefuehrt,aktiv').in('id',batch)))
-   bestand.push(...await q(supabase.from('v_lagerbestand').select('id,bestand').in('id',batch)))
+  const ids=auftraege.map(a=>a.id), stapel=l=>Array.from({length:Math.ceil(l.length/50)},(_,i)=>l.slice(i*50,i*50+50))
+  const jeStapel=async(l,frage)=>(await Promise.all(stapel(l).map(b=>q(frage(b))))).flat()
+  const teile=async()=>{
+   const positionen=ids.length?await q(supabase.from('auftragsposition').select('auftrag_id,artikel_id,menge').in('auftrag_id',ids).order('id')):[]
+   const nr=[...new Set(positionen.map(p=>p.artikel_id).filter(Boolean))]
+   const [artikel,bestand]=await Promise.all([jeStapel(nr,b=>supabase.from('artikel').select('id,bezeichnung,einheit,bestandsgefuehrt,aktiv').in('id',b)),jeStapel(nr,b=>supabase.from('v_lagerbestand').select('id,bestand').in('id',b))])
+   return {positionen,artikel,bestand}
   }
-  const buehnen=await q(supabase.from('hebebuehne').select('id,name,art,aktiv').eq('aktiv',true).order('sort'))
-  const freigaben=[], rechnungen=[]
-  for(let i=0;i<auftraege.length;i+=50){
-   const batch=auftraege.slice(i,i+50).map(a=>a.id)
-   freigaben.push(...await q(supabase.from('freigabe').select('id,auftrag_id,status,gueltig_bis').in('auftrag_id',batch).eq('status','offen').order('id')))
-   rechnungen.push(...await q(supabase.from('rechnung').select('id,auftrag_id,typ,status,storno_von_id').in('auftrag_id',batch).eq('status','festgeschrieben').order('id')))
-  }
-  const posten=await q(supabase.from('v_offene_posten').select('id,rechnungsnr,zahlungsziel,offen,tage_ueberfaellig')).catch(()=>null)
-  const retouren=await q(supabase.from('retourenfall').select('status,frist').in('status',['offen','versandt'])).catch(()=>null)
-  const wartung=await q(supabase.from('wartungsintervall').select('id,fahrzeug_id,arbeit,faellig_am,faellig_km').order('erstellt_am',{ascending:false}).order('id',{ascending:false})).catch(()=>null)
   // Nur Autos, zu denen es etwas zu prüfen gibt: HU fällig oder Wartungsziel eingetragen
-  const auto=()=>supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum').eq('aktiv',true)
-  const mitZiel=[...new Set((wartung||[]).map(w=>w.fahrzeug_id))]
-  const fahrzeuge=await Promise.all([q(auto().lte('naechste_hu',isoDatum(new Date(Date.now()+31*86400000)))),mitZiel.length?q(auto().in('id',mitZiel)):[]])
-   .then(l=>[...new Map(l.flat().map(a=>[a.id,a])).values()]).catch(()=>null)
+  const autos=async()=>{
+   const auto=()=>supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum').eq('aktiv',true)
+   const hu=q(auto().lte('naechste_hu',isoDatum(new Date(Date.now()+31*86400000)))).catch(()=>null)
+   const wartung=await q(supabase.from('wartungsintervall').select('id,fahrzeug_id,arbeit,faellig_am,faellig_km').order('erstellt_am',{ascending:false}).order('id',{ascending:false})).catch(()=>null)
+   const mitZiel=[...new Set((wartung||[]).map(w=>w.fahrzeug_id))]
+   const l=await Promise.all([hu,mitZiel.length?q(auto().in('id',mitZiel)).catch(()=>null):[]])
+   return {wartung,fahrzeuge:l.includes(null)?null:[...new Map(l.flat().map(a=>[a.id,a])).values()]}
+  }
+  // Alles, was nicht aufeinander wartet, gleichzeitig: Über das Internet kostet jede Runde Zeit
+  const [zeiten,{positionen,artikel,bestand},buehnen,freigaben,rechnungen,posten,retouren,{wartung,fahrzeuge}]=await Promise.all([
+   ids.length?q(supabase.from('v_auftrag_zeit').select('auftrag_id,minuten,laeuft_seit').in('auftrag_id',ids)):[],
+   teile(),
+   q(supabase.from('hebebuehne').select('id,name,art,aktiv').eq('aktiv',true).order('sort')),
+   jeStapel(ids,b=>supabase.from('freigabe').select('id,auftrag_id,status,gueltig_bis').in('auftrag_id',b).eq('status','offen').order('id')),
+   jeStapel(ids,b=>supabase.from('rechnung').select('id,auftrag_id,typ,status,storno_von_id').in('auftrag_id',b).eq('status','festgeschrieben').order('id')),
+   q(supabase.from('v_offene_posten').select('id,rechnungsnr,zahlungsziel,offen,tage_ueberfaellig')).catch(()=>null),
+   q(supabase.from('retourenfall').select('status,frist').in('status',['offen','versandt'])).catch(()=>null),
+   autos(),
+  ])
   return {auftraege,buehnen,zeiten,positionen,artikel,bestand,freigaben,rechnungen,posten,retouren,fahrzeuge,wartung,stand:new Date().toISOString()}
  }),[])
  const d=state.data, k=d&&leitstand(d.auftraege,d.zeiten,new Date(d.stand))
@@ -86,5 +90,8 @@ export default function Leitstand({userId}){
  </>}
  <Klappe titel="Wochenkapazität und Unternehmer-Cockpit"><Kapazitaet/></Klappe></div>
 }
-/** Auswertungen, die man nicht jeden Morgen braucht: zugeklappt, aber mit Namen sichtbar */
-const Klappe=({titel,children})=><details className="leitstand-klappe"><summary>{titel}</summary>{children}</details>
+/** Auswertungen, die man nicht jeden Morgen braucht: zugeklappt, aber mit Namen sichtbar. Geladen wird erst beim ersten Aufklappen */
+function Klappe({titel,children}){
+ const [war,setWar]=useState(false)
+ return <details className="leitstand-klappe" onToggle={e=>{if(e.currentTarget.open)setWar(true)}}><summary>{titel}</summary>{war&&children}</details>
+}
