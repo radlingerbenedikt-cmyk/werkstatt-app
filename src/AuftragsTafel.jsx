@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
-import { Btn, Kennzeichen, useAction, useLoad, useToast } from './ui'
+import { Btn, Kennzeichen, Loading, useAction, useLoad, useToast } from './ui'
 import BuehnenBrett from './BuehnenBrett'
 import { SPALTEN, aufteilen, hinweis, spalte, verschieben, wann } from './lib/autos'
 import { useZiehen } from './lib/ziehen'
@@ -62,6 +62,8 @@ export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
     )
   }
 
+  // Erst zeigen, wenn auch die Bühnen da sind: Sonst rutschen die Karten nach und man erwischt das falsche Auto
+  if (!buehnen.data) return <Loading state={buehnen} />
   return (
     <div className="autos">
       <div className="ticket-reiter" role="group" aria-label="Spalte">

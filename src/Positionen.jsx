@@ -134,7 +134,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </div>
         </div>
       )}
-      <Table art="positionen-liste" rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
+      <Table art={locked ? 'positionen-liste fest' : 'positionen-liste'} rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
           <span className="pos-griffe">
             {sortiert.length > 1 && <span className="griff" title="Ziehen zum Umsortieren" aria-hidden="true" onPointerDown={(e) => !busy && ziehen(e, p.id, p.bezeichnung)}><Icon name="griff" size={18} /></span>}

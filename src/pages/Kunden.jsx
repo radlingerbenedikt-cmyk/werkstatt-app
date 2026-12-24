@@ -172,6 +172,7 @@ export function KundeDetail() {
   const [edit, setEdit] = useState(false)
   const [qr, setQr] = useState(null)
   const [max, setMax] = useState(30)
+  const [reiter, setReiter] = useState('akte')   // nur am Handy, am PC steht alles untereinander
   const [fz, setFz] = useState(null) // null | 'neu' | fahrzeug
   const state = useLoad(async () => {
     const [kunde, fahrzeuge, auftraege, rechnungen, reifen] = await Promise.all([
@@ -195,11 +196,15 @@ export function KundeDetail() {
     <Page title={k.anzeigename} sub={`${k.kundennr} · ${k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat'}${k.ist_kooperationspartner ? ' · Kooperationspartner' : ''}`}
       back="/kunden"
       actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn><Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn></>}>
-      <div className="grid2">
+      <div className="auftrag-reiter drei" role="group" aria-label="Bereich">
+        {[['akte', 'Akte'], ['technik', 'Technik'], ['nachrichten', 'Nachrichten']].map(([k2, l]) => <button key={k2} type="button" aria-pressed={reiter === k2} onClick={() => setReiter(k2)}>{l}</button>)}
+      </div>
+      <div className="auftrag-teile" data-reiter={reiter}>
+      <div className="grid2 ab-akte">
         <Card title="Kontakt">
           <dl className="kv">
             <dt>Adresse</dt><dd>{[k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '–'}</dd>
-            <dt>Telefon</dt><dd>{[k.telefon, k.mobil].filter(Boolean).join(' · ') || '–'}</dd>
+            <dt>Telefon</dt><dd className="nummern">{[k.telefon, k.mobil].filter(Boolean).map((n) => <a key={n} href={`tel:${n.replace(/[^0-9+]/g, '')}`}>{n}</a>)}{!k.telefon && !k.mobil && '–'}</dd>
             <dt>E-Mail</dt><dd>{k.email || '–'}</dd>
             {k.ust_id && <><dt>USt-IdNr.</dt><dd>{k.ust_id}</dd></>}
             {k.aufschlag_prozent != null && <><dt>Aufschlag</dt><dd>{num(k.aufschlag_prozent)} %</dd></>}
@@ -216,7 +221,7 @@ export function KundeDetail() {
           ]} />
         </Card>
       </div>
-      <div className="grid2">
+      <div className="grid2 ab-akte">
         <Card title="Aufträge">
           <Table rows={auftraege} empty="Keine Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
             { key: 'auftragsnr', handy: 'l1', label: 'Nr.' },
@@ -236,16 +241,20 @@ export function KundeDetail() {
           <AeltereLaden anzahl={rechnungen.length} max={max} setMax={setMax} was="Rechnungen" />
         </Card>}
       </div>
+      <div className="ab-technik">
       <Fahrzeugtechnik fahrzeuge={fahrzeuge} />
       <Wartungsintervalle fahrzeuge={fahrzeuge} />
       <MaintenancePro key={k.id} fahrzeuge={fahrzeuge} />
       <Betriebsstoffe fahrzeuge={fahrzeuge} />
       <Technikarchiv fahrzeuge={fahrzeuge} />
+      </div>
+      <div className="ab-nachrichten">
       <KundePortal k={k} onChange={state.reload} />
       <KundeDatenschutz k={k} onChange={state.reload} />
       <Card title="💬 Chat mit dem Kunden" actions={<a className="btn small" href={`#/chat?kunde=${k.id}`}>Groß öffnen</a>}><ChatThread kanal="kunde" kunde={k} hoehe={280} /></Card>
+      </div>
       {reifen.length > 0 && (
-        <Card title="Eingelagerte Reifen">
+        <Card title="Eingelagerte Reifen" className="ab-akte">
           <Table rows={reifen} onRow={() => nav('/reifenhotel')} cols={[
             { key: 'einlagerungsnr', label: 'Nr.' },
             { key: 'lagerplatz', label: 'Lagerplatz' },
@@ -254,6 +263,7 @@ export function KundeDetail() {
           ]} />
         </Card>
       )}
+      </div>
       {edit && <KundeForm kunde={k} onClose={() => setEdit(false)} onSaved={state.reload} />}
       {qr && <Modal title="Interner Fahrzeugcode" onClose={()=>setQr(null)}>{qr==='fehler'? <p>QR-Code konnte nicht erstellt werden.</p>:<><img src={qr} alt="Interner Fahrzeugcode" style={{maxWidth:'100%'}}/><p>Nur für die interne Nutzung. Kein öffentlicher Zugriff.</p></>}</Modal>}
       {fz && <FahrzeugForm fahrzeug={fz === 'neu' ? null : fz} kundeId={k.id} onClose={() => setFz(null)} onSaved={state.reload} />}

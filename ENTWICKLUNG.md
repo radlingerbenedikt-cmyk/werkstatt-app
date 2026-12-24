@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 494 – Kunde und Rechnung am Handy
+- Kundenakte am Handy mit drei Reitern: Akte, Technik, Nachrichten (`.auftrag-reiter.drei`, `.ab-akte/.ab-technik/.ab-nachrichten`). Am PC unverändert alles untereinander. Telefonnummern lassen sich antippen.
+- Festgeschriebene Positionen am Handy in zwei Zeilen (`.positionen-liste.fest`). Reine Darstellung, keine Beträge geändert.
+- Behoben: In der Auftragstafel rutschten die Karten nach, sobald die Bühnen geladen waren. Wer schnell zugriff, konnte das falsche Auto anheben. Die Tafel erscheint jetzt erst vollständig.
+
 ## Stand 493 – Karten mit der Tastatur verschieben
 - Gilt für jede Karte mit Klasse `ziehbar` (Terminplan, Tafel, Halle, Leitstand, Tickets): Leertaste hebt an, Pfeile oder Tab wählen das Ziel, im Stundenraster ändern hoch und runter die Uhrzeit, Enter legt ab, Esc bricht ab. Enter ohne Anheben öffnet wie bisher.
 - `src/lib/tastenzug.js`: Zielwahl, Ansage für Vorleseprogramme, Fokus folgt der Karte. Abgelegt wird über dieselbe Funktion wie mit der Maus, also mit Rückgängig.

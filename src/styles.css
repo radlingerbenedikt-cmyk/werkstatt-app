@@ -1383,7 +1383,9 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .auftrag-reiter button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
   .auftrag-teile { display: flex; flex-direction: column; } .auftrag-teile > * { min-width: 0; } .auftrag-teile > .nachher { order: 1; }
   .auftrag-teile[data-reiter='arbeit'] > :not(.ab-arbeit), .auftrag-teile[data-reiter='auto'] > :not(.ab-auto),
-  .auftrag-teile[data-reiter='teile'] > :not(.ab-teile), .auftrag-teile[data-reiter='fotos'] > :not(.ab-fotos) { display: none; }
+  .auftrag-teile[data-reiter='teile'] > :not(.ab-teile), .auftrag-teile[data-reiter='fotos'] > :not(.ab-fotos),
+  .auftrag-teile[data-reiter='akte'] > :not(.ab-akte), .auftrag-teile[data-reiter='technik'] > :not(.ab-technik), .auftrag-teile[data-reiter='nachrichten'] > :not(.ab-nachrichten) { display: none; }
+  .auftrag-reiter.drei { grid-template-columns: 1fr 1fr 1.2fr; }
   .stempel-leiste + * .auftrag-reiter { top: 60px; }
 }
 
@@ -1412,3 +1414,20 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 .leitstand .hinweis-zeilen > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); } .leitstand .hinweis-zeilen { margin-bottom: 10px; } .leitstand .hinweis-zeilen p { margin: 0; flex: 1 1 200px; }
 
 @media (pointer: coarse) { .nur-maus { display: none; } }
+
+/* Fertige Rechnung am Handy: je Position zwei Zeilen statt fünf */
+.nummern { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+@media (pointer: coarse) { .nummern a { display: inline-flex; align-items: center; min-height: 44px; } }
+@container positionen (max-width: 600px) {
+  .positionen-liste.fest tbody tr { display: flex; flex-wrap: wrap; gap: 3px 8px; padding: 10px 0; align-items: baseline; }
+  .positionen-liste.fest td { color: var(--muted); font-size: .86rem; align-self: baseline !important; white-space: nowrap; }
+  .positionen-liste.fest td[data-label]::before { display: none; }
+  .positionen-liste.fest td.leer { flex: 1; }
+  /* Erste Zeile voll: Nummer, Bezeichnung, Betrag. Der Rest rutscht dadurch in die zweite und bricht bei Bedarf um */
+  .positionen-liste.fest td.f-pos { order: 1; flex: 0 0 14px; } .positionen-liste.fest td.f-bezeichnung { order: 2; flex: 1 1 calc(100% - 140px); color: var(--text); font-size: 1rem; white-space: normal; overflow-wrap: anywhere; }
+  .positionen-liste.fest td.f-betrag { order: 3; min-width: 80px; color: var(--text); font-size: 1rem; } .positionen-liste.fest td.f-x { display: none; }
+  .positionen-liste.fest td.f-menge { order: 4; margin-left: 22px; } .positionen-liste.fest td.f-einheit { order: 5; } .positionen-liste.fest td.f-preis { order: 6; }
+  .positionen-liste.fest td.f-rabatt { order: 7; } .positionen-liste.fest td.f-ust { order: 8; } .positionen-liste.fest td.f-ek { order: 9; margin-left: auto; }
+  .positionen-liste.fest td.f-preis::before { display: inline; content: '× '; margin: 0; } .positionen-liste.fest td.f-ek::before, .positionen-liste.fest td.f-ust::before { display: inline; content: attr(data-label) ' '; margin: 0; }
+  .positionen-liste.fest td.f-rabatt:empty { display: none; } .positionen-liste.fest td.f-rabatt:not(:empty)::before { display: inline; content: '−'; margin: 0; } .positionen-liste.fest td.f-rabatt:not(:empty)::after { content: ' %'; }
+}
