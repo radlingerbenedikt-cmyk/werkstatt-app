@@ -8,7 +8,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Kennzeichen, Loading, Modal, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
-import { datumZeit, eur, num } from '../lib/format'
+import { datum, datumZeit, eur, isoDatum, num, uhr, zeitText } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-werte'
 import { Diktat, FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
@@ -31,8 +31,8 @@ import { portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
 
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
-const zeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
-const heute = (d) => d && new Date(d).toDateString() === new Date().toDateString()
+const zeit = (d) => (d ? zeitText(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
+const heute = (d) => d && isoDatum(new Date(d)) === isoDatum()
 const telNr = (k) => k?.mobil || k?.telefon || ''
 const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
 const summe = (pos) => summen(pos).brutto
@@ -88,7 +88,7 @@ export default function Halle() {
       <div className="halle-kopf">
         <div className="halle-titel">
           <b>{firma?.name || 'Werkstatt'}</b>
-          <span className="muted">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span className="muted">{zeitText(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
         <span className="actions">
           {demoMode && <button className="link" onClick={() => { setSimuliert(!sim); setSim(!sim) }} title="Offline-Modus ausprobieren" aria-label={sim ? '📵 offline' : '📶 Offline testen'}><Icon name="funk" /> {sim ? 'offline' : 'Offline'}</button>}
@@ -96,7 +96,7 @@ export default function Halle() {
           <button className="link" onClick={() => nav('/')}>Büro</button>
         </span>
       </div>
-      {state.data?._offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {new Date(state.data._offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Änderungen werden gespeichert und später übertragen.</div>}
+      {state.data?._offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {uhr(state.data._offlineStand)} Uhr. Änderungen werden gespeichert und später übertragen.</div>}
       <div className="halle-knoepfe zwei">
         <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Check-in</Btn>
         <Btn className="gross" onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn>
@@ -115,7 +115,7 @@ export default function Halle() {
             <dt>Fahrzeug</dt><dd>{info.e.fahrzeug?.kennzeichen} {[info.e.fahrzeug?.marke, info.e.fahrzeug?.modell].filter(Boolean).join(' ')}</dd>
             <dt>Reifen</dt><dd>{[info.e.saison, info.e.dimension, info.e.hersteller, info.e.mit_felge && 'mit Felge'].filter(Boolean).join(' · ')}</dd>
             <dt>Profil</dt><dd>VL {num(info.e.profil_vl)} · VR {num(info.e.profil_vr)} · HL {num(info.e.profil_hl)} · HR {num(info.e.profil_hr)} mm</dd>
-            <dt>Status</dt><dd>{info.e.status === 'eingelagert' ? `eingelagert seit ${new Date(info.e.eingelagert_am).toLocaleDateString('de-DE')}` : 'ausgelagert'}</dd>
+            <dt>Status</dt><dd>{info.e.status === 'eingelagert' ? `eingelagert seit ${datum(info.e.eingelagert_am)}` : 'ausgelagert'}</dd>
           </dl>
         ) : (
           <dl className="kv">
@@ -216,7 +216,7 @@ export function HalleAuftrag() {
   })
   const notizSpeichern = () => run(async () => {
     if (!notiz.trim()) return
-    const z = `${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}: ${notiz.trim()}`
+    const z = `${datumZeit(new Date())}: ${notiz.trim()}`
     const r = await versuche('notiz', { auftrag_id: id, zeile: z }, `Notiz ${a.fahrzeug?.kennzeichen || ''}`)
     setNotiz('')
     if (r.offline) setLokal((l) => ({ ...l, interne_notiz: [a.interne_notiz, z].filter(Boolean).join('\n') }))
@@ -237,7 +237,7 @@ export function HalleAuftrag() {
         <b>{a.auftragsnr}</b>
         <button className="link" onClick={() => nav(`/auftraege/${id}`)}>Büro</button>
       </div>
-      {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {new Date(offlineStand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}
+      {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {uhr(offlineStand)} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}
 
       <div className="halle-karte">
         <div className="zeile-zwischen"><span className="kz gross">{a.fahrzeug?.kennzeichen || '–'}</span><Badge color={st.color}>{st.label}</Badge></div>

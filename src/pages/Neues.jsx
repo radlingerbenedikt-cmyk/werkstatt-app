@@ -4,12 +4,13 @@ import { supabase, q, rpc } from '../supabase'
 import { Card, Loading, Page, useLoad } from '../ui'
 import Icon from '../Icon'
 import { neuesAktualisieren } from '../lib/neues'
+import { isoDatum, uhr, zeitText } from '../lib/format'
 import { plusTage } from '../lib/kalender'
 
 const ART = { posteingang: 'posteingang', chat: 'chat', team: 'chat', termin: 'plan', freigabe: 'hu', ticket: 'ticket', sicherheit: 'hu', widerruf: 'hu', sicherung: 'import' }
 const tagText = (iso) => {
-  const d = new Date(iso), t = (x) => x.toLocaleDateString('de-DE')
-  return t(d) === t(new Date()) ? 'Heute' : t(d) === t(plusTage(new Date(), -1)) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+  const d = new Date(iso), t = isoDatum
+  return t(d) === t(new Date()) ? 'Heute' : t(d) === t(plusTage(new Date(), -1)) ? 'Gestern' : zeitText(d, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export function MeldungZeile({ m, neu }) {
@@ -18,7 +19,7 @@ export function MeldungZeile({ m, neu }) {
     <button type="button" className={`neues-zeile ${neu ? 'neu' : ''}`} onClick={() => m.link && nav(m.link.replace(/^#/, ''))}>
       <Icon name={ART[m.art] || 'mahnung'} size={20} />
       <span><b>{m.titel}{neu && <span className="nur-vorlesen"> (neu)</span>}</b>{m.text && <small>{m.text}</small>}</span>
-      <time dateTime={m.erstellt_am}>{new Date(m.erstellt_am).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time>
+      <time dateTime={m.erstellt_am}>{uhr(m.erstellt_am)}</time>
     </button>
   )
 }

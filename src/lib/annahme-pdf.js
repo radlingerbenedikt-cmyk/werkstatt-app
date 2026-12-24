@@ -2,6 +2,7 @@ import { code128Zeichnen } from './code128.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { TANK, ja } from './annahme-werte.js'
 import { passend, san, umbrechen } from './pdftext.js'
+import { zeitText } from './format.js'
 import { dataUrlBytes } from './dataurl.js'
 import { befundText, bruttoAus, nachStufe } from './durchsicht.js'
 
@@ -16,7 +17,7 @@ const linie = rgb(0.8, 0.82, 0.85)
 const akzent = rgb(0.91, 0.35, 0.05)
 
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
-const datZeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '')
+const datZeit = (d) => (d ? zeitText(d, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 
 /**

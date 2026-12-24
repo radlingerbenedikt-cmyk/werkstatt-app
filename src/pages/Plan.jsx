@@ -7,7 +7,7 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
-import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
+import { ausLokal, datum, eur, isoDatum, lokalInput, uhr, zeitText } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
@@ -357,7 +357,7 @@ function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
    Online-Anfragen
    ===================================================================== */
 export function bestaetigungsText(t, firma, ja = true) {
-  const wann = `${new Date(t.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} um ${uhr(t.start)} Uhr`
+  const wann = `${zeitText(t.start, { weekday: 'long', day: 'numeric', month: 'long' })} um ${uhr(t.start)} Uhr`
   const adr = [firma?.strasse, [firma?.plz, firma?.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')
   return ja
     ? `Hallo ${t.name},\n\nIhr Termin ist bestätigt: ${wann} – ${t.leistung}${t.kennzeichen ? ` (${t.kennzeichen})` : ''}.\n${adr ? `Adresse: ${adr}\n` : ''}Falls etwas dazwischenkommt, bitte kurz Bescheid geben${firma?.telefon ? `: ${firma.telefon}` : ''}.\n\nViele Grüße\n${firma?.name || ''}`
@@ -387,7 +387,7 @@ function AnfrageSchnell({ t, firma, onClose, zuAnfragen, onAngelegt }) {
     <Modal title={`Anfrage: ${t.kennzeichen || t.name}`} onClose={onClose}
       footer={<><Btn onClick={zuAnfragen}>Alle Anfragen</Btn><Btn onClick={() => anlegen(true)} disabled={busy}>Anlegen + Check-in</Btn>
         <Btn variant="primary" onClick={() => anlegen(false)} disabled={busy}>Als Auftrag anlegen</Btn></>}>
-      <p><b>{new Date(t.start).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })} {uhr(t.start)}</b> · {t.dauer_min} Min. · {t.leistung}</p>
+      <p><b>{zeitText(t.start, { weekday: 'long', day: '2-digit', month: '2-digit' })} {uhr(t.start)}</b> · {t.dauer_min} Min. · {t.leistung}</p>
       <p>{t.name}{t.kennzeichen ? ` · ${t.kennzeichen}` : ''}{t.fahrzeug ? ` · ${t.fahrzeug}` : ''}{t.telefon ? ` · ${t.telefon}` : ''}</p>
       {t.notiz && <p className="notizen">{t.notiz}</p>}
       <p className="muted" style={{ fontSize: '.85rem' }}>Kunde und Fahrzeug werden gefunden oder neu angelegt, ein freier Platz wird gesucht. Den Check-in (Fotos, km, Unterschrift) kannst du jetzt oder später machen – z. B. aus dem Plan oder der Halle.</p>
@@ -430,7 +430,7 @@ function Anfragen({ onChange }) {
       <Card>
         <Loading state={state} />
         <Table rows={state.data} empty="Keine offenen Anfragen 🎉" cols={[
-          { key: 'start', label: 'Wunschtermin', render: (t) => <><b>{new Date(t.start).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })} {uhr(t.start)}</b><div className="muted">{t.dauer_min} Min.</div></> },
+          { key: 'start', label: 'Wunschtermin', render: (t) => <><b>{zeitText(t.start, { weekday: 'short', day: '2-digit', month: '2-digit' })} {uhr(t.start)}</b><div className="muted">{t.dauer_min} Min.</div></> },
           { key: 'leistung', label: 'Leistung', render: (t) => <>{t.leistung}{t.notiz && <div className="muted">{t.notiz}</div>}</> },
           { key: 'name', label: 'Kunde', render: (t) => <>{t.name}<div className="muted">{[t.kennzeichen, t.fahrzeug].filter(Boolean).join(' · ')}</div></> },
           { key: 'kontakt', label: 'Kontakt', render: (t) => <>{t.telefon && <div><a href={`tel:${tel(t.telefon)}`}>{t.telefon}</a></div>}{t.email && <div className="muted">{t.email}</div>}</> },
@@ -507,7 +507,7 @@ function Aktionstage() {
       const f = fz.find((x) => x.kunde_id === k.id)
       return { ...k, kunde_id: k.id, kunde: k.anzeigename, telefon: k.mobil || k.telefon, kennzeichen: f?.kennzeichen || '', fahrzeug: f ? [f.marke, f.modell].filter(Boolean).join(' ') : '', bezug: `aktion:${ak.id}` }
     })
-    const tag = new Date(ak.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+    const tag = zeitText(ak.datum, { weekday: 'long', day: 'numeric', month: 'long' })
     setEinladen({ rows, vorlage: {
       betreff: `${ak.titel} am ${tag}`,
       text: `{anrede}\n\nam ${tag} ist bei uns ${ak.titel}: ${ak.leistung}${ak.festpreis_brutto ? ` für ${eur(ak.festpreis_brutto)} inkl. MwSt.` : ''}.\n${ak.beschreibung ? ak.beschreibung + '\n' : ''}\nSichern Sie sich Ihre Uhrzeit online – dauert eine Minute:\n${terminLink()}\n\n{signatur}{abmelden}`,
@@ -529,7 +529,7 @@ function Aktionstage() {
           return (
             <Card key={ak.id} title={<>{ak.titel} {vergangen ? <Badge>vorbei</Badge> : ak.oeffentlich ? <Badge color="gruen">online buchbar</Badge> : <Badge color="gelb">nicht öffentlich</Badge>}</>}
               actions={!vergangen && darf('preise') && <Btn className="small" onClick={() => setForm({ ...ak, von: ak.von.slice(0, 5), bis: ak.bis.slice(0, 5), festpreis_brutto: ak.festpreis_brutto ?? '' })}>Bearbeiten</Btn>}>
-              <div className="muted">{new Date(ak.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {ak.von.slice(0, 5)}–{ak.bis.slice(0, 5)} Uhr</div>
+              <div className="muted">{zeitText(ak.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {ak.von.slice(0, 5)}–{ak.bis.slice(0, 5)} Uhr</div>
               <p style={{ margin: '8px 0' }}>{ak.leistung}{ak.festpreis_brutto ? <b> · {eur(ak.festpreis_brutto)}</b> : ''}</p>
               <div className="zeile-zwischen" style={{ alignItems: 'center' }}><span><b>{ak.buchungen.length}</b> von {ak.slots} Plätzen gebucht</span><span className="muted">{proz} %</span></div>
               <div className="balken" style={{ margin: '6px 0 10px' }}><span style={{ width: `${Math.min(100, proz)}%`, background: 'var(--accent)' }} /></div>

@@ -3,12 +3,12 @@ import Icon from '../Icon'
 import { rpc } from '../supabase'
 import { useLoad } from '../ui'
 import { RechtLinks } from './Rechtliches'
+import { isoDatum, uhr, zeitText } from '../lib/format'
 
 /** Öffentliche Buchungsseite für Kunden: Leistung → Tag → Uhrzeit → Daten → fertig */
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
-const tagKey = (ts) => new Date(ts).toLocaleDateString('sv-SE')   // YYYY-MM-DD in Ortszeit
-const uhr = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-const tagLang = (ts) => new Date(ts).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+const tagKey = (ts) => isoDatum(new Date(ts))   // YYYY-MM-DD in Werkstattzeit
+const tagLang = (ts) => zeitText(ts, { weekday: 'long', day: 'numeric', month: 'long' })
 const dauerText = (m) => (m < 60 ? `${m} Min.` : `${(m / 60).toLocaleString('de-DE')} Std.`)
 
 export default function Termin() {
@@ -81,7 +81,7 @@ export default function Termin() {
               {a.aktionen.filter((x) => x.frei > 0).map((ak) => (
                 <button key={ak.id} className="termin-aktion" onClick={() => setWahl({ art: 'aktion', item: ak })}>
                   <span className="badge orange">Aktion</span>
-                  <b>{ak.titel} · {tagLang(ak.datum + 'T12:00')}</b>
+                  <b>{ak.titel} · {tagLang(ak.datum)}</b>
                   <span>{ak.leistung}{ak.festpreis_brutto ? <> – <b>{eur(ak.festpreis_brutto)}</b></> : ''}</span>
                   <span className="muted">noch {ak.frei} {ak.frei === 1 ? 'Platz' : 'Plätze'} frei</span>
                 </button>
@@ -107,13 +107,13 @@ export default function Termin() {
                 <div className="termin-tage">
                   {tage.map(([k, liste]) => (
                     <button key={k} className={`chip ${tag === k ? 'an' : ''}`} onClick={() => setTag(k)}>
-                      <b>{new Date(k + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' })}</b> {new Date(k + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}
+                      <b>{zeitText(k, { weekday: 'short' })}</b> {zeitText(k, { day: 'numeric', month: 'numeric' })}
                       <small>{liste.length} frei</small>
                     </button>
                   ))}
                 </div>
                 {tag && <>
-                  <div className="label">Uhrzeit am {tagLang(tag + 'T12:00')}</div>
+                  <div className="label">Uhrzeit am {tagLang(tag)}</div>
                   <div className="chips">
                     {(tage.find(([k]) => k === tag)?.[1] || []).map((s) => <button key={s} className="chip" onClick={() => setZeit(s)}>{uhr(s)}</button>)}
                   </div>

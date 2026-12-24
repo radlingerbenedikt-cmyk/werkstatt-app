@@ -1,4 +1,5 @@
 import { zahlOder } from './lib/zahl'
+import { uhr as uhrzeit, zeitText } from './lib/format'
 import Icon from './Icon'
 import { useEffect, useState } from 'react'
 import { supabase, q } from './supabase'
@@ -10,8 +11,7 @@ import { laufende, werIstDran } from './lib/stempel'
 import { autorName } from './ChatThread'
 
 export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`)
-const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-const tag = (t) => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })
+const tag = (t) => zeitText(t, { day: '2-digit', month: '2-digit' })
 const minuten = (z, jetzt) => Math.max(0, ((z.ende ? new Date(z.ende) : jetzt) - new Date(z.start)) / 60000)
 
 /** Start/Stopp-Uhr für einen Auftrag. Funktioniert auch offline (Zeitpunkt vom Handy). */

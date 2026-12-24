@@ -5,9 +5,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
-import { ausLokal, clean, datum, datumZeit, download, eur, isoDatum, lokalInput, num } from '../lib/format'
+import { ausLokal, clean, datum, datumZeit, download, eur, isoDatum, lokalInput, num, zeitText } from '../lib/format'
+import { plusTage, tagStart, wochentag, zeitAmTag } from '../lib/kalender'
 import { kundeText, sucheKunden } from '../lib/daten'
-import { amTag, ausgabeHinweise, ende, fahrerZu, istFrei, TANK, ueberfaellig, zustand } from '../lib/leihwagen'
+import { amTag, ausgabeHinweise, ende, fahrerZu, istFrei, rueckgabeLesen, TANK, ueberfaellig, zustand } from '../lib/leihwagen'
 import { leihvertragPdf } from '../lib/dokument-pdf'
 import { FotoKnopf, Unterschrift } from '../Annahme'
 import PdfViewer from '../PdfViewer'
@@ -65,10 +66,10 @@ export default function Leihwagen() {
 }
 
 function Uebersicht({ d, onVertrag, onNeu, onWagen }) {
-  const [start, setStart] = useState(() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t })
-  const tage = Array.from({ length: 14 }, (_, i) => { const t = new Date(start); t.setDate(t.getDate() + i); return t })
+  const [start, setStart] = useState(() => tagStart(new Date()))
+  const tage = Array.from({ length: 14 }, (_, i) => plusTage(start, i))
   const flotte = d.flotte.filter((w) => w.aktiv)
-  const schieben = (n) => setStart((s) => { const t = new Date(s); t.setDate(t.getDate() + n); return t })
+  const schieben = (n) => setStart((s) => plusTage(s, n))
   if (!flotte.length) return <Card><p className="muted">Lege zuerst deine Leihwagen an („+ Wagen“).</p></Card>
   return <>
     <div className="leih-karten">
@@ -84,12 +85,12 @@ function Uebersicht({ d, onVertrag, onNeu, onWagen }) {
       })}
     </div>
     <Card title="Belegung" actions={<><Btn className="small" onClick={() => schieben(-7)} aria-label="Eine Woche zurück">←</Btn><Btn className="small" onClick={() => schieben(7)} aria-label="Eine Woche weiter">→</Btn></>}>
-      <div className="table-wrap"><table className="leih-plan"><thead><tr><th>Wagen</th>{tage.map((t) => <th key={t.getTime()} className={[0, 6].includes(t.getDay()) ? 'we' : ''}>{t.toLocaleDateString('de-DE', { weekday: 'short' })}<br />{t.getDate()}.{t.getMonth() + 1}.</th>)}</tr></thead>
+      <div className="table-wrap"><table className="leih-plan"><thead><tr><th>Wagen</th>{tage.map((t) => <th key={t.getTime()} className={[0, 6].includes(wochentag(t)) ? 'we' : ''}>{zeitText(t, { weekday: 'short' })}<br />{zeitText(t, { day: 'numeric', month: 'numeric' })}</th>)}</tr></thead>
         <tbody>{flotte.map((w) => <tr key={w.id}><td><button className="link" onClick={() => onWagen(w)}>{w.kennzeichen}</button></td>
           {tage.map((t) => { const v = amTag(d.vertraege, w.id, t)[0]
             return <td key={t.getTime()} className={v ? `belegt ${ueberfaellig(v) ? 'ueberfaellig' : v.status}` : ''}>
               {v ? <button title={`${v.kunde?.anzeigename} · ${STATUS[v.status][1]}`} onClick={() => onVertrag(v)}>{(v.kunde?.typ === 'gewerbe' ? v.kunde.anzeigename : (v.kunde?.anzeigename || '').split(' ').pop()).slice(0, 8)}</button>
-                : <button aria-label={`${w.kennzeichen} am ${datum(t)} reservieren`} onClick={() => { const von = new Date(t); von.setHours(8); const jetzt = new Date(); onNeu({ leihwagen_id: w.id, von: von < jetzt ? jetzt : von }) }}>+</button>}</td> })}</tr>)}</tbody></table></div>
+                : <button aria-label={`${w.kennzeichen} am ${datum(t)} reservieren`} onClick={() => { const von = zeitAmTag(t, 8 * 60); const jetzt = new Date(); onNeu({ leihwagen_id: w.id, von: von < jetzt ? jetzt : von }) }}>+</button>}</td> })}</tr>)}</tbody></table></div>
     </Card>
   </>
 }
@@ -145,7 +146,7 @@ function WagenForm({ wagen, onClose, onSaved }) {
 }
 
 export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
-  const von0 = vorgabe.von || new Date(); const bis0 = new Date(von0); bis0.setDate(bis0.getDate() + 1); bis0.setHours(17, 0, 0, 0)
+  const von0 = vorgabe.von || new Date(); const bis0 = zeitAmTag(plusTage(von0, 1), 17 * 60)
   const [kunde, setKunde] = useState(vorgabe.kunde || null)
   const start = vorgabe.leihwagen_id || ''
   const konditionen = (id) => { const w = flotte.find((x) => x.id === id); return w ? { tagessatz_brutto: w.tagessatz_brutto, km_frei_tag: w.km_frei_tag ?? '', mehrkm_brutto: w.mehrkm_brutto, kaution: w.kaution, selbstbeteiligung: w.selbstbeteiligung ?? '' } : {} }
@@ -197,9 +198,7 @@ function Vertrag({ id, onClose }) {
     const t = await dialog.prompt('Neues Rückgabedatum', { label: 'TT.MM.JJJJ HH:MM', ok: 'Verlängern' })
     if (!t) return false
     run(async () => {
-      const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/); if (!m) throw new Error('Bitte als TT.MM.JJJJ HH:MM eingeben')
-      const p2 = (x) => String(x).padStart(2, '0')
-      await q(supabase.from('leihvertrag').update({ verlaengert_bis: ausLokal(`${m[3]}-${p2(m[2])}-${p2(m[1])}T${p2(m[4] || 17)}:${m[5] || '00'}`) }).eq('id', id)); state.reload()
+      await q(supabase.from('leihvertrag').update({ verlaengert_bis: rueckgabeLesen(t) }).eq('id', id)); state.reload()
     }, 'Verlängert')
   }
   const stornieren = async () => (await dialog.confirm('Reservierung stornieren?', { ok: 'Stornieren', danger: true })) && run(async () => { await q(supabase.from('leihvertrag').update({ status: 'storniert' }).eq('id', id)); state.reload() })

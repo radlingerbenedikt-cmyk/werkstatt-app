@@ -1,3 +1,4 @@
+import { uhr } from './lib/format'
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { useNavigate } from 'react-router-dom'
@@ -68,7 +69,7 @@ export function Meldungsliste() {
       {heute.map((m) => (
         <button key={m.id} className="meldung" onClick={() => m.link && nav(m.link.replace(/^#/, ''))}>
           <b>{m.titel}</b><span className="muted">{m.text}</span>
-          <small className="muted">{new Date(m.erstellt_am).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</small>
+          <small className="muted">{uhr(m.erstellt_am)}</small>
         </button>
       ))}
     </div>

@@ -3,7 +3,7 @@ import Icon from '../Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Modal, useAction, useLoad } from '../ui'
-import { datum, download, eur, num } from '../lib/format'
+import { datum, download, eur, num, zeitText } from '../lib/format'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import PdfViewer from '../PdfViewer'
 import { girocodeText, qrDataUrl } from '../lib/girocode'
@@ -249,7 +249,7 @@ function PortalChat({ token, firma }) {
             <div key={n.id} className={`blase ${n.von === 'kunde' ? 'ich' : 'du'}`}>
               {n.von === 'werkstatt' && <div className="blase-autor">{n.autor}</div>}
               <div className="blase-text">{n.text}</div>
-              <div className="blase-zeit">{new Date(n.erstellt_am).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
+              <div className="blase-zeit">{zeitText(n.erstellt_am, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</div>
             </div>
           ))}
         </div>

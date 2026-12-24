@@ -1,3 +1,4 @@
+import { isoDatum, uhr, zeitText } from './lib/format'
 import { useEffect, useRef, useState } from 'react'
 import { supabase, q, demoMode } from './supabase'
 import { useFirma } from './App'
@@ -18,10 +19,7 @@ registriere('nachricht', async (n) => {
 
 export const autorName = (a) => (!a || /^(postgres|demo|authenticated|anon|authenticator)$/.test(a) ? 'Du' : a.split('@')[0].split(/[._]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '))
 
-const zeit = (d) => {
-  const t = new Date(d)
-  return t.toDateString() === new Date().toDateString() ? t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
+const zeit = (d) => (isoDatum(new Date(d)) === isoDatum() ? uhr(d) : zeitText(d, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))
 
 const MAX = 300   // die neuesten; ältere bleiben gespeichert
 

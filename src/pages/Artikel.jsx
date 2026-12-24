@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, Sel, Stat, Table, useAction, useForm, useLoad } from '../ui'
-import { clean, datumZeit, eur, num, pick } from '../lib/format'
+import { clean, datum, datumZeit, eur, num, pick } from '../lib/format'
 import { KATEGORIEN, katLabel } from '../lib/daten'
 import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
@@ -62,8 +62,8 @@ export default function Artikel() {
             { key: 'bezeichnung', label: 'Artikel', render: (x) => <>{x.bezeichnung}<div className="muted" style={{ fontSize: '.8rem' }}>{x.artikelnr}{x.lagerplatz && ` · ${x.lagerplatz}`}</div></> },
             { key: 'bestand', label: 'Bestand', align: 'r', render: (x) => `${num(x.bestand)} ${x.einheit}` },
             { key: 'wert', label: 'Wert EK', align: 'r', render: (x) => <b>{eur(x.lagerwert_ek)}</b> },
-            { key: 'v', label: 'Zuletzt verkauft', render: (x) => (x.letzter_verkauf ? new Date(x.letzter_verkauf).toLocaleDateString('de-DE') : 'nie') },
-            { key: 'z', label: 'Zuletzt eingekauft', render: (x) => (x.letzter_zugang ? new Date(x.letzter_zugang).toLocaleDateString('de-DE') : '–') },
+            { key: 'v', label: 'Zuletzt verkauft', render: (x) => (x.letzter_verkauf ? datum(x.letzter_verkauf) : 'nie') },
+            { key: 'z', label: 'Zuletzt eingekauft', render: (x) => (x.letzter_zugang ? datum(x.letzter_zugang) : '–') },
           ]} /> : <p className="muted" style={{ margin: 0 }}>Seit über 12 Monaten nicht verkauft und seit 6 Monaten nicht nachgekauft – zurückgeben, im Paket verwenden oder günstig abverkaufen.</p>}
         </Card>
       )}

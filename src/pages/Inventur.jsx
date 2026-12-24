@@ -21,7 +21,7 @@ export default function Inventuren() {
     return liste.map((i) => ({ ...i, inventur_position: je.get(i.id) || [] }))
   }, [])
   const neu = () => run(async () => {
-    const i = await q(supabase.from('inventur').insert({ bezeichnung: `Inventur ${new Date().toLocaleDateString('de-DE')}`, stichtag: isoDatum() }).select().single())
+    const i = await q(supabase.from('inventur').insert({ bezeichnung: `Inventur ${datum(new Date())}`, stichtag: isoDatum() }).select().single())
     nav(`/inventur/${i.id}`)
   })
   return (

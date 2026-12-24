@@ -14,12 +14,11 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Leihwagen und Termine: Uhrzeiten und Tage stimmen auch, wenn das Gerät eine andere Uhrzone hat und in der Nacht der Zeitumstellung
 - [ ] Dateien einlesen (Kunden, Artikel, Kontoauszug, Lieferschein): kaputte, leere und sehr große Dateien geben eine klare Meldung und legen nichts halb an
 - [ ] Kunde oder Fahrzeug stillgelegt: taucht nirgends mehr in Auswahl und Erinnerungen auf, alte Aufträge und Rechnungen bleiben lesbar
 
 ## Für den Morgen (braucht dein Ja)
-- Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
+- Neue Version bei Netlify hochladen (097 bis 099 sind seit 24.12. in Supabase eingespielt)
 - Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
 - Fahrzeughistorie nach einem Halterwechsel: Heute sieht man beim neuen Kunden nur, was seit dem Wechsel gemacht wurde. Soll dort auch die Technik von vorher stehen (ohne Namen des Vorbesitzers)?
@@ -74,3 +73,4 @@
 | `stand-528` | Drucken: nichts abgeschnitten, keine „?“ in Namen, Listen ohne Menü |
 | `stand-529` | Monats- und Jahreswechsel: letzter Tag des Monats fehlt nicht mehr bei fremder Uhrzone, zwei Auswertungen gehen über 1.000 Rechnungen |
 | `stand-530` | Fahrzeughistorie je Auto mit Artikelnummern, Nummern auch im Auftrag und in der Halle |
+| `stand-531` | Uhrzeiten und Leihwagen-Tage immer in Werkstattzeit, unmögliche Rückgabedaten werden abgelehnt |

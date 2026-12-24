@@ -18,7 +18,7 @@ import { bausteinRecht, seitenRecht } from '../lib/rechte'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { Kennzeichen, Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
-import { datum, eur, isoDatum, num } from '../lib/format'
+import { datum, eur, isoDatum, num, uhr } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { AUFTRAG_STATUS, fahrzeugText } from '../lib/daten'
 import SkontoWaechter from '../SkontoWaechter'
@@ -144,7 +144,7 @@ tickets: () => <TicketKarte />,
 posteingang: () => <PostKarte />,
 termine: () => (<Card title="Termine heute" actions={<Btn className="small" onClick={() => nav('/plan')}>Terminplan</Btn>}>
         {heuteTermine.map((a) => <button key={a.id} type="button" className="neues-zeile" onClick={() => nav(`/auftraege/${a.id}`)}>
-          <time dateTime={a.termin}>{new Date(a.termin).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</time>
+          <time dateTime={a.termin}>{uhr(a.termin)}</time>
           <span><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.kunde?.anzeigename}</small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
         </button>)}
         {!heuteTermine.length && <p className="muted">Heute keine Termine.</p>}

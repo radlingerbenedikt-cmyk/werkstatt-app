@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase, rpc, demoMode } from '../supabase'
 import { Btn, Loading, useAction, useLoad } from '../ui'
-import { download } from '../lib/format'
+import { download, zeitText } from '../lib/format'
 import { alsText, belehrung, impressumAbschnitte } from '../../supabase/functions/_shared/recht.js'
 
 let angaben
@@ -59,14 +59,14 @@ export function Widerruf({ token }) {
     const mail = await bestaetigungAnstossen('widerruf', w.id).catch(() => false)
     setFertig({ ...w, mail })
   })
-  const quittung = () => download(`Widerruf\n\nAn: ${F.name}\nEingang: ${new Date(fertig.eingang_am).toLocaleString('de-DE')} Uhr\nName: ${f.name}\nWiderrufener Vertrag: ${f.vertrag}\nE-Mail: ${f.email}\n`, 'widerruf.txt', 'text/plain;charset=utf-8')
+  const quittung = () => download(`Widerruf\n\nAn: ${F.name}\nEingang: ${zeitText(fertig.eingang_am, { dateStyle: 'medium', timeStyle: 'medium' })} Uhr\nName: ${f.name}\nWiderrufener Vertrag: ${f.vertrag}\nE-Mail: ${f.email}\n`, 'widerruf.txt', 'text/plain;charset=utf-8')
   return (
     <div className="freigabe-seite"><main className="freigabe-box">
       <div className="muted">{F.name}</div>
       <h1 style={{ margin: '4px 0 12px' }}>Vertrag widerrufen</h1>
       <Loading state={state} />
       {fertig ? <>
-        <div className="info" role="status">✔ Ihr Widerruf ist am {new Date(fertig.eingang_am).toLocaleString('de-DE')} Uhr eingegangen.</div>
+        <div className="info" role="status">✔ Ihr Widerruf ist am {zeitText(fertig.eingang_am, { dateStyle: 'medium', timeStyle: 'medium' })} Uhr eingegangen.</div>
         <p>{fertig.mail === null ? 'Die Bestätigung wird verschickt …' : fertig.mail ? `Die Eingangsbestätigung haben wir an ${f.email} geschickt.` : demoMode ? 'Demo: Es wird keine E-Mail verschickt.' : `Die Eingangsbestätigung an ${f.email} folgt.`}</p>
         <Btn className="gross" onClick={quittung}>Nachweis speichern</Btn>
       </> : state.data && !pruefen ? <form onSubmit={(e) => { e.preventDefault(); setPruefen(true) }}>

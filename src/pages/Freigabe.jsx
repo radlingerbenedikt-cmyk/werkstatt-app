@@ -2,7 +2,7 @@ import { Belehrung, RechtLinks, bestaetigungAnstossen } from './Rechtliches'
 import { useState } from 'react'
 import { rpc, demoMode } from '../supabase'
 import { Btn, useAction, useLoad } from '../ui'
-import { datum, eur } from '../lib/format'
+import { datum, eur, zeitText } from '../lib/format'
 import { falls } from '../lib/ladefehler'
 import { SOFORT_TEXT } from '../../supabase/functions/_shared/recht.js'
 
@@ -70,10 +70,10 @@ export default function Freigabe({ token }) {
               </>
             )}
             {d.status === 'offen' && d.abgelaufen && <div className="hinweis">Der Link ist abgelaufen. Bitte rufen Sie uns an{d.telefon ? `: ${d.telefon}` : '.'}</div>}
-            {d.status === 'freigegeben' && <div className="info">✔ Danke! Sie haben die Arbeit am {new Date(d.entschieden_am).toLocaleString('de-DE')} freigegeben ({d.entschieden_von}).{(!v?.aktiv || v.sofort_beginn) && !v?.widerrufen_am && ' Wir legen los.'}</div>}
+            {d.status === 'freigegeben' && <div className="info">✔ Danke! Sie haben die Arbeit am {zeitText(d.entschieden_am, { dateStyle: 'medium', timeStyle: 'medium' })} freigegeben ({d.entschieden_von}).{(!v?.aktiv || v.sofort_beginn) && !v?.widerrufen_am && ' Wir legen los.'}</div>}
             {d.status === 'freigegeben' && v?.aktiv && !v.widerrufen_am && <p>{!v.sofort_beginn && `Wir beginnen nach dem ${datum(v.frist_bis)}. Soll es schneller gehen, rufen Sie uns bitte an. `}{demoMode ? 'Demo: Die Bestätigung würde per E-Mail kommen.' : v.bestaetigt ? 'Die Auftragsbestätigung haben wir Ihnen per E-Mail geschickt.' : 'Die Auftragsbestätigung bekommen Sie noch von uns.'}</p>}
-            {v?.widerrufen_am && <div className="hinweis">Ihr Widerruf ist am {new Date(v.widerrufen_am).toLocaleString('de-DE')} Uhr eingegangen.</div>}
-            {d.status === 'abgelehnt' && <div className="hinweis">Sie haben die Arbeit am {new Date(d.entschieden_am).toLocaleString('de-DE')} abgelehnt. Wir führen sie nicht aus.</div>}
+            {v?.widerrufen_am && <div className="hinweis">Ihr Widerruf ist am {zeitText(v.widerrufen_am, { dateStyle: 'medium', timeStyle: 'medium' })} Uhr eingegangen.</div>}
+            {d.status === 'abgelehnt' && <div className="hinweis">Sie haben die Arbeit am {zeitText(d.entschieden_am, { dateStyle: 'medium', timeStyle: 'medium' })} abgelehnt. Wir führen sie nicht aus.</div>}
             {d.status === 'zurueckgezogen' && <div className="hinweis">Diese Anfrage ist nicht mehr aktuell.</div>}
             <div className="freigabe-frage">
               {frageOk ? <div className="info">✔ Ihre Frage ist angekommen – wir melden uns.</div> : <>

@@ -266,6 +266,17 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 531 – Uhrzeiten immer in Werkstattzeit
+
+Zeitpunkte wurden an rund 25 Stellen in der Uhrzone des Geräts angezeigt, und die Belegung der Leihwagen rechnete mit den Tagen des Geräts. Mit einem Handy im Ausland oder einem falsch eingestellten PC standen Reservierungen am falschen Tag.
+
+- `zeitText(d, form)` in `src/lib/format.js` zeigt jede Form immer in Berliner Zeit, reine Tage bleiben genau dieser Tag. Nicht mehr `toLocaleTimeString` ohne `timeZone` in Seiten verwenden, `tests/werkstattzeit.test.js` passt darauf auf.
+- Leihwagen: Belegung, Vorschlag 8 Uhr und Rückgabe 17 Uhr laufen über `kalender.js`, auch an den Tagen der Zeitumstellung (23 und 25 Stunden).
+- Check-in: „Abholung geplant“ wird als Werkstattzeit gespeichert.
+- „Verlängern“ lehnt unmögliche Daten ab (`rueckgabeLesen`). Der 31.02. wurde vorher still zum 3. März.
+- HU-Ablauf und 18. Geburtstag bei der Ausgabe zählen nach Kalendertag.
+- Rechnungen und Mahnungen (`pdf.js`, `mahnung.js`) sind unverändert.
+
 ## Stand 530 – Fahrzeughistorie mit Artikelnummern
 - **Neue Seite `/fahrzeug/:id`** (`src/pages/Fahrzeughistorie.jsx`, Logik in `src/lib/fahrzeughistorie.js`): alle Besuche eines Autos, der neueste zuerst, mit Datum, km-Stand, gefahrenen Kilometern seitdem, Arbeiten und Teilen samt Artikel-, Hersteller- und Bestellnummer. Suche nach Teil, Nummer oder Arbeit, Schalter „nur Teile“. Erreichbar über „Historie“ in der Kundenakte und im Auftrag.
 - Stornierte Aufträge und aufgehobene Rechnungen fehlen. Rechnungen ohne Auftrag erscheinen nur mit dem Recht „Rechnungen“. Keine Preise auf der Seite.

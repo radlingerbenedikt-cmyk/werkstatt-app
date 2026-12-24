@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
-import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
+import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
@@ -216,7 +216,7 @@ export default function CheckIn() {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
         felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
         kostengrenze: zahlLesen(auf.grenze),
-        abholung: auf.abholung ? new Date(auf.abholung).toISOString() : null, kontakt_weg: auf.kontakt,
+        abholung: auf.abholung ? ausLokal(auf.abholung) : null, kontakt_weg: auf.kontakt,
       },
       fotos, ohneBildText: ohne.length ? 'Vorschäden ohne Foto: ' + ohne.join('; ') : null,
       durchsicht: Object.keys(punkte).length || angebote.length ? durchsicht : null,
@@ -267,7 +267,7 @@ export default function CheckIn() {
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
         {mail && <NachrichtModal titel="Annahmeprotokoll senden" art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
           betreff={`Auftragsbestätigung ${a.auftragsnr} – ${FZ.kennzeichen || ''}`}
-          text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${new Date(a.abholung).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}${empfehlungen}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
+          text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${zeitText(a.abholung, { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}${empfehlungen}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
           anhaenge={async () => [{ dateiname: `Annahme_${a.auftragsnr}.pdf`, base64: b64(await pdfBytes()), typ: 'application/pdf' }]} />}
       </div>
     )

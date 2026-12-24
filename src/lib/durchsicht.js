@@ -1,6 +1,6 @@
 import { round2 } from './steuer.js'
 import { zahlLesen, zahlOder } from './zahl.js'
-import { isoDatum } from './format.js'
+import { isoDatum, zeitText } from './format.js'
 /**
  * Durchsicht am Auto: Prüfpunkte zum Ankreuzen und die Angebote daraus.
  * Nur was jemand am Auto gesehen und angekreuzt hat, gilt als Befund. Nicht Angekreuztes bleibt „nicht geprüft“.
@@ -106,7 +106,7 @@ const JAHR = 365.25 * 86400000
 export function anlaesse({ fz, reifen = [], auftraege = [], letzte = null, jetzt = new Date() }) {
   const liste = []
   const dazu = (key, grund) => { if (ANGEBOTE[key] && !liste.some((x) => x.key === key)) liste.push({ key, grund }) }
-  const tag = (d) => new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const tag = (d) => zeitText(d, { day: '2-digit', month: '2-digit', year: 'numeric' })
   const gemacht = (muster, seit) => auftraege.some((a) => a.status !== 'storniert' && new Date(a.annahme_am) >= seit && (a.auftragsposition || []).some((p) => muster(p.bezeichnung || '')))
   if (fz?.naechste_hu && new Date(fz.naechste_hu) - jetzt < 60 * 86400000) dazu('hu', fz.naechste_hu.slice(0, 10) < isoDatum(jetzt) ? `HU war am ${tag(fz.naechste_hu)} fällig` : `HU fällig am ${tag(fz.naechste_hu)}`)
   for (const a of letzte?.angebote || []) {

@@ -129,4 +129,7 @@ export function ausLokal(v) {
   const passend = kandidaten.find(t => lokalInput(t) === v.slice(0, 16))
   return new Date(passend ?? kandidaten[1]).toISOString()
 }
+/** Datum/Uhrzeit in freier Form, immer Werkstattzeit – egal, welche Uhrzone am Gerät eingestellt ist.
+ * Reine Tage (YYYY-MM-DD) bleiben genau dieser Tag. */
+export const zeitText = (d, form) => new Date(typeof d === 'string' && d.length === 10 ? d + 'T12:00:00Z' : d).toLocaleString('de-DE', { timeZone: WERKSTATT_ZONE, ...form })
 export const uhr = ts => ts ? new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: WERKSTATT_ZONE }) : ''
