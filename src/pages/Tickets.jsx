@@ -88,7 +88,7 @@ export default function Tickets() {
 function TicketLaden({ id, team, onClose, onDone }) {
   const state = useLoad(() => q(supabase.from('ticket').select(SPALTEN).eq('id', id)).then((l) => l[0] || null), [id])
   if (state.data) return <TicketDialog ticket={state.data} team={team} onClose={onClose} onDone={() => { state.reload(); onDone() }} />
-  return <Modal title="Ticket" onClose={onClose}>{state.loading ? <div className="laden">Lädt …</div> : <p>Dieses Ticket gibt es nicht.</p>}</Modal>
+  return <Modal title="Ticket" onClose={onClose}>{state.loading || state.error ? <Loading state={state} /> : <p>Dieses Ticket gibt es nicht.</p>}</Modal>
 }
 
 function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {

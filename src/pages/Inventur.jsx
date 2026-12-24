@@ -110,7 +110,7 @@ export function InventurDetail() {
           ) : (
             <div>
               <div className="zeile-zwischen"><div><b style={{ fontSize: '1.1rem' }}>{akt.bezeichnung}</b><div className="muted">{akt.artikelnr}{akt.lagerplatz && ` · Platz ${akt.lagerplatz}`}</div></div><button className="link" onClick={() => setAkt(null)}>✕</button></div>
-              <form onSubmit={(e) => { e.preventDefault(); speichern() }} className="halle-knoepfe zwei" style={{ marginTop: 10, alignItems: 'end' }}>
+              <form data-mehrfach="" onSubmit={(e) => { e.preventDefault(); speichern() }} className="halle-knoepfe zwei" style={{ marginTop: 10, alignItems: 'end' }}>
                 <label className="field"><span>Gezählt ({akt.einheit})</span><input className="gross" inputMode="decimal" value={ist} onChange={(e) => setIst(e.target.value)} autoFocus aria-label="Gezählte Menge" /></label>
                 <Btn type="submit" className="gross primary" disabled={busy}>✔ Speichern</Btn>
               </form>

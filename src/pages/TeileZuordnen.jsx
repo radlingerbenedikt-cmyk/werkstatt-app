@@ -148,7 +148,7 @@ export default function TeileZuordnen() {
               const finPasst = passtFin(a)
               return (
                 <button key={a.id} className={`auftrag-ziel ${zug?.ziel?.id === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
-                  data-ziel={a.id}
+                  data-ziel={a.id} data-mehrfach=""
                   onKeyDown={(e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault() }}   // Enter vom Auswählen noch gedrückt: nicht gleich zuordnen
                   onClick={() => (aktiv ? zuordnen(aktiv.position_id, a) : nav(`/auftraege/${a.id}`))}>
                   <div className="teil-kopf">

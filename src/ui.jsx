@@ -1,6 +1,7 @@
 import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useFokus } from './useFokus'
+import { tippSperre } from './lib/doppelt'
 
 /* ---------- Daten laden ---------- */
 export function useLoad(fn, deps = []) {
@@ -73,15 +74,20 @@ export function useAction() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const run = async (fn, okText) => {
+    const frei = tippSperre(window.event)
+    if (frei === false) return undefined   // zweimal schnell getippt
+    let gut = false
     setBusy(true)
     try {
       const r = await fn()
+      gut = r !== false
       if (okText && r !== false) toast.ok(okText)   // false = Rückfrage abgebrochen, nichts passiert
       return r
     } catch (e) {
       toast.err(e)
       return undefined
     } finally {
+      frei?.(gut)
       setBusy(false)
     }
   }

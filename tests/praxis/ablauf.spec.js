@@ -175,11 +175,16 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await knopf(seite, '+ Arbeitszeit').click()
   await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(2)
   await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
+  // Derselbe Knopf heißt jetzt anders: Ein Doppeltipp auf den vorigen Schritt darf nicht gleich fertig melden
+  await knopf(seite, '✔ Fertig').click()
+  await expect(seite.getByText('Kunde: abholbereit')).toHaveCount(0)
+  await seite.waitForTimeout(700)
   await knopf(seite, '✔ Fertig').click()
   await expect(seite.getByText('Kunde: abholbereit')).toBeVisible()
   // Der orange Knopf ist immer der nächste Schritt
   await expect(seite.locator('.ablauf [aria-current=step]')).toHaveText('Rechnung')
   await expect(seite.locator('.page-head .btn.primary')).toHaveText('Rechnung erstellen')
+  await seite.waitForTimeout(700)
   await knopf(seite, 'Rechnung erstellen').click()
   await expect(seite).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}$/)
   wert.rechnung = seite.url().split('/').pop()
@@ -405,6 +410,7 @@ test('C6 Notsperre: Mitarbeiter und Kundenlinks zu, Chef arbeitet weiter', async
   await gast.p.goto('/#/termin')
   await expect(gast.p.getByText('Die Terminbuchung ist gerade nicht erreichbar. Bitte rufen Sie uns an.')).toBeVisible()
   await gast.k.close()
+  await seite.waitForTimeout(700)   // derselbe Knopf wie „Alles sperren“, siehe Schutz gegen Doppeltippen (E14)
   await seite.getByRole('button', { name: 'Notsperre aufheben' }).click()
   await dialog(seite).getByRole('button', { name: 'Ändern' }).click()
   await expect(seite.getByRole('button', { name: 'Alles sperren' })).toBeVisible()
@@ -1012,5 +1018,29 @@ test('E13 Laden abgebrochen: verständliche Meldung, Knopf zum Wiederholen, kein
   // Gelöschter Eintrag: Wiederholen hilft nicht, also kein Knopf
   await gehe(p, '/kunden/00000000-0000-0000-0000-00000000dead')
   await expect(p.getByText(/Nicht gefunden/)).toBeVisible(); await expect(nochmal).toHaveCount(0)
+  await g.k.close()
+})
+
+test('E14 Zweimal schnell getippt legt nichts doppelt an, auch bei langsamem Netz', async ({ browser }) => {
+  const [{ id: K }] = await s.sql("insert into kunde (nachname, mobil) values ('Doppeltipper', '0170 5550001') returning id")
+  await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, naechste_hu) values ('${K}', 'TS-DT 14', 'VW', 'Golf', current_date + 14)`)
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(p, '/kundenbindung')
+  const zeile = p.locator('.freigabe-zeile', { hasText: 'Doppeltipper' }), knopfA = zeile.getByRole('button', { name: 'angerufen' })
+  await expect(knopfA).toBeVisible()
+  await p.route(/rest\/v1\//, async (r) => { await new Promise((f) => setTimeout(f, 300)); await r.continue() })
+  // drei Tipps: während des Speicherns und gleich danach, solange die Liste noch den alten Stand zeigt
+  await knopfA.evaluate(async (e) => { for (const w of [0, 120, 250]) { await new Promise((f) => setTimeout(f, w)); e.click() } })
+  await expect(p.locator('.toast.ok', { hasText: 'Als angerufen vermerkt' })).toBeVisible()
+  await expect(zeile).toHaveCount(0)
+  expect((await s.sql(`select count(*)::int n from kunde_nachricht where kunde_id = '${K}'`))[0].n).toBe(1)
+
+  // Neues Ticket: Speichern doppelt getippt
+  await gehe(p, '/tickets?neu=1')
+  await dialog(p).getByLabel('Worum geht es?').fill('Doppelt getippt')
+  await dialog(p).getByRole('button', { name: 'Anlegen' }).evaluate((e) => { e.click(); e.click() })
+  await expect(dialog(p)).toHaveCount(0)
+  expect((await s.sql("select count(*)::int n from ticket where titel = 'Doppelt getippt'"))[0].n).toBe(1)
   await g.k.close()
 })

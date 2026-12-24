@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Doppelt tippen: schnelles zweimal Antippen legt nirgends etwas doppelt an
 - [ ] Zahlenfelder: Komma, Punkt, Leerzeichen und €-Zeichen werden überall gleich verstanden
 
 ## Für den Morgen (braucht dein Ja)
@@ -59,3 +58,4 @@
 | `stand-516` | Dialoge und Suchfelder vollständig mit der Tastatur bedienbar |
 | `stand-517` | Teile ohne Maus zuordnen, markierte Zeile gut sichtbar |
 | `stand-518` | Schrift wächst mit der Browser-Einstellung, bis 200 % bleibt alles bedienbar |
+| `stand-519` | Zweimal schnell getippt legt nichts doppelt an |
