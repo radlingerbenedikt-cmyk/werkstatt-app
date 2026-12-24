@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { girocodeFuerRechnung, qrMatrix } from './girocode.js'
 import { steuerZeilen, UST_ARTEN, ustHinweise } from './steuer.js'
+import { passend, san, umbrechen } from './pdftext.js'
 
 const MM = 72 / 25.4
 const W = 210 * MM
@@ -18,33 +19,6 @@ const eurF = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumF
 const eur = (n) => eurF.format(n) + ' €'
 const zahl = (n) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(n)
 const dat = (d) => (d ? new Date(d.length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('de-DE') : '')
-
-/** Standardschrift kann nur WinAnsi – alles andere ersetzen */
-const ERLAUBT = /[ -~ -ÿ€–—„“”‚‘’•…]/
-const san = (s) => [...String(s ?? '')].map((c) => (c === '\n' ? c : ERLAUBT.test(c) ? c : c === '→' ? '->' : '?')).join('')
-
-function umbrechen(text, font, size, breite) {
-  const zeilen = []
-  for (const absatz of san(text).split('\n')) {
-    let akt = ''
-    for (const wort of absatz.split(' ')) {
-      const test = akt ? akt + ' ' + wort : wort
-      if (font.widthOfTextAtSize(test, size) <= breite) akt = test
-      else {
-        if (akt) zeilen.push(akt)
-        akt = wort
-        while (font.widthOfTextAtSize(akt, size) > breite && akt.length > 1) {
-          let i = akt.length
-          while (i > 1 && font.widthOfTextAtSize(akt.slice(0, i), size) > breite) i--
-          zeilen.push(akt.slice(0, i))
-          akt = akt.slice(i)
-        }
-      }
-    }
-    zeilen.push(akt)
-  }
-  return zeilen
-}
 
 export async function rechnungPdf(d) {
   const doc = await PDFDocument.create()
@@ -68,8 +42,8 @@ export async function rechnungPdf(d) {
   let y
   const seiten = []
 
-  const text = (t, x, yy, { font = fn, size = 9.5, color = schwarz, align = 'left' } = {}) => {
-    const s = san(t)
+  const text = (t, x, yy, { font = fn, size: gross = 9.5, color = schwarz, align = 'left', breite } = {}) => {
+    const { t: s, size } = breite ? passend(t, font, gross, breite) : { t: san(t), size: gross }
     const w = font.widthOfTextAtSize(s, size)
     const xx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x
     page.drawText(s, { x: xx, y: yy, size, font, color })
@@ -85,7 +59,12 @@ export async function rechnungPdf(d) {
       [F.bank, F.iban && `IBAN ${F.iban}`, F.bic && `BIC ${F.bic}`],
     ]
     const sb = (R - L) / 4
-    spalten.forEach((sp, i) => sp.filter(Boolean).forEach((z, j) => text(z, L + i * sb, y0 + 4 - j * 8.5, { size: 6.8, color: grau })))
+    // Pflichtangaben nie kürzen: erst kleiner, dann umbrechen
+    spalten.forEach((sp, i) => {
+      const l = sp.filter(Boolean), b = sb - 6
+      const size = Math.min(6.8, ...l.map((z) => Math.max(5.6, (6.8 * b) / Math.max(b, fn.widthOfTextAtSize(san(z), 6.8)))))
+      l.flatMap((z) => umbrechen(z, fn, size, b)).forEach((z, j) => text(z, L + i * sb, y0 + 4 - j * (size + 1.7), { size, color: grau }))
+    })
   }
 
   const tabellenKopf = () => {
@@ -122,7 +101,7 @@ export async function rechnungPdf(d) {
   // ---------- Seite 1: Kopf ----------
   neueSeite(true)
   y = H - 20 * MM
-  text(F.name, R, y, { font: fb, size: 15, align: 'right' })
+  text(F.name, R, y, { font: fb, size: 15, align: 'right', breite: R - L })
   page.drawRectangle({ x: R - 40, y: y - 8, width: 40, height: 2, color: akzent })
   let yy = y - 20
   for (const z of [F.strasse, [F.plz, F.ort].filter(Boolean).join(' '), F.telefon && `Tel. ${F.telefon}`, F.email].filter(Boolean)) {
@@ -131,7 +110,8 @@ export async function rechnungPdf(d) {
 
   // Anschriftfeld (DIN 5008 Form B)
   const ay = H - 50 * MM
-  text([F.name, F.strasse, [F.plz, F.ort].filter(Boolean).join(' ')].filter(Boolean).join(' · '), L, ay, { size: 6.8, color: grau })
+  const ix = W - 85 * MM
+  text([F.name, F.strasse, [F.plz, F.ort].filter(Boolean).join(' ')].filter(Boolean).join(' · '), L, ay, { size: 6.8, color: grau, breite: ix - L - 8 })
   page.drawLine({ start: { x: L, y: ay - 3 }, end: { x: L + 85 * MM, y: ay - 3 }, thickness: 0.4, color: linie })
   const empf = [
     K.firmenname,
@@ -140,7 +120,7 @@ export async function rechnungPdf(d) {
     K.strasse,
     [K.plz, K.ort].filter(Boolean).join(' '),
     K.land && K.land !== 'DE' ? K.land : null,
-  ].filter(Boolean)
+  ].filter(Boolean).flatMap((z) => umbrechen(z, fn, 10.5, ix - L - 10))
   empf.forEach((z, i) => text(z, L, ay - 16 - i * 13, { size: 10.5 }))
 
   // Infoblock rechts
@@ -156,10 +136,9 @@ export async function rechnungPdf(d) {
     d.km && ['km-Stand', zahl(d.km)],
   ].filter(Boolean)
   let iy = ay - 4
-  const ix = W - 85 * MM
   for (const [k, v] of info) {
     text(k, ix, iy, { size: 8.5, color: grau })
-    text(v ?? '', R, iy, { size: 8.5, align: 'right' })
+    text(v ?? '', R, iy, { size: 8.5, align: 'right', breite: R - ix - fn.widthOfTextAtSize(san(k), 8.5) - 8 })
     iy -= 12
   }
 
@@ -189,7 +168,7 @@ export async function rechnungPdf(d) {
     text(eur(p.preis), COL.preis, y, { align: 'right' })
     text(p.rabatt ? `${zahl(p.rabatt)} %` : '', COL.rabatt, y, { align: 'right' })
     text(`${zahl(p.satz)} %`, COL.ust, y, { align: 'right' })
-    text(eur(p.netto), R - 3, y, { align: 'right' })
+    text(eur(p.netto), R - 3, y, { align: 'right', breite: R - COL.ust - 7 })
     y -= hoehe
     page.drawLine({ start: { x: L, y: y + 8 }, end: { x: R, y: y + 8 }, thickness: 0.3, color: linie })
   }

@@ -276,3 +276,20 @@ test('Zurück-Taste schließt zuerst das offene Fenster und führt sonst wie gew
   await expect(fenster).toHaveCount(0); await expect(page).toHaveURL(/#\/tickets$/)
   await zurueck(); await expect(page).toHaveURL(/#\/$/); await expect(fenster).toHaveCount(0)
 })
+
+test('Drucken: nur der Inhalt, hell, auch im Nachtmodus und aus einem Dialog', async ({ page }) => {
+  await page.goto('/#/rechnungen')
+  await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await page.emulateMedia({ media: 'print' }); await page.setViewportSize({ width: 703, height: 1000 })   // A4 ohne Ränder
+  for (const w of ['.side', '.mobil-leiste', '.demo-leiste', '.page-nav', '.btn']) await expect(page.locator(w).filter({ visible: true }), w).toHaveCount(0)
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.card')).backgroundColor)).toBe('rgb(255, 255, 255)')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(703)
+  await page.emulateMedia({ media: 'screen' }); await page.setViewportSize({ width: 1200, height: 900 })
+  await page.goto('/#/kunden'); await page.getByRole('button', { name: 'Neuer Kunde' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('dialog').getByRole('heading').first()).toBeVisible()
+  await expect(page.locator('tbody tr').first()).toBeHidden()
+})

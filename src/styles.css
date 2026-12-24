@@ -1525,3 +1525,31 @@ td select { min-width: 8.6em; }
 /* Unlesbare Zahl direkt am Feld (ZahlEin) */
 small.fehler-text { display: block; color: var(--err-text); }
 input[aria-invalid=true] { border-color: var(--err-text); }
+
+/* =====================================================================
+   Drucken (Strg+P): nur der Inhalt, immer hell, nichts verdeckt
+   ===================================================================== */
+@page { margin: 12mm; }
+@media print {
+  :root { color-scheme: light !important; --bg: #fff !important; --surface: #fff !important; --surface-2: #fff !important; --surface-3: #f0f0f0 !important; --input-bg: #fff !important; --text: #111 !important; --muted: #444 !important; --line: #ccc !important; --line-strong: #999 !important; --accent-text: #111 !important; --shadow: none !important; --shadow-l: none !important; --shadow-s: none !important;
+    --faint: #666e79 !important; --accent-soft: #fff0e5 !important; --ok: #26793a !important; --ok-soft: #e7f6eb !important; --ok-text: #22703a !important; --ok-line: #b2e2bd !important; --err: #d6363b !important; --err-soft: #fdeced !important; --err-text: #b02a2f !important; --err-line: #f3c0c2 !important; --warn: #e8a10a !important; --warn-soft: #fff6db !important; --warn-text: #845800 !important; --warn-line: #f5de9a !important; --info: #1c7ed6 !important; --info-soft: #e8f3fd !important; --info-text: #17609f !important; --info-line: #b5d8f6 !important; }
+  html, body { background: #fff !important; }
+  .side, .mobil-leiste, .mobil-mehr, .demo-leiste, .stempel-leiste, .offline-leiste, .page-nav, .toasts, .halle-fuss, .suche-bg, .btn, .zug-schild { display: none !important; }
+  .app { display: block; min-height: 0; }
+  .main, .main > * { padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important; margin-left: 0 !important; margin-right: 0 !important; max-width: none !important; }
+  * { animation: none !important; transition: none !important; }
+  .card, .stat { box-shadow: none !important; }
+  .table-wrap, .plan-raster { overflow: visible; }
+  .plan-ohne-liste, .termin-tage { flex-wrap: wrap !important; overflow: visible !important; }
+  thead { display: table-header-group; }
+  thead th { position: static !important; }
+  tr, .stat, img { break-inside: avoid; }
+  h1, h2, h3, .card-head { break-after: avoid; }
+  .badge, .kennzeichen, .kal-block { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Offener Dialog: nur er kommt aufs Papier, in voller Länge */
+  body:has(.modal-bg) * { visibility: hidden; }
+  body:has(.modal-bg) .modal-bg, body:has(.modal-bg) .modal-bg * { visibility: visible; }
+  .modal-bg { position: absolute !important; inset: 0 0 auto 0 !important; display: block !important; padding: 0 !important; background: #fff !important; backdrop-filter: none !important; }
+  .auftrag-reiter, .plan-kopfzeile, .umbau-auswahl, .scan-meldung, .teile-zuordnen > .card:last-child, .modal-head, .modal-foot { position: static !important; max-height: none !important; overflow: visible !important; }
+  .modal, .modal-body { position: static !important; width: auto !important; max-width: none !important; max-height: none !important; height: auto !important; overflow: visible !important; box-shadow: none !important; border: 0 !important; }
+}

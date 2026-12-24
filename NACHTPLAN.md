@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Drucken: Auftrag, Rechnung, Etiketten und Listen auf A4 ansehen, nichts abgeschnitten
 - [ ] Auswertungen am Monats- und Jahreswechsel: jede Rechnung zählt genau einmal im richtigen Monat
 
 ## Für den Morgen (braucht dein Ja)
@@ -69,3 +68,4 @@
 | `stand-525` | Planungsrechner von Hand nachgerechnet, Aufrunden berichtigt |
 | `stand-526` | Suche findet Kennzeichen, Umlaute und Telefonnummern in jeder Schreibweise |
 | `stand-527` | GitHub prüft gleichzeitig statt nacheinander |
+| `stand-528` | Drucken: nichts abgeschnitten, keine „?“ in Namen, Listen ohne Menü |

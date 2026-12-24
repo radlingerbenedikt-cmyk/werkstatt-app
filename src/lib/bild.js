@@ -22,7 +22,7 @@ export async function verkleinern(datei, max = 1280, qualitaet = 0.72) {
   }
 }
 
-export const dataUrlBytes = (u) => Uint8Array.from(atob(u.split(',')[1]), (c) => c.charCodeAt(0))
+export { dataUrlBytes } from './dataurl.js'
 
 /**
  * Foto per Claude auslesen (Edge Function „lieferschein-lesen“).

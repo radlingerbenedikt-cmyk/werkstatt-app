@@ -1,9 +1,9 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { code128Zeichnen, code128Breite } from './code128.js'
 import { GRUPPEN, buehnenCode } from './speisekarte.js'
+import { passend, zeile as san } from './pdftext.js'
 
 const MM = 72 / 25.4, W = 210 * MM, H = 297 * MM, L = 12 * MM, SPALTE = 90 * MM, LUECKE = 6 * MM
-const san = (s) => [...String(s ?? '')].map((c) => (/[ -~ -ÿ€–—„“”‚‘’•…]/.test(c) ? c : '?')).join('')
 const druckbar = (s) => /^[ -~]{1,30}$/.test(s)
 const schwarz = rgb(0, 0, 0), grau = rgb(.4, .4, .4)
 
@@ -24,7 +24,8 @@ export async function speisekartePdf({ pakete = [], buehnen = [], artikel = [], 
   const seite = (titel) => {
     page = doc.addPage([W, H]); sp = 0; y = H - 34 * MM
     page.drawText(san(titel), { x: L, y: H - 18 * MM, size: 20, font: fb })
-    page.drawText(san([firma?.name, 'Erst Bühne oder Auftrag scannen, dann die Arbeiten.'].filter(Boolean).join(' · ')), { x: L, y: H - 24 * MM, size: 9, font: fn, color: grau })
+    const u = passend([firma?.name, 'Erst Bühne oder Auftrag scannen, dann die Arbeiten.'].filter(Boolean).join(' · '), fn, 9, W - 2 * L)
+    page.drawText(u.t, { x: L, y: H - 24 * MM, size: u.size, font: fn, color: grau })
   }
   const befehle = () => [['X-WEG', 'Letztes zurücknehmen'], ['X-ENDE', 'Auto fertig gescannt']].forEach(([c, t], i) => {
     const x = L + i * 68 * MM

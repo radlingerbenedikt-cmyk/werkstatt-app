@@ -1,8 +1,9 @@
 import { code128Zeichnen } from './code128.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { TANK, ja } from './annahme-werte.js'
-import { dataUrlBytes } from './bild'
-import { befundText, bruttoAus, nachStufe } from './durchsicht'
+import { passend, san, umbrechen } from './pdftext.js'
+import { dataUrlBytes } from './dataurl.js'
+import { befundText, bruttoAus, nachStufe } from './durchsicht.js'
 
 const MM = 72 / 25.4
 const W = 210 * MM
@@ -14,8 +15,6 @@ const schwarz = rgb(0.1, 0.12, 0.15)
 const linie = rgb(0.8, 0.82, 0.85)
 const akzent = rgb(0.91, 0.35, 0.05)
 
-const ERLAUBT = /[ -~ -ÿ€–—„“”‚‘’•…]/
-const san = (s) => [...String(s ?? '')].map((c) => (c === '\n' ? c : ERLAUBT.test(c) ? c : '?')).join('')
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
 const datZeit = (d) => (d ? new Date(d).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
@@ -37,37 +36,31 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
   const neueSeite = () => {
     page = doc.addPage([W, H])
     y = H - 18 * MM
-    page.drawText(san(F?.name || ''), { x: L, y, size: 11, font: fb, color: schwarz })
+    const wer = passend(F?.name || '', fb, 11, R - L); page.drawText(wer.t, { x: L, y, size: wer.size, font: fb, color: schwarz })
     const kopf = [F?.strasse, [F?.plz, F?.ort].filter(Boolean).join(' '), F?.telefon && `Tel. ${F.telefon}`].filter(Boolean).join(' · ')
-    page.drawText(san(kopf), { x: L, y: y - 13, size: 8.5, font: fn, color: grau })
+    const wo = passend(kopf, fn, 8.5, R - L)
+    page.drawText(wo.t, { x: L, y: y - 13, size: wo.size, font: fn, color: grau })
     y -= 30
     page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.6, color: linie })
     y -= 16
   }
   const platz = (h) => { if (y - h < 20 * MM) neueSeite() }
   const text = (t, { x = L, size = 9.5, font = fn, color = schwarz, breite = R - L } = {}) => {
-    for (const absatz of san(t).split('\n')) {
-      let akt = ''
-      const zeilen = []
-      for (const w of absatz.split(' ')) {
-        const test = akt ? akt + ' ' + w : w
-        if (font.widthOfTextAtSize(test, size) <= breite) akt = test
-        else { zeilen.push(akt); akt = w }
-      }
-      zeilen.push(akt)
-      for (const z of zeilen) { platz(size + 4); page.drawText(z, { x, y, size, font, color }); y -= size + 3.5 }
-    }
+    for (const z of umbrechen(t, font, size, breite)) { platz(size + 4); page.drawText(z, { x, y, size, font, color }); y -= size + 3.5 }
   }
   const ueberschrift = (t) => { platz(30); y -= 6; page.drawText(san(t), { x: L, y, size: 10.5, font: fb, color: akzent }); y -= 15 }
   const tabelle = (paare, spalten = 2) => {
     const bw = (R - L) / spalten
     for (let i = 0; i < paare.length; i += spalten) {
-      platz(14)
-      paare.slice(i, i + spalten).forEach(([k, v], j) => {
+      // Nichts kürzen: Der Kunde unterschreibt das hier. Lange Angaben laufen in die nächste Zeile.
+      const reihe = paare.slice(i, i + spalten).map(([k, v]) => [k, umbrechen(String(v ?? '–'), fb, 9.5, bw - 32 * MM)])
+      const hoch = Math.max(...reihe.map(([, z]) => z.length)) * 11.5 + 2.5
+      platz(hoch)
+      reihe.forEach(([k, z], j) => {
         page.drawText(san(k), { x: L + j * bw, y, size: 8.5, font: fn, color: grau })
-        page.drawText(san(v ?? '–').slice(0, 48), { x: L + j * bw + 30 * MM, y, size: 9.5, font: fb, color: schwarz })
+        z.forEach((t, n) => page.drawText(t, { x: L + j * bw + 30 * MM, y: y - n * 11.5, size: 9.5, font: fb, color: schwarz }))
       })
-      y -= 14
+      y -= hoch
     }
   }
 
@@ -158,7 +151,8 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
       const x = L + sp * (bw + 6 * MM)
       page.drawImage(img, { x, y: y - img.height * s, width: img.width * s, height: img.height * s })
       const label = f.art === 'schaden' ? `Schaden ${schaeden.indexOf(f) + 1}${f.notiz ? ': ' + f.notiz : ''}` : f.art === 'tacho' ? 'Tacho' : (f.notiz || 'Annahme')
-      page.drawText(san(label).slice(0, 60), { x, y: y - bh - 10, size: 8, font: fn, color: grau })
+      const unter = passend(label, fn, 8, bw)
+      page.drawText(unter.t, { x, y: y - bh - 10, size: unter.size, font: fn, color: grau })
       sp = 1 - sp
       if (sp === 0) y -= bh + 18
       n++

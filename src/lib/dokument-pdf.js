@@ -1,13 +1,12 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { dataUrlBytes } from './bild'
-import { datum, datumZeit, eur, num } from './format'
-import { TANK } from './leihwagen'
+import { dataUrlBytes } from './dataurl.js'
+import { datum, datumZeit, eur, num } from './format.js'
+import { TANK } from './leihwagen.js'
+import { passend, san, umbrechen } from './pdftext.js'
 
 const MM = 72 / 25.4
 const W = 210 * MM, H = 297 * MM, L = 20 * MM, R = W - 20 * MM
 const grau = rgb(0.42, 0.45, 0.5), schwarz = rgb(0.1, 0.12, 0.15), linie = rgb(0.8, 0.82, 0.85)
-const ERLAUBT = /[ -~ -ÿ€–—„“”‚‘’•…]/
-const san = (s) => [...String(s ?? '')].map((c) => (c === '\n' ? c : ERLAUBT.test(c) ? c : '?')).join('')
 
 /** Kleines Blatt-Gerüst: Kopf der Werkstatt, Fließtext mit Umbruch, Seitenzahlen */
 async function blatt(F, titel, unterzeile) {
@@ -17,18 +16,15 @@ async function blatt(F, titel, unterzeile) {
   let page, y
   const neueSeite = () => {
     page = doc.addPage([W, H]); y = H - 18 * MM
-    page.drawText(san(F?.name || ''), { x: L, y, size: 11, font: fb, color: schwarz })
-    page.drawText(san([F?.strasse, [F?.plz, F?.ort].filter(Boolean).join(' '), F?.telefon && `Tel. ${F.telefon}`, F?.email].filter(Boolean).join(' · ')), { x: L, y: y - 13, size: 8.5, font: fn, color: grau })
+    const wer = passend(F?.name || '', fb, 11, R - L); page.drawText(wer.t, { x: L, y, size: wer.size, font: fb, color: schwarz })
+    const wo = passend([F?.strasse, [F?.plz, F?.ort].filter(Boolean).join(' '), F?.telefon && `Tel. ${F.telefon}`, F?.email].filter(Boolean).join(' · '), fn, 8.5, R - L); page.drawText(wo.t, { x: L, y: y - 13, size: wo.size, font: fn, color: grau })
     y -= 30; page.drawLine({ start: { x: L, y }, end: { x: R, y }, thickness: 0.6, color: linie }); y -= 20
   }
   const platz = (h) => { if (y - h < 22 * MM) neueSeite() }
   const text = (t, { size = 10, fett = false, color = schwarz, abstand = 4 } = {}) => {
     const font = fett ? fb : fn
     for (const absatz of san(t).split('\n')) {
-      let akt = ''; const zeilen = []
-      for (const w of absatz.split(' ')) { const test = akt ? `${akt} ${w}` : w; if (font.widthOfTextAtSize(test, size) <= R - L) akt = test; else { if (akt) zeilen.push(akt); akt = w } }
-      zeilen.push(akt)
-      for (const z of zeilen) { platz(size + 4); page.drawText(z, { x: L, y, size, font, color }); y -= size + 4 }
+      for (const z of umbrechen(absatz, font, size, R - L)) { platz(size + 4); page.drawText(z, { x: L, y, size, font, color }); y -= size + 4 }
       y -= abstand
     }
   }

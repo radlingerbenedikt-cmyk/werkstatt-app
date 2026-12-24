@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 528 – Drucken
+- `src/lib/pdftext.js` für alle PDFs: `san` ersetzt fremde Buchstaben lesbar (Doğan → Dogan statt Do?an), `umbrechen`, `passend` (erst kleiner, dann …). Passt alles, bleibt die Rechnung Byte für Byte gleich.
+- Lange Namen laufen nicht mehr in Infoblock und Fußzeile, Reifenetiketten bleiben auf dem Etikett, das Annahmeprotokoll kürzt nichts mehr, lange Mahnungen bekommen eine zweite Seite.
+- `@media print`: ohne Menü, Knöpfe und Demoleiste, immer hell, offener Dialog allein und ganz.
+- `tests/druck.test.js` misst jede gedruckte Zeile. Archivierte Originale bleiben unberührt.
+
 ## Stand 527 – GitHub prüft gleichzeitig
 - Die Prüfung brach nach 26 Minuten ab, ohne dass ein Test rot war: Alles lief nacheinander. Demo (zwei Teile) und Praxistests laufen jetzt als eigene Aufträge nebeneinander. Es entfällt kein Test.
 
