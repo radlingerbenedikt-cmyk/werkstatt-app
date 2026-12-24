@@ -338,13 +338,18 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
 
 /* ---------- Modal ---------- */
 export function Modal({ title, onClose, children, footer, wide }) {
+  const grund = useRef()
   useEffect(() => {
-    const h = (e) => e.key === 'Escape' && onClose()
+    // Liegen zwei Dialoge übereinander, schließt Esc nur den obersten
+    const h = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || [...document.querySelectorAll('.modal-bg')].at(-1) !== grund.current) return
+      e.preventDefault(); onClose()
+    }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
   return (
-    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-bg" ref={grund} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
         <div className="modal-head">
           {title && <h2>{title}</h2>}

@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 509 – Dialoge am Handy
+- 40 Dialoge der Demo bei 360 × 640 px geöffnet und gemessen: keiner zu breit, jede Knopfleiste sichtbar, keine zu kleine Tippfläche.
+- Titel und ✕ bleiben beim Rollen stehen, die Seite dahinter rollt nicht mit, die Höhe richtet sich nach der sichtbaren Fläche (`dvh`, Adressleiste am iPhone).
+- Liegen zwei Dialoge übereinander, schließt Esc nur den obersten.
+
 ## Stand 508 – Tippflächen am Handy und Tablet
 - Knöpfe, Felder, Reiter und Ankreuzfelder sind am Handy und auf Geräten mit Fingerbedienung in der Regel mindestens 44 px hoch. Mit Maus am PC bleibt alles wie bisher.
 - Textknöpfe sehen gleich aus, reagieren aber auch knapp daneben (`.link::after`). Ein Test prüft, dass sie die Mitte ihres Nachbarn nicht verdecken.

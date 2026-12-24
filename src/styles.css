@@ -600,8 +600,11 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
   .toasts { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
   .app.handy ~ .toasts, .app.handy .toasts { bottom: 12px; }
   .modal-bg { padding: 0; align-items: flex-end; }
-  .modal { border-radius: 16px 16px 0 0; max-height: 92vh; overflow-y: auto; }
-  .modal-foot { border-radius: 0; position: sticky; bottom: 0; }
+  .modal { border-radius: 16px 16px 0 0; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .modal-head { position: sticky; top: 0; z-index: 6; background: var(--surface); }
+  .modal-head > .link { min-width: 44px; min-height: 44px; margin: -8px -10px -8px 0; }
+  .modal-foot { border-radius: 0; position: sticky; bottom: 0; z-index: 6; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  html:has(.modal-bg) { overflow: hidden; }
   .modal-foot > .btn { flex: 1 1 auto; }
 }
 
