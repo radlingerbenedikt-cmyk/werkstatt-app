@@ -47,12 +47,14 @@ export const preisFeld = (n) => zahlFeld(n).replace(/^(-?\d+)(?:,(\d*))?$/, (_, 
 
 /**
  * Beim Verlassen eines Feldes: speichern(text) nur, wenn wirklich etwas anderes eingetippt wurde. Unlesbares meldet speichern
- * als Fehler; im Feld steht dann wieder der gültige Wert, damit niemand mit einer Zahl weiterarbeitet, die nicht gespeichert ist.
+ * als Fehler. Dann, und auch wenn das Speichern scheitert (undefined oder false), steht im Feld wieder der gültige Wert, damit niemand mit einer Zahl weiterarbeitet, die nicht gespeichert ist.
  */
 export function feldSpeichern(e, alt, speichern) {
   const feld = e.target, text = feld.value
   if (text === feld.defaultValue) return
   if (zahlOder(text, NaN) === (alt == null ? NaN : Number(alt))) { feld.value = feld.defaultValue; return }   // gleicher Wert, nur anders getippt
   if (text.trim() && Number.isNaN(zahlOder(text, NaN))) feld.value = feld.defaultValue
-  return speichern(text)
+  const r = speichern(text)
+  r?.then?.((gut) => { if (!gut && feld.value === text) feld.value = feld.defaultValue })
+  return r
 }

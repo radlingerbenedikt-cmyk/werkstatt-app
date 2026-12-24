@@ -7,6 +7,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
+import Selbst from '../Selbst'
 import PdfViewer from '../PdfViewer'
 import AblaufLeiste from '../AblaufLeiste'
 import MailModal from '../MailVersand'
@@ -189,8 +190,8 @@ export function RechnungDetail() {
   const titel = r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'
   const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
 
-  const feld = (k, v) => run(async () => {
-    const gut = await aendern('rechnung', { [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }, undefined, r)
+  const feld = (k, v, vorher) => run(async () => {
+    const gut = await aendern('rechnung', { [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }, undefined, vorher === undefined ? r : { ...r, [k]: vorher })
     state.reload()
     return !!gut
   })
@@ -325,11 +326,11 @@ export function RechnungDetail() {
             </dl>
           ) : (
             <div className="form">
-              <Field label="Leistungsdatum *"><input type="date" defaultValue={r.leistungsdatum || ''} onBlur={(e) => e.target.value !== (r.leistungsdatum || '') && feld('leistungsdatum', e.target.value)} /></Field>
-              <Field label="Zeitraum bis"><input type="date" defaultValue={r.leistungszeitraum_bis || ''} onBlur={(e) => e.target.value !== (r.leistungszeitraum_bis || '') && feld('leistungszeitraum_bis', e.target.value)} /></Field>
-              <Field label="km-Stand"><input defaultValue={r.km_stand ?? ''} onBlur={(e) => e.target.value !== String(r.km_stand ?? '') && feld('km_stand', e.target.value)} /></Field>
-              <Field label="Kopftext" wide><textarea rows={2} defaultValue={r.kopftext || ''} placeholder="Standard: Für die erbrachten Leistungen berechnen wir Ihnen:" onBlur={(e) => e.target.value !== (r.kopftext || '') && feld('kopftext', e.target.value)} /></Field>
-              <Field label="Fußtext" wide><textarea rows={2} defaultValue={r.fusstext || ''} placeholder="z. B. Vielen Dank für Ihren Auftrag!" onBlur={(e) => e.target.value !== (r.fusstext || '') && feld('fusstext', e.target.value)} /></Field>
+              <Field label="Leistungsdatum *"><Selbst type="date" key={`leistungsdatum${r.id}`} wert={r.leistungsdatum || ''} speichern={(t, alt) => feld('leistungsdatum', t, alt)} /></Field>
+              <Field label="Zeitraum bis"><Selbst type="date" key={`leistungszeitraum_bis${r.id}`} wert={r.leistungszeitraum_bis || ''} speichern={(t, alt) => feld('leistungszeitraum_bis', t, alt)} /></Field>
+              <Field label="km-Stand"><Selbst key={`k${r.id}`} wert={String(r.km_stand ?? '')} inputMode="numeric" speichern={(t, alt) => feld('km_stand', t, alt)} /></Field>
+              <Field label="Kopftext" wide><Selbst als="textarea" rows={2} key={`kopftext${r.id}`} wert={r.kopftext || ''} placeholder="Standard: Für die erbrachten Leistungen berechnen wir Ihnen:" speichern={(t, alt) => feld('kopftext', t, alt)} /></Field>
+              <Field label="Fußtext" wide><Selbst als="textarea" rows={2} key={`fusstext${r.id}`} wert={r.fusstext || ''} placeholder="z. B. Vielen Dank für Ihren Auftrag!" speichern={(t, alt) => feld('fusstext', t, alt)} /></Field>
             </div>
           )}
         </Card>

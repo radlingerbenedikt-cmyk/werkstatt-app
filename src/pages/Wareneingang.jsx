@@ -16,6 +16,7 @@ import { dateiLesen } from '../lib/dateilesen'
 import { leseERechnungDatei, parseERechnung } from '../lib/erechnung-import'
 import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
+import Selbst from '../Selbst'
 import { clean, datum, eur, isoDatum, num, pick, sha256Hex } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ArtikelForm } from './Artikel'
@@ -131,8 +132,8 @@ export function WareneingangDetail() {
   const summe = pos.reduce((s, p) => s + p.menge * p.ek_netto, 0)
   const naechstePos = () => (pos.length ? Math.max(...pos.map((p) => p.pos)) + 1 : 1)
 
-  const kopfSpeichern = (feld, wert) => run(async () => {
-    const gut = await aendern('wareneingang', { [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }, undefined, w)
+  const kopfSpeichern = (feld, wert, vorher) => run(async () => {
+    const gut = await aendern('wareneingang', { [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }, undefined, vorher === undefined ? w : { ...w, [feld]: vorher })
     state.reload()
     return !!gut
   })
@@ -211,9 +212,9 @@ export function WareneingangDetail() {
               {lief.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </Field>
-          <Field label="Lieferschein-Nr."><input defaultValue={w.lieferschein_nr || ''} disabled={!offen} onBlur={(e) => e.target.value !== (w.lieferschein_nr || '') && kopfSpeichern('lieferschein_nr', e.target.value)} /></Field>
-          <Field label="Rechnungs-Nr. Lieferant"><input defaultValue={w.rechnung_lieferant_nr || ''} disabled={!offen} onBlur={(e) => e.target.value !== (w.rechnung_lieferant_nr || '') && kopfSpeichern('rechnung_lieferant_nr', e.target.value)} /></Field>
-          <Field label="Datum"><input type="date" defaultValue={w.datum} disabled={!offen} onBlur={(e) => e.target.value !== w.datum && kopfSpeichern('datum', e.target.value)} /></Field>
+          <Field label="Lieferschein-Nr."><Selbst key={`lieferschein_nr${w.id}`} wert={w.lieferschein_nr || ''} disabled={!offen} speichern={(t, alt) => kopfSpeichern('lieferschein_nr', t, alt)} /></Field>
+          <Field label="Rechnungs-Nr. Lieferant"><Selbst key={`rechnung_lieferant_nr${w.id}`} wert={w.rechnung_lieferant_nr || ''} disabled={!offen} speichern={(t, alt) => kopfSpeichern('rechnung_lieferant_nr', t, alt)} /></Field>
+          <Field label="Datum"><Selbst type="date" key={`datum${w.id}`} wert={w.datum || ''} disabled={!offen} speichern={(t, alt) => kopfSpeichern('datum', t, alt)} /></Field>
         </div>
         {w.beleg_pfad && <p className="muted" style={{ marginBottom: 0 }}>Beleg abgelegt: <span className="mono">{w.beleg_pfad}</span></p>}
       </Card>
@@ -239,7 +240,7 @@ export function WareneingangDetail() {
             <Field label="Skonto (%)" hint={w.lieferant?.skonto_prozent ? `Lieferant: ${String(w.lieferant.skonto_prozent).replace('.', ',')} % in ${w.lieferant.skonto_tage} Tagen` : 'leer = Vorgabe des Lieferanten'}>
               <input defaultValue={zahlFeld(w.skonto_prozent)} inputMode="decimal" aria-label="Skonto Prozent" onBlur={(e) => feldSpeichern(e, w.skonto_prozent, (t) => kopfSpeichern('skonto_prozent', t))} />
             </Field>
-            <Field label="Skonto bis"><input type="date" defaultValue={w.skonto_bis || ''} aria-label="Skonto bis" onBlur={(e) => e.target.value !== (w.skonto_bis || '') && kopfSpeichern('skonto_bis', e.target.value)} /></Field>
+            <Field label="Skonto bis"><Selbst type="date" key={`skonto_bis${w.id}`} wert={w.skonto_bis || ''} aria-label="Skonto bis" speichern={(t, alt) => kopfSpeichern('skonto_bis', t, alt)} /></Field>
             {w.beleg_brutto != null && (w.skonto_prozent || w.lieferant?.skonto_prozent) && (
               <Field label="Mit Skonto überweisen"><div style={{ paddingTop: 8 }}><b>{eur(Number(w.beleg_brutto) * (1 - Number(w.skonto_prozent || w.lieferant.skonto_prozent) / 100))}</b> statt {eur(w.beleg_brutto)}</div></Field>
             )}

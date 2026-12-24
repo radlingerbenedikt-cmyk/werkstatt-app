@@ -6,6 +6,7 @@ import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Btn, Card, HaltBtn, SearchSelect, Table, useAction } from './ui'
 import { useAendern } from './useAendern'
+import Selbst from './Selbst'
 import { eur, num } from './lib/format'
 import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
 import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen, UST_ARTEN, ustSaetze } from './lib/steuer'
@@ -56,7 +57,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   })
 
   const sicher = useAendern()
-  const aendern = (p, feld, wert) => run(async () => {
+  const aendern = (p, feld, wert, vorher) => run(async () => {
     let v = wert
     if (feld === 'ek_netto') {
       v = zahlLesen(wert) ?? null   // leer = Einkaufspreis unbekannt, nicht 0 €
@@ -65,7 +66,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       v = zahlLesen(wert) ?? 0
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
     }
-    const gut = await sicher(table, { [feld]: v }, undefined, p)
+    const gut = await sicher(table, { [feld]: v }, undefined, vorher === undefined ? p : { ...p, [feld]: vorher })
     onChange()
     return !!gut
   })
@@ -74,6 +75,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     const v = zahlLesen(wert)
     await q(supabase.from(table).update({ altteil_netto: v ? round2(Math.abs(v) * Math.sign(p.menge)) : null }).eq('id', p.id))
     onChange()
+    return true
   })
   // Steuersatz oder Grund für „ohne Steuer“; Altteilsteuer gibt es nur mit Steuersatz
   const steuer = (p, wahl) => run(async () => {
@@ -146,8 +148,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <><span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span><TeilNr p={p} /></> : (<>
-          <input aria-label="Bezeichnung" defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} className="pos-name"
-            onBlur={(e) => e.target.value.trim() && e.target.value !== p.bezeichnung && aendern(p, 'bezeichnung', e.target.value.trim())} /><TeilNr p={p} /></>) },
+          <Selbst aria-label="Bezeichnung" wert={p.bezeichnung || ''} key={`${p.id}-b`} className="pos-name"
+            speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} /><TeilNr p={p} /></>) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
           <select aria-label="Einheit" value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>

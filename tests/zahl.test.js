@@ -44,3 +44,9 @@ test('Ganze Zahl in Grenzen: leer bleibt leer, Vertipptes wird gemeldet', () => 
   assert.equal(ganzeZahl('', 'Nr', 1, 9), null); assert.equal(ganzeZahl(null, 'Nr', 1, 9), null); assert.equal(ganzeZahl(' 29098 ', 'Nr', 1001, 9999999), 29098); assert.equal(ganzeZahl(0, 'Nr', 0, 5), 0)
   for (const x of ['29O98', '1,5', '1.200', '-1', '0', '10', 'NaN', '1e3']) assert.throws(() => ganzeZahl(x, 'Nr', 1, 9), /Nr: Bitte eine ganze Zahl von 1 bis 9/, x)
 })
+test('Zahlenfeld: Scheitert das Speichern, steht wieder der gültige Wert da', async () => {
+  for (const [r, soll] of [[undefined, '5'], [false, '5'], [true, '6']]) {
+    const target = { value: '6', defaultValue: '5' }; await feldSpeichern({ target }, 5, async () => r); await null; assert.equal(target.value, soll, String(r))
+  }
+  const target = { value: '6', defaultValue: '5' }, p = feldSpeichern({ target }, 5, async () => undefined); target.value = '7'; await p; await null; assert.equal(target.value, '7', 'schon weitergetippt: nicht anfassen')
+})

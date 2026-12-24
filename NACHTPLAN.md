@@ -89,3 +89,4 @@
 | `stand-541` | Angefangene Einstellungen überleben den Seitenwechsel, Hinweis auf Ungespeichertes |
 | `stand-542` | Fenster fragen nach, bevor Getipptes verloren geht |
 | `stand-543` | Vertippte Zahlen löschen nichts mehr, DATEV und Online-Buchung behalten Angefangenes |
+| `stand-544` | Selbst speichernde Felder: Fehler bleibt sichtbar, Zurück-Taste verliert nichts |

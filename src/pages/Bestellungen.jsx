@@ -146,6 +146,7 @@ export function BestellungDetail() {
     if (!(m > 0)) await q(supabase.from('bestellposition').delete().eq('id', p.id))
     else await q(supabase.from('bestellposition').update({ menge: m }).eq('id', p.id))
     state.reload()
+    return true
   })
 
   return (

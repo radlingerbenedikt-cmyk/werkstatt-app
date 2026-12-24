@@ -1613,3 +1613,8 @@ input[aria-invalid=true] { border-color: var(--err-text); }
 /* ---------- Noch nicht gespeicherte Änderungen: bleibt beim Blättern sichtbar ---------- */
 .ungespeichert { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; box-shadow: var(--shadow-s); }
 body:has(.stempel-leiste, .offline-leiste) .ungespeichert { top: 62px; }
+
+/* Selbst speichernde Felder: Speichern hat nicht geklappt */
+textarea[aria-invalid=true] { border-color: var(--err-text); }
+.nicht-gespeichert { display: block; color: var(--err-text); font-size: .84rem; font-weight: 600; }
+.nicht-gespeichert .link { min-height: 44px; }

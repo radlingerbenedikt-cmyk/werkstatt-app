@@ -308,7 +308,7 @@ export function Field({ label, children, wide, hint }) {
   return (
     <label className={`field ${wide ? 'wide' : ''}`}>
       <span>{label}</span>
-      {isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type) && !children.props['aria-label'] && typeof label === 'string' && label.trim()
+      {isValidElement(children) && (['input', 'select', 'textarea'].includes(children.type) || children.type.feld) && !children.props['aria-label'] && typeof label === 'string' && label.trim()
         ? cloneElement(children, { 'aria-label': label })
         : children}
       {hint && <small>{hint}</small>}

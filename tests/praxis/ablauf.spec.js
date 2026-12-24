@@ -1237,3 +1237,22 @@ test('E21 Etikettenvorlage: auf einem Gerät gespeichert, auf dem anderen da; L�
   expect((await s.sql("select count(*)::int n from audit_log where tabelle = 'etikett_vorlage'"))[0].n).toBe(2)
   for (const g of [a, b]) { expect(g.f).toEqual([]); await g.k.close() }
 })
+
+test('E22 Notiz im Auftrag: im Funkloch getippt, inzwischen vom Kollegen geändert → Rückfrage statt überschreiben', async ({ browser }) => {
+  const g = await neuesGeraet(browser), p = g.p
+  const [{ id: K }] = await s.sql("insert into kunde (typ, nachname) values ('privat', 'Funkloch') returning id")
+  const [{ id: A }] = await s.sql(`insert into auftrag (kunde_id, interne_notiz) values ('${K}', 'Start') returning id`)
+  const db = async () => (await s.sql(`select interne_notiz n, kundenwunsch w from auftrag where id = '${A}'`))[0]
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible(); await gehe(p, `/auftraege/${A}`)
+  const notiz = p.getByLabel('Interne Notiz (nicht auf Rechnung)'), wunsch = p.getByLabel('Kundenwunsch'), rot = p.locator('.nicht-gespeichert'), frage = p.getByRole('dialog', { name: 'Gleichzeitig geändert' })
+  await expect(notiz).toHaveValue('Start')
+  await p.evaluate(() => { window.__werkstattOffline = true }); await notiz.fill('Von mir'); await notiz.blur(); await expect(rot).toBeVisible()
+  await p.evaluate(() => { window.__werkstattOffline = false }); await s.sql(`update auftrag set interne_notiz = 'Vom Kollegen' where id = '${A}'`)
+  // Ein anderes Feld speichert und lädt den Auftrag neu: Das Getippte bleibt trotzdem stehen
+  await wunsch.fill('Ölwechsel'); await wunsch.blur(); await expect.poll(async () => (await db()).w).toBe('Ölwechsel'); await p.waitForTimeout(700)
+  await expect(notiz).toHaveValue('Von mir'); await expect(rot).toBeVisible()
+  await knopf(rot, 'Nochmal speichern').click(); await expect(frage).toContainText('Vom Kollegen'); await knopf(frage, 'Abbrechen').click()
+  await expect(notiz).toHaveValue('Vom Kollegen'); await expect(rot).toHaveCount(0); expect((await db()).n).toBe('Vom Kollegen')
+  await notiz.fill('Beide zusammen'); await notiz.blur(); await expect.poll(async () => (await db()).n).toBe('Beide zusammen')
+  await g.k.close()
+})

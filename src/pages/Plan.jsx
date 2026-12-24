@@ -7,6 +7,7 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
+import Selbst from '../Selbst'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr, zeitText } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
@@ -604,6 +605,7 @@ function BuchungEinrichten() {
     if (row.id) { if (!(await aendern(tabelle, upd, undefined, [...daten.data.leistungen, ...daten.data.buehnen].find((x) => x.id === row.id)))) { daten.reload(); return false } }
     else await q(supabase.from(tabelle).insert(upd))
     daten.reload()
+    return true
   }, 'Gespeichert')
   const ruheNeu = () => run(async () => {
     const v = await dialog.prompt('Von (TT.MM.JJJJ)', { title: 'Betriebsruhe', label: 'Von' }); if (!v) return false
@@ -658,9 +660,9 @@ function BuchungEinrichten() {
       {daten.data && <>
         <Card title="Buchbare Leistungen" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('termin_leistung', { name: `Neue Leistung ${daten.data.leistungen.length + 1}`, dauer_min: 60, platz_art: 'buehne', sort: daten.data.leistungen.length + 1, aktiv: false }, ['name', 'dauer_min', 'platz_art', 'sort', 'aktiv'])}>+ Leistung</Btn>}>
           <Table rows={daten.data.leistungen} cols={[
-            { key: 'name', label: 'Leistung', render: (l) => <input key={l.name} defaultValue={l.name} onBlur={(e) => e.target.value !== l.name && zeileSpeichern('termin_leistung', { ...l, name: e.target.value }, ['name'])} aria-label="Name" /> },
+            { key: 'name', label: 'Leistung', render: (l) => <Selbst key={l.id} wert={l.name} speichern={(t) => (t.trim() ? zeileSpeichern('termin_leistung', { ...l, name: t }, ['name']) : false)} aria-label="Name" /> },
             { key: 'dauer_min', label: 'Dauer', render: (l) => <select value={l.dauer_min} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, dauer_min: Number(e.target.value) }, ['dauer_min'])}>{[15, 30, 45, 60, 90, 120, 150, 180, 240].map((m) => <option key={m} value={m}>{m} Min.</option>)}</select> },
-            { key: 'preis_text', label: 'Preis (Anzeige)', render: (l) => <input key={l.preis_text} defaultValue={l.preis_text || ''} placeholder="ab 25 €" onBlur={(e) => e.target.value !== (l.preis_text || '') && zeileSpeichern('termin_leistung', { ...l, preis_text: e.target.value || null }, ['preis_text'])} aria-label="Preis" /> },
+            { key: 'preis_text', label: 'Preis (Anzeige)', render: (l) => <Selbst key={`p${l.id}`} wert={l.preis_text || ''} placeholder="ab 25 €" speichern={(t) => zeileSpeichern('termin_leistung', { ...l, preis_text: t || null }, ['preis_text'])} aria-label="Preis" /> },
             { key: 'platz_art', label: 'Platz', render: (l) => <select value={l.platz_art} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, platz_art: e.target.value }, ['platz_art'])}><option value="buehne">Bühne</option><option value="reifenplatz">Reifenplatz</option><option value="egal">egal</option></select> },
             { key: 'aktiv', label: 'Online', render: (l) => <label className="kaestchen"><input type="checkbox" checked={l.aktiv} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /></label> },
           ]} />
@@ -668,7 +670,7 @@ function BuchungEinrichten() {
         <div className="grid2">
           <Card title="Arbeitsplätze" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('hebebuehne', { name: `Platz ${daten.data.buehnen.length + 1}`, art: 'platz', sort: daten.data.buehnen.length + 1, aktiv: true }, ['name', 'art', 'sort', 'aktiv'])}>+ Platz</Btn>}>
             <Table rows={daten.data.buehnen} cols={[
-              { key: 'name', label: 'Name', render: (b) => <input key={b.name} defaultValue={b.name} onBlur={(e) => e.target.value !== b.name && zeileSpeichern('hebebuehne', { ...b, name: e.target.value }, ['name'])} aria-label="Name" /> },
+              { key: 'name', label: 'Name', render: (b) => <Selbst key={b.id} wert={b.name} speichern={(t) => (t.trim() ? zeileSpeichern('hebebuehne', { ...b, name: t }, ['name']) : false)} aria-label="Name" /> },
               { key: 'art', label: 'Art', render: (b) => <select value={b.art} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, art: e.target.value }, ['art'])}><option value="buehne">Hebebühne</option><option value="reifenplatz">Reifenplatz</option><option value="platz">Sonstiger Platz</option></select> },
               { key: 'aktiv', label: 'Aktiv', render: (b) => <label className="kaestchen"><input type="checkbox" checked={b.aktiv} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /></label> },
             ]} />

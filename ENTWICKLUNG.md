@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 544 – Selbst speichernde Felder verlieren nichts mehr
+
+- `src/Selbst.jsx`: Textfelder, die beim Verlassen speichern (Auftrag, Rechnungsentwurf, Wareneingang, Bezeichnung der Positionen, Leistungen und Arbeitsplätze im Plan). Scheitert das Speichern, bleibt der Text rot markiert stehen, mit „Nochmal speichern“. Vorher sah er aus wie gespeichert.
+- Hat jemand anderes den Wert während des Tippens geändert, bekommt `speichern` den alten Wert mit, und `useAendern` fragt nach.
+- Zahlenfelder (`feldSpeichern`): Scheitert das Speichern, steht wieder der gültige Wert da. Dafür muss `speichern` bei Erfolg `true` liefern.
+- `src/lib/felder.js`: Die Zurück-Taste verlässt zuerst das Feld. Vorher war mitten im Tippen alles weg. Beim Schließen der App fragt der Browser nach, solange ein Feld nicht gespeichert ist.
+
 ## Stand 543 – Vertippte Zahlen löschen nichts mehr
 
 - Fehler behoben: Eine vertippte Berater- oder Mandantennummer („29O98“) wurde als „gespeichert“ gemeldet, gelöscht war aber die alte Nummer. Grund: `Number()` lieferte NaN, und `aendernMit` hielt NaN für „leer“.

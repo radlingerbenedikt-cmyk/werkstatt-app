@@ -96,6 +96,7 @@ export default function HuAbrechnung() {
     await q(supabase.from('firma').update({ hu_aufschlag_prozent: v }).eq('id', 1))
     await reloadFirma()
     if (zeilen) setZeilen((z) => z.map((x) => ({ ...x, vk: round2(x.ek * (1 + v / 100)) })))
+    return true
   }, 'Aufschlag gespeichert')
 
   const aktiv = (zeilen || []).filter((z) => z.an)
@@ -168,9 +169,9 @@ export default function HuAbrechnung() {
                 {PRUEFARTEN.map((p) => <option key={p}>{p}</option>)}
               </select>) },
             { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={preisFeld(z.ek)} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
-                onBlur={(e) => feldSpeichern(e, z.ek, (t) => run(() => { const v = round2(zahlLesen(t) ?? 0); upd(z.i, { ek: v, vk: round2(v * (1 + aufschlag / 100)) }) }))} /> },
+                onBlur={(e) => feldSpeichern(e, z.ek, (t) => run(() => { const v = round2(zahlLesen(t) ?? 0); upd(z.i, { ek: v, vk: round2(v * (1 + aufschlag / 100)) }); return true }))} /> },
             { key: 'vk', label: 'VK netto', align: 'r', render: (z) => <input defaultValue={preisFeld(z.vk)} key={`vk${z.i}${z.vk}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
-                onBlur={(e) => feldSpeichern(e, z.vk, (t) => run(() => upd(z.i, { vk: round2(zahlLesen(t) ?? 0) })))} /> },
+                onBlur={(e) => feldSpeichern(e, z.vk, (t) => run(() => { upd(z.i, { vk: round2(zahlLesen(t) ?? 0) }); return true }))} /> },
             { key: 'ziel', label: 'Berechnen', render: (z) => (
               <select aria-label={`Ziel ${z.i + 1}`} value={z.ziel} onChange={(e) => upd(z.i, { ziel: e.target.value })} style={{ width: 200 }}>
                 {z.auftrag && <option value="auftrag">an Auftrag {z.auftrag.auftragsnr}</option>}
