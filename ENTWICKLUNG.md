@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 516 – Dialoge mit der Tastatur
+- `useFokus` (`src/useFokus.js`) für alle Dialoge, die Suche und die „Mehr“-Seite: Der Fokus springt hinein, Tab bleibt drin, beim Schließen geht es zurück zum Knopf davor. Wartet der Knopf noch aufs Speichern, wird kurz nachgefasst. Am Handy klappt dabei keine Bildschirmtastatur auf.
+- Vorschläge im Suchfeld (Kunde, Artikel) lassen sich mit Pfeiltasten und Enter wählen, vorher ging das nur mit der Maus. Behoben: Beim schnellen Zurückkehren ins Feld schloss sich die Liste mitten im Tippen.
+
 ## Stand 515 – Abgebrochenes Laden
 - Netz auf 42 Ansichten beim Öffnen gekappt. Fast alle zeigten „Fehler: TypeError: Failed to fetch“ ohne Knopf. Jetzt steht dort eine deutsche Meldung mit „Erneut versuchen“ (`Loading` und `NeuVersuchen` in `ui.jsx`). Kommt das Netz zurück, lädt die Seite von selbst.
 - Keine falsche Entwarnung mehr: Reifenhotel, Artikel und Stempeluhr zeigen „–“ statt Null, solange nichts geladen ist. Ein nicht geladener Chat sieht nicht mehr leer aus. Test E13.

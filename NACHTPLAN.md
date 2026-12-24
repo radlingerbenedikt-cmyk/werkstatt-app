@@ -14,7 +14,10 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Dialoge mit der Tastatur: Fokus springt hinein, bleibt drin und kehrt beim Schließen zurück
+- [ ] Tabellenzeilen mit der Tastatur: jede anklickbare Zeile ist mit Tab erreichbar und öffnet mit Enter
+- [ ] Große Schrift am Handy (130 und 200 %): nichts überlappt, kein Knopf wird abgeschnitten
+- [ ] Doppelt tippen: schnelles zweimal Antippen legt nirgends etwas doppelt an
+- [ ] Zahlenfelder: Komma, Punkt, Leerzeichen und €-Zeichen werden überall gleich verstanden
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -55,3 +58,4 @@
 | `stand-513` | Mitarbeiter ohne Rechte sehen nur Knöpfe, die auch gehen |
 | `stand-514` | Sehr lange Namen und Texte brechen um, keine Seite wird zu breit |
 | `stand-515` | Abgebrochenes Laden: deutsche Meldung und Knopf „Erneut versuchen“ |
+| `stand-516` | Dialoge und Suchfelder vollständig mit der Tastatur bedienbar |

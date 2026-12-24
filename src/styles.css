@@ -252,7 +252,7 @@ td input, td select { padding: 6px 8px; min-height: 34px; }
 .search-select { position: relative; }
 .search-select ul { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; max-height: 300px; overflow-y: auto; box-shadow: var(--shadow-l); }
 .search-select li { padding: 9px 10px; cursor: pointer; color: var(--text); border-radius: 7px; }
-.search-select li:hover { background: var(--accent-soft); }
+.search-select li:hover, .search-select li.an { background: var(--accent-soft); }
 
 /* ---------- Meldungen ---------- */
 .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; max-width: 440px; }
@@ -1494,3 +1494,7 @@ dl.kv dd, .heute-liste button > span, .stempel-liste .woran, .scan-autos small, 
 .fehler.mit-knopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .fehler.mit-knopf > span { flex: 1 1 220px; min-width: 0; }
 .fehler.mit-knopf .btn { min-height: 44px; }
+
+/* Der Dialog selbst nimmt den Fokus an, ohne eigenen Rahmen. Felder und Knöpfe darin behalten ihren */
+.modal:focus, .suche-box:focus, .mobil-mehr:focus { outline: none; }
+.search-select li.an { box-shadow: inset 3px 0 0 var(--accent); }

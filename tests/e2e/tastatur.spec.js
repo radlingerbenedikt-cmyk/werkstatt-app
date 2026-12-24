@@ -36,3 +36,33 @@ test('Tastatur: Auto auf andere Bühne, Termin auf andere Zeit, Abbrechen änder
   await spalte.locator('.plan-block', { hasText: kz }).focus(); await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('Tastatur: Dialog fängt den Fokus, Tab bleibt drin, Schließen führt zurück, Kunde ohne Maus wählbar', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await gehe(page, '/auftraege')
+  const dialog = page.getByRole('dialog'), drin = () => dialog.last().evaluate((d) => d.contains(document.activeElement))
+  const neu = page.getByRole('button', { name: '+ Neuer Auftrag' })
+  await neu.focus(); await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await expect.poll(drin).toBe(true)
+  const n = await dialog.evaluate((d) => d.querySelectorAll('a[href], button, input, select, textarea').length)
+  for (const taste of ['Tab', 'Shift+Tab']) for (let i = 0; i < n + 3; i++) { await page.keyboard.press(taste); expect(await drin(), `${taste} ${i}`).toBe(true) }
+  // Kunde nur mit Tasten: tippen, Pfeil, Enter
+  const kunde = dialog.getByRole('combobox', { name: 'Kunde' })
+  await kunde.focus(); await page.keyboard.type('Beispiel')
+  await expect(dialog.getByRole('option', { name: /Beispiel/ }).first()).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(dialog.locator('.search-select li[aria-selected=true]')).toHaveText(/Beispiel/)
+  await page.keyboard.press('Escape'); await expect(dialog).toBeVisible(); await expect(dialog.locator('.search-select li[aria-selected=true]')).toHaveCount(0)
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible(); await expect(dialog.locator('.search-select li')).toHaveCount(0); await expect(kunde).toHaveValue(/Beispiel/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0); await expect(neu).toBeFocused()
+
+  // Suche und Rückfrage genauso
+  await page.keyboard.press('/')
+  await expect(page.getByLabel('Suchbegriff')).toBeFocused()
+  await page.keyboard.press('Shift+Tab'); expect(await drin()).toBe(true)
+  await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0); await expect(neu).toBeFocused()
+})

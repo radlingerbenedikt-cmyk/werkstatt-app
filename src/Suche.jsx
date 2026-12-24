@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
 import Icon from './Icon'
+import { useFokus } from './useFokus'
 import { datum, eur } from './lib/format'
 import { mitLuecken } from './lib/ladefehler'
 
@@ -60,7 +61,8 @@ export default function Suche({ onClose }) {
   const [fehlt, setFehlt] = useState([])
   const [laedt, setLaedt] = useState(false)
   const [i, setI] = useState(0)
-  const nr = useRef(0)
+  const nr = useRef(0), box = useRef()
+  useFokus(box)
   useEffect(() => {
     const meine = ++nr.current
     if (sauber(t).length < 2) { setListe([]); setFehlt([]); return }
@@ -73,12 +75,11 @@ export default function Suche({ onClose }) {
     if (e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, liste.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)) }
     else if (e.key === 'Enter') { e.preventDefault(); gehe(liste[i]) }
-    else if (e.key === 'Escape') onClose()
   }
   let letzteGruppe = null
   return (
     <div className="modal-bg suche-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="suche-box" role="dialog" aria-label="Suche">
+      <div ref={box} tabIndex={-1} className="suche-box" role="dialog" aria-modal="true" aria-label="Suche" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }}>
         <div className="suche-feld">
           <Icon name="suche" size={20} />
           <input autoFocus value={t} onChange={(e) => setT(e.target.value)} onKeyDown={taste} placeholder="Kennzeichen, Kunde, Telefon, Rechnungs- oder Auftragsnr., Artikel …" aria-label="Suchbegriff" />

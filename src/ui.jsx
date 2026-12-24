@@ -1,5 +1,6 @@
-import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useFokus } from './useFokus'
 
 /* ---------- Daten laden ---------- */
 export function useLoad(fn, deps = []) {
@@ -354,7 +355,8 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
 
 /* ---------- Modal ---------- */
 export function Modal({ title, onClose, children, footer, wide }) {
-  const grund = useRef()
+  const grund = useRef(), box = useRef()
+  useFokus(box)
   useEffect(() => {
     // Liegen zwei Dialoge übereinander, schließt Esc nur den obersten
     const h = (e) => {
@@ -366,7 +368,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
   }, [onClose])
   return (
     <div className="modal-bg" ref={grund} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+      <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           {title && <h2>{title}</h2>}
           <button className="link" onClick={onClose} aria-label="Schließen">✕</button>
@@ -384,39 +386,57 @@ export function SearchSelect({ label, placeholder = 'Suchen …', search, render
   const [list, setList] = useState([])
   const [offen, setOffen] = useState(false)
   const [gestoert, setGestoert] = useState(null)   // sonst sähe eine Störung aus wie „gibt es nicht“
-  const timer = useRef()
-  const inputRef = useRef()
+  const [aktiv, setAktiv] = useState(-1)       // mit den Pfeiltasten gewählter Vorschlag
+  const timer = useRef(), zu = useRef()
+  const inputRef = useRef(), listeRef = useRef(), id = useId()
   useEffect(() => {
     clearTimeout(timer.current)
     if (!offen) return
     timer.current = setTimeout(() => {
-      search(term).then((l) => { setList(l); setGestoert(null) }).catch((e) => { setList([]); setGestoert(lesbar(e?.message || String(e))) })
+      search(term).then((l) => { setList(l); setAktiv(-1); setGestoert(null) }).catch((e) => { setList([]); setGestoert(lesbar(e?.message || String(e))) })
     }, 200)
     return () => clearTimeout(timer.current)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term, offen])
+  const waehlen = (x) => { onSelect(x); setOffen(false); setTerm(''); setAktiv(-1) }
+  const taste = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!offen) return setOffen(true)
+      if (!list.length) return
+      const n = e.key === 'ArrowDown' ? (aktiv + 1) % list.length : (aktiv <= 0 ? list.length : aktiv) - 1
+      setAktiv(n)
+      listeRef.current?.children[n]?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'Enter' && offen && list[aktiv]) { e.preventDefault(); waehlen(list[aktiv]) }
+    else if (e.key === 'Escape' && offen && aktiv >= 0) { e.preventDefault(); setAktiv(-1) }   // erst die Auswahl verlassen, dann den Dialog
+  }
   return (
     <Field label={label}>
       <div className="search-select">
         <input
+          role="combobox"
+          aria-expanded={offen && list.length > 0}
+          aria-controls={id}
+          aria-autocomplete="list"
+          aria-activedescendant={offen && aktiv >= 0 ? `${id}-${aktiv}` : undefined}
+          autoComplete="off"
+          onKeyDown={taste}
           ref={inputRef}
           aria-label={label}
           value={offen ? term : value ? render(value) : term}
           placeholder={placeholder}
           autoFocus={autoFocus}
-          onFocus={() => { setOffen(true); setTerm('') }}
-          onBlur={() => setTimeout(() => setOffen(false), 150)}
-          onChange={(e) => setTerm(e.target.value)}
+          onFocus={() => { clearTimeout(zu.current); setOffen(true); setTerm('') }}
+          onBlur={() => { zu.current = setTimeout(() => setOffen(false), 150) }}
+          onChange={(e) => { setTerm(offen ? e.target.value : e.nativeEvent.data || ''); setOffen(true) }}
         />
         {offen && gestoert && <div className="fehler" role="alert">Suche gestört. {gestoert}</div>}
         {offen && list.length > 0 && (
-          <ul>
-            {list.map((x) => (
-              <li key={x.id} onMouseDown={(e) => {
+          <ul role="listbox" id={id} ref={listeRef} aria-label={label}>
+            {list.map((x, i) => (
+              <li key={x.id} id={`${id}-${i}`} role="option" aria-selected={i === aktiv} className={i === aktiv ? 'an' : ''} onMouseDown={(e) => {
                 e.preventDefault()
-                onSelect(x)
-                setOffen(false)
-                setTerm('')
+                waehlen(x)
                 inputRef.current?.blur()
               }}>{render(x)}</li>
             ))}

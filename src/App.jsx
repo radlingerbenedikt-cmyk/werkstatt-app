@@ -11,6 +11,7 @@ import { Btn, useAction, useDialog } from './ui'
 import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
 import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
+import { useFokus } from './useFokus'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
 import Absturz from './Absturz'
@@ -229,7 +230,8 @@ function NavZahl({ n }) {
 function MobilNav({ neues, abmelden, firma, suchen }) {
   const loc = useLocation()
   const [offen, setOffen] = useState(false)
-  const [navSuche, setNavSuche] = useState('')
+  const [navSuche, setNavSuche] = useState(''), mehr = useRef()
+  useFokus(mehr, offen)
   useEffect(() => { setOffen(false); setNavSuche('') }, [loc.pathname])
   useEffect(() => {
     if (!offen) return
@@ -256,7 +258,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
         </button>
       </nav>
       {offen && (
-        <div className="mobil-mehr" role="dialog" aria-label="Alle Bereiche">
+        <div ref={mehr} tabIndex={-1} className="mobil-mehr" role="dialog" aria-label="Alle Bereiche">
           <div className="mobil-mehr-kopf">
             <b>{firma?.name || 'Werkstatt'}</b>
             <button type="button" className="btn small ghost" onClick={() => setOffen(false)}>Schließen</button>
