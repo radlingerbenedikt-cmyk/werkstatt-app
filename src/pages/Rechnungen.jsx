@@ -77,7 +77,7 @@ export default function Rechnungen() {
       </div>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data ? rows : null} onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
+        <Table rows={state.data ? rows : null} empty={t || monat || filter !== 'alle' ? 'Keine Rechnung passt zu dieser Auswahl' : 'Noch keine Rechnungen. Am schnellsten geht es im fertigen Auftrag mit „Rechnung erstellen“, ohne Auftrag oben mit „+ Neue Rechnung“.'} onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
           { key: 'rechnungsnr', handy: 'l2', label: 'Nr.', render: (r) => r.rechnungsnr ? <b className="mono">{r.rechnungsnr}</b> : <span className="muted">—</span> },
           { key: 'datum', handy: 'l3', label: 'Datum', render: (r) => datum(r.rechnungsdatum || r.erstellt_am) },
           { key: 'kunde', handy: 'l1', label: 'Kunde', render: (r) => r.kunde?.anzeigename },

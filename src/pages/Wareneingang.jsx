@@ -47,7 +47,7 @@ export default function Wareneingaenge() {
       <SkontoWaechter kompakt />
       <Card>
         <Loading state={state} />
-        <Table rows={state.data} onRow={(w) => nav(`/wareneingang/${w.id}`)} cols={[
+        <Table rows={state.data} empty="Noch kein Wareneingang. Lieferschein von Hand mit „+ Neuer Wareneingang“ erfassen oder die E-Rechnung des Lieferanten importieren." onRow={(w) => nav(`/wareneingang/${w.id}`)} cols={[
           { key: 'nummer', handy: 'l3', label: 'Nr.', render: (w) => w.nummer || <Badge color="gelb">Entwurf</Badge> },
           { key: 'datum', handy: 'r2', label: 'Datum', render: (w) => datum(w.datum) },
           { key: 'lieferant', handy: 'l1', label: 'Lieferant', render: (w) => w.lieferant?.name },

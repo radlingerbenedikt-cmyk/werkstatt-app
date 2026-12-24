@@ -3,7 +3,7 @@ import { fahrzeugCode } from '../lib/mobilepro'
 import { qrDataUrl } from '../lib/girocode'
 import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
@@ -39,7 +39,7 @@ export default function Kunden() {
       </div>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
+        <Table rows={state.data} empty={term.trim() ? 'Kein Kunde gefunden. Andere Schreibweise oder Telefonnummer versuchen.' : <>Noch keine Kunden. Den ersten legst du oben mit „+ Neuer Kunde“ oder direkt beim <Link to="/checkin">Check-in</Link> an.{darf('einstellungen') && <> Eine Liste aus dem alten Programm liest die <Link to="/datenuebernahme">Datenübernahme</Link> ein.</>}</>} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
           { key: 'kundennr', handy: 'r1', label: 'Nr.' },
           { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
           { key: 'typ', handy: 'weg', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },

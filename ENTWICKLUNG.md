@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 512 – Leere Seiten sagen, wie es weitergeht
+- Mit leerem Betrieb alle 34 Seiten angesehen. Kunden, Aufträge, Rechnungen, Artikel, Lieferanten, Wareneingang, Reifenhotel und Leihwagen-Verträge zeigten nur „Keine Einträge“. Jetzt steht dort der nächste Schritt.
+- Findet nur die Suche oder der Filter nichts, steht genau das da.
+
 ## Stand 511 – Großer Betrieb durchgemessen
 - Echte App im Praxis-Nachbau mit 600 Kunden, 651 Fahrzeugen, 1.500 Aufträgen und 851 Rechnungen, 36 Ansichten am Handy: jede unter 0,4 s, mit 150 ms Verzögerung je Abfrage unter 0,9 s. Gemessen auf dem Entwicklungsrechner, nicht übers Internet.
 - Artikel fragt bei genau 100 Zeilen doppelt: gewollt, `seiten.js` prüft nach, ob die Antwort abgeschnitten war.

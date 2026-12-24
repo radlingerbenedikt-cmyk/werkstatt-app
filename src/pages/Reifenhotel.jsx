@@ -47,7 +47,7 @@ export default function Reifenhotel() {
       </div>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data ? rows : null} onRow={setForm} cols={[
+        <Table rows={state.data ? rows : null} empty={t ? 'Kein Satz passt zur Suche' : nurEingelagert ? 'Gerade sind keine Reifen eingelagert. Den nächsten Satz nimmst du oben mit „+ Einlagern“ auf.' : 'Noch keine Reifen eingelagert. Den ersten Satz nimmst du oben mit „+ Einlagern“ auf.'} onRow={setForm} cols={[
           { key: 'lagerplatz', handy: 'l1', label: 'Platz', render: (e) => <b>{e.lagerplatz}</b> },
           { key: 'einlagerungsnr', handy: 'weg', label: 'Nr.', render: (e) => <span className="mono">{e.einlagerungsnr}</span> },
           { key: 'kunde', handy: 'l2', label: 'Kunde', render: (e) => e.kunde?.anzeigename },

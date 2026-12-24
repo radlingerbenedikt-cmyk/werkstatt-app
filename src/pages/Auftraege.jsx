@@ -9,7 +9,7 @@ import TeileKarte from '../TeileKarte'
 import { LeihwagenKarte } from './Leihwagen'
 import { DurchsichtKarte, satzVon } from "../Durchsicht"
 import { useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { FahrzeugZelle, Kennzeichen, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
@@ -76,7 +76,7 @@ export default function Auftraege() {
       </div>}
       {!alsTafel && <Card>
         <Loading state={state} />
-        <Table empty={gr ? 'In diesem Schritt ist gerade nichts offen' : 'Keine Aufträge'} rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
+        <Table empty={gr ? 'In diesem Schritt ist gerade nichts offen' : t || !['offen', 'alle'].includes(filter) ? 'Kein Auftrag passt zu dieser Auswahl' : <>{filter === 'offen' ? 'Gerade ist kein Auftrag offen.' : 'Noch keine Aufträge.'} Neue legst du oben mit „+ Neuer Auftrag“ oder beim <Link to="/checkin">Check-in</Link> an.</>} rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
           { key: 'auftragsnr', handy: 'l4', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
           { key: 'annahme_am', handy: 'weg', label: 'Annahme', render: (a) => datum(a.annahme_am) },
           { key: 'termin', handy: 'r2', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },

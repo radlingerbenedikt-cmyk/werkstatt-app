@@ -67,6 +67,15 @@ test('A3 Firmendaten speichern', async () => {
 })
 
 test('A4 Alle Seiten öffnen mit leerem Betrieb ohne Fehler', async () => {
+  // Leere Listen sagen, wie es weitergeht, statt nur „Keine Einträge“
+  for (const [h, was] of [['/kunden', 'Noch keine Kunden.'], ['/auftraege', 'Gerade ist kein Auftrag offen.'], ['/rechnungen', 'Noch keine Rechnungen.'], ['/artikel', 'Noch keine Artikel.'], ['/lieferanten', 'Noch keine Lieferanten.'],
+    ['/wareneingang', 'Noch kein Wareneingang.'], ['/reifenhotel', 'Gerade sind keine Reifen eingelagert.'], ['/leihwagen?r=vertraege', 'Gerade ist kein Leihwagen reserviert']]) {
+    await gehe(seite, h)
+    await expect.soft(seite.locator('td.leer', { hasText: was }), h).toBeVisible()
+  }
+  await gehe(seite, '/kunden')
+  await seite.getByPlaceholder('Name, Kundennr., Telefon, Ort …').fill('gibt es nicht')
+  await expect(seite.getByText('Kein Kunde gefunden.')).toBeVisible()
   for (const h of SEITEN) {
     fehler.length = 0; s.protokoll.length = 0
     await gehe(seite, h)

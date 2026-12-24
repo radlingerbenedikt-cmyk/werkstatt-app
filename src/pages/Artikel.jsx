@@ -80,7 +80,7 @@ export default function Artikel() {
       </div>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data ? rows : null} onRow={(a) => setForm(a)} cols={[
+        <Table rows={state.data ? rows : null} empty={state.data?.length ? 'Kein Artikel passt zu dieser Auswahl' : 'Noch keine Artikel. Einzeln anlegen mit „+ Neuer Artikel“, viele auf einmal mit „Preisliste importieren“. Beim Einlesen einer E-Rechnung im Wareneingang kannst du sie auch gleich mit anlegen.'} onRow={(a) => setForm(a)} cols={[
           { key: 'artikelnr', handy: 'l2', label: 'Nr.', render: (a) => <><span className="mono">{a.artikelnr}</span><span className="nur-handy">{a.lagerplatz ? ` · ${a.lagerplatz}` : ''} · {katLabel(a.kategorie)}</span></> },
           { key: 'bezeichnung', handy: 'l1', label: 'Bezeichnung', render: (a) => <>{a.bezeichnung}{!a.aktiv && <> <Badge>inaktiv</Badge></>}</> },
           { key: 'kategorie', handy: 'weg', label: 'Kategorie', render: (a) => katLabel(a.kategorie) },

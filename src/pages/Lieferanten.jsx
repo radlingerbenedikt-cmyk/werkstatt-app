@@ -14,7 +14,7 @@ export default function Lieferanten() {
     <Page title="Lieferanten" actions={<Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Lieferant</Btn>}>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data} onRow={setForm} cols={[
+        <Table rows={state.data} empty="Noch keine Lieferanten. Leg sie oben mit „+ Neuer Lieferant“ an, dann stehen sie bei Artikeln, Bestellungen und im Wareneingang zur Auswahl." onRow={setForm} cols={[
           { key: 'name', label: 'Name', render: (l) => <>{l.name} {!l.aktiv && <Badge>inaktiv</Badge>}</> },
           { key: 'kundennr_bei_lieferant', label: 'Unsere Kd.-Nr.' },
           { key: 'ort', label: 'Ort' },

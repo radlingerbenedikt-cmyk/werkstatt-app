@@ -109,7 +109,7 @@ function Vertraege({ d, onVertrag }) {
       {treffer && <p><b>{treffer.fahrer_name}</b> ({treffer.kunde?.anzeigename}) · <button className="link" onClick={() => onVertrag(treffer)}>Vertrag {treffer.nummer}</button></p>}
     </Card>
     <div className="toolbar"><select aria-label="Status" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="offen">Offene</option><option value="zurueck">Zurückgegeben</option><option value="storniert">Stornierte</option><option value="alle">Alle</option></select></div>
-    <Card><Table rows={rows} onRow={onVertrag} cols={[
+    <Card><Table rows={rows} empty={filter === 'offen' ? 'Gerade ist kein Leihwagen reserviert oder ausgegeben' : d.vertraege.length ? 'Kein Vertrag passt zu dieser Auswahl' : 'Noch keine Verträge. Neue entstehen oben mit „+ Reservieren / ausgeben“.'} onRow={onVertrag} cols={[
       { key: 'nummer', label: 'Nr.' }, { key: 'w', label: 'Wagen', render: (v) => v.leihwagen?.kennzeichen }, { key: 'k', label: 'Kunde', render: (v) => v.kunde?.anzeigename },
       { key: 'z', label: 'Zeitraum', render: (v) => `${datumZeit(v.ausgabe_am || v.von)} – ${datumZeit(v.rueckgabe_am || ende(v))}` },
       { key: 'a', label: 'Art', render: (v) => v.art === 'miete' ? 'Miete' : 'kostenlos' }, { key: 's', label: 'Status', render: (v) => <StatusBadge v={v} /> },
