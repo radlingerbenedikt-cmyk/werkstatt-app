@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 538 – Etikettengrößen und Vorlagen
+
+- **Mehr Rollen** (17 statt 7, `FORMATE`) und **A4-Bögen für normale Drucker** (`BOEGEN`: 24, 21, 14, 8 Stück). Das erste freie Feld ist wählbar, das Gerät merkt sich, wo der angefangene Bogen weitergeht. Auch für Reifenetiketten.
+- **Gestaltung** der Wartungszettel: Klassisch, Großer Termin, Schwarzer Kopf, Kurz.
+- **Vorlagen:** sechs mitgelieferte und eigene, mit Platzhaltern wie `{Kennzeichen}` (`FELDER`). Unbekannte Platzhalter nennt die App, Zeilen ohne Angabe fallen weg. Eigene Vorlagen liegen im Speicher des Geräts; für alle Geräte bräuchte es eine Tabelle.
+- **Ohne Auto:** Knopf „Etiketten“ unter Artikel & Lager.
+
 ## Stand 537 – Stillgelegte Kunden und Autos
 
 - **Keine Auswahl mehr:** Autos eines stillgelegten Kunden standen noch im Check-in und in der HU-Abrechnung, stillgelegte Autos noch in „Neue Rechnung“ und im Reifenhotel. In der Kundenakte fehlt dort jetzt auch der Knopf „Auftrag“.

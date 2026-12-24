@@ -8,6 +8,7 @@ import { clean, datum, datumZeit, eur, num, pick } from '../lib/format'
 import { KATEGORIEN, katLabel } from '../lib/daten'
 import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
+import Etiketten from '../Etiketten'
 import Lagercontrolling from './Lagercontrolling'
 import { useAendern } from '../useAendern'
 import { passt } from '../lib/suchtext'
@@ -36,7 +37,7 @@ export default function Artikel() {
   const [form, setForm] = useState(null)
   const [lager, setLager] = useState(null)
   const state = useLoad(ladeArtikel)
-  const [preise, setPreise] = useState(false)
+  const [preise, setPreise] = useState(false), [etikett, setEtikett] = useState(false)
   const [zeigeLh, setZeigeLh] = useState(false)
   const [controlling, setControlling] = useState(false)
   const lh = useLoad(() => q(supabase.from('v_ladenhueter').select('*').order('lagerwert_ek', { ascending: false })).catch(() => []), [])
@@ -50,7 +51,7 @@ export default function Artikel() {
   const aufschlag = Number(firma?.aufschlag_teile_prozent || 0)
 
   return (
-    <Page title="Artikel & Lager" actions={<><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
+    <Page title="Artikel & Lager" actions={<><Btn onClick={() => setEtikett(true)}>Etiketten</Btn><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
       <div className="stats">
         <Stat label="Lagerwert (EK)" value={state.data ? eur(lagerwert) : '–'} />
         <Stat label="Artikel" value={state.data ? state.data.filter((a) => a.aktiv).length : '–'} />
@@ -94,6 +95,7 @@ export default function Artikel() {
         ]} />
       </Card>
       <p className="muted">VK in Grau = berechnet aus EK + {num(aufschlag)} % Standardaufschlag.</p>
+      {etikett && <Etiketten onClose={() => setEtikett(false)} />}
       {preise && <Preisliste onClose={() => setPreise(false)} onDone={state.reload} />}
       {form && <ArtikelForm artikel={form === 'neu' ? null : form} onClose={() => setForm(null)} onSaved={state.reload} />}
       {lager && <LagerModal artikel={lager} onClose={() => setLager(null)} onSaved={state.reload} />}

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PDFDocument } from 'pdf-lib'
-import { ARTEN, FORMATE, fahrzeugBereich, fahrzeugCode, formatLesen, naechster, oelsorte, passende, reifenZeilen, zeilen } from '../src/lib/etiketten.js'
+import { ARTEN, BOEGEN, FERTIGE, FORMATE, STILE, feldPlatz, naechstesFeld, vorlagenLesen, fahrzeugBereich, fahrzeugCode, formatLesen, naechster, oelsorte, passende, reifenZeilen, zeilen } from '../src/lib/etiketten.js'
 import { etikettenPdf } from '../src/lib/etiketten-pdf.js'
 import { codeLesen } from '../src/lib/speisekarte.js'
 import { fahrzeugZuCode, offenerAuftrag } from '../src/lib/fahrzeugcode.js'
@@ -57,4 +57,35 @@ test('Nach dem Halterwechsel führt der alte Aufkleber zum heutigen Eintrag', as
 test('Nächste Wartung: je Arbeit zählt nur der neueste Eintrag', () => {
   const l = aktuelleWartung([{ arbeit: 'Ölwechsel', faellig_am: '2026-01-01', erstellt_am: '1' }, { arbeit: 'ölwechsel ', faellig_am: '2027-01-01', erstellt_am: '2' }, { arbeit: 'Klima', faellig_km: 5, erstellt_am: '1' }])
   assert.deepEqual(l.map((x) => x.faellig_am || x.faellig_km), ['2027-01-01', 5])
+})
+test('Bögen: jedes Feld liegt ganz auf dem A4-Blatt, keins überlappt, angefangene Bögen gehen weiter', async () => {
+  for (const [wert, o] of Object.entries(BOEGEN)) {
+    const g = formatLesen(wert), max = o.spalten * o.reihen, plaetze = Array.from({ length: max }, (_, n) => feldPlatz(o, n))
+    assert.match(o.name, new RegExp(`\\b${max} Stück`))
+    for (const [i, p] of plaetze.entries()) {
+      assert.ok(p.x > -.01 && p.y > -.01 && p.x + o.b < 210.01 && p.y + o.h < 297.01, `${wert} Feld ${i + 1}`)
+      for (const r of plaetze.slice(i + 1)) assert.ok(Math.abs(p.x - r.x) > o.b - .01 || Math.abs(p.y - r.y) > o.h - .01, `${wert} überlappt`)
+    }
+    const seiten = async (anzahl, abFeld) => (await PDFDocument.load(await etikettenPdf([{ zeilen: zeilen('oel', D), qr: fahrzeugCode(ID), anzahl }], g, 'x', { abFeld }))).getPages()
+    const s = await seiten(max, 1); assert.equal(s.length, 1); assert.ok(Math.abs(s[0].getWidth() / 72 * 25.4 - 210) < .01)
+    assert.equal((await seiten(1, max)).length, 1); assert.equal((await seiten(2, max)).length, 2)
+    assert.equal(naechstesFeld(o, max, 1), 1); assert.equal(naechstesFeld(o, 1, 3), 4)
+  }
+  assert.equal(formatLesen('a4-99'), null); assert.equal(formatLesen('constructor'), null)
+})
+test('Gestaltungen: gleiche Angaben, nichts erfunden', () => {
+  const text = (stil, d = D) => zeilen('oel', d, stil).map((z) => z.t).join('|')
+  for (const [stil] of STILE) { assert.match(text(stil), /12\/2027/); assert.match(text(stil), /135\.500 km/); assert.match(text(stil), /24\.12\.2026/); assert.doesNotMatch(text(stil, { ...D, monate: '', abstand: '' }), /Nächstes|fällig/) }
+  assert.equal(zeilen('oel', D, 'balken')[0].balken, true)
+})
+test('Eigene Vorlagen: Platzhalter, große Zeilen, Tippfehler werden genannt', () => {
+  const t = (text, d = D) => zeilen('frei', { ...d, text })
+  assert.deepEqual(t('Teil\n# {kennzeichen}').map((z) => [z.t, z.fett]), [['Teil', false], ['RO-AB 456', true]])
+  assert.deepEqual(t('Teil\nzweite').map((z) => z.fett), [true, false])
+  assert.deepEqual(t('Teil\nFach {Fach}', { ...D, fach: '' }).map((z) => z.t), ['Teil'])   // keine halbe Zeile
+  assert.throws(() => t('{Kenzeichen}'), /\{Kenzeichen\} gibt es nicht/)
+  assert.equal(t('{km} {Firma} {Telefon} {Datum}')[0].t, '120.500 km Muster KFZ 08051 1234 24.12.2026')
+  for (const [name, text] of FERTIGE) assert.ok(t(text).length >= 2, name)
+  assert.deepEqual(vorlagenLesen([null, { name: ' A ', text: 'x', format: 'quatsch', qr: 1 }, { name: '', text: 'x' }, { name: 'B' }]), [{ name: 'A', text: 'x', qr: false, format: null }])
+  assert.deepEqual(vorlagenLesen('kaputt'), [])
 })
