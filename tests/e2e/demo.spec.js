@@ -333,3 +333,19 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await expect(page.locator('.fehler')).toContainText('Nicht gefunden')
   })
 })
+
+test('Tablet bleibt über Nacht an: nach Mitternacht zeigt der Plan den neuen Tag, angefangene Eingaben bleiben', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-10-24T23:50:00+02:00') })   // Nacht der Zeitumstellung
+  await page.goto('/#/plan')
+  const kopf = page.locator('main')
+  await expect(kopf.getByText(/24\.\s?(10\.|Oktober)/).first()).toBeVisible({ timeout: 120000 })
+  await page.clock.fastForward('09:00:00')                                    // 25.10., 7:50 Uhr Winterzeit
+  await expect(kopf.getByText(/25\.\s?(10\.|Oktober)/).first()).toBeVisible()
+  await expect(kopf.getByText(/24\.\s?(10\.|Oktober)/)).toHaveCount(0)
+  // Offenes Fenster mit Eingaben: über Mitternacht bleibt es stehen
+  await page.getByRole('button', { name: '+ Termin' }).click()
+  const feld = page.getByRole('dialog').locator('textarea, input[type=text], input:not([type])').first()
+  await feld.fill('angefangen')
+  await page.clock.fastForward('24:00:00')
+  await expect(feld).toHaveValue('angefangen')
+})

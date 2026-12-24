@@ -17,7 +17,7 @@ import Fahrzeugtechnik from './Fahrzeugtechnik'
 import MaintenancePro from './MaintenancePro'
 import Betriebsstoffe from './Betriebsstoffe'
 import Wartungsintervalle from './Wartungsintervalle'
-import { clean, datum, eur, num, pick } from '../lib/format'
+import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
 import { AUFTRAG_STATUS, sucheKunden } from '../lib/daten'
 import { darf } from '../lib/rechte'
 import { useAendern } from '../useAendern'
@@ -216,7 +216,7 @@ export function KundeDetail() {
             { key: 'kennzeichen', handy: 'l1', label: 'Kennzeichen', render: (x) => <><Kennzeichen kz={x.kennzeichen} />{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
             { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
             { key: 'km_stand', handy: 'l3', label: 'km', align: 'r', render: (x) => x.km_stand == null ? '–' : <>{num(x.km_stand)}<span className="nur-handy"> km</span></> },
-            { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: new Date(x.naechste_hu) < new Date() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
+            { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: x.naechste_hu.slice(0, 10) < isoDatum() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
             { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn><Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn></span> },
           ]} />
         </Card>

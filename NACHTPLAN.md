@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Datum und Uhrzeit: um Mitternacht, am Monatsende und bei der Zeitumstellung stimmen Tag, Woche und Stunden
 - [ ] Zurück-Taste: schließt am Handy zuerst das offene Fenster, statt die Seite zu verlassen
 - [ ] Zwei Geräte gleichzeitig: Wer eine veraltete Ansicht speichert, überschreibt nichts still (alle Formulare durchsehen)
 - [ ] Planungsrechner: Ergebnisse mit von Hand nachgerechneten Beispielen vergleichen
@@ -64,3 +63,4 @@
 | `stand-519` | Zweimal schnell getippt legt nichts doppelt an |
 | `stand-520` | Zahlen mit Komma, Punkt und € werden überall gleich verstanden |
 | `stand-521` | Reparatur: Handy-Ansicht passt auch bei breiter Geräteschrift (518 war auf GitHub rot) |
+| `stand-522` | Tablet über Nacht: morgens steht der richtige Tag da; HU erst am Folgetag überfällig |

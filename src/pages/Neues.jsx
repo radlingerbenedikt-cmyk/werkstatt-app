@@ -4,11 +4,12 @@ import { supabase, q, rpc } from '../supabase'
 import { Card, Loading, Page, useLoad } from '../ui'
 import Icon from '../Icon'
 import { neuesAktualisieren } from '../lib/neues'
+import { plusTage } from '../lib/kalender'
 
 const ART = { posteingang: 'posteingang', chat: 'chat', team: 'chat', termin: 'plan', freigabe: 'hu', ticket: 'ticket', sicherheit: 'hu', widerruf: 'hu', sicherung: 'import' }
 const tagText = (iso) => {
   const d = new Date(iso), t = (x) => x.toLocaleDateString('de-DE')
-  return t(d) === t(new Date()) ? 'Heute' : t(d) === t(new Date(Date.now() - 86400000)) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+  return t(d) === t(new Date()) ? 'Heute' : t(d) === t(plusTage(new Date(), -1)) ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export function MeldungZeile({ m, neu }) {

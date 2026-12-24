@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 522 – Datum und Uhrzeit
+- Geprüft: Mitternacht, Monatsende, Schaltjahr, Kalenderwoche 53 und beide Zeitumstellungen (`tests/tagwechsel.test.js`). Die Datenbank rechnet seit 090 in deutscher Zeit.
+- Blieb ein Tablet über Nacht an, zeigten Plan und Startseite morgens noch gestern. `src/useTagWechsel.js` baut die reinen Übersichten nach Mitternacht neu auf, aber nur nach einer Minute Ruhe, ohne offenes Fenster und ohne getippten Text.
+- HU: Am Fälligkeitstag selbst hieß es schon „war fällig“ und stand rot. „Gestern“ in Neues stimmt auch am Abend der Zeitumstellung.
+
 ## Stand 521 – Breite Geräteschrift
 - Stand 518 war auf GitHub rot: Mit der breiteren Schrift dort ragte „Rechnungen“ in der unteren Leiste über seine Spalte. Die Spalten wachsen jetzt mit dem Wort. Große Knöpfe am Handy trennen lange Wörter (Check-in „Fahrzeugschein“), der Rundgang steht bei großer Schrift zweispaltig.
 - Der Test erzwingt nun eine breite Schrift (Verdana/DejaVu), damit so etwas schon hier auffällt.

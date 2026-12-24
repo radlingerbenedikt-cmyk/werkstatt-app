@@ -3,6 +3,7 @@ import { StempelLeiste } from './Stempel'
 import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
+import { useTagWechsel } from './useTagWechsel'
 import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode, rueckkehr } from './supabase'
@@ -302,6 +303,7 @@ function Shell({ session, demo }) {
   const reloadFirma = () => mitCache('firma', async () => ({ f: await ladeFirma() }))
     .then((r) => { setFirmaFehler(null); setFirma(r.f ?? null) })
     .catch((e) => { setFirmaFehler(e); setFirma((alt) => (alt === undefined ? undefined : alt)) })
+  const tagRunde = useTagWechsel(loc)
   const neues = useNeues(loc.pathname)
   const darf = useRechte(), fehlt = darf(seitenRecht(loc.pathname)) ? null : seitenRecht(loc.pathname)
   const [suche, setSuche] = useState(false)
@@ -363,7 +365,7 @@ function Shell({ session, demo }) {
           {ohneFirma ? (
             <Navigate to="/einstellungen" replace />
           ) : fehlt ? <KeinRecht recht={fehlt} /> : (
-            <SeitenLaden><Routes>
+            <SeitenLaden key={tagRunde}><Routes>
               <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/kunden" element={<Kunden />} />
               <Route path="/kunden/:id" element={<KundeDetail />} />
