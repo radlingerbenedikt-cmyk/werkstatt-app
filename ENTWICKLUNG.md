@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 490 – Bühnenplan im Leitstand
+- `HofPlan.jsx`: Bühnen und „Auf dem Hof ohne Bühne“ zum Ziehen, mit Rückgängig. Aus der Halle herausgelöst, jetzt auch im Leitstand. Änderungen daran wirken an beiden Stellen.
+
 ## Stand 489 – Erinnerung an Kleinigkeiten beim Fertigmelden
 - `ZusatzHinweis`: Auftrag fertig, aber nichts aus „Erschwerter Aufwand“ oder „Kleinigkeiten“ aufgeschrieben → Hinweis mit „Nachtragen“ und „Nein, passt“ (gemerkt bis zum Schließen des Fensters). Büro und Halle. Hält Rechnung und Übergabe nicht auf.
 

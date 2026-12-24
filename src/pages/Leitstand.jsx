@@ -13,6 +13,7 @@ import { fehlteile } from '../lib/fehlteile'
 import { werkstattaufgaben } from '../lib/werkstattaufgaben'
 import { werkstattassistent } from '../lib/werkstattassistent'
 import { darf } from '../lib/rechte'
+import HofPlan from '../HofPlan'
 import Kapazitaet from './Kapazitaet'
 import Workflow from './Workflow'
 const MAX_AUFTRAEGE = 1000   // offene Aufträge; alles andere wird vollständig gelesen
@@ -20,7 +21,7 @@ const stunden = m => `${Math.floor(m/60)} h ${m%60} min`
 export default function Leitstand({userId}){
  const nav=useNavigate(), [filter,setFilter]=useState('alle')
  const state=useLoad(()=>mitCache('leitstand',async()=>{
-  const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(MAX_AUFTRAEGE))
+  const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,buehne_id,unterschrieben_am,da_seit,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(MAX_AUFTRAEGE))
   const zeiten=auftraege.length?await q(supabase.from('v_auftrag_zeit').select('auftrag_id,minuten,laeuft_seit').in('auftrag_id',auftraege.map(a=>a.id))):[]
   const positionen=auftraege.length?await q(supabase.from('auftragsposition').select('auftrag_id,artikel_id,menge').in('auftrag_id',auftraege.map(a=>a.id)).order('id')):[]
   const ids=[...new Set(positionen.map(p=>p.artikel_id).filter(Boolean))]
@@ -30,6 +31,7 @@ export default function Leitstand({userId}){
    artikel.push(...await q(supabase.from('artikel').select('id,bezeichnung,einheit,bestandsgefuehrt,aktiv').in('id',batch)))
    bestand.push(...await q(supabase.from('v_lagerbestand').select('id,bestand').in('id',batch)))
   }
+  const buehnen=await q(supabase.from('hebebuehne').select('id,name,art,aktiv').eq('aktiv',true).order('sort'))
   const freigaben=[], rechnungen=[]
   for(let i=0;i<auftraege.length;i+=50){
    const batch=auftraege.slice(i,i+50).map(a=>a.id)
@@ -44,7 +46,7 @@ export default function Leitstand({userId}){
   const mitZiel=[...new Set((wartung||[]).map(w=>w.fahrzeug_id))]
   const fahrzeuge=await Promise.all([q(auto().lte('naechste_hu',isoDatum(new Date(Date.now()+31*86400000)))),mitZiel.length?q(auto().in('id',mitZiel)):[]])
    .then(l=>[...new Map(l.flat().map(a=>[a.id,a])).values()]).catch(()=>null)
-  return {auftraege,zeiten,positionen,artikel,bestand,freigaben,rechnungen,posten,retouren,fahrzeuge,wartung,stand:new Date().toISOString()}
+  return {auftraege,buehnen,zeiten,positionen,artikel,bestand,freigaben,rechnungen,posten,retouren,fahrzeuge,wartung,stand:new Date().toISOString()}
  }),[])
  const d=state.data, k=d&&leitstand(d.auftraege,d.zeiten,new Date(d.stand))
  const material=d?.positionen?fehlteile(d.auftraege,d.positionen,d.artikel,d.bestand):null
@@ -55,6 +57,7 @@ export default function Leitstand({userId}){
  <p className="muted">Stand: {datumZeit(d.stand)} {d._offlineStand?'· Offline, gespeicherter Stand':''}</p>
  {d.auftraege.length>=MAX_AUFTRAEGE&&<p className="hinweis">Anzeige auf {MAX_AUFTRAEGE} Aufträge begrenzt. Summen können unvollständig sein.</p>}
  <div className="leitstand-stats">{[['Offen',k.offen],['Heute geplant',k.heute],['Abholbereit',k.fertig],['Termin überzogen',k.ueber],['Geschätzter Restaufwand',stunden(k.rest)]].map(([label,v])=><div className="halle-karte" key={label}><span className="muted">{label}</span><strong>{v}</strong></div>)}</div>
+ <HofPlan buehnen={d.buehnen} auftraege={d.auftraege} onChange={state.reload} onOeffnen={a=>nav(`/halle/${a.id}`)}/>
  <p className="muted">Restaufwand = geplante Dauer minus erfasste Zeit, mindestens null. Keine Zusage freier Kapazität.</p>
  <section className="halle-karte"><h2>Digitaler Werkstattassistent</h2>
  <p className="muted">Tagesbesprechung zum geladenen Stand · P1 dringend, P2 zeitnah, P3 Dokumentation. Keine automatischen Aktionen.</p>

@@ -153,7 +153,7 @@ test('Bühnenplan und Woche: Auto auf die Bühne, Termin auf anderen Tag mit neu
   await expect(block).toContainText('10:00–11:00')
   await expect(page.locator('.toast.ok').last()).toContainText('10:00')
 
-  for (const pfad of ['/halle', '/']) {
+  for (const pfad of ['/halle', '/leitstand', '/']) {
     await gehe(page, pfad)
     const brett = page.getByRole('group', { name: 'Bühnen' }), b1 = brett.getByRole('region', { name: 'Bühne 1' }), b2 = brett.getByRole('region', { name: 'Bühne 2' })
     await expect(b1).toContainText('RO-MM 123')

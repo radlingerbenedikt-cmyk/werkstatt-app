@@ -1,8 +1,5 @@
-import BuehnenBrett from '../BuehnenBrett'
-import ZugSchild from '../ZugSchild'
-import { useZiehen } from '../lib/ziehen'
+import HofPlan from '../HofPlan'
 import { summen } from '../lib/steuer'
-import { hallenplan } from '../lib/hallenplan'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -76,16 +73,6 @@ export default function Halle() {
     return { auftraege, freigaben, plaetze }
   }), [sim])
   const A = state.data?.auftraege || []
-  const plan = hallenplan(state.data?.plaetze, A)
-  const kzVon = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
-  const aufHof = A.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)))
-  const ohneBuehne = aufHof.filter((a) => !plan.plaetze.some((p) => p.id === a.buehne_id))
-  const stellen = (a, b, text) => run(async () => { await q(supabase.from('auftrag').update({ buehne_id: b }).eq('id', a.id)); state.reload() }, text)
-  const [zug, ziehen] = useZiehen((id, z) => {
-    const a = A.find((x) => x.id === id), b = z.id === 'ohne' ? null : z.id.slice(7)
-    if (!a || (a.buehne_id || null) === b) return
-    stellen(a, b, { text: `${kzVon(a)} → ${b ? plan.plaetze.find((p) => p.id === b)?.name : 'ohne Bühne'}`, zurueck: () => stellen(a, a.buehne_id, `${kzVon(a)}: wieder wie vorher`) })
-  })
   const fr = (id) => (state.data?.freigaben || []).filter((f) => f.auftrag_id === id)
   const gruppen = [
     ['Erwartet', A.filter((a) => a.status === 'angenommen' && !a.unterschrieben_am && !a.da_seit)],
@@ -137,19 +124,8 @@ export default function Halle() {
         )}
       </Modal>}
       <Loading state={state} />
-      {state.data && <section className="hallenplan">
-        <div className="zeile-zwischen"><h3>Bühnenplan</h3><Btn onClick={() => state.reload()}>Aktualisieren</Btn></div>
-        <p className="muted">Auto auf eine Bühne ziehen: kurz halten, dann schieben. {A.length >= 1000 ? 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.' : ''}</p>
-        {!state.data.plaetze && <p>Bühnen im Offline-Stand nicht verfügbar.</p>}
-        <BuehnenBrett buehnen={plan.plaetze} auftraege={aufHof} zug={zug} ziehen={ziehen} onOeffnen={(a) => nav(`/halle/${a.id}`)} />
-        {plan.plaetze.some((p) => p.status === 'konflikt') && <p className="hinweis">Mehrere Autos in Arbeit auf derselben Bühne: {plan.plaetze.filter((p) => p.status === 'konflikt').map((p) => p.name).join(', ')}</p>}
-        {state.data.plaetze && <div data-ziel="ohne" className={`halle-ohne ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}>
-          <b>Auf dem Hof ohne Bühne ({ohneBuehne.length})</b>
-          <div>{ohneBuehne.map((a) => <button key={a.id} type="button" className={`buehnen-auto ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kzVon(a))} onClick={() => nav(`/halle/${a.id}`)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : 'wartet'}</small></button>)}
-            {!ohneBuehne.length && <small className="muted">keins</small>}</div>
-        </div>}
-        <ZugSchild zug={zug} />
-      </section>}
+      {state.data && <HofPlan buehnen={state.data.plaetze} auftraege={A} onChange={() => state.reload()} onOeffnen={(a) => nav(`/halle/${a.id}`)}
+        hinweis={A.length >= 1000 && 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.'} />}
       {gruppen.map(([titel, liste]) => (
         <section key={titel}>
           <h3 className="halle-gruppe">{titel} <span className="muted">{liste.length}</span></h3>
