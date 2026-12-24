@@ -1569,3 +1569,8 @@ input[aria-invalid=true] { border-color: var(--err-text); }
   .auftrag-reiter, .plan-kopfzeile, .umbau-auswahl, .scan-meldung, .teile-zuordnen > .card:last-child, .modal-head, .modal-foot { position: static !important; max-height: none !important; overflow: visible !important; }
   .modal, .modal-body { position: static !important; width: auto !important; max-width: none !important; max-height: none !important; height: auto !important; overflow: visible !important; box-shadow: none !important; border: 0 !important; }
 }
+
+/* Kontaktwege: alle nebeneinander, am Handy zwei je Zeile */
+.kontakt-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.kontakt-knoepfe .btn { justify-content: center; min-height: var(--touch); }
+.kontakt-knoepfe .gewuenscht { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }

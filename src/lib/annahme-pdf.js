@@ -1,6 +1,7 @@
 import { code128Zeichnen } from './code128.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import { TANK, ja } from './annahme-werte.js'
+import { TANK, ja, zustandErfasst } from './annahme-werte.js'
+import { kontaktText } from './kontakt.js'
 import { passend, san, umbrechen } from './pdftext.js'
 import { zeitText } from './format.js'
 import { dataUrlBytes } from './dataurl.js'
@@ -81,7 +82,11 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
   ])
 
   ueberschrift('Zustand bei Annahme')
-  tabelle([
+  const erfasst = zustandErfasst(a, fotos)
+  if (!erfasst) {
+    text('Der Zustand des Fahrzeugs wurde bei der Annahme nicht aufgenommen.', { color: grau })
+    if (a.schluessel_fach) text(`Schlüssel: Fach ${a.schluessel_fach}`)
+  } else tabelle([
     ['Tank', a.tank != null ? TANK[a.tank] : '–'], ['Warnleuchten', a.warnleuchten?.length ? a.warnleuchten.join(', ') : 'keine'],
     ['Schlüssel', a.schluessel_fach ? `Fach ${a.schluessel_fach}` : '–'], ['Felgenschloss', ja(a.felgenschloss)],
     ['Serviceheft', ja(a.serviceheft)], ['Wertsachen', a.wertsachen || 'keine angegeben'],
@@ -91,7 +96,7 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
     y -= 2
     text('Vorschäden:', { font: fb, size: 9.5 })
     schaeden.forEach((s, i) => text(`${i + 1}. ${s.notiz || 'siehe Foto'}`, { x: L + 4 * MM }))
-  } else {
+  } else if (erfasst) {
     text('Keine Vorschäden festgestellt.', { color: grau })
   }
 
@@ -114,12 +119,12 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
   tabelle([
     ['Kostengrenze', a.kostengrenze != null ? `bis ${eur(a.kostengrenze)} netto freigegeben` : 'keine – Rücksprache bei Mehrkosten'],
     ['Abholung', a.abholung ? datZeit(a.abholung) : 'nach Absprache'],
-    ['Kontakt per', { telefon: 'Anruf', sms: 'SMS', whatsapp: 'WhatsApp', email: 'E-Mail' }[a.kontakt_weg] || 'Anruf'],
+    ['Kontakt per', kontaktText(a.kontakt_weg) || 'Anruf'],
   ], 1)
   text('Arbeiten über die Kostengrenze hinaus führen wir nur nach Ihrer Freigabe (Anruf oder Freigabe-Link) aus.', { size: 8.5, color: grau })
 
   ueberschrift('Unterschrift')
-  text('Ich erteile den Auftrag wie oben beschrieben und bestätige den festgehaltenen Zustand des Fahrzeugs einschließlich der Vorschäden. Ich bin damit einverstanden, dass meine Daten und die Fotos zur Abwicklung des Auftrags gespeichert werden.', { size: 8.5 })
+  text((erfasst ? 'Ich erteile den Auftrag wie oben beschrieben und bestätige den festgehaltenen Zustand des Fahrzeugs einschließlich der Vorschäden. ' : 'Ich erteile den Auftrag wie oben beschrieben. ') + 'Ich bin damit einverstanden, dass meine Daten und die Fotos zur Abwicklung des Auftrags gespeichert werden.', { size: 8.5 })
   if (a.unterschrift) {
     platz(32 * MM)
     const png = await doc.embedPng(dataUrlBytes(a.unterschrift))

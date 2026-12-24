@@ -1183,3 +1183,34 @@ test('E19 Leihwagen und Termine: Gerät mit fremder Uhrzone rechnet in Werkstatt
   expect(g.f).toEqual([])
   await g.k.close()
 })
+
+test('E20 Datenübernahme mit über 1.000 Artikeln: zweimal eingelesen legt nichts doppelt an, der Bestand stimmt', async ({ browser }) => {
+  test.setTimeout(90000)
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const einlesen = async (zeilen) => {
+    await gehe(p, '/'); await gehe(p, '/datenuebernahme')
+    await p.getByLabel('CSV für Artikel').setInputFiles({ name: 'artikel.csv', mimeType: 'text/csv', buffer: Buffer.from('Artikelnummer;Bezeichnung;EK;Bestand\n' + zeilen.join('\n')) })
+    await knopf(p, 'Prüfen').click()
+  }
+  const zahl = (name) => p.locator('.stat', { hasText: name })
+  const lager = async () => (await s.sql("select count(*)::int n, sum(b.bestand)::float8 b from artikel a join v_lagerbestand b on b.id = a.id where a.artikelnr like 'GR-%'"))[0]
+  const alle = Array.from({ length: 1150 }, (_, i) => `GR-${String(i).padStart(4, '0')};Teil ${i};1,50;2`)
+  await einlesen(alle)
+  await expect(zahl('Artikel neu')).toContainText('1150')
+  await knopf(p, '3. Übernehmen').click(); await knopf(dialog(p), 'Übernehmen').click()
+  await expect(p.getByRole('heading', { name: 'Datenübernahme abgeschlossen' })).toBeVisible({ timeout: 40000 })
+  expect(await lager()).toEqual({ n: 1150, b: 2300 })
+  // Dieselbe Datei noch einmal: alles wird erkannt
+  await einlesen(alle)
+  await expect(zahl('Schon vorhanden')).toContainText('1150'); await expect(zahl('Artikel neu')).toContainText('0')
+  await expect(knopf(p, '3. Übernehmen')).toBeDisabled()
+  // Aktualisieren stellt den Bestand auf den Wert der Datei, statt ihn dazuzuzählen
+  await einlesen(['GR-0001;Teil 1;1,50;5', 'GR-1149;Teil 1149;1,50;5'])
+  await p.locator('input[name=modus]').nth(1).check()
+  await knopf(p, '3. Übernehmen').click(); await knopf(dialog(p), 'Übernehmen').click()
+  await expect(p.getByRole('heading', { name: 'Datenübernahme abgeschlossen' })).toBeVisible()
+  expect(await lager()).toEqual({ n: 1150, b: 2306 })
+  expect(g.f).toEqual([])
+  await g.k.close()
+})

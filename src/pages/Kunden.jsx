@@ -1,3 +1,4 @@
+import KontaktKnoepfe from '../KontaktKnoepfe'
 import { neuesTicket } from '../lib/tickets'
 import { fahrzeugCode } from '../lib/mobilepro'
 import { qrDataUrl } from '../lib/girocode'
@@ -210,6 +211,7 @@ export function KundeDetail() {
             {k.aufschlag_prozent != null && <><dt>Aufschlag</dt><dd>{num(k.aufschlag_prozent)} %</dd></>}
             {k.notiz && <><dt>Notiz</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{k.notiz}</dd></>}
           </dl>
+          <KontaktKnoepfe K={k} />
         </Card>
         <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
           <Table rows={fahrzeuge} empty="Noch kein Fahrzeug" onRow={(x) => setFz(x)} cols={[

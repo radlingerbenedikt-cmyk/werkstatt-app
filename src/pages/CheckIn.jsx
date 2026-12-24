@@ -9,11 +9,12 @@ import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } fr
 import { pruefeSchein } from '../lib/fahrzeugschein'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
-import { TANK } from '../lib/annahme-werte'
+import { TANK, zustandErfasst } from '../lib/annahme-werte'
+import { KONTAKT, kontaktListe, kontaktWechseln } from '../lib/kontakt'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
 import { entwuerfe, entwurfLoeschen, entwurfSpeichern } from '../lib/entwurf'
-import { Chips, Diktat, FotoKnopf, KONTAKT, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
+import { Chips, Diktat, FotoKnopf, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
 import { AngebotsListe, DurchsichtFelder, PiktoWahl, befundFotos, ladePreise, satzVon } from '../Durchsicht'
 import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus } from '../lib/durchsicht'
 import { signatur } from '../MailVersand'
@@ -22,6 +23,8 @@ import { kern, passt } from '../lib/suchtext'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
+const KURZ = 'werkstatt-checkin-kurz'
+const kurzGemerkt = () => { try { return localStorage.getItem(KURZ) === '1' } catch { return false } }
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 
 export default function CheckIn() {
@@ -30,6 +33,8 @@ export default function CheckIn() {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [schritt, setSchritt] = useState(0)
+  const [kurz, setKurz] = useState(kurzGemerkt)   // kurzer Weg: ohne Zustand und Durchsicht
+  const weg = kurz ? [0, 3, 4] : [0, 1, 2, 3, 4]
   const [schein, setSchein] = useState(null)
   const [suche, setSuche] = useState('')
   const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
@@ -66,9 +71,9 @@ export default function CheckIn() {
   }, [])
   useEffect(() => {
     if (fertig || !(fz || neu) || (!schritt && !neu)) return
-    const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten }).catch(() => {}), 600)
+    const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten }).catch(() => {}), 600)
     return () => clearTimeout(t)
-  }, [schritt, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, fertig])
+  }, [schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, fertig])
   const weitermachen = ({ daten: d }) => run(async () => {
     // Bis zu 24 Stunden alt: Fahrzeug oder Halter können sich inzwischen geändert haben
     let neuerHalter = null
@@ -84,7 +89,7 @@ export default function CheckIn() {
     if (!neuerHalter) { setFz(d.fz); setSigName(d.sigName) }
     setNeu(d.neu); setTermin(d.termin); setZ(d.z); setAuf(d.auf)
     setPunkte(d.punkte); setBilder(d.bilder); setExtras(d.extras); setAntworten(d.antworten)
-    setSchritt(Math.min(d.schritt, SCHRITTE.length - 1)); setAngefangen([])
+    setKurz(!!d.kurz); setSchritt(Math.min(d.schritt, SCHRITTE.length - 1)); setAngefangen([])
     if (neuerHalter) throw new Error(`Der Halter hat inzwischen gewechselt: jetzt ${neuerHalter.kunde.anzeigename}. Bitte Angaben und Zusagen prüfen.`)
   })
 
@@ -179,6 +184,7 @@ export default function CheckIn() {
   // Mehraufwand und Kleinigkeiten fallen erst bei der Arbeit an, die bucht die Werkstatt über „Scannen“
   const annahmePakete = pakete.filter((p) => (p.gruppe || 'arbeit') === 'arbeit' || auf.pakete.includes(p.id))
   const zeigePakete = mehrPakete || annahmePakete.length <= 8 ? annahmePakete : annahmePakete.filter((p, i) => i < 6 || auf.pakete.includes(p.id))
+  const erfasst = zustandErfasst({ tank: z.tank, warnleuchten: z.warn, felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen }) || z.schaeden.length > 0 || Object.keys(z.fotos).length > 0
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
   const weiter = () => {
@@ -193,7 +199,7 @@ export default function CheckIn() {
       if (!auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
       try { angeboteFertig(angebote, antworten, satz) } catch (e) { return run(async () => { throw e }) }
     }
-    setSchritt(schritt + 1)
+    setSchritt(weg[weg.indexOf(schritt) + 1])
     window.scrollTo(0, 0)
   }
 
@@ -216,7 +222,7 @@ export default function CheckIn() {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
         felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen || null,
         kostengrenze: zahlLesen(auf.grenze),
-        abholung: auf.abholung ? ausLokal(auf.abholung) : null, kontakt_weg: auf.kontakt,
+        abholung: auf.abholung ? ausLokal(auf.abholung) : null, kontakt_weg: auf.kontakt || 'telefon',
       },
       fotos, ohneBildText: ohne.length ? 'Vorschäden ohne Foto: ' + ohne.join('; ') : null,
       durchsicht: Object.keys(punkte).length || angebote.length ? durchsicht : null,
@@ -275,23 +281,32 @@ export default function CheckIn() {
 
   const H = fz?.hinweise
   const extra = (w) => setExtras((x) => (x.includes(w) ? x.filter((y) => y !== w) : [...x, w]))
+  const kmFeld = <>
+    <Field label="km-Stand" hint={kmAlt ? `zuletzt ${num(kmAlt)} km` : ''}>
+      <input className="gross" inputMode="numeric" value={z.km} onChange={(e) => setZ({ ...z, km: e.target.value })} />
+    </Field>
+    {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
+  </>
+  const fachFeld = <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>
+  const ansprechen = vorschlaege.length > 0 && <div className="halle-karte"><h3>Für dieses Auto ansprechen</h3>
+    <PiktoWahl werte={vorschlaege.map((v) => [v.key, ANGEBOTE[v.key].name, ANGEBOTE[v.key].icon, v.grund])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>
   const huBald = fz?.naechste_hu && new Date(fz.naechste_hu) < new Date(Date.now() + 60 * 86400000)
 
   return (
     <div className="halle">
       <div className="halle-kopf">
-        <button className="link" onClick={() => (schritt ? setSchritt(schritt - 1) : nav('/halle'))}>← {schritt ? 'Zurück' : 'Halle'}</button>
+        <button className="link" onClick={() => (schritt ? setSchritt(weg[weg.indexOf(schritt) - 1]) : nav('/halle'))}>← {schritt ? 'Zurück' : 'Halle'}</button>
         <b>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</b>
-        <span className="muted">{schritt + 1}/{SCHRITTE.length}</span>
+        <span className="muted">{weg.indexOf(schritt) + 1}/{weg.length}</span>
       </div>
-      <div className="schritte">{SCHRITTE.map((s, i) => <span key={s} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{s}</span>)}</div>
+      <div className="schritte">{weg.map((i) => <span key={i} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{SCHRITTE[i]}</span>)}</div>
 
       {schritt === 0 && (
         <>
           {alle.data && angefangen.map((e) => (
             <div key={e.id} className="halle-karte">
               <b>Angefangener Check-in: {e.daten.fz?.kennzeichen || e.daten.neu?.kennzeichen || 'neues Fahrzeug'}</b>
-              <div className="muted">{datumZeit(new Date(e.zeit).toISOString())}, Schritt {e.daten.schritt + 1} von {SCHRITTE.length}</div>
+              <div className="muted">{datumZeit(new Date(e.zeit).toISOString())}, bei „{SCHRITTE[e.daten.schritt]}“</div>
               <div className="halle-knoepfe zwei">
                 <Btn className="gross primary" disabled={busy} onClick={() => weitermachen(e)}>Weitermachen</Btn>
                 <Btn className="gross" onClick={() => run(async () => { await entwurfLoeschen(e.id); setAngefangen((x) => x.filter((y) => y.id !== e.id)) }, 'Verworfen')}>Verwerfen</Btn>
@@ -299,6 +314,8 @@ export default function CheckIn() {
             </div>
           ))}
           <div className="halle-karte">
+            <Chips werte={[[true, 'Kurz'], [false, 'Ausführlich']]} aktiv={(w) => kurz === w} onToggle={(w) => { setKurz(w); try { localStorage.setItem(KURZ, w ? '1' : '0') } catch { /* Speicher gesperrt */ } }} />
+            <p className="muted">{kurz ? 'Fahrzeug, Auftrag, Unterschrift. Ohne Fotos, Vorschäden und Durchsicht.' : 'Mit Zustand, Fotos, Vorschäden und Durchsicht.'}</p>
             <Field label="Kennzeichen oder Name">
               <input className="gross" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />
             </Field>
@@ -390,10 +407,7 @@ export default function CheckIn() {
               {z.tacho ? <img src={z.tacho} alt="Tacho" className="vorschau" /> : null}
               <FotoKnopf onFoto={async (b) => tachoFoto(b)} className="gross"><Icon name="kamera" /> Tacho fotografieren</FotoKnopf>
             </div>
-            <Field label="km-Stand" hint={kmAlt ? `zuletzt ${num(kmAlt)} km` : ''}>
-              <input className="gross" inputMode="numeric" value={z.km} onChange={(e) => setZ({ ...z, km: e.target.value })} />
-            </Field>
-            {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
+            {kmFeld}
             <div className="label">Tank</div>
             <Chips werte={TANK.map((t, i) => [i, t])} aktiv={(w) => z.tank === w} onToggle={(w) => setZ({ ...z, tank: w })} />
             <button type="button" className="pruef-titel leuchten" aria-expanded={leuchten || z.warn.length > 0} onClick={() => setLeuchten(!leuchten)}>
@@ -433,7 +447,7 @@ export default function CheckIn() {
           <div className="halle-karte">
             <h3>Schlüssel & Sonstiges</h3>
             <div className="form">
-              <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>
+              {fachFeld}
               <Field label="Wertsachen im Auto"><input value={z.wertsachen} onChange={(e) => setZ({ ...z, wertsachen: e.target.value })} placeholder="keine" /></Field>
             </div>
             <div className="label">Felgenschloss-Schlüssel</div>
@@ -445,14 +459,14 @@ export default function CheckIn() {
       )}
 
       {schritt === 2 && <>
-        {vorschlaege.length > 0 && <div className="halle-karte"><h3>Für dieses Auto ansprechen</h3>
-          <PiktoWahl werte={vorschlaege.map((v) => [v.key, ANGEBOTE[v.key].name, ANGEBOTE[v.key].icon, v.grund])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>}
+        {ansprechen}
         <DurchsichtFelder punkte={punkte} setPunkte={setPunkte} bilder={bilder} setBilder={setBilder} />
         <div className="halle-karte"><h3>Gleich mitmachen?</h3>
           <PiktoWahl werte={Object.entries(EXTRAS).filter(([k]) => !vorschlaege.some((v) => v.key === k)).map(([k, e]) => [k, e.name, e.icon])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>
       </>}
 
       {schritt === 3 && <>
+        {kurz && <div className="halle-karte"><div className="form">{kmFeld}{fachFeld}</div></div>}
         <div className="halle-karte">
           <h3>Was soll gemacht werden?</h3>
           <textarea className="gross" rows={5} value={auf.wunsch} onChange={(e) => setAuf({ ...auf, wunsch: e.target.value })} aria-label="Kundenwunsch"
@@ -470,9 +484,10 @@ export default function CheckIn() {
               onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
             {zeigePakete.length < annahmePakete.length && <Btn onClick={() => setMehrPakete(true)}>+ {annahmePakete.length - zeigePakete.length} weitere Pakete</Btn>}
           </>}
-          <div className="label">Kunde erreichen per</div>
-          <Chips werte={KONTAKT} aktiv={(w) => auf.kontakt === w} onToggle={(w) => setAuf({ ...auf, kontakt: w })} />
+          <div className="label">Kunde erreichen per <span className="muted">(mehrere möglich)</span></div>
+          <Chips werte={KONTAKT} aktiv={(w) => kontaktListe(auf.kontakt).includes(w)} onToggle={(w) => setAuf((x) => ({ ...x, kontakt: kontaktWechseln(x.kontakt, w) }))} />
         </div>
+        {kurz && ansprechen}
         {angebote.length > 0 && <div className="halle-karte">
           <h3>Unsere Empfehlungen für Ihr Auto</h3>
           <p className="muted" style={{ marginTop: 0 }}>Gemeinsam mit dem Kunden durchgehen. „Ja“ kommt sofort in den Auftrag, bei „Überlegt noch“ kann er später per Link zusagen. Preise {satz ? 'inkl. MwSt.' : 'ohne MwSt. (§ 19 UStG)'}</p>
@@ -489,14 +504,15 @@ export default function CheckIn() {
               <dt>Fahrzeug</dt><dd>{fz?.kennzeichen || neu?.kennzeichen} {[fz?.marke || neu?.marke, fz?.modell || neu?.modell].filter(Boolean).join(' ')}</dd>
               <dt>km</dt><dd>{kmZahl ? num(kmZahl) : '–'}</dd>
               <dt>Tank</dt><dd>{z.tank != null ? TANK[z.tank] : '–'}</dd>
-              <dt>Warnleuchten</dt><dd>{z.warn.join(', ') || 'keine'}</dd>
-              <dt>Vorschäden</dt><dd>{z.schaeden.length ? z.schaeden.map((s, i) => `${i + 1}. ${s.notiz || 'markiert'}`).join(' · ') : 'keine'}</dd>
+              <dt>Warnleuchten</dt><dd>{z.warn.join(', ') || (erfasst ? 'keine' : 'nicht aufgenommen')}</dd>
+              <dt>Vorschäden</dt><dd>{z.schaeden.length ? z.schaeden.map((s, i) => `${i + 1}. ${s.notiz || 'markiert'}`).join(' · ') : erfasst ? 'keine' : 'nicht aufgenommen'}</dd>
               <dt>Durchsicht</dt><dd>{Object.keys(punkte).length ? befunde.map((k) => `${befundText(k, punkte[k])} (${punkte[k].s === 'jetzt' ? 'jetzt nötig' : 'bald'})`).join(' · ') || 'nichts aufgefallen' : 'nicht gemacht'}</dd>
               <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length + befunde.filter((k) => bilder[punkte[k].foto]).length}</dd>
               <dt>Auftrag</dt><dd>{auf.wunsch}{auf.pakete.length > 0 && <div className="muted">Pakete: {auf.pakete.map((id) => pakete.find((p) => p.id === id)?.name).join(', ')}</div>}</dd>
               {zugesagt.length > 0 && <><dt>Zusätzlich beauftragt</dt><dd>{zugesagt.map((a) => <div key={a.key}>{antworten[a.key].text || a.arbeit} · <b>{eur(bruttoAus(nettoAus(antworten[a.key].brutto, satz) || 0, satz))}</b></div>)}</dd></>}
               <dt>Kostengrenze</dt><dd>{auf.grenze ? (zahlOder(auf.grenze) == null ? <b className="fehler">bitte prüfen: {auf.grenze}</b> : `${eur(zahlOder(auf.grenze))} netto`) : 'Rücksprache bei Mehrkosten'}</dd>
             </dl>
+            {kurz && <Btn onClick={() => { setKurz(false); setSchritt(1); window.scrollTo(0, 0) }}>Doch Zustand und Durchsicht aufnehmen</Btn>}
           </div>
           <div className="halle-karte">
             <h3>Unterschrift Kunde</h3>
@@ -504,7 +520,7 @@ export default function CheckIn() {
             <Unterschrift onChange={setSig} />
             <label className="field check" style={{ padding: '10px 0 0' }}>
               <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-              <span>Ich erteile den Auftrag{zugesagt.length > 0 && ' samt den zusätzlich beauftragten Arbeiten'} und bestätige den Zustand inkl. Vorschäden. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
+              <span>Ich erteile den Auftrag{zugesagt.length > 0 && ' samt den zusätzlich beauftragten Arbeiten'}{erfasst && ' und bestätige den Zustand inkl. Vorschäden'}. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
             </label>
           </div>
         </>

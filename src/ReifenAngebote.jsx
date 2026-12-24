@@ -1,3 +1,4 @@
+import { waNr } from './lib/kontakt'
 import { useState } from 'react'
 import Icon from './Icon'
 import { supabase, q, rpc } from './supabase'
@@ -8,7 +9,6 @@ import { datum, eur, num } from './lib/format'
 import { NachrichtModal, anredeKurz } from './Annahme'
 import { signatur } from './MailVersand'
 
-const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
 
 /** Günstigstes passendes Reifenangebot inkl. Montage für einen Satz (4 Stück) */
 async function angebot(e) {

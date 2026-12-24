@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 534 – Kontaktwege und kurzer Check-in
+
+- **Kontaktwege:** Im Check-in sind mehrere möglich. `auftrag.kontakt_weg` ist freier Text und enthält jetzt z. B. `whatsapp,sms`, alte Einträge bleiben gültig, keine Migration. Logik in `src/lib/kontakt.js`.
+- **`KontaktKnoepfe`:** Anrufen, WhatsApp, SMS und E-Mail an Auftrag, Halle und Kunde. Gewünschte Wege stehen vorn. WhatsApp und SMS gibt es auch bei einer Festnetznummer, E-Mail auch ohne hinterlegte Adresse. Der Terminplan wählte bei `0049…` eine falsche WhatsApp-Nummer.
+- **Kurzer Check-in:** Fahrzeug, Auftrag, Abschluss. Die Wahl merkt sich das Gerät. Am Ende führt ein Knopf zurück in den ausführlichen Weg, ohne dass etwas verloren geht.
+- **Kein falsches „keine Vorschäden“:** Wurde kein Zustand aufgenommen, steht das so in Zusammenfassung, Bestätigung und Protokoll (`zustandErfasst`).
+- **Über 1.000 Zeilen:** War schon über `src/lib/seiten.js` gelöst. E20 prüft es jetzt am ganzen Ablauf mit 1.150 Artikeln.
+
 ## Stand 533 – Kaputte Dateien beim Einlesen
 
 - `src/lib/dateilesen.js`: `dateiLesen(datei, zweck)` prüft vor allem anderen auf leer, zu groß, nicht lesbar und falsche Sorte. Die Sorte kommt aus dem Inhalt, nicht aus dem Namen. Genutzt von Datenübernahme, Preisliste, Warenkorb, Kontoauszug, E-Rechnung, Lieferschein und HU-Abrechnung.

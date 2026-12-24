@@ -11,7 +11,9 @@ import { Badge, Btn, Kennzeichen, Loading, Modal, lesbar, useAction, useDialog, 
 import { datum, datumZeit, eur, isoDatum, num, uhr, zeitText } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-werte'
-import { Diktat, FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
+import KontaktKnoepfe from '../KontaktKnoepfe'
+import { kontaktLinks, kontaktText, telNr } from '../lib/kontakt'
+import { Diktat, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { signatur } from '../MailVersand'
 import { PaketWahl } from './Pakete'
 import { abonnieren, mitCache, versuche, setSimuliert, simuliert } from '../lib/offline'
@@ -33,8 +35,6 @@ import { portalAktiv } from '../lib/kundenlink'
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 const zeit = (d) => (d ? zeitText(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const heute = (d) => d && isoDatum(new Date(d)) === isoDatum()
-const telNr = (k) => k?.mobil || k?.telefon || ''
-const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
 const summe = (pos) => summen(pos).brutto
 
 /* ---------- Startbildschirm fürs Handy ---------- */
@@ -242,13 +242,8 @@ export function HalleAuftrag() {
       <div className="halle-karte">
         <div className="zeile-zwischen"><span className="kz gross">{a.fahrzeug?.kennzeichen || '–'}</span><Badge color={st.color}>{st.label}</Badge></div>
         <div>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}{a.km_stand ? ` · ${num(a.km_stand)} km` : ''}</div>
-        <div style={{ marginTop: 6 }}><b>{K.anzeigename}</b>{a.kontakt_weg && <span className="muted"> · möchte {KONTAKT.find(([k]) => k === a.kontakt_weg)?.[1] || a.kontakt_weg}</span>}</div>
-        {telNr(K) && (
-          <div className="halle-knoepfe zwei" style={{ marginTop: 10 }}>
-            <a className="btn gross" href={`tel:${telNr(K).replace(/\s/g, '')}`}><Icon name="telefon" /> Anrufen</a>
-            <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp</a>
-          </div>
-        )}
+        <div style={{ marginTop: 6 }}><b>{K.anzeigename}</b>{a.kontakt_weg && <span className="muted"> · möchte {kontaktText(a.kontakt_weg) || a.kontakt_weg}</span>}</div>
+        <KontaktKnoepfe K={K} wunsch={a.kontakt_weg} auftragId={id} betreff={`Auftrag ${a.auftragsnr}`} gross />
       </div>
 
       {!a.unterschrieben_am && offen && (
@@ -276,8 +271,8 @@ export function HalleAuftrag() {
           {a.status === 'fertig' && <>
             <Btn className="gross primary" onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' (nochmal)' : ''}</Btn>
             {telNr(K) && <div className="halle-knoepfe zwei" style={{ margin: 0 }}>
-              <a className="btn gross" href={`https://wa.me/${waNr(telNr(K))}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer" ><Icon name="chat" /> WhatsApp öffnen</a>
-              <a className="btn gross" href={`sms:${telNr(K).replace(/\s/g, '')}?&body=${encodeURIComponent(waText)}`} ><Icon name="mail" /> SMS öffnen</a>
+              <a className="btn gross" href={kontaktLinks(K, waText).whatsapp} target="_blank" rel="noreferrer" ><Icon name="chat" /> WhatsApp öffnen</a>
+              <a className="btn gross" href={kontaktLinks(K, waText).sms} ><Icon name="mail" /> SMS öffnen</a>
             </div>}
           </>}
         </div>

@@ -16,7 +16,6 @@ import './lib/offline-jobs'
 
 export const WARN_ICONS = { Motorkontrolle: 'motor', ABS: 'abs', Airbag: 'airbag', Öldruck: 'oeldruck', Batterie: 'batterie', Bremse: 'bremswarnung', Reifendruck: 'reifendruck', ESP: 'esp', Kühlmittel: 'kuehlmittel', Service: 'service' }
 export const WARNLEUCHTEN = ['Motorkontrolle', 'ABS', 'Airbag', 'Öldruck', 'Batterie', 'Bremse', 'Reifendruck', 'ESP', 'Kühlmittel', 'Service']
-export const KONTAKT = [['telefon', 'Anruf'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['email', 'E-Mail']]
 
 /* ---------- Foto aufnehmen (Handy öffnet direkt die Kamera) ---------- */
 export function FotoKnopf({ onFoto, children = <><Icon name="kamera" /> Foto</>, className = '', multiple = false, ...p }) {
@@ -127,7 +126,7 @@ export function Chips({ werte, aktiv, onToggle }) {
   return (
     <div className="chips">
       {werte.map(([w, label]) => (
-        <button key={w} type="button" className={`chip ${aktiv(w) ? 'an' : ''}`} onClick={() => onToggle(w)}>{label}</button>
+        <button key={w} type="button" className={`chip ${aktiv(w) ? 'an' : ''}`} aria-pressed={!!aktiv(w)} onClick={() => onToggle(w)}>{label}</button>
       ))}
     </div>
   )

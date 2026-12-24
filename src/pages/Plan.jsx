@@ -17,6 +17,7 @@ import { useZiehen } from '../lib/ziehen'
 import { qrDataUrl } from '../lib/girocode'
 import { NeuerAuftrag } from './Auftraege'
 import AktionKalkulation from './AktionKalkulation'
+import { waNr } from '../lib/kontakt'
 import { freieTermine } from '../lib/terminoptimierung'
 import { SammelVersand } from './Kundenbindung'
 
@@ -24,7 +25,6 @@ export const terminLink = () => `${window.location.origin}${window.location.path
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const tagText = (d) => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 const tel = (x) => String(x || '').replace(/[^0-9+]/g, '')
-const waNr = (x) => tel(x).replace(/^\+/, '').replace(/^0/, '49')
 const ANSICHTEN = [['tag', 'Bühnen'], ['liste', 'Liste'], ['woche', 'Woche'], ['monat', 'Monat'], ['agenda', 'Agenda']]
 const KAL_KEY = 'werkstatt.kalender.v2'
 /** Zuletzt benutzte Ansicht dieses Geräts, sonst der Bühnenplan */

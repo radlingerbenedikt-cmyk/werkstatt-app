@@ -68,5 +68,5 @@ export function fuellen(vorlage, z, firma) {
   return vorlage.replace(/\{(\w+)\}/g, (m, k) => (k in werte ? werte[k] : m)).replace(/\n{3,}/g, '\n\n')
 }
 
-export const waNr = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); return d.startsWith('+') ? d.slice(1) : d.startsWith('00') ? d.slice(2) : d.startsWith('0') ? '49' + d.slice(1) : d }
+export { waNr } from './kontakt'
 export const kurzFuerWhatsApp = (text) => text.split('\n—\n')[0].replace(/\n{2,}Mit freundlichen Grüßen[\s\S]*$/, '').trim()

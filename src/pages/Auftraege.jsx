@@ -18,7 +18,7 @@ import Positionen from '../Positionen'
 import ChatThread from '../ChatThread'
 import PdfViewer from '../PdfViewer'
 import { useFirma } from '../App'
-import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '../Annahme'
+import { FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
@@ -28,7 +28,9 @@ import AuftragsTafel from '../AuftragsTafel'
 import AngebotKarte from '../Angebot'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
-import { ja, TANK } from '../lib/annahme-werte'
+import { ja, TANK, zustandErfasst } from '../lib/annahme-werte'
+import { kontaktText } from '../lib/kontakt'
+import KontaktKnoepfe from '../KontaktKnoepfe'
 import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
 import { useAendern } from '../useAendern'
@@ -267,7 +269,8 @@ export function AuftragDetail() {
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
       <div className="auftrag-kurz">
         <div><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz="Ohne Fahrzeug" /> <span>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}</span></div>
-        <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a>{(a.kunde.mobil || a.kunde.telefon) && <a className="btn small" href={`tel:${(a.kunde.mobil || a.kunde.telefon).replace(/[^0-9+]/g, '')}`}>Anrufen</a>}</div>
+        <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a></div>
+        <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
       </div>
       <div className="auftrag-reiter" role="group" aria-label="Bereich">
@@ -284,6 +287,7 @@ export function AuftragDetail() {
             {a.fahrzeug?.hsn && <><dt>HSN/TSN</dt><dd className="mono">{a.fahrzeug.hsn} / {a.fahrzeug.tsn}</dd></>}
             {a.fahrzeug?.motorcode && <><dt>Motor</dt><dd>{a.fahrzeug.motorcode}</dd></>}
           </dl>
+          <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         </Card>
         <Card title="Auftrag">
           <div className="form">
@@ -303,12 +307,12 @@ export function AuftragDetail() {
           <dl className="kv">
             <dt>Unterschrieben</dt><dd>{a.unterschrift_name} · {datumZeit(a.unterschrieben_am)}</dd>
             <dt>Tank</dt><dd>{a.tank != null ? TANK[a.tank] : '–'}</dd>
-            <dt>Warnleuchten</dt><dd>{a.warnleuchten?.length ? a.warnleuchten.join(', ') : 'keine'}</dd>
+            <dt>Warnleuchten</dt><dd>{a.warnleuchten?.length ? a.warnleuchten.join(', ') : zustandErfasst(a) ? 'keine' : '–'}</dd>
             <dt>Schlüssel</dt><dd>{a.schluessel_fach ? `Fach ${a.schluessel_fach}` : '–'} · Felgenschloss {ja(a.felgenschloss)} · Serviceheft {ja(a.serviceheft)}</dd>
             {a.wertsachen && <><dt>Wertsachen</dt><dd>{a.wertsachen}</dd></>}
             <dt>Kostengrenze</dt><dd>{a.kostengrenze != null ? `${eur(a.kostengrenze)} netto` : 'Rücksprache bei Mehrkosten'}</dd>
             {a.abholung && <><dt>Abholung</dt><dd>{datumZeit(a.abholung)}</dd></>}
-            {a.kontakt_weg && <><dt>Kontakt</dt><dd>{KONTAKT.find(([k]) => k === a.kontakt_weg)?.[1]}</dd></>}
+            {a.kontakt_weg && <><dt>Kontakt</dt><dd>{kontaktText(a.kontakt_weg)}</dd></>}
           </dl>
         ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Beim Check-in entstehen Fotos, Tacho, Vorschäden und die Unterschrift des Kunden.</p>}
       </Card>
