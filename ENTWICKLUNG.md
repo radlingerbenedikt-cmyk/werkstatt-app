@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 542 – Fenster fragen nach, bevor Eingaben verloren gehen
+
+- `Modal` in `src/ui.jsx`: Esc, ✕, Klick daneben und die Zurück-Taste fragen „Eingaben verwerfen?“, wenn etwas eingetippt wurde (`src/useEingaben.js`). Leere oder wieder geleerte Fenster gehen sofort zu, „Abbrechen“ fragt nicht.
+- Nicht mitgezählt: Suchfelder, Passwörter, Auswahllisten, Häkchen, gesperrte Felder. Einzelne Felder nimmt `data-ohne-frage` aus.
+- `eingaben` am `Modal`: `true`, wenn etwas anderes als Text verloren ginge (Kreuze und Fotos der Durchsicht, Unterschrift, diktierte Positionen), `false` für Fenster, die nie fragen sollen (Druck, Scanner).
+
 ## Stand 541 – Angefangene Einstellungen gehen nicht mehr verloren
 
 - `src/useMerkForm.jsx`, `src/lib/ungespeichert.js`: In „Einstellungen“ und „Impressum und Widerruf“ blieb Getipptes bisher nur bis zum Seitenwechsel. Jetzt ist es beim Zurückkommen noch da, oben steht „… noch nicht gespeichert“ mit „Jetzt speichern“ und „Verwerfen“. Vor dem Neuladen oder Schließen fragt der Browser nach.

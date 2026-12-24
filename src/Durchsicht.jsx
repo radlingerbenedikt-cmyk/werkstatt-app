@@ -198,12 +198,12 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
         <div key={a.id} className="freigabe-zeile"><Piktogramm name={ANGEBOTE[a.punkt]?.icon} size={26} /><span style={{ flex: 1, minWidth: 0 }}><b>{a.text}</b>{a.netto != null && <> · {eur(bruttoAus(a.netto, satz))}</>}</span><Badge color={ANTWORT_TEXT[a.antwort]?.[1]}>{ANTWORT_TEXT[a.antwort]?.[0]}</Badge></div>
       ))}
       {offen === 'pruefen' && (
-        <Modal title="Durchsicht" onClose={() => setOffen(null)} wide footer={<><Btn onClick={() => setOffen(null)}>Abbrechen</Btn><Btn variant="primary" disabled={busy} onClick={() => speichern(false)}>{liste.length ? `Speichern, ${liste.length} anbieten →` : 'Speichern'}</Btn></>}>
+        <Modal title="Durchsicht" eingaben={JSON.stringify(punkte) !== JSON.stringify(basis) || Object.keys(bilder).length > 0 || undefined} onClose={() => setOffen(null)} wide footer={<><Btn onClick={() => setOffen(null)}>Abbrechen</Btn><Btn variant="primary" disabled={busy} onClick={() => speichern(false)}>{liste.length ? `Speichern, ${liste.length} anbieten →` : 'Speichern'}</Btn></>}>
           <DurchsichtFelder punkte={punkte} setPunkte={setPunkte} bilder={bilder} setBilder={setBilder} buehne />
         </Modal>
       )}
       {offen === 'anbieten' && (
-        <Modal title="Dem Kunden anbieten" onClose={() => setOffen(null)} wide footer={<><Btn onClick={() => setOffen(null)}>Später</Btn><Btn variant="primary" disabled={busy} onClick={() => speichern(true)}>Speichern</Btn></>}>
+        <Modal title="Dem Kunden anbieten" eingaben={Object.keys(antworten).length > 0 || undefined} onClose={() => setOffen(null)} wide footer={<><Btn onClick={() => setOffen(null)}>Später</Btn><Btn variant="primary" disabled={busy} onClick={() => speichern(true)}>Speichern</Btn></>}>
           <p className="muted" style={{ marginTop: 0 }}>„Ja“ nur, wenn der Kunde zugesagt hat, zum Beispiel am Telefon. Bei „Überlegt noch“ mit Preis entsteht eine Freigabe-Anfrage, deren Link du ihm schickst.</p>
           <AngebotsListe liste={liste} antworten={antworten} setAntworten={setAntworten} preise={preise} setPreise={setPreise} satz={satz} />
         </Modal>

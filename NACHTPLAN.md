@@ -87,3 +87,4 @@
 | `stand-539` | Eigene Etikettenvorlagen auf allen Geräten gleich (Migration 100, am 24.12. ins echte Supabase eingespielt) |
 | `stand-540` | Kurzbefehle: Leiste unten mit Ziffern, `?` zeigt alle Kürzel |
 | `stand-541` | Angefangene Einstellungen überleben den Seitenwechsel, Hinweis auf Ungespeichertes |
+| `stand-542` | Fenster fragen nach, bevor Getipptes verloren geht |

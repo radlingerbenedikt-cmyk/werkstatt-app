@@ -37,7 +37,7 @@ export default function DiktatPositionen({ auftragId, kundeId, onClose, onDone }
   }, 'Positionen übernommen')
 
   return (
-    <Modal title="Positionen diktieren" onClose={onClose} wide footer={liste
+    <Modal title="Positionen diktieren" onClose={onClose} eingaben={!!liste?.length || undefined} wide footer={liste
       ? <><Btn onClick={() => setListe(null)}>Zurück</Btn><Btn variant="primary" onClick={uebernehmen} disabled={busy || !gueltig}>{liste.length} Positionen übernehmen</Btn></>
       : <><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={los} disabled={busy}>{busy ? 'Erkenne …' : 'Erkennen →'}</Btn></>}>
       {!liste ? (

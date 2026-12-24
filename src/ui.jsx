@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useFokus } from './useFokus'
 import { useZurueck } from './useZurueck'
+import { useEingaben } from './useEingaben'
 import { tippSperre } from './lib/doppelt'
 
 /* ---------- Daten laden ---------- */
@@ -111,9 +112,9 @@ export function DialogProvider({ children }) {
     <DialogCtx.Provider value={api}>
       {children}
       {d && (
-        <Modal title={d.opt.title || 'Bitte bestätigen'} onClose={abbruch}
+        <Modal title={d.opt.title || 'Bitte bestätigen'} onClose={abbruch} eingaben={false}
           footer={<>
-            <Btn onClick={abbruch}>Abbrechen</Btn>
+            <Btn onClick={abbruch}>{d.opt.abbruch || 'Abbrechen'}</Btn>
             {d.opt.halten
               ? <HaltBtn className={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()} onHalten={() => close(d.prompt ? wert.trim() : true)}>{d.opt.ok || 'OK'}</HaltBtn>
               : <Btn variant={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()}
@@ -405,25 +406,36 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
 }
 
 /* ---------- Modal ---------- */
-export function Modal({ title, onClose, children, footer, wide }) {
-  const grund = useRef(), box = useRef()
+/** Esc, ✕, Klick daneben und die Zurück-Taste fragen nach, wenn Getipptes verloren ginge. „Abbrechen“ im Fuß fragt nicht.
+ *  eingaben: true = es gibt etwas zu verlieren, das kein Textfeld ist (Unterschrift, Kreuze); false = nie fragen */
+export function Modal({ title, onClose, children, footer, wide, eingaben }) {
+  const grund = useRef(), box = useRef(), fragt = useRef(false), dialog = useDialog()
+  const getippt = useEingaben(box)
+  const zu = async () => {
+    if (fragt.current) return
+    if (eingaben === false || !dialog || !(eingaben || getippt.offen())) return onClose()
+    fragt.current = true
+    try { if (await dialog.confirm('Deine Eingaben in diesem Fenster sind noch nicht gespeichert. Trotzdem schließen?', { title: 'Eingaben verwerfen?', ok: 'Verwerfen', abbruch: 'Weiter bearbeiten', danger: true })) onClose() }
+    finally { fragt.current = false }
+  }
+  const zuRef = useRef(zu); zuRef.current = zu
   useFokus(box)
-  useZurueck(onClose)
+  useZurueck(zu)
   useEffect(() => {
     // Liegen zwei Dialoge übereinander, schließt Esc nur den obersten
     const h = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || [...document.querySelectorAll('.modal-bg')].at(-1) !== grund.current) return
-      e.preventDefault(); onClose()
+      e.preventDefault(); zuRef.current()
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [onClose])
+  }, [])
   return (
-    <div className="modal-bg" ref={grund} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className="modal-bg" ref={grund} onMouseDown={(e) => e.target === e.currentTarget && zu()}>
+      <div ref={box} onInputCapture={getippt.onInputCapture} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           {title && <h2>{title}</h2>}
-          <button className="link" onClick={onClose} aria-label="Schließen">✕</button>
+          <button className="link" onClick={zu} aria-label="Schließen">✕</button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}

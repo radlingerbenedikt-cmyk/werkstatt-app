@@ -79,7 +79,7 @@ export default function Scanner({ titel = 'Scannen', hinweis, onCode, onClose, b
   }
 
   return (
-    <Modal title={titel} onClose={() => { stopRef.current?.(); onClose() }}
+    <Modal title={titel} eingaben={false} onClose={() => { stopRef.current?.(); onClose() }}
       footer={<Btn onClick={() => { stopRef.current?.(); onClose() }}>{bleibOffen ? 'Fertig' : 'Abbrechen'}</Btn>}>
       {hinweis && <p className="muted" style={{ marginTop: 0 }}>{hinweis}</p>}
       <div className="scanner"><video ref={video} muted playsInline /><div className="scanner-rahmen" /></div>

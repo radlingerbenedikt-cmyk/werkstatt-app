@@ -75,7 +75,7 @@ export function ReifenEtiketten({ eintrag: e, onClose }) {
     else await download(pdf, `Etiketten_${e.einlagerungsnr}.pdf`, 'application/pdf')
   })
   return (
-    <Modal title={`Etiketten ${e.einlagerungsnr}`} onClose={onClose} footer={<Fuss {...{ onClose, ausgeben }} gesperrt={busy || !bild} />}>
+    <Modal title={`Etiketten ${e.einlagerungsnr}`} onClose={onClose} eingaben={false} footer={<Fuss {...{ onClose, ausgeben }} gesperrt={busy || !bild} />}>
       <Vorschau bild={bild} fehler={fehler} alt="Vorschau: Etikett vorne links" />
       <div className="form"><Groesse {...{ format, setFormat, ab, setAb }} /></div>
       <p className="muted">Vier Etiketten, eins je Rad. {druckHinweis(g)}</p>
@@ -179,8 +179,8 @@ export default function Etiketten({ fahrzeug: F, auftrag: A, positionen = [], on
           <Field label="Nächstes Mal in Monaten" hint="Laut Serviceplan des Herstellers"><input inputMode="numeric" value={f.monate} onChange={set('monate')} placeholder="z. B. 12" /></Field>
           <Field label="Nächstes Mal in km"><input inputMode="numeric" value={f.abstand} onChange={set('abstand')} placeholder="z. B. 15000" /></Field>
         </>}
-        <Groesse {...{ format, setFormat, ab, setAb }} />
-        <Field label="Anzahl"><input inputMode="numeric" value={f.anzahl} onChange={set('anzahl')} /></Field>
+        <div data-ohne-frage="" style={{ display: 'contents' }}><Groesse {...{ format, setFormat, ab, setAb }} />
+        <Field label="Anzahl"><input inputMode="numeric" value={f.anzahl} onChange={set('anzahl')} /></Field></div>
         {F && !['auto', 'schluessel', 'frei'].includes(art) && <label className="field check"><input type="checkbox" checked={qr} onChange={(e) => setQr(e.target.checked)} /><span>QR-Code zum Scannen beim nächsten Besuch</span></label>}
         {F && art === 'frei' && <label className="field check"><input type="checkbox" checked={textQr} onChange={(e) => setTextQr(e.target.checked)} /><span>QR-Code des Autos dazu</span></label>}
         {F && wahl.wartung && <label className="field check"><input type="checkbox" checked={termin} onChange={(e) => setTermin(e.target.checked)} /><span>Nächsten Termin am Auto merken</span></label>}

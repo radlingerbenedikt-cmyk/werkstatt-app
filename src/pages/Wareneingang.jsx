@@ -328,7 +328,7 @@ function ZuordnenModal({ position, rest, auftraege, onClose, onSaved }) {
     <Modal title={`${position.artikel.bezeichnung} zuordnen`} onClose={onClose} footer={<Btn onClick={onClose}>Abbrechen</Btn>}>
       <div className="form" style={{ marginBottom: 12 }}>
         <Field label={`Menge (noch ${num(rest)} ${position.artikel.einheit || ''} frei)`}><input inputMode="decimal" value={menge} onChange={(e) => setMenge(e.target.value)} /></Field>
-        <Field label="Auftrag suchen"><input value={suche} placeholder="Kennzeichen, Kunde …" onChange={(e) => setSuche(e.target.value)} /></Field>
+        <Field label="Auftrag suchen"><input data-ohne-frage="" value={suche} placeholder="Kennzeichen, Kunde …" onChange={(e) => setSuche(e.target.value)} /></Field>
       </div>
       {!liste.length && <div className="leer muted">Kein offener Auftrag gefunden.</div>}
       <div className="we-auftraege">{liste.map((a) => <button type="button" key={a.id} className="we-auftrag" disabled={busy} onClick={() => waehlen(a)}>

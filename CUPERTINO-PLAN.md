@@ -63,5 +63,5 @@ Alle vorhandenen Tests, Lesbarkeit in jedem Skin, keine Seite breiter als 360 px
 
 ## Drei Entscheidungen für dich
 1. **Wo soll man schieben?** Du hattest „Rechnung erstellen“ genannt. Dieser Knopf legt aber nur einen Entwurf an, den man noch ändern kann. Endgültig ist erst „Festschreiben“. **Mein Vorschlag:** schieben bei „Festschreiben“ und „Stornieren“, „Rechnung erstellen“ bleibt ein normaler Knopf.
-2. **Nachfrage bei ungespeicherten Eingaben:** Soll die auch in Classic gelten? **Mein Vorschlag:** ja, weil sonst Eingaben verloren gehen.
+2. **Nachfrage bei ungespeicherten Eingaben:** Soll die auch in Classic gelten? **Entschieden am 24.12.2026:** ja, gilt überall (Stand 542).
 3. **Standard für neue Nutzer:** **Mein Vorschlag:** Classic, bis du Cupertino im Alltag erprobt hast.

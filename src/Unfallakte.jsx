@@ -93,7 +93,7 @@ function DokumentModal({ neu, auftrag, onClose, onSaved }) {
     else await q(supabase.from('dokument').insert({ ...z, auftrag_id: auftrag.id, vorlage_id: v.id, titel: v.titel }))
     onSaved()
   }, mit ? 'Unterschrieben und gespeichert' : 'Dokument gespeichert')
-  return <Modal title={v.titel} onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant={v.unterschrift ? 'default' : 'primary'} onClick={() => speichern(false)} disabled={busy}>{v.unterschrift ? 'Ohne Unterschrift speichern' : 'Speichern'}</Btn>{v.unterschrift && <Btn variant="primary" onClick={() => speichern(true)} disabled={busy || !sig}>Unterschreiben</Btn>}</>}>
+  return <Modal title={v.titel} onClose={onClose} eingaben={!!sig || undefined} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant={v.unterschrift ? 'default' : 'primary'} onClick={() => speichern(false)} disabled={busy}>{v.unterschrift ? 'Ohne Unterschrift speichern' : 'Speichern'}</Btn>{v.unterschrift && <Btn variant="primary" onClick={() => speichern(true)} disabled={busy || !sig}>Unterschreiben</Btn>}</>}>
     {!v.geprueft_am && <div className="hinweis">Diese Vorlage ist ein ungeprüfter Entwurf. Bitte rechtlich prüfen lassen und unter „Dokumente → Vorlagen“ freigeben.</div>}
     {neu.fehlt.length > 0 && <div className="hinweis">Es fehlt noch: {neu.fehlt.join(', ')}. Die Lücken kannst du unten ausfüllen oder in den Schadendaten ergänzen.</div>}
     <div className="form"><label className="field wide"><span>Text</span><textarea aria-label="Text" rows={16} value={text} onChange={(e) => { setText(e.target.value) }} /></label></div>

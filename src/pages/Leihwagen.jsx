@@ -250,7 +250,7 @@ function Uebergabe({ phase, v, fotos, onFoto, onClose, onSaved }) {
     }
     onSaved()
   }, aus ? 'Wagen ausgegeben' : 'Wagen zurückgenommen')
-  return <Modal title={`${w.kennzeichen} ${aus ? 'ausgeben' : 'zurücknehmen'}`} onClose={onClose} wide footer={<><Btn onClick={onClose}>Zurück</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>{aus ? 'Ausgeben' : 'Zurücknehmen'}</Btn></>}>
+  return <Modal title={`${w.kennzeichen} ${aus ? 'ausgeben' : 'zurücknehmen'}`} onClose={onClose} eingaben={!!sig || undefined} wide footer={<><Btn onClick={onClose}>Zurück</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>{aus ? 'Ausgeben' : 'Zurücknehmen'}</Btn></>}>
     {hinweise.map((h) => <div key={h} className="hinweis">{h}</div>)}
     {aus && vorlage.data && !vorlage.data.geprueft_am && <div className="hinweis">Die Vertragsbedingungen sind ein ungeprüfter Entwurf. Bitte rechtlich prüfen lassen und unter „Bedingungen“ freigeben.</div>}
     <div className="form">

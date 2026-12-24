@@ -194,7 +194,7 @@ function WaehleModal({ umsatz, offene, eingang, onClose, onWahl }) {
   return (
     <Modal title={eingang_ ? 'Zahlungseingang einer Rechnung zuordnen' : 'Zahlungsausgang einer Lieferantenrechnung zuordnen'} onClose={onClose} wide>
       <p style={{ marginTop: 0 }}><b>{eur(umsatz.betrag)}</b> · {umsatz.gegenpartei} · <span className="muted">{umsatz.verwendungszweck}</span></p>
-      <input placeholder="Suchen …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus style={{ marginBottom: 12 }} aria-label="Rechnung suchen" />
+      <input placeholder="Suchen …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus style={{ marginBottom: 12 }} data-ohne-frage="" aria-label="Rechnung suchen" />
       <Table rows={liste} empty={eingang_ ? 'Keine offenen Rechnungen' : 'Keine unbezahlten Lieferantenrechnungen'} onRow={onWahl} cols={eingang_ ? [
         { key: 'rechnungsnr', label: 'Rechnung', render: (o) => <span className="mono">{o.rechnungsnr}</span> },
         { key: 'kunde', label: 'Kunde' },
