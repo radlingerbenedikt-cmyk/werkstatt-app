@@ -29,6 +29,7 @@ import Halle, { HalleAuftrag } from './pages/Halle'
 import Leitstand from './pages/Leitstand'
 import CheckIn from './pages/CheckIn'
 import Plan from './pages/Plan'
+import Kurzbefehle from './Kurzbefehle'
 import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
 import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
@@ -432,6 +433,7 @@ function Shell({ session, demo }) {
             </Routes></SeitenLaden>
           )}
         </main>
+        {!ohneFirma && <Kurzbefehle suchen={() => setSuche(true)} />}
       </div>
     </ScanAnbieter></FirmaCtx.Provider>
   )

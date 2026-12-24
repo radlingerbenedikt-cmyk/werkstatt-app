@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 540 – Kurzbefehle mit Ziffern
+
+- `src/Kurzbefehle.jsx`: Leiste unten am PC (ab 1001 Pixel) wie in der Optik-Demo. 1 Übersicht, 2 Aufträge, 3 Terminplan, 4 Suchen, 5 Neuer Auftrag, 6 Check-in, 7 Kunden, 8 Rechnungen, 9 Optik, `?` zeigt alle Kürzel. Sie öffnet nur Seiten, ohne Recht fehlt der Eintrag. Neue Kürzel kommen in `src/lib/kurzbefehle.js`.
+- **Schutz vor Versehen:** Es zählt nur eine einzelne Ziffer mit einer Viertelsekunde Ruhe davor und danach. Handscanner und Beträge, die neben das Feld getippt werden, lösen nichts aus. In Feldern, Fenstern und beim Ziehen sind die Ziffern aus. Esc verlässt ein Feld. Wo die Leiste ausgeblendet ist (Handy, Check-in, Auto in der Halle), wirken auch die Ziffern nicht.
+- Abschaltbar unter Einstellungen, Dieses Gerät („Kurzbefehle“), gilt je Gerät.
+
 ## Stand 539 – Etikettenvorlagen für alle Geräte
 
 - **Migration 100** (`etikett_vorlage`): Eigene Vorlagen sehen alle im Betrieb. Gelöscht wird nur ausgeblendet, Änderungen stehen im Protokoll. Jeder freigeschaltete Mitarbeiter darf Vorlagen ändern.

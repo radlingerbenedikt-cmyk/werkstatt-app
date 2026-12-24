@@ -45,6 +45,8 @@ function OptikWahl() {
           <input type="checkbox" checked={o[k]} onChange={(e) => setOptik({ [k]: e.target.checked })} /></label>
       ))}
       {o.bewegung && knoepfe('Tag und Nacht', Object.entries(TEMPO).map(([k, t]) => [k, t.name]), o.tempo, (tempo) => setOptik({ tempo }))}
+      <label className="optik-schalter"><span><strong>Kurzbefehle</strong><small>Am PC unten eine Leiste: Ziffer drücken statt klicken</small></span>
+        <input type="checkbox" checked={o.leiste} onChange={(e) => setOptik({ leiste: e.target.checked })} /></label>
     </section>
   )
 }

@@ -1583,3 +1583,29 @@ input[aria-invalid=true] { border-color: var(--err-text); }
 .wartung-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 0; }
 .wartung-liste li + li { border-top: 1px solid var(--line); }
 .pruef-stand { margin: 10px 0 0; }
+
+/* ---------- Kurzbefehle: Leiste mit Ziffern, nur am PC ---------- */
+.tasten { display: none; }
+.tasten kbd, .tasten-liste kbd { font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (min-width: 1001px) {
+  .tasten { position: fixed; inset: auto 0 0; z-index: 40; display: flex; gap: 6px; padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--line-strong); }
+  .tasten > * { flex: 1 1 auto; min-width: 0; min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; font-size: .85rem; font-weight: 550; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .tasten kbd { align-self: stretch; flex: none; display: grid; place-items: center; min-width: 28px; background: var(--text); color: var(--bg); }
+  .tasten span { overflow: hidden; text-overflow: ellipsis; }
+  .tasten > :hover { border-color: var(--accent); }
+  .tasten > [aria-current], .tasten > .gedrueckt { border-color: var(--accent); background: var(--accent-soft); }
+  .tasten > [aria-current] kbd, .tasten > .gedrueckt kbd { background: var(--accent); color: var(--on-accent); }
+  .tasten > .tasten-hilfe { flex: none; padding: 0; }
+  body:not(:has(.halle-fuss)) .app:has(> .tasten) .side { height: calc(100vh - 47px); }
+  .app:has(> .tasten) .page { padding-bottom: 118px; }
+  body:has(.tasten) .toasts { bottom: 62px; }
+  body:has(.tasten) .zuordnung-popup { bottom: 66px; }
+  body:has(.halle-fuss) .tasten { display: none; }   /* dort sitzen unten schon die großen Knöpfe */
+}
+@media (min-width: 1001px) and (max-width: 1180px) { .tasten { gap: 4px; padding-inline: 6px; } .tasten > * { gap: 5px; padding-right: 5px; font-size: .78rem; } .tasten kbd { min-width: 22px; } }
+@media (min-width: 1001px) and (pointer: coarse) { .tasten > * { min-height: 44px; } .tasten > .tasten-hilfe { min-width: 44px; justify-content: center; } }
+@media print { .tasten { display: none !important; } }
+.tasten-liste { display: grid; gap: 8px; margin: 0; }
+.tasten-liste > div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; }
+.tasten-liste dd { margin: 0; }
+.tasten-liste kbd { display: inline-block; min-width: 28px; padding: 3px 8px; text-align: center; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-2); }

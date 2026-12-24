@@ -15,8 +15,9 @@ export const TEMPO = { schnell: { ms: 700, name: 'Schnell' }, ruhig: { ms: 2000,
 export const stufeVon = (o) => Object.keys(STUFEN).find((s) => MISCHUNG.every(([k]) => !!o[k] === STUFEN[s][k])) || null
 /** Gespeichertes prüfen, Fehlendes ergänzen. Ohne Angaben: Dezent */
 export function gueltig(g) {
-  const o = { ...STUFEN.dezent, tempo: 'ruhig' }
+  const o = { ...STUFEN.dezent, tempo: 'ruhig', leiste: true }
   for (const [k] of MISCHUNG) if (typeof g?.[k] === 'boolean') o[k] = g[k]
   if (Object.hasOwn(TEMPO, g?.tempo ?? '')) o.tempo = g.tempo
+  if (typeof g?.leiste === 'boolean') o.leiste = g.leiste
   return o
 }
