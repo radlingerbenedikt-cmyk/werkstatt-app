@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Skin „Cupertino“: nur den Plan mit betroffenen Dateien schreiben, noch nichts bauen
 - [ ] Einstellungen am Handy (15.000 px): in Bereiche gliedern, die man aufklappt
 - [ ] Nachkalkulation und Steuerberater am Handy (15.000 und 26.000 px): kompakte Karten, lange Listen kürzen
 - [ ] Alle übrigen Seiten auf Abfragen prüfen, die nacheinander statt gleichzeitig laufen
@@ -22,7 +21,7 @@
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
-- Plan für den Skin „Cupertino“ freigeben
+- Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
 
 ## Erledigt
@@ -43,3 +42,4 @@
 | `stand-497` | Monatsübersicht: Was Kleinigkeiten und Mehraufwand gebracht haben |
 | `stand-498` | Lange Listen zeigen erst den Anfang, Rest auf Knopfdruck |
 | `stand-499` | Leitstand lädt schneller |
+| `stand-500` | Plan für den Skin „Cupertino“ geschrieben, nichts gebaut |
