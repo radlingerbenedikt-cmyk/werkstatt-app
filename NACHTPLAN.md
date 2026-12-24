@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Pakete am Handy (8.150 px) und Artikel am Handy (7.860 px): kompakter
 - [ ] Alle Seiten am Handy noch einmal durchmessen: zu kleine Tippflächen und Ankreuzfelder suchen
 
 ## Für den Morgen (braucht dein Ja)
@@ -47,3 +46,4 @@
 | `stand-504` | Übersicht: kurze Listen, die sagen, wie viel noch kommt |
 | `stand-505` | Keine Liste hört mehr still bei 50 auf |
 | `stand-506` | Ältere Mahnungen, Bestellungen, Nachrichten und Tickets erreichbar |
+| `stand-507` | Artikel und Speisekarte am Handy kompakt |

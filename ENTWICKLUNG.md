@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 507 – Artikel und Speisekarte am Handy
+- Drei Zeilen je Artikel statt sieben: Name und Bestand, Nummer mit Lagerplatz, EK und VK. Der Lagerknopf bleibt direkt erreichbar.
+- Speisekarte: Nummer, Name und Preis zuerst, Inhalt und Wareneinsatz darunter.
+
 ## Stand 506 – Ältere Einträge erreichbar
 - Mahnschreiben, Bestellungen und gesendete Nachrichten: „Ältere laden“ wie schon bei Aufträgen und Rechnungen.
 - Tickets: Erledigte zeigen weiter die letzten 14 Tage, ein Knopf holt die älteren dazu. Danach findet sie auch die Suche.

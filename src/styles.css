@@ -1135,6 +1135,7 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .beschriftet tr.klick:hover td { background: none; box-shadow: none; }
   .beschriftet tr.klick:active { background: var(--surface-2); }
   .karten .h-r12 { grid-row: 1 / span 3; }
+  .karten .h-r23 { grid-row: 2 / span 2; align-self: center; }
   .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .karten .h-l3.r, .karten .h-l4.r { text-align: left; }
   .nur-handy { display: inline; }
@@ -1453,3 +1454,4 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .bereich:not(.offen) > .bereich-inhalt { display: none; }
 }
 @media (max-width: 760px) { .karten .h-l2.r { text-align: left; } }
+@media (max-width: 760px) { .karten .h-l1 .muted { font-weight: 400; } .btn + .toolbar { margin-top: 12px; } }

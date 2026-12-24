@@ -81,16 +81,16 @@ export default function Artikel() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data ? rows : null} onRow={(a) => setForm(a)} cols={[
-          { key: 'artikelnr', label: 'Nr.', render: (a) => <span className="mono">{a.artikelnr}</span> },
-          { key: 'bezeichnung', label: 'Bezeichnung', render: (a) => <>{a.bezeichnung}{!a.aktiv && <> <Badge>inaktiv</Badge></>}</> },
-          { key: 'kategorie', label: 'Kategorie', render: (a) => katLabel(a.kategorie) },
-          { key: 'lagerplatz', label: 'Platz' },
-          { key: 'ek', label: 'EK netto', align: 'r', render: (a) => eur(a.ek_netto) },
-          { key: 'vk', label: 'VK netto', align: 'r', render: (a) => a.vk_netto != null ? eur(a.vk_netto) : <span className="muted">{eur(a.ek_netto * (1 + aufschlag / 100))}</span> },
-          { key: 'bestand', label: 'Bestand', align: 'r', render: (a) => a.bestandsgefuehrt
+          { key: 'artikelnr', handy: 'l2', label: 'Nr.', render: (a) => <><span className="mono">{a.artikelnr}</span><span className="nur-handy">{a.lagerplatz ? ` · ${a.lagerplatz}` : ''} · {katLabel(a.kategorie)}</span></> },
+          { key: 'bezeichnung', handy: 'l1', label: 'Bezeichnung', render: (a) => <>{a.bezeichnung}{!a.aktiv && <> <Badge>inaktiv</Badge></>}</> },
+          { key: 'kategorie', handy: 'weg', label: 'Kategorie', render: (a) => katLabel(a.kategorie) },
+          { key: 'lagerplatz', handy: 'weg', label: 'Platz' },
+          { key: 'ek', handy: 'weg', label: 'EK netto', align: 'r', render: (a) => eur(a.ek_netto) },
+          { key: 'vk', handy: 'l3', label: 'VK netto', align: 'r', render: (a) => <><span className="nur-handy">EK {eur(a.ek_netto)} · VK </span>{a.vk_netto != null ? eur(a.vk_netto) : <span className="muted">{eur(a.ek_netto * (1 + aufschlag / 100))}</span>}</> },
+          { key: 'bestand', handy: 'r1', label: 'Bestand', align: 'r', render: (a) => a.bestandsgefuehrt
             ? <span style={{ color: a.nachbestellen ? 'var(--rot)' : '', fontWeight: 600 }}>{num(a.bestand)} {a.einheit}</span>
             : <span className="muted">–</span> },
-          { key: 'x', label: '', align: 'r', render: (a) => a.bestandsgefuehrt && <Btn className="small" onClick={(e) => { e.stopPropagation(); setLager(a) }}>Lager</Btn> },
+          { key: 'x', handy: 'r23', label: '', align: 'r', render: (a) => a.bestandsgefuehrt && <Btn className="small" onClick={(e) => { e.stopPropagation(); setLager(a) }}>Lager</Btn> },
         ]} />
       </Card>
       <p className="muted">VK in Grau = berechnet aus EK + {num(aufschlag)} % Standardaufschlag.</p>

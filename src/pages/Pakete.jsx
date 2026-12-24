@@ -25,11 +25,11 @@ export default function Pakete() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data} empty="Noch keine Pakete – lege z. B. „Ölwechsel-Paket“ an." onRow={setForm} cols={[
-          { key: 'nr', label: 'Nr.', render: (p) => p.nr ? <b className="karten-nr">{p.nr}</b> : <span className="muted">–</span> },
-          { key: 'name', label: 'Paket', render: (p) => <><b>{p.name}</b>{!p.aktiv && <> <Badge>inaktiv</Badge></>}{p.gruppe !== 'arbeit' && <div className="muted" style={{ fontSize: '.85rem' }}>{GRUPPEN.find((g) => g[0] === p.gruppe)?.[1]}</div>}{p.beschreibung && <div className="muted" style={{ fontSize: '.85rem' }}>{p.beschreibung}</div>}</> },
-          { key: 'inhalt', label: 'Inhalt', render: (p) => <span className="muted">{[...p.paket_position].sort((a, b) => a.pos - b.pos).map((x) => `${num(x.menge)} ${x.einheit} ${x.bezeichnung}`).join(' · ')}</span> },
-          { key: 'preis', label: 'Preis', align: 'r', render: (p) => p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto</div></> : <span className="muted">Einzelpreise</span> },
-          { key: 'ek', label: 'Wareneinsatz', align: 'r', render: (p) => eur(p.paket_position.reduce((s, x) => s + Number(x.menge) * x.ek, 0)) },
+          { key: 'nr', handy: 'weg', label: 'Nr.', render: (p) => p.nr ? <b className="karten-nr">{p.nr}</b> : <span className="muted">–</span> },
+          { key: 'name', handy: 'l1', label: 'Paket', render: (p) => <>{p.nr && <span className="nur-handy"><b className="karten-nr">{p.nr}</b> </span>}<b>{p.name}</b>{!p.aktiv && <> <Badge>inaktiv</Badge></>}{p.gruppe !== 'arbeit' && <div className="muted" style={{ fontSize: '.85rem' }}>{GRUPPEN.find((g) => g[0] === p.gruppe)?.[1]}</div>}{p.beschreibung && <div className="muted" style={{ fontSize: '.85rem' }}>{p.beschreibung}</div>}</> },
+          { key: 'inhalt', handy: 'l2', label: 'Inhalt', render: (p) => <span className="muted">{[...p.paket_position].sort((a, b) => a.pos - b.pos).map((x) => `${num(x.menge)} ${x.einheit} ${x.bezeichnung}`).join(' · ')}</span> },
+          { key: 'preis', handy: 'r1', label: 'Preis', align: 'r', render: (p) => p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto</div></> : <span className="muted">Einzelpreise</span> },
+          { key: 'ek', handy: 'r2', label: 'Wareneinsatz', align: 'r', render: (p) => <><span className="nur-handy">EK </span>{eur(p.paket_position.reduce((s, x) => s + Number(x.menge) * x.ek, 0))}</> },
         ]} />
       </Card>
       <p className="muted" style={{ fontSize: '.85rem' }}>Mit Festpreis erscheint auf der Rechnung eine Zeile mit dem Paketpreis, die enthaltenen Teile stehen darunter mit 0 € – so stimmen Lagerbestand und Rohertrag. Ohne Festpreis werden die normalen Preise genommen (Arbeit in „Std“ mit deinem Stundensatz).</p>

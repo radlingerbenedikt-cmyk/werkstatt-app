@@ -141,3 +141,22 @@ test('Aktion an Kunden: auch Treffer nach den ersten 50 sind wählbar', async ({
   while (await karte.locator('.mehr-zeigen button').count()) await karte.locator('.mehr-zeigen button').click()
   await expect(zeilen).toHaveCount(alle)
 })
+
+test('Handy: Artikel und Speisekarte kompakt, Lagerknopf und Preise erreichbar', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.setViewportSize({ width: 360, height: 780 })
+  for (const [s, was] of [['/artikel', /EK [\d.,]+\s€ · VK [\d.,]+\s€/], ['/pakete', /EK [\d.,]+\s€/]]) {
+    await page.evaluate((h) => { location.hash = h }, '#' + s)
+    const zeilen = page.locator('.karten tr.klick')
+    await expect(zeilen.first()).toContainText(was)
+    const hoehen = await zeilen.evaluateAll((l) => l.map((z) => z.offsetHeight).sort((a, b) => a - b))
+    expect(hoehen[Math.floor(hoehen.length / 2)]).toBeLessThan(125)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  }
+  await page.evaluate(() => { location.hash = '#/artikel' })
+  const lager = page.locator('.karten tr.klick').getByRole('button', { name: 'Lager' }).first()
+  expect((await lager.boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await lager.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
