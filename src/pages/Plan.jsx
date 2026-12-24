@@ -1,6 +1,7 @@
 import { zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { useEffect, useMemo, useState } from 'react'
+import { useRechte } from '../Rechte'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
@@ -33,6 +34,7 @@ function gemerkt() {
 }
 
 export default function Plan() {
+  const darf = useRechte()
   const [params, setParams] = useSearchParams()
   const reiter = params.get('r') || 'plan'
   const anfragen = useLoad(() => q(supabase.from('termin_anfrage').select('id').eq('status', 'neu')).catch(() => []))
@@ -41,13 +43,13 @@ export default function Plan() {
   return (
     <Page title="Terminplan" sub="Bühnenplan, Kalender, Online-Termine und Aktionstage">
       <div className="reiter">
-        {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ['einstellungen', 'Buchung einrichten']].map(([k, l]) =>
+        {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ...(darf('einstellungen') ? [['einstellungen', 'Buchung einrichten']] : [])].map(([k, l]) =>
           <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setR(k)}>{l}</button>)}
       </div>
-      {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} zuEinrichten={() => setR('einstellungen')} />}
+      {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} zuEinrichten={darf('einstellungen') ? () => setR('einstellungen') : null} />}
       {reiter === 'anfragen' && <Anfragen onChange={anfragen.reload} />}
       {reiter === 'aktionen' && <Aktionstage />}
-      {reiter === 'einstellungen' && <BuchungEinrichten />}
+      {reiter === 'einstellungen' && (darf('einstellungen') ? <BuchungEinrichten /> : <div className="info">Die Buchung einrichten kann nur, wer das Recht „Einstellungen“ hat. Ein Chef vergibt es unter Einstellungen → Zugänge.</div>)}
     </Page>
   )
 }
@@ -274,7 +276,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
               kopf: <><b>{b.name}</b><span className="muted"> · {d.auftraege.filter((a) => a.buehne_id === b.id).length}</span></> })),
             ...(d.anfragen.length ? [{ ziel: 'anfragen', zu: true, tag, auftraege: [], anfragen: d.anfragen, kopf: <b>Anfragen</b> }] : []),
           ]} />
-          {!d.buehnen.length && <p className="hinweis">Noch keine Bühne angelegt. <Btn onClick={zuEinrichten}>Bühnen einrichten</Btn></p>}
+          {!d.buehnen.length && <p className="hinweis">Noch keine Bühne angelegt. {zuEinrichten ? <Btn onClick={zuEinrichten}>Bühnen einrichten</Btn> : 'Das macht ein Chef unter Terminplan → Buchung einrichten.'}</p>}
         </div>
       )}
       <ZugSchild zug={zug} />
@@ -465,6 +467,7 @@ function AntwortSenden({ t, ja, firma, onClose, onOpen, onCheckin, auftragId }) 
 const LEER_AKTION = { titel: 'Ölwechsel-Freitag', leistung: 'Ölwechsel inkl. bis 5 l Markenöl, Filter und Entsorgung', von: '08:00', bis: '16:00', raster_min: 30, plaetze_je_slot: 1, festpreis_brutto: '', beschreibung: '', oeffentlich: true }
 
 function Aktionstage() {
+  const darf = useRechte()
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [form, setForm] = useState(null)
@@ -513,7 +516,7 @@ function Aktionstage() {
 
   return (
     <>
-      <div className="toolbar"><Btn variant="primary" onClick={() => setForm({ ...LEER_AKTION, datum: isoDatum(naechsterFreitag()) })}>+ Aktionstag</Btn>
+      <div className="toolbar">{darf('preise') && <Btn variant="primary" onClick={() => setForm({ ...LEER_AKTION, datum: isoDatum(naechsterFreitag()) })}>+ Aktionstag</Btn>}
         <span className="muted">Kunden buchen ihre Uhrzeit selbst auf der Buchungsseite.</span></div>
       <Loading state={state} />
       {state.data?.length === 0 && <div className="info">Noch kein Aktionstag. Idee: ein fester „Ölwechsel-Freitag“ mit Festpreis – Kunden buchen online, du arbeitest den Tag am Stück ab.</div>}
@@ -523,7 +526,7 @@ function Aktionstage() {
           const proz = ak.slots ? Math.round((ak.buchungen.length / ak.slots) * 100) : 0
           return (
             <Card key={ak.id} title={<>{ak.titel} {vergangen ? <Badge>vorbei</Badge> : ak.oeffentlich ? <Badge color="gruen">online buchbar</Badge> : <Badge color="gelb">nicht öffentlich</Badge>}</>}
-              actions={!vergangen && <Btn className="small" onClick={() => setForm({ ...ak, von: ak.von.slice(0, 5), bis: ak.bis.slice(0, 5), festpreis_brutto: ak.festpreis_brutto ?? '' })}>Bearbeiten</Btn>}>
+              actions={!vergangen && darf('preise') && <Btn className="small" onClick={() => setForm({ ...ak, von: ak.von.slice(0, 5), bis: ak.bis.slice(0, 5), festpreis_brutto: ak.festpreis_brutto ?? '' })}>Bearbeiten</Btn>}>
               <div className="muted">{new Date(ak.datum + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {ak.von.slice(0, 5)}–{ak.bis.slice(0, 5)} Uhr</div>
               <p style={{ margin: '8px 0' }}>{ak.leistung}{ak.festpreis_brutto ? <b> · {eur(ak.festpreis_brutto)}</b> : ''}</p>
               <div className="zeile-zwischen" style={{ alignItems: 'center' }}><span><b>{ak.buchungen.length}</b> von {ak.slots} Plätzen gebucht</span><span className="muted">{proz} %</span></div>

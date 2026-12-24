@@ -82,7 +82,7 @@ export default function Leitstand({userId}){
  {(!material||d.auftraege.length>=MAX_AUFTRAEGE)&&<p className="hinweis">Datenstand unvollständig. Bitte Bestand und Aufträge einzeln prüfen.</p>}
  {material?.length===0&&d.auftraege.length<MAX_AUFTRAEGE&&<p>Keine rechnerische Unterdeckung bei erfassten Lagerartikeln.</p>}
  {material&&<KurzListe liste={material} name="Teile">{b=><div key={b.artikel.id}><strong>{b.artikel.bezeichnung}</strong><p>Bedarf: {b.menge} {b.artikel.einheit} · {b.fehlt===null?'Bestand nicht prüfbar':`Fehlmenge: ${b.fehlt} ${b.artikel.einheit}`} · {b.auftraege.length} Aufträge</p></div>}</KurzListe>}
- <Btn onClick={()=>nav('/bestellungen')}>Bestellungen prüfen</Btn></section>
+ {darf('einkauf')&&<Btn onClick={()=>nav('/bestellungen')}>Bestellungen prüfen</Btn>}</section>
  <Automatisierungseditor userId={userId} nav={nav} werte={regelWerte({posten:d.posten,material,aufgaben,retouren:d.retouren,heute:isoDatum(new Date(d.stand))})}/>
  <Klappe titel="Hinweise nach Bereichen (Workflow-Cockpit)"><Workflow daten={{auftraege:k.liste,material,aufgaben,posten:d.posten,fahrzeuge:d.fahrzeuge,wartung:d.wartung,stand:d.stand}} nav={nav}/></Klappe>
  <Klappe titel="Leistung und Szenarien"><PerformancePro orders={k.liste} material={material} nav={nav}/></Klappe>

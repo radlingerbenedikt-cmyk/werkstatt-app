@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { darf } from './lib/rechte'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { Badge, Btn, Card, Field, Loading, Modal, Table, useAction, useDialog, useLoad } from './ui'
 import { eur, num } from './lib/format'
@@ -36,7 +37,7 @@ export default function TeileKarte({ auftrag, positionen, gesperrt, onChange }) 
         <div className="actions" style={{ marginBottom: 10 }}>
           {shops.map((l) => <a key={l.id} className="btn small" href={l.shop_url} target="_blank" rel="noopener noreferrer">{l.name} öffnen ↗</a>)}
           {fin && <Btn className="small" onClick={() => run(() => navigator.clipboard.writeText(fin), 'Fahrgestellnummer kopiert')}>Fahrgestellnummer kopieren</Btn>}
-          {!shops.length && <span className="muted">Shop-Adresse beim <a href="#/lieferanten">Lieferanten</a> eintragen, dann öffnet er sich von hier.</span>}
+          {!shops.length && darf('einkauf') && <span className="muted">Shop-Adresse beim <a href="#/lieferanten">Lieferanten</a> eintragen, dann öffnet er sich von hier.</span>}
         </div>
       )}
       {bestellungen.length ? <Table rows={bestellungen} cols={[

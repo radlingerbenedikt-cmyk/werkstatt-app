@@ -1,5 +1,6 @@
 import { neuesTicket } from '../lib/tickets'
 import { useEffect, useRef, useState } from 'react'
+import { useRechte } from '../Rechte'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Page, SearchSelect, useAction, useLoad } from '../ui'
@@ -26,8 +27,10 @@ export default function Chat() {
 }
 
 /* ---------- KI-Assistent ---------- */
-const BEISPIELE = ['Wer schuldet mir Geld?', 'Umsatz diesen Monat?', 'Welche HU stehen an?', 'Wie viel 5W-30 ist noch da?', 'Was steht heute an?']
+const BEISPIELE_GELD = ['Wer schuldet mir Geld?', 'Umsatz diesen Monat?']   // nur mit dem Recht „Rechnungen“
+const BEISPIELE = ['Welche HU stehen an?', 'Wie viel 5W-30 ist noch da?', 'Was steht heute an?']
 function Assistent() {
+  const darf = useRechte()
   const nav = useNavigate()
   const [run, busy] = useAction()
   const [verlauf, setVerlauf] = useState(() => { try { return JSON.parse(localStorage.getItem('werkstatt-assistent') || '[]') } catch { return [] } })
@@ -61,7 +64,7 @@ function Assistent() {
     <Card title="Frag die App" actions={verlauf.length > 0 && <Btn className="small" onClick={() => setVerlauf([])}>Neu beginnen</Btn>}>
       <div className="hinweis">Der Assistent nutzt feste, lesende Abfragen. Freie KI-Fragen sind bis zur Sicherheitsfreigabe deaktiviert.</div>
       <div className="chat-verlauf" ref={box} style={{ maxHeight: 460 }}>
-        {!verlauf.length && <div className="chat-leer"><div className="muted" style={{ marginBottom: 8 }}>Frag z. B.:</div><div className="chips">{BEISPIELE.map((b) => <button key={b} className="chip" onClick={() => fragen(b)}>{b}</button>)}</div></div>}
+        {!verlauf.length && <div className="chat-leer"><div className="muted" style={{ marginBottom: 8 }}>Frag z. B.:</div><div className="chips">{[...(darf('rechnungen') ? BEISPIELE_GELD : []), ...BEISPIELE].map((b) => <button key={b} className="chip" onClick={() => fragen(b)}>{b}</button>)}</div></div>}
         {verlauf.map((m, i) => (
           <div key={i} className={`blase ${m.rolle === 'nutzer' ? 'ich' : 'du'} ${m.fehler ? 'fehler-blase' : ''}`}>
             <div className="blase-text">{m.text}</div>

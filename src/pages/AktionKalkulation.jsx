@@ -25,7 +25,7 @@ export default function AktionKalkulation({ ak, firma }) {
       <div className="grid2">{[['Umsatz brutto',k.brutto],['Umsatz netto',k.netto],['Materialkosten',k.material],['Deckungsbeitrag',k.db],['Nach Tageskosten',k.rest],['Deckungsbeitrag je Öffnungsstunde',k.proStunde]].map(([l,v])=><div key={l}><span className="muted">{l}</span><br/><b>{eur(v)}</b></div>)}</div>
       <p>Break-even: {k.breakEven == null ? 'kein positiver Stückdeckungsbeitrag' : `${k.breakEven} Fahrzeuge${k.breakEven > k.kapazitaet ? ' (über Kapazität)' : ''}`}</p>
       <p className="muted">Kapazität setzt unabhängige Arbeitsplätze und genügend Personal voraus. Keine Pausen oder Ausfälle eingerechnet. Die Planung wird erst beim Speichern übernommen.</p>
-      <Btn variant="primary" disabled={busy || !Number.isInteger(Number(f.arbeit))} onClick={speichern}>Planung speichern</Btn>
+      {darf('preise') && <Btn variant="primary" disabled={busy || !Number.isInteger(Number(f.arbeit))} onClick={speichern}>Planung speichern</Btn>}
     </>}
     <Oelpreis ust={basis.ust} onUebernehmen={v=>setF(old=>({...old,preis:v.brutto,material:v.material}))}/>
     <h4>Soll-Ist-Vergleich</h4>

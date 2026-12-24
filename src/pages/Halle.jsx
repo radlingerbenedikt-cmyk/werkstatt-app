@@ -2,6 +2,7 @@ import HofPlan from '../HofPlan'
 import { summen } from '../lib/steuer'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
 import { useEffect, useState } from 'react'
+import { useRechte } from '../Rechte'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
@@ -37,6 +38,7 @@ const summe = (pos) => summen(pos).brutto
 
 /* ---------- Startbildschirm fürs Handy ---------- */
 export default function Halle() {
+  const darf = useRechte()
   const nav = useNavigate()
   const { firma } = useFirma()
   const [run] = useAction()
@@ -97,8 +99,8 @@ export default function Halle() {
       <div className="halle-knoepfe zwei">
         <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Check-in</Btn>
         <Btn className="gross" onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn>
-        <Btn className="gross" onClick={() => nav('/wareneingang')}><Icon name="artikel" /> Wareneingang</Btn>
-        <Btn className="gross" onClick={() => nav('/inventur')}><Icon name="inventur" /> Inventur</Btn>
+        {darf('einkauf') && <Btn className="gross" onClick={() => nav('/wareneingang')}><Icon name="artikel" /> Wareneingang</Btn>}
+        {darf('lager') && <Btn className="gross" onClick={() => nav('/inventur')}><Icon name="inventur" /> Inventur</Btn>}
         <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
       </div>
       <Meldungsliste />

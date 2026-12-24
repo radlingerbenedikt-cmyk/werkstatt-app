@@ -14,7 +14,7 @@ import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
 import { useRechte } from '../Rechte'
-import { bausteinRecht } from '../lib/rechte'
+import { bausteinRecht, seitenRecht } from '../lib/rechte'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { Kennzeichen, Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
@@ -109,6 +109,7 @@ export default function Dashboard({ userId }) {
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
   const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht), appFehler: d.appFehler.length })
+    .filter((a) => darf(seitenRecht(a.ziel)))   // sonst führte der Eintrag auf eine gesperrte Seite
 
   const kz = {
     kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />,

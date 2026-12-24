@@ -2,6 +2,7 @@
 // Echte App, echte Rechte (nachgebautes Supabase). Beschreibung aller Fälle: TESTFAELLE.md
 import { test, expect } from '@playwright/test'
 import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
+import { seitenRecht } from '../../src/lib/rechte.js'
 
 const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
 const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
@@ -881,7 +882,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   const c = await neuesGeraet(browser), g = await neuesGeraet(browser)
   await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
   await gehe(c.p, '/einstellungen')
-  const zeile = c.p.locator('tr', { hasText: R[0] }), wahl = c.p.getByRole('group', { name: 'Rechte von ' + R[0] })
+  const zeile = c.p.locator('tr', { hasText: R[0] }).first(), wahl = c.p.getByRole('group', { name: 'Rechte von ' + R[0] })   // weiter unten nennen auch Geräte und Protokoll das Konto
   await expect(c.p.locator('.sicherheits-check')).toContainText('Offen: Sicherung liegt auch außer Haus')
   await zeile.getByRole('button', { name: 'Freischalten' }).click()
   await expect(wahl.getByRole('checkbox', { checked: true })).toHaveCount(0)
@@ -903,6 +904,20 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
     expect.soft(g.f, `Konsole ${h}`).toEqual([])
     expect.soft(s.protokoll, `Abgelehnt ${h}`).toEqual([])
   }
+  // Kein Knopf und kein Link führt auf eine gesperrte Seite oder bietet an, was die Datenbank ablehnt
+  await s.sql("insert into aktionstag (titel, datum, von, bis, leistung, plan_anzahl, plan_preis, plan_material, plan_arbeit, plan_fixkosten) values ('Rechteprobe', current_date + 20, '08:00', '12:00', 'Ölwechsel', 4, 79, 30, 30, 0)")
+  for (const [h, weg] of [['/halle', ['Wareneingang', 'Inventur']], ['/leitstand', ['Bestellungen prüfen']], ['/plan', ['Buchung einrichten']], ['/plan?r=aktionen', ['+ Aktionstag', 'Bearbeiten', 'Planung speichern']], ['/chat', ['Wer schuldet mir Geld?']]]) {
+    await gehe(g.p, h); await gehe(c.p, h)
+    for (const n of weg) { await expect.soft(g.p.getByText(n, { exact: true }), `${h} ohne Recht: ${n}`).toHaveCount(0); await expect.soft(c.p.getByText(n, { exact: true }).first(), `${h} Chef: ${n}`).toBeAttached() }
+  }
+  for (const h of ['/', '/halle', '/mobil', '/leitstand', '/chat']) {
+    await gehe(g.p, h)
+    const ziele = await g.p.locator('a[href^="#/"]').evaluateAll((l) => l.map((e) => e.getAttribute('href').slice(1)))
+    expect.soft(ziele.filter((z) => seitenRecht(z)), `Links auf gesperrte Seiten ${h}`).toEqual([])
+  }
+  await gehe(g.p, '/plan?r=einstellungen'); await expect(g.p.getByText('Die Buchung einrichten kann nur')).toBeVisible()
+  await s.sql("delete from aktionstag where titel = 'Rechteprobe'")
+  await gehe(c.p, '/einstellungen'); await gehe(g.p, '/einstellungen')
   await expect(g.p.getByLabel('IBAN', { exact: true })).toHaveCount(0)
   await expect(knopf(g.p, 'Passwort ändern')).toBeVisible()
   await expect(g.p.locator('.sicherheits-check')).toHaveCount(0)
