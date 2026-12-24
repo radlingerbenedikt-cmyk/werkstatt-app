@@ -9,6 +9,7 @@ import { Badge, Btn, Card, Field, Loading, Modal, Page, SearchSelect, Table, use
 import { eur, num } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ZusatzpreiseKarte } from '../Durchsicht'
+import ZusatzErtrag from '../ZusatzErtrag'
 
 export default function Pakete() {
   const [form, setForm] = useState(null), [vorschlag, setVorschlag] = useState(false), [drucken, setDrucken] = useState(false)
@@ -32,6 +33,7 @@ export default function Pakete() {
         ]} />
       </Card>
       <p className="muted" style={{ fontSize: '.85rem' }}>Mit Festpreis erscheint auf der Rechnung eine Zeile mit dem Paketpreis, die enthaltenen Teile stehen darunter mit 0 € – so stimmen Lagerbestand und Rohertrag. Ohne Festpreis werden die normalen Preise genommen (Arbeit in „Std“ mit deinem Stundensatz).</p>
+      {state.data && <ZusatzErtrag pakete={state.data} />}
       <ZusatzpreiseKarte />
       {drucken && <KarteDrucken onClose={() => setDrucken(false)} />}
       {vorschlag && <Vorschlaege pakete={state.data} onClose={() => setVorschlag(false)} onSaved={() => { setVorschlag(false); state.reload() }} />}

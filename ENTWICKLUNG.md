@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 497 – Was bringen Kleinigkeiten und Mehraufwand?
+- „Speisekarte & Pakete“ zeigt je Monat (sechs Monate) Netto, Stunden und Anteil der Rechnungen, dazu die einzelnen Arbeiten. Nur mit dem Recht „Rechnungen“, nur lesend, keine Migration.
+- `src/lib/zusatzertrag.js` ordnet Rechnungszeilen über den Text der Karte zu, denn Positionen kennen ihr Paket nicht. Texte, die auch bei normalen Arbeiten vorkommen, zählen nicht. Stornos heben sich auf.
+- Demo v44: Jede dritte Rechnung der Historie trägt eine Kleinigkeit oder einen Mehraufwand.
+
 ## Stand 496 – Safari-Test auf GitHub robuster
 - Der Lauf zu Stand 493 war rot, weil der Download des Testbrowsers 8 Minuten hing. Browser und Systempakete werden jetzt getrennt geladen, je bis zu drei Versuche. Die Tests selbst sind unverändert.
 

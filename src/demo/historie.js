@@ -194,6 +194,8 @@ const lit = (v) => (v === null || v === undefined ? 'null' : typeof v === 'numbe
 const werte = (zeile) => `(${zeile.map(lit).join(', ')})`
 
 /* ---------------- Simulation ---------------- */
+const ZUSATZ = [['Wasserablauf gereinigt', 0.25], ['Radschraube fest, gelöst', 0.25], ['Flüssigkeiten geprüft und aufgefüllt', 0.15], ['Rad auf Nabe festgerostet, gelöst', 0.25], ['Batterie geladen', 0.25], ['Reifendruck eingestellt, Sensoren angelernt', 0.25], ['Erschwerter Ausbau', 0.5]]
+
 export async function erzeugeHistorie(db, status = () => {}, { bis = iso(plus(new Date(), -1)), hilfsfunktionen = HILFSFUNKTIONEN } = {}) {
   s = 4711
   const ENDE = D(bis)
@@ -503,6 +505,8 @@ update hu_pruefung set wareneingang_id = '${weId}' where sammelrechnung_nr = 'DE
         if (!a.pos.length) continue
         const { f, k } = a
         auftraegeGesamt++
+        // Jede dritte Rechnung mit Kleinigkeit oder Mehraufwand von der Speisekarte (seed-speisekarte.sql). Ohne Zufall, damit alles andere gleich bleibt
+        if (auftraegeGesamt % 3 === 0) { const [bez, std] = ZUSATZ[(auftraegeGesamt / 3) % ZUSATZ.length]; a.pos.push({ arbeit: bez, menge: std }) }
         const zeilen = []
         let arbeitswert = 0
         a.pos.forEach((p, i) => {

@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Auswertung für den Chef: Was haben Kleinigkeiten und Mehraufwand im Monat gebracht?
 - [ ] Alle Seiten mit 600 Autos und 15 je Woche durchgehen: Geschwindigkeit, Übersicht
 - [ ] Skin „Cupertino“: nur den Plan mit betroffenen Dateien schreiben, noch nichts bauen
 
@@ -38,3 +37,4 @@
 | `stand-494` | Kundenakte und Rechnung am Handy aufgeräumt |
 | `stand-495` | Check-in am Handy kürzer: Bereiche klappen nacheinander auf |
 | `stand-496` | GitHub: hängender Browser-Download wird neu versucht |
+| `stand-497` | Monatsübersicht: Was Kleinigkeiten und Mehraufwand gebracht haben |

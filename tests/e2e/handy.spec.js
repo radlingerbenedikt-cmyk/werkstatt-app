@@ -28,3 +28,22 @@ test('Handy: Kundenakte in Reitern, feste Rechnungspositionen in zwei Zeilen', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite)
   }
 })
+
+test('Speisekarte: Einzelne Arbeiten ergeben die Monatssumme, auch in älteren Monaten', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => { location.hash = '#/pakete' })
+  const karte = page.locator('.zusatz-ertrag'), cent = (t) => Math.round(Number(t.replace(/[^\d,-]/g, '').replace(',', '.')) * 100)
+  const [monate, einzeln] = [karte.locator('table').nth(0).locator('tbody tr'), karte.locator('table').nth(1).locator('tbody tr')]
+  await expect(monate).toHaveCount(6)
+  for (const i of [1, 5]) {
+    const z = monate.nth(i), name = await z.getByRole('button').innerText()
+    await z.getByRole('button').click()
+    await expect(karte.locator('h3')).toHaveText(`Im Einzelnen, ${name}`)
+    const summe = cent(await z.locator('td').nth(3).innerText())
+    expect(summe).toBeGreaterThan(0)
+    expect((await einzeln.locator('td:last-child').allInnerTexts()).reduce((s, t) => s + cent(t), 0)).toBe(summe)
+    expect(cent(await z.locator('td').nth(1).innerText()) + cent(await z.locator('td').nth(2).innerText())).toBe(summe)
+    expect(cent(await karte.locator('.gross-zahl').innerText())).toBe(summe)
+  }
+})
