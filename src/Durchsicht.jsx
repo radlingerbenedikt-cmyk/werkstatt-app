@@ -38,15 +38,28 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
   })
   const kreuz = (k, s) => setze(k, { s: punkte[k]?.s === s ? undefined : s })
   const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
-  const bereich = (b) => {
-    const offen = b.punkte.filter((k) => !punkte[k]?.s)
+  // Ein Bereich nach dem anderen: Ist einer fertig, geht der nächste auf
+  const liste = BEREICHE.filter((b) => !b.buehne || buehne), rest = (b, p = punkte) => b.punkte.filter((k) => !p[k]?.s)
+  const [auf, setAuf] = useState(() => {
+    const halb = liste.filter((b) => rest(b).length && rest(b).length < b.punkte.length), erster = liste.find((b) => rest(b).length)
+    return (halb.length ? halb : [erster]).filter(Boolean).map((b) => b.key)
+  })
+  const restGut = (b, offen) => {
+    setPunkte((alt) => ({ ...alt, ...Object.fromEntries(offen.map((k) => [k, { ...alt[k], s: 'ok' }])) }))
+    const danach = liste.slice(liste.indexOf(b) + 1).find((x) => rest(x).length)
+    setAuf((x) => [...x.filter((k) => k !== b.key), ...(danach ? [danach.key] : [])])
+  }
+  const bereich = (b, immer) => {
+    const offen = rest(b), zeigen = immer === true || auf.includes(b.key), mangel = b.punkte.filter((k) => ['bald', 'jetzt'].includes(punkte[k]?.s)).length
     return (
       <div key={b.key}>
         <div className="zeile-zwischen pruef-kopf">
-          <span><b>{b.titel}</b> <span className="muted">{b.punkte.length - offen.length} von {b.punkte.length}</span></span>
-          {offen.length > 0 && <Btn className="small" onClick={() => setPunkte((alt) => ({ ...alt, ...Object.fromEntries(offen.map((k) => [k, { ...alt[k], s: 'ok' }])) }))}>✓ Rest geprüft, in Ordnung</Btn>}
+          <button type="button" className="pruef-titel" aria-expanded={zeigen} disabled={immer === true} onClick={() => setAuf((x) => (x.includes(b.key) ? x.filter((k) => k !== b.key) : [...x, b.key]))}>
+            <b>{b.titel}</b> <span className="muted">{offen.length ? `${b.punkte.length - offen.length} von ${b.punkte.length}` : '✓ geprüft'}{mangel > 0 && ` · ${mangel} aufgefallen`}</span>
+          </button>
+          {zeigen && offen.length > 0 && <Btn className="small" onClick={() => restGut(b, offen)}>✓ Rest geprüft, in Ordnung</Btn>}
         </div>
-        <div className="pruef-raster">
+        {zeigen && <div className="pruef-raster">
           {b.punkte.map((k) => {
             const p = PUNKTE[k]
             const s = punkte[k]?.s
@@ -62,7 +75,7 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
               </div>
             )
           })}
-        </div>
+        </div>}
       </div>
     )
   }
@@ -70,8 +83,8 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
     <>
       <div className="halle-karte">
         <div className="pruef-legende"><span className="ok">✓ in Ordnung</span><span className="bald">! bald</span><span className="jetzt">✕ jetzt nötig</span></div>
-        {BEREICHE.filter((b) => !b.buehne || buehne).map(bereich)}
-        {!buehne && BEREICHE.filter((b) => b.buehne).map((b) => <details key={b.key} className="pruef-buehne"><summary>Auto steht auf der Bühne? Unterseite mitprüfen</summary>{bereich(b)}</details>)}
+        {liste.map((b) => bereich(b))}
+        {!buehne && BEREICHE.filter((b) => b.buehne).map((b) => <details key={b.key} className="pruef-buehne"><summary>Auto steht auf der Bühne? Unterseite mitprüfen</summary>{bereich(b, true)}</details>)}
       </div>
       {befunde.length > 0 && (
         <div className="halle-karte">

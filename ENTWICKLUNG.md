@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 495 – Check-in am Handy kürzer
+- Durchsicht: ein Bereich nach dem anderen (`.pruef-titel`). „Rest geprüft“ schließt den Bereich und öffnet den nächsten. Mängel stehen in der Überschrift und unter „Aufgefallen“.
+- Warnleuchten klappen erst auf, wenn eine an ist. Leere Fotorahmen entfallen am Handy, die Fotoknöpfe bleiben.
+- Pakete: nur Gruppe „arbeit“, erst sechs, der Rest auf Knopfdruck. Mehraufwand und Kleinigkeiten bucht die Werkstatt über „Scannen“. Ohne Migration 099 (keine Spalte `gruppe`) erscheinen wie bisher alle Pakete.
+
 ## Stand 494 – Kunde und Rechnung am Handy
 - Kundenakte am Handy mit drei Reitern: Akte, Technik, Nachrichten (`.auftrag-reiter.drei`, `.ab-akte/.ab-technik/.ab-nachrichten`). Am PC unverändert alles untereinander. Telefonnummern lassen sich antippen.
 - Festgeschriebene Positionen am Handy in zwei Zeilen (`.positionen-liste.fest`). Reine Darstellung, keine Beträge geändert.

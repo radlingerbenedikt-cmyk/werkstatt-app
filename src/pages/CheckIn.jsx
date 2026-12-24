@@ -43,6 +43,8 @@ export default function CheckIn() {
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
   const [pakete, setPakete] = useState([])
+  const [mehrPakete, setMehrPakete] = useState(false)
+  const [leuchten, setLeuchten] = useState(false)
   const [punkte, setPunkte] = useState({})        // Durchsicht: { wischer_vorn: { s: 'bald', notiz, foto } }
   const [bilder, setBilder] = useState({})
   const [extras, setExtras] = useState([])
@@ -88,7 +90,7 @@ export default function CheckIn() {
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => ({
       liste: await q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
-      pakete: await q(supabase.from('paket').select('id, name, festpreis_netto, ust_satz').eq('aktiv', true).order('sort').order('name')).catch(() => []),
+      pakete: await q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')).catch(() => []),
       preise: await ladePreise().catch(() => ({})),
     }))
     const liste = basis.liste
@@ -171,6 +173,9 @@ export default function CheckIn() {
   const vorschlaege = fz?.hinweise?.anlaesse || []
   const angebote = angebotsliste(punkte, extras)
   const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
+  // Mehraufwand und Kleinigkeiten fallen erst bei der Arbeit an, die bucht die Werkstatt über „Scannen“
+  const annahmePakete = pakete.filter((p) => (p.gruppe || 'arbeit') === 'arbeit' || auf.pakete.includes(p.id))
+  const zeigePakete = mehrPakete || annahmePakete.length <= 8 ? annahmePakete : annahmePakete.filter((p, i) => i < 6 || auf.pakete.includes(p.id))
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
   const weiter = () => {
@@ -388,9 +393,10 @@ export default function CheckIn() {
             {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
             <div className="label">Tank</div>
             <Chips werte={TANK.map((t, i) => [i, t])} aktiv={(w) => z.tank === w} onToggle={(w) => setZ({ ...z, tank: w })} />
-            <div className="label">Warnleuchten</div>
-            <PiktoWahl werte={WARNLEUCHTEN.map((w) => [w, w, WARN_ICONS[w]])} aktiv={(w) => z.warn.includes(w)}
-              onToggle={(w) => setZ({ ...z, warn: z.warn.includes(w) ? z.warn.filter((x) => x !== w) : [...z.warn, w] })} />
+            <button type="button" className="pruef-titel leuchten" aria-expanded={leuchten || z.warn.length > 0} onClick={() => setLeuchten(!leuchten)}>
+              <b>Leuchtet eine Warnleuchte?</b> <span className="muted">{z.warn.length ? `${z.warn.length} an` : 'keine'}</span></button>
+            {(leuchten || z.warn.length > 0) && <PiktoWahl werte={WARNLEUCHTEN.map((w) => [w, w, WARN_ICONS[w]])} aktiv={(w) => z.warn.includes(w)}
+              onToggle={(w) => setZ({ ...z, warn: z.warn.includes(w) ? z.warn.filter((x) => x !== w) : [...z.warn, w] })} />}
           </div>
 
           <div className="halle-karte">
@@ -455,10 +461,11 @@ export default function CheckIn() {
             </Field>
             <Field label="Abholung geplant"><input type="datetime-local" value={auf.abholung} onChange={(e) => setAuf({ ...auf, abholung: e.target.value })} /></Field>
           </div>
-          {pakete.length > 0 && <>
+          {annahmePakete.length > 0 && <>
             <div className="label">Pakete (kommen gleich in den Auftrag)</div>
-            <Chips werte={pakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
+            <Chips werte={zeigePakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
               onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
+            {zeigePakete.length < annahmePakete.length && <Btn onClick={() => setMehrPakete(true)}>+ {annahmePakete.length - zeigePakete.length} weitere Pakete</Btn>}
           </>}
           <div className="label">Kunde erreichen per</div>
           <Chips werte={KONTAKT} aktiv={(w) => auf.kontakt === w} onToggle={(w) => setAuf({ ...auf, kontakt: w })} />

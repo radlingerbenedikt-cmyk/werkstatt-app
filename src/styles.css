@@ -1431,3 +1431,10 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .positionen-liste.fest td.f-preis::before { display: inline; content: '× '; margin: 0; } .positionen-liste.fest td.f-ek::before, .positionen-liste.fest td.f-ust::before { display: inline; content: attr(data-label) ' '; margin: 0; }
   .positionen-liste.fest td.f-rabatt:empty { display: none; } .positionen-liste.fest td.f-rabatt:not(:empty)::before { display: inline; content: '−'; margin: 0; } .positionen-liste.fest td.f-rabatt:not(:empty)::after { content: ' %'; }
 }
+
+/* Check-in: Bereiche der Durchsicht und Warnleuchten zum Aufklappen */
+.pruef-titel { display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-height: 48px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pruef-titel::before { content: '▸'; content: '▸' / ''; width: 16px; font-size: 1.5rem; line-height: 1; color: var(--muted); } .pruef-titel[aria-expanded='true']::before { content: '▾'; content: '▾' / ''; }
+.pruef-titel:disabled { cursor: default; } .pruef-titel:disabled::before { display: none; }
+.pruef-kopf { margin: 6px 0; } .pruef-titel.leuchten { width: 100%; margin-top: 10px; }
+@media (max-width: 600px) { .halle .rundum-feld .leer { display: none; } }
