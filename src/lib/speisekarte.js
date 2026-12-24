@@ -14,6 +14,11 @@ export const VORLAGE = [
 ]
 /** Was von den Vorschlägen noch fehlt: weder Nummer noch Name schon vergeben */
 export const fehlende = (pakete) => VORLAGE.filter(([nr, , name]) => !pakete.some((p) => p.nr === nr || p.name.trim().toLowerCase() === name.toLowerCase()))
+/** Gibt es Kleinigkeiten auf der Karte, steht aber keine davon im Auftrag? */
+export function ohneZusatz(pakete, positionen) {
+  const namen = pakete.filter((p) => p.gruppe !== 'arbeit').map((p) => p.name.trim().toLowerCase())
+  return namen.length > 0 && !(positionen || []).some((p) => namen.includes((p.bezeichnung || '').trim().toLowerCase()))
+}
 export function freieNummer(pakete, gruppe) {
   const belegt = new Set(pakete.map((p) => p.nr))
   let n = GRUPPEN.find((g) => g[0] === gruppe)?.[2] || 1

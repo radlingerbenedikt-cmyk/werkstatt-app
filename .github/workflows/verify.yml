@@ -1,5 +1,9 @@
 name: Werkstatt-App checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']   # nicht auch noch für jeden Rückkehrpunkt (Tag), derselbe Stand ist auf main schon geprüft
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

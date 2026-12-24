@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 489 – Erinnerung an Kleinigkeiten beim Fertigmelden
+- `ZusatzHinweis`: Auftrag fertig, aber nichts aus „Erschwerter Aufwand“ oder „Kleinigkeiten“ aufgeschrieben → Hinweis mit „Nachtragen“ und „Nein, passt“ (gemerkt bis zum Schließen des Fensters). Büro und Halle. Hält Rechnung und Übergabe nicht auf.
+
 ## Stand 488 – Scannen in der Halle versteht Bühne und Speisekarte
 - „Scannen“ in der Halle: Aufkleber der Bühne öffnet das Auto dort, Nummern gehen an das aktuelle Auto. Im Hallen-Auftrag nimmt „Teil oder Arbeit scannen“ auch Kartennummern (`S-12`).
 - `NACHTPLAN.md`: Regeln, offene Schritte und Rückkehrpunkte (`stand-NNN` als git-Tag).

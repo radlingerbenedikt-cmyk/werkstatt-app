@@ -3,6 +3,7 @@ import { supabase, q } from './supabase'
 import { Btn, Card, useLoad } from './ui'
 import { mitCache } from './lib/offline'
 import { useScan } from './ScanAnbieter'
+import { ohneZusatz } from './lib/speisekarte'
 
 export const karteLaden = () => mitCache('speisekarte', async () => ({ l: await q(supabase.from('paket').select('id, nr, name, gruppe').eq('aktiv', true).not('nr', 'is', null).order('nr')) })).then((d) => d.l)
 
@@ -22,5 +23,21 @@ export default function ZusatzKarte({ auftrag }) {
         {l.length > 6 && <Btn onClick={() => setAlle(!alle)}>{alle ? 'Weniger' : `Alle ${l.length} zeigen`}</Btn>}
       </div>
     </Card>
+  )
+}
+
+/** Fertig gemeldet, aber keine Kleinigkeit aufgeschrieben: einmal daran erinnern. Hält nichts auf */
+export function ZusatzHinweis({ auftrag, positionen, onZeigen }) {
+  const merk = `zusatz-${auftrag.id}`
+  const [weg, setWeg] = useState(() => { try { return !!sessionStorage.getItem(merk) } catch { return false } })
+  const state = useLoad(karteLaden, [])
+  if (weg || auftrag.status !== 'fertig' || !ohneZusatz(state.data || [], positionen)) return null
+  const nichts = () => { try { sessionStorage.setItem(merk, '1') } catch { /* dann eben nur jetzt */ } setWeg(true) }
+  const zeigen = () => { onZeigen?.(); setTimeout(() => document.querySelector('.zusatz-karte')?.scrollIntoView({ block: 'center' }), 50) }
+  return (
+    <div className="hinweis zusatz-hinweis" role="status">
+      <span><b>War noch was?</b> Es ist noch keine Kleinigkeit und kein Mehraufwand aufgeschrieben.</span>
+      <span className="actions"><Btn onClick={zeigen}>Nachtragen</Btn><Btn onClick={nichts}>Nein, passt</Btn></span>
+    </div>
   )
 }

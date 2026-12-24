@@ -83,3 +83,18 @@ test('Halle: Bühnen-Aufkleber öffnet das Auto, Nummer von der Karte landet im 
   await code.fill('S-70'); await code.press('Enter')
   await expect(page.locator('.pos-zeile', { hasText: 'Wasserablauf gereinigt' })).toHaveCount(1)
 })
+
+test('Fertig gemeldet ohne Kleinigkeit: Hinweis erscheint, verschwindet nach dem Nachtragen und hält nichts auf', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.locator('.ticket-karte', { hasText: 'RO-MM 123' }).click()
+  const hinweis = page.locator('.zusatz-hinweis')
+  await expect(page.locator('.zusatz-karte')).toBeVisible()
+  await expect(hinweis).toHaveCount(0)
+  await page.getByRole('button', { name: '✔ Fertig' }).first().click()
+  await expect(hinweis).toContainText('War noch was?')
+  await expect(page.getByRole('button', { name: 'Rechnung erstellen' }).first()).toBeEnabled()
+  await hinweis.getByRole('button', { name: 'Nachtragen' }).click()
+  await page.locator('.zusatz-karte').getByRole('button', { name: /Radschraube fest/ }).click()
+  await expect(hinweis).toHaveCount(0)
+})

@@ -22,7 +22,7 @@ import { FotoKarte, FreigabeKarte, KONTAKT, NachrichtModal, anredeKurz } from '.
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
-import ZusatzKarte from '../ZusatzKarte'
+import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
 import { useGebucht } from '../ScanAnbieter'
 import AuftragsTafel from '../AuftragsTafel'
 import AngebotKarte from '../Angebot'
@@ -263,6 +263,7 @@ export function AuftragDetail() {
         </WeitereAktionen>
       </>}>
       <AblaufLeiste weg={weg} />
+      <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
       <div className="auftrag-kurz">
         <div><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz="Ohne Fahrzeug" /> <span>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}</span></div>
         <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a>{(a.kunde.mobil || a.kunde.telefon) && <a className="btn small" href={`tel:${(a.kunde.mobil || a.kunde.telefon).replace(/[^0-9+]/g, '')}`}>Anrufen</a>}</div>

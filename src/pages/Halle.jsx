@@ -23,7 +23,7 @@ import ChatThread from '../ChatThread'
 import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
-import ZusatzKarte from '../ZusatzKarte'
+import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
 import { useGebucht, useScan } from '../ScanAnbieter'
 import { autoFinden, codeLesen } from '../lib/speisekarte'
 import { DurchsichtKarte } from '../Durchsicht'
@@ -289,6 +289,7 @@ export function HalleAuftrag() {
         </div>
       </div>
 
+      <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} />
       {offen && (
         <div className="halle-knoepfe">
           {a.status === 'angenommen' && <Btn className="gross primary" onClick={() => status('in_arbeit')} disabled={busy}>▶ Arbeit beginnen</Btn>}

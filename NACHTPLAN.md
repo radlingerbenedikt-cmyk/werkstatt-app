@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Beim Fertigmelden an nicht aufgeschriebene Kleinigkeiten erinnern (nur Hinweis, blockiert nicht)
 - [ ] Leitstand: Autos wie im Bühnenplan sichtbar ziehen
 - [ ] Preise in den Positionen einheitlich mit zwei Nachkommastellen anzeigen
 - [ ] Terminplan und Tafel mit der Tastatur bedienbar (Karte anheben, verschieben, ablegen)
@@ -36,3 +35,4 @@
 | `stand-486` | Bühnenplan, Ziehen mit Uhrzeit, EK-Preise, Auftrag am Handy |
 | `stand-487` | Speisekarte und Scannen |
 | `stand-488` | Scannen in der Halle versteht Bühnen-Aufkleber und Kartennummern |
+| `stand-489` | Erinnerung an Kleinigkeiten beim Fertigmelden |

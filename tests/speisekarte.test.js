@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { VORLAGE, aktuellesAuto, autoFinden, buehnenCode, codeLesen, fehlende, freieNummer, scannerErkennung } from '../src/lib/speisekarte.js'
+import { VORLAGE, aktuellesAuto, autoFinden, buehnenCode, codeLesen, fehlende, freieNummer, ohneZusatz, scannerErkennung } from '../src/lib/speisekarte.js'
 import { code128 } from '../src/lib/code128.js'
 import { speisekartePdf } from '../src/lib/speisekarte-pdf.js'
 const { BitArray, Code128Reader } = createRequire(import.meta.url)('@zxing/library')
@@ -53,4 +53,10 @@ test('Vorlage: Nummern eindeutig, fehlende und freie Nummern', async () => {
   const pdf = await speisekartePdf({ pakete: VORLAGE.map(([nr, gruppe, name]) => ({ nr, gruppe, name })), buehnen: [{ id: '1a2b3c4d-0', name: 'Bühne 1' }], artikel: [{ artikelnr: 'Ö1', bezeichnung: 'geht nicht' }] })
   assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-')
   await assert.rejects(speisekartePdf({}), /Nichts zum Drucken/)
+})
+test('Erinnerung nur, wenn keine Kleinigkeit im Auftrag steht', () => {
+  const karte = [{ gruppe: 'arbeit', name: 'Ölwechsel' }, { gruppe: 'kleinigkeit', name: 'Wasserablauf gereinigt' }]
+  assert.equal(ohneZusatz(karte, [{ bezeichnung: 'Ölwechsel' }]), true)
+  assert.equal(ohneZusatz(karte, [{ bezeichnung: ' wasserablauf gereinigt' }]), false)
+  assert.equal(ohneZusatz([karte[0]], []), false); assert.equal(ohneZusatz(karte, null), true)
 })
