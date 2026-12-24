@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Suche: findet Kennzeichen mit und ohne Leerzeichen, Umlaute, Telefonnummern in jeder Schreibweise
 - [ ] Drucken: Auftrag, Rechnung, Etiketten und Listen auf A4 ansehen, nichts abgeschnitten
 - [ ] Auswertungen am Monats- und Jahreswechsel: jede Rechnung zählt genau einmal im richtigen Monat
 
@@ -68,3 +67,4 @@
 | `stand-523` | Zurück-Taste schließt zuerst das offene Fenster |
 | `stand-524` | Zwei Geräte gleichzeitig: Rückfrage statt stillem Überschreiben, in allen Formularen |
 | `stand-525` | Planungsrechner von Hand nachgerechnet, Aufrunden berichtigt |
+| `stand-526` | Suche findet Kennzeichen, Umlaute und Telefonnummern in jeder Schreibweise |

@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 526 – Eine Suche, jede Schreibweise
+- `src/lib/suchtext.js` gilt für alle Suchfelder: `passt(suchtext, felder)` in Listen, `sucheIn(...)` für Abfragen. Neue Suchfelder bitte damit bauen.
+- Kennzeichen, Artikel- und Belegnummern mit und ohne Trennzeichen, Müller = Mueller, Telefon mit 0, +49 oder 0049, mehrere Wörter in beliebiger Reihenfolge („Huber Rosenheim“).
+- Abfragen holen grob bis zu 200 Treffer, `passt` prüft danach genau. Datenbank unverändert.
+
 ## Stand 525 – Planungsrechner nachgerechnet
 - 17 Beispiele von Hand gerechnet und als Test festgehalten (`tests/nachgerechnet.test.js`); alle Formeln stimmten.
 - Fehler gefunden: Ging eine Teilung genau auf, zählten Break-even, Personal- und Platzbedarf manchmal eins zu viel. `aufrunden` (src/lib/aufrunden.js) statt `Math.ceil`, auch bei Restziel-Stunden und Wartungsdatum.

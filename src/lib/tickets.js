@@ -1,3 +1,4 @@
+import { passt } from './suchtext.js'
 export const T_STATUS = { neu: ['Neu', 'orange'], in_arbeit: ['In Arbeit', 'blau'], wartet: ['Wartet', 'gelb'], erledigt: ['Erledigt', 'gruen'] }
 export const T_ART = { aufgabe: 'Aufgabe', anfrage: 'Kundenanfrage', reklamation: 'Reklamation', betrieb: 'Werkstatt und Geräte', app: 'App und Technik' }
 export const T_PRIO = { dringend: ['Dringend', 'rot'], hoch: ['Hoch', 'gelb'], normal: ['Normal', 'grau'], niedrig: ['Niedrig', 'grau'] }
@@ -13,9 +14,8 @@ export function sortiert(l) {
     : RANG.indexOf(a.prioritaet) - RANG.indexOf(b.prioritaet) || (a.faellig || '9999').localeCompare(b.faellig || '9999') || a.nr - b.nr)
 }
 export function filtern(l, { text = '', wer = '', ich = '' } = {}) {
-  const s = text.trim().toLowerCase()
   return l.filter((t) => (!wer || (wer === 'mir' ? t.zustaendig === ich : !t.zustaendig))
-    && (!s || [ticketNr(t), t.titel, t.beschreibung, t.zustaendig, t.kunde?.anzeigename, t.auftrag?.auftragsnr].some((x) => (x || '').toLowerCase().includes(s))))
+    && passt(text, [ticketNr(t), t.titel, t.beschreibung, t.zustaendig, t.kunde?.anzeigename, t.auftrag?.auftragsnr]))
 }
 /** Verweis zum Anlegen aus Chat, Kunde oder Auftrag */
 export const neuesTicket = (o) => `/tickets?${new URLSearchParams({ neu: '1', ...Object.fromEntries(Object.entries(o).filter(([, v]) => v)) })}`

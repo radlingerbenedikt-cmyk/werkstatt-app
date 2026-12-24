@@ -6,6 +6,7 @@ import { supabase, q, rpc } from '../supabase'
 import { Badge, Btn, Card, Loading, Page, useAction, useLoad, MehrZeigen } from '../ui'
 import { datum, eur } from '../lib/format'
 import { mengeLesen, mengeSchritt, mengeText, startmenge } from '../lib/teilemenge'
+import { passt } from '../lib/suchtext'
 
 /**
  * Teile aus Lieferscheinen/Rechnungen, die noch keinem Auftrag zugeordnet sind (Migration 058),
@@ -40,12 +41,10 @@ export default function TeileZuordnen() {
 
   const d = state.data
   const teile = useMemo(() => {
-    const s = suche.trim().toLowerCase()
-    return (d?.teile || []).filter((t) => !s || [t.bezeichnung, t.artikelnr, t.fin, t.lieferant, t.beleg_nr].some((x) => (x || '').toLowerCase().includes(s)))
+    return (d?.teile || []).filter((t) => passt(suche, [t.bezeichnung, t.artikelnr, t.fin, t.lieferant, t.beleg_nr]))
   }, [d, suche])
   const auftraege = useMemo(() => {
-    const s = sucheA.trim().toLowerCase()
-    return (d?.auftraege || []).filter((a) => !s || [a.auftragsnr, a.kundenwunsch, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.fahrzeug?.marke, a.fahrzeug?.modell].some((x) => (x || '').toLowerCase().includes(s)))
+    return (d?.auftraege || []).filter((a) => passt(sucheA, [a.auftragsnr, a.kundenwunsch, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.fahrzeug?.marke, a.fahrzeug?.modell]))
   }, [d, sucheA])
   const teil = (id) => d?.teile.find((t) => t.position_id === id)
   const aktiv = teil(gewaehlt)

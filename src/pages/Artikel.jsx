@@ -10,6 +10,7 @@ import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
 import Lagercontrolling from './Lagercontrolling'
 import { useAendern } from '../useAendern'
+import { passt } from '../lib/suchtext'
 
 const FELDER = ['artikelnr', 'bezeichnung', 'kategorie', 'einheit', 'hersteller', 'herstellernr', 'ean', 'lieferant_id',
   'ek_netto', 'vk_netto', 'ust_satz', 'austauschteil', 'pfand_netto', 'mindestbestand', 'lagerplatz', 'reifen_dimension', 'reifen_saison', 'reifen_li_si',
@@ -40,10 +41,9 @@ export default function Artikel() {
   const [controlling, setControlling] = useState(false)
   const lh = useLoad(() => q(supabase.from('v_ladenhueter').select('*').order('lagerwert_ek', { ascending: false })).catch(() => []), [])
 
-  const t = term.toLowerCase()
   const rows = (state.data || []).filter((a) =>
     (!kat || a.kategorie === kat) && (!nurNach || a.nachbestellen) && (!nurAktiv || a.aktiv) &&
-    (!t || [a.bezeichnung, a.artikelnr, a.herstellernr, a.ean, a.reifen_dimension, a.lagerplatz].some((x) => x?.toLowerCase().includes(t))))
+    passt(term, [a.bezeichnung, a.artikelnr, a.herstellernr, a.ean, a.reifen_dimension, a.lagerplatz]))
 
   const lagerwert = (state.data || []).reduce((s, a) => s + Number(a.lagerwert_ek || 0), 0)
   const nachbestellen = (state.data || []).filter((a) => a.nachbestellen).length

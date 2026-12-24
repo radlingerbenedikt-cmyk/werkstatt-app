@@ -6,25 +6,25 @@ import { useFokus } from './useFokus'
 import { useZurueck } from './useZurueck'
 import { datum, eur } from './lib/format'
 import { mitLuecken } from './lib/ladefehler'
+import { sucheArtikel, sucheFahrzeuge, sucheKunden } from './lib/daten'
+import { GROB, kern, passt, sauber, sucheIn } from './lib/suchtext'
 
 /**
  * Globale Suche (Strg+K oder /): Kunden, Kennzeichen/FIN, Aufträge, Rechnungen, Artikel.
  * Pfeiltasten + Enter, Esc schließt.
  */
-const sauber = (t) => t.replace(/[,()*%\\]/g, ' ').trim()
-const kzMuster = (t) => '%' + t.replace(/[\s-]+/g, '').split('').join('%') + '%'
 
 async function suchen(t) {
   const s = sauber(t)
   if (s.length < 2) return { liste: [], fehlt: [] }
   const [holen, fehlt] = mitLuecken()
-  const wie = `%${s}%`
+  const nr = (l, feld) => l.filter((x) => passt(s, [x[feld]])).slice(0, 4)
   const [kunden, fahrzeuge, auftraege, rechnungen, artikel] = await Promise.all([
-    holen(q(supabase.from('kunde').select('id, anzeigename, kundennr, ort, mobil, telefon').or(`anzeigename.ilike.${wie},kundennr.ilike.${wie},mobil.ilike.${wie},telefon.ilike.${wie},email.ilike.${wie}`).eq('aktiv', true).limit(6)), [], 'Kunden'),
-    s.length >= 3 ? holen(q(supabase.from('fahrzeug').select('id, kennzeichen, marke, modell, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.${kzMuster(s)},fin.ilike.${wie}`).limit(6)), [], 'Fahrzeuge') : [],
-    /\d/.test(s) ? holen(q(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)').ilike('auftragsnr', wie).order('annahme_am', { ascending: false }).limit(4)), [], 'Aufträge') : [],
-    /\d/.test(s) ? holen(q(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot').ilike('rechnungsnr', wie).order('rechnungsdatum', { ascending: false }).limit(4)), [], 'Rechnungen') : [],
-    holen(q(supabase.from('artikel').select('id, artikelnr, bezeichnung, vk_netto, ek_netto').or(`bezeichnung.ilike.${wie},artikelnr.ilike.${wie},ean.eq.${s.replace(/\s/g, '')}`).eq('aktiv', true).limit(5)), [], 'Artikel'),
+    holen(sucheKunden(s, 6), [], 'Kunden'),
+    kern(s).length >= 3 ? holen(sucheFahrzeuge(s, { felder: 'id, kennzeichen, fin, marke, modell, kunde_id, kunde(anzeigename)', auchAlte: true, max: 6 }), [], 'Fahrzeuge') : [],
+    /\d/.test(s) ? holen(q(sucheIn(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)'), s, ['auftragsnr'], { nummern: ['auftragsnr'] }).order('annahme_am', { ascending: false }).limit(GROB)).then((l) => nr(l, 'auftragsnr')), [], 'Aufträge') : [],
+    /\d/.test(s) ? holen(q(sucheIn(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot'), s, ['rechnungsnr'], { nummern: ['rechnungsnr'] }).order('rechnungsdatum', { ascending: false }).limit(GROB)).then((l) => nr(l, 'rechnungsnr')), [], 'Rechnungen') : [],
+    holen(sucheArtikel(s).then((l) => l.slice(0, 5)), [], 'Artikel'),
   ])
   return { fehlt, liste: [
     ...fahrzeuge.map((f) => ({ key: 'f' + f.id, icon: 'auftrag', titel: f.kennzeichen, info: [f.marke, f.modell].filter(Boolean).join(' ') + (f.kunde ? ` · ${f.kunde.anzeigename}` : ''), gruppe: 'Fahrzeuge', ziel: `/kunden/${f.kunde_id}` })),

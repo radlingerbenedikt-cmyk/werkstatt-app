@@ -18,7 +18,7 @@ import MaintenancePro from './MaintenancePro'
 import Betriebsstoffe from './Betriebsstoffe'
 import Wartungsintervalle from './Wartungsintervalle'
 import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
-import { AUFTRAG_STATUS, sucheKunden } from '../lib/daten'
+import { AUFTRAG_STATUS, sucheFahrzeuge, sucheKunden } from '../lib/daten'
 import { darf } from '../lib/rechte'
 import { useAendern } from '../useAendern'
 
@@ -63,7 +63,7 @@ function KennzeichenSuche() {
     e.preventDefault()
     run(async () => {
       const t = kz.trim()
-      const r = await q(supabase.from('fahrzeug').select('id, kennzeichen, aktiv, kunde_id, kunde(anzeigename)').or(`kennzeichen.ilike.%${t}%,fin.ilike.%${t}%`).order('aktiv', { ascending: false }).limit(10))
+      const r = t ? await sucheFahrzeuge(t, { felder: 'id, kennzeichen, fin, aktiv, kunde_id, kunde(anzeigename)', auchAlte: true, max: 10 }) : []
       if (!r.length) throw new Error('Kein Fahrzeug gefunden')
       if (new Set(r.map((x) => x.kunde_id)).size > 1) return setListe(r)
       nav(`/kunden/${r[0].kunde_id}`)

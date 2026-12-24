@@ -1086,3 +1086,22 @@ test('E15 Zwei Geräte gleichzeitig: niemand überschreibt den anderen still', a
   expect((await s.sql(`select status from bestellung where id = '${B}'`))[0].status).toBe('storniert')
   await g.k.close()
 })
+
+test('E16 Suche: jede Schreibweise findet den Kunden', async ({ browser }) => {
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const [{ id: K }] = await s.sql("insert into kunde (vorname, nachname, ort, mobil, email) values ('Änne', 'Schüßler', 'Bruckmühl', '0171/555 66 77', 'aenne@example.org') returning id")
+  await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell) values ('${K}', 'RO-XY 987', 'Opel', 'Astra')`)
+  await p.keyboard.press('/')
+  const feld = p.getByLabel('Suchbegriff'), treffer = p.locator('.suche-treffer', { hasText: 'Schüßler' })
+  for (const w of ['schuessler', 'Schüßler Bruckmühl', '+49 171 5556677', '01715556677', 'aenne@example', 'roxy987', 'RO XY 987']) {
+    await feld.fill('zzzz'); await expect(p.getByText('Nichts gefunden.')).toBeVisible()
+    await feld.fill(w); await expect(treffer.first(), w).toBeVisible()
+  }
+  await p.keyboard.press('Escape')
+  await gehe(p, '/kunden'); await p.getByPlaceholder('Kennzeichen oder FIN').fill('roxy987')
+  await knopf(p, 'Fahrzeug suchen').click(); await expect(p).toHaveURL(new RegExp(K))
+  await gehe(p, '/checkin'); await p.getByRole('textbox').first().fill('0171 5556677')
+  await expect(p.getByText('RO-XY 987').first()).toBeVisible()
+  await g.k.close()
+})

@@ -19,6 +19,7 @@ import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
 import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
+import { passt } from '../lib/suchtext'
 
 function zahlstatus(r, storniert) {
   if (r.status === 'entwurf') return { label: 'Entwurf', color: 'gelb', key: 'entwurf' }
@@ -54,10 +55,10 @@ export default function Rechnungen() {
   }, [monat, max])
 
   const storniert = new Set((state.data || []).filter((r) => r.storno_von_id).map((r) => r.storno_von_id))
-  const t = term.toLowerCase()
+  const t = term.trim()
   const rows = (state.data || []).map((r) => ({ ...r, zs: zahlstatus(r, storniert.has(r.id)) }))
     .filter((r) => filter === 'alle' || r.zs.key === filter || (filter === 'offen' && r.zs.key === 'ueberfaellig'))
-    .filter((r) => !t || [r.rechnungsnr, r.kunde?.anzeigename, r.kunde?.kundennr].some((x) => x?.toLowerCase().includes(t)))
+    .filter((r) => passt(t, [r.rechnungsnr, r.kunde?.anzeigename, r.kunde?.kundennr]))
 
   const offenSumme = rows.reduce((s, r) => s + (r.zs.offen || 0), 0)
 

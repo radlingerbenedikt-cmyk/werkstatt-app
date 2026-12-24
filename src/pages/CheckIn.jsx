@@ -7,7 +7,7 @@ import { useFirma } from '../App'
 import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, isoDatum, num } from '../lib/format'
 import { pruefeSchein } from '../lib/fahrzeugschein'
-import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
+import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { TANK } from '../lib/annahme-werte'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
@@ -18,6 +18,7 @@ import { AngebotsListe, DurchsichtFelder, PiktoWahl, befundFotos, ladePreise, sa
 import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus } from '../lib/durchsicht'
 import { signatur } from '../MailVersand'
 import PdfViewer from '../PdfViewer'
+import { kern, passt } from '../lib/suchtext'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
@@ -110,9 +111,8 @@ export default function CheckIn() {
   }, [])
 
   const treffer = useMemo(() => {
-    const t = normKz(suche)
-    if (t.length < 2) return []
-    return (alle.data || []).filter((f) => normKz(f.kennzeichen).includes(t) || (f.fin || '').includes(t) || (f.kunde?.anzeigename || '').toUpperCase().includes(suche.trim().toUpperCase())).slice(0, 8)
+    if (kern(suche).length < 2) return []
+    return (alle.data || []).filter((f) => passt(suche, [f.kennzeichen, f.fin, f.kunde?.anzeigename, f.kunde?.mobil, f.kunde?.telefon])).slice(0, 8)
   }, [suche, alle.data])
 
   /** Fahrzeug wählen und Hinweise laden */

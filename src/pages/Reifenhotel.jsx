@@ -8,6 +8,7 @@ import ReifenAngebote from '../ReifenAngebote'
 import PdfViewer from '../PdfViewer'
 import { useFirma } from '../App'
 import { useAendern } from '../useAendern'
+import { passt } from '../lib/suchtext'
 
 const FELDER = ['kunde_id', 'fahrzeug_id', 'lagerplatz', 'saison', 'hersteller', 'profil', 'dimension', 'li_si', 'dot',
   'profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'mit_felge', 'felgen_info', 'runflat', 'rdks', 'zustand_notiz',
@@ -27,9 +28,8 @@ export default function Reifenhotel() {
     return q(s)
   }, [nurEingelagert])
 
-  const t = term.toLowerCase()
-  const rows = (state.data || []).filter((e) => !t || [e.einlagerungsnr, e.lagerplatz, e.kunde?.anzeigename, e.fahrzeug?.kennzeichen, e.dimension]
-    .some((x) => x?.toLowerCase().includes(t)))
+  const t = term.trim()
+  const rows = (state.data || []).filter((e) => passt(t, [e.einlagerungsnr, e.lagerplatz, e.kunde?.anzeigename, e.kunde?.telefon, e.kunde?.mobil, e.fahrzeug?.kennzeichen, e.dimension]))
   const eingelagert = (state.data || []).filter((e) => e.status === 'eingelagert')
   const abgefahren = eingelagert.filter((e) => minProfil(e) < (e.saison === 'winter' ? 4 : 3)).length
 

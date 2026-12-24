@@ -16,6 +16,7 @@ const bytesAus = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
 export const alsDatei = (p) => new File([bytesAus(p.inhalt_base64)], p.dateiname, { type: p.mime_typ || (/\.xml$/i.test(p.dateiname) ? 'application/xml' : 'application/pdf') })
 
 import { einordnen } from '../../supabase/functions/postfach-abrufen/einordnen.js'
+import { passt } from '../lib/suchtext'
 
 export default function Posteingang() {
   const nav = useNavigate()
@@ -132,7 +133,7 @@ export default function Posteingang() {
       <label className="field"><span>Belege suchen (geladene Liste)</span><input value={suche} onChange={e => setSuche(e.target.value)} placeholder="Absender, Betreff, Dateiname" /></label>
       <Card title={alle ? 'Alle Belege' : 'Neu'} actions={<label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} /><span>auch erledigte</span></label>}>
         <Loading state={state} />
-        <Table rows={state.data?.filter(p => [p.absender, p.betreff, p.dateiname].some(v => String(v || '').toLowerCase().includes(suche.trim().toLowerCase())))} empty="Keine neuen Belege 👍" cols={[
+        <Table rows={state.data?.filter(p => passt(suche, [p.absender, p.betreff, p.dateiname]))} empty="Keine neuen Belege 👍" cols={[
           { key: 'empfangen_am', label: 'Eingang', render: (p) => datumZeit(p.empfangen_am) },
           { key: 'absender', label: 'Von', render: (p) => <>{p.absender}<div className="muted" style={{ fontSize: '.8rem' }}>{p.betreff}</div></> },
           { key: 'dateiname', label: 'Anhang', render: (p) => <>{/\.xml$/i.test(p.dateiname) ? <Badge color="blau">E-Rechnung</Badge> : <Badge>PDF</Badge>} {p.dateiname}</> },

@@ -18,6 +18,7 @@ import { useAendern } from '../useAendern'
 import { clean, datum, eur, isoDatum, num, pick, sha256Hex } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ArtikelForm } from './Artikel'
+import { passt } from '../lib/suchtext'
 
 export default function Wareneingaenge() {
   const nav = useNavigate()
@@ -314,8 +315,7 @@ function ZuordnenModal({ position, rest, auftraege, onClose, onSaved }) {
   const [menge, setMenge] = useState(String(rest).replace('.', ','))
   const [suche, setSuche] = useState('')
   const [run, busy] = useAction()
-  const s = suche.trim().toLowerCase()
-  const liste = auftraege.filter((a) => !s || [a.fahrzeug?.kennzeichen, a.kunde?.anzeigename, a.auftragsnr, a.kundenwunsch].some((t) => (t || '').toLowerCase().includes(s)))
+  const liste = auftraege.filter((a) => passt(suche, [a.fahrzeug?.kennzeichen, a.kunde?.anzeigename, a.auftragsnr, a.kundenwunsch]))
   const waehlen = (a) => run(async () => {
     const m = zahlLesen(menge)
     if (!(m > 0)) throw new Error('Menge eintragen')

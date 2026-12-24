@@ -3,6 +3,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datum, eur } from '../lib/format'
 import { leseKontoauszug, vorschlaegeAusgang, vorschlaegeEingang, sichereZuordnungen } from '../lib/bankimport'
+import { passt } from '../lib/suchtext'
 
 async function laden(max) {
   const [umsaetze, offene, eingang, skonto] = await Promise.all([
@@ -33,10 +34,9 @@ export default function Bank() {
     const v = u.betrag > 0 ? vorschlaegeEingang(u, d.offene) : vorschlaegeAusgang(u, d.eingang)
     return { ...u, vorschlaege: v }
   })
-  const t = term.toLowerCase()
   const rows = mitVorschlag
     .filter((u) => filter === 'alle' || u.status === filter)
-    .filter((u) => !t || [u.gegenpartei, u.verwendungszweck, u.rechnung?.rechnungsnr, String(u.betrag)].some((x) => x?.toLowerCase().includes(t)))
+    .filter((u) => passt(term, [u.gegenpartei, u.verwendungszweck, u.rechnung?.rechnungsnr, String(u.betrag)]))
   const offen = mitVorschlag.filter((u) => u.status === 'offen')
   // „Sicher“ nur, wenn eindeutig: Umsatz hat genau einen sicheren Treffer UND diese Rechnung wird von keinem anderen Umsatz beansprucht
   const { sicher, mehrfach, key } = sichereZuordnungen(offen)
@@ -189,9 +189,8 @@ export default function Bank() {
 function WaehleModal({ umsatz, offene, eingang, onClose, onWahl }) {
   const [term, setTerm] = useState('')
   const eingang_ = umsatz.betrag > 0
-  const t = term.toLowerCase()
   const liste = (eingang_ ? offene : eingang)
-    .filter((x) => !t || [x.rechnungsnr, x.kunde, x.lieferant, x.rechnung_lieferant_nr, String(x.offen ?? x.beleg_brutto)].some((y) => y?.toLowerCase?.().includes(t)))
+    .filter((x) => passt(term, [x.rechnungsnr, x.kunde, x.lieferant, x.rechnung_lieferant_nr, String(x.offen ?? x.beleg_brutto)]))
   return (
     <Modal title={eingang_ ? 'Zahlungseingang einer Rechnung zuordnen' : 'Zahlungsausgang einer Lieferantenrechnung zuordnen'} onClose={onClose} wide>
       <p style={{ marginTop: 0 }}><b>{eur(umsatz.betrag)}</b> · {umsatz.gegenpartei} · <span className="muted">{umsatz.verwendungszweck}</span></p>

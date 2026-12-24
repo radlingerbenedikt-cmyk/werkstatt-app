@@ -32,6 +32,7 @@ import { ja, TANK } from '../lib/annahme-werte'
 import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
 import { useAendern } from '../useAendern'
+import { passt } from '../lib/suchtext'
 
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
@@ -53,8 +54,8 @@ export default function Auftraege() {
     return q(s)
   }, [filter, max])
 
-  const t = term.toLowerCase()
-  const alle = (state.data || []).filter((a) => !t || [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch].some((x) => x?.toLowerCase().includes(t)))
+  const t = term.trim()
+  const alle = (state.data || []).filter((a) => passt(t, [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch]))
   const rows = filter === 'offen' && gr ? alle.filter((a) => gruppe(a) === gr) : alle
   const summe = (a) => a.auftragsposition.reduce((s, p) => s + positionNetto(p), 0)
 
