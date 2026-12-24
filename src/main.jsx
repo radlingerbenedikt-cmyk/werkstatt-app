@@ -11,6 +11,7 @@ import Absturz, { fehlerBeobachten } from './Absturz'
 import './styles.css'
 import './skins.css'
 import './optik.css'
+import './altes-programm.css'
 import './lib/optik'
 
 fehlerBeobachten()

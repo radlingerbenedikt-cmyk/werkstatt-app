@@ -230,11 +230,11 @@ test('Handy mit großer Schrift: Schrift wächst mit, nichts ragt aus dem Bild o
   await page.goto('/')
   await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
   const grund = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
-  expect(await grund()).toBe(15)                                          // normale Einstellung: unverändert
+  expect(await grund()).toBe(14)                                          // normale Einstellung im Standarddesign
   await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important }' })   // breite Geräteschrift
   for (const px of [16, 21, 32]) {
     await schrift(px)
-    await expect.poll(grund).toBeCloseTo(px * 0.9375, 1)
+    await expect.poll(grund).toBeCloseTo(px * 0.875, 1)
     for (const h of ['/', '/halle', '/auftraege', '/plan', '/mahnwesen', '/checkin', '/mobil', '/bestellungen']) {
       await page.evaluate((x) => { location.hash = '#' + x }, h)
       await expect(page.locator('.laden')).toHaveCount(0)

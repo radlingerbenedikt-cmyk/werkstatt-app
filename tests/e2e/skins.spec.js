@@ -19,7 +19,7 @@ function schwaechsteLeistenschrift() {
     for (const grund of ['var(--bg)', 'var(--surface)', 'var(--text)']) {
       const probe = document.body.appendChild(document.createElement('i')); probe.style.color = grund
       const hinten = getComputedStyle(probe).color; probe.remove()
-      const flaeche = farbe(hinten, getComputedStyle(e.closest('.mobil-leiste')).backgroundColor), schrift = getComputedStyle(e).color
+      const flaeche = farbe(hinten, getComputedStyle(e.closest('.mobil-leiste')).backgroundColor, getComputedStyle(e).backgroundColor), schrift = getComputedStyle(e).color
       const [a, b] = [hell(farbe(schrift)), hell(flaeche)]
       werte.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
     }
@@ -30,10 +30,12 @@ function schwaechsteLeistenschrift() {
 for (const teil of [0, 1]) {
   test(`Skins lesbar, Teil ${teil + 1}`, async ({ page }) => {
     test.setTimeout(process.env.SKINS_ALLE ? 900000 : 300000)
+    // Fester Skin beim Start: Beim Standard stehen Farben direkt am <html> und würden alle anderen Skins überdecken
+    await page.addInitScript(() => localStorage.setItem('werkstatt-skin', 'orange'))
     await page.goto('/')
     await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
     // Breite Schrift wie auf manchen Android-Handys: Was damit passt, passt überall
-    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important } :root { font-family: Verdana, "DejaVu Sans", sans-serif !important }' })
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important } :root:not([data-skin=terminal]) { font-family: Verdana, "DejaVu Sans", sans-serif !important }' })
     const funde = {}
     for (const s of SEITEN.filter((_, i) => i % 2 === teil)) {
       await page.evaluate((h) => { location.hash = h }, '#' + s)

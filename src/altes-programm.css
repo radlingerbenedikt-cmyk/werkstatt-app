@@ -1,0 +1,140 @@
+/* =====================================================================
+   „Altes Programm“: schwarzer Bildschirm, grüne Schrift, eckige Kästen mit dem Titel im Rahmen.
+   Vorlage: Demo aus dem Chat „Werkstatt-App Frontend“ (~/effekte-demo/index.html). Nur Aussehen, keine Funktionen.
+   Farben rechnet src/lib/rohrfarbe.js, gesetzt werden sie in src/lib/theme.js. Vorgabe in skins.css.
+   Attribute an <html>: data-bunt (mehrfarbig), data-gross (große Schrift), data-roehre (Zeilen und Leuchten, nur dunkel).
+   ===================================================================== */
+:root[data-skin='terminal'] { --radius: 0px; --radius-s: 0px; --shadow-xs: none; --shadow-s: none; font-family: Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; font-size: 87.5%; line-height: 1.5; }
+:root[data-skin='terminal'][data-gross] { font-size: 100%; }
+:root[data-skin='terminal'] *:not(.punkt) { border-radius: 0!important; }
+:root[data-skin='terminal'] :is(.mono,.kz,h1,h2,h3,kbd) { font-family: inherit; }
+:root[data-skin='terminal'] .mono { font-size: inherit; }
+:root[data-skin='terminal'] :is(h1,h2,h3,b,strong,.btn,.link,.badge,.chip,.gesamt,th,.field,.side a,.start-knopf) { letter-spacing: 0; }
+:root[data-skin='terminal'] ::selection { background: var(--text); color: var(--bg); }
+/* Umgekehrt = ausgewählt oder Hauptsache, überall gleich */
+:root[data-skin='terminal'] :is(.btn.primary,.tabs button.aktiv,.chip.an,.chip.aktiv,.chip[aria-pressed=true],.theme-schalter button.an,.auftrag-reiter [aria-pressed=true],.suche-treffer.an,.modal-head,.nav-zahl,.ablauf li.jetzt,.halt-tipp) { background: var(--text); color: var(--bg); text-shadow: none; }
+:root[data-skin='terminal'] :is(.suche-treffer.an,.modal-head,.chip.an,.chip.aktiv,.chip[aria-pressed=true]) :is(small,span,b,.icon,h2,.link) { color: inherit; }
+:root[data-skin='terminal'] .btn.primary { border-color: var(--text); font-weight: 700; }
+@media (hover: hover) {
+  :root[data-skin='terminal'] .btn:not(.primary,.danger):hover:not(:disabled) { background: var(--text); color: var(--bg); border-color: var(--text); text-shadow: none; }
+  :root[data-skin='terminal'] .btn.primary:hover { background: var(--accent-hover); }
+  :root[data-skin='terminal'] .btn.danger:hover { background: var(--err-text); color: var(--bg); text-shadow: none; }
+  :root[data-skin='terminal'] tr.klick:hover td { background: var(--surface-3); }
+}
+:root[data-skin='terminal'] .btn,
+:root[data-skin='terminal'] .start-knopf { background: var(--surface-2); }
+:root[data-skin='terminal'] .btn.ghost { background: none; }
+:root[data-skin='terminal'] .btn.danger { background: var(--surface-2); }
+:root[data-skin='terminal'] :is(.btn,.chip,.link,.side a,.start-knopf,input,select,textarea,button,a):focus-visible { outline: 2px solid var(--hell); outline-offset: 2px; box-shadow: none; }
+/* Kasten mit Titel im Rahmen */
+:root[data-skin='terminal'] .card { position: relative; border-color: var(--line-strong); padding: 20px 16px 16px; margin-bottom: 26px; }
+:root[data-skin='terminal'] :is(.grid2,.grid3) { gap: 26px 18px; margin-bottom: 26px; }
+:root[data-skin='terminal'] :is(.grid2,.grid3)>.card,
+:root[data-skin='terminal'] .plan-layout>.card { margin-bottom: 0; }
+:root[data-skin='terminal'] .card>.card-head>h2 { position: absolute; top: 0; left: 10px; transform: translateY(-52%); max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; background: var(--bg); color: var(--hell); font-size: 1rem; font-weight: 700; line-height: 1.4; }
+:root[data-skin='terminal'] .card>.card-head { justify-content: flex-end; }
+:root[data-skin='terminal'] .card>.card-head:not(:has(button,a,input,.badge,p,small)) { margin: 0; }
+:root[data-skin='terminal'] h1 { color: var(--hell); font-size: 1.45rem; font-weight: 700; }
+:root[data-skin='terminal'] .kv { grid-template-columns: minmax(13ch,max-content) minmax(0,1fr); column-gap: 1ch; }
+:root[data-skin='terminal'] .kv dt { display: flex; align-items: baseline; gap: 1ch; }
+:root[data-skin='terminal'] .kv dt::after { content: ""; flex: 1; min-width: 1ch; height: 2px; background: radial-gradient(circle at 1px 1px,var(--line-strong) 1px,transparent 1.2px) 0 0/1ch 2px; }
+/* Tabellen, Felder, Marken */
+:root[data-skin='terminal'] th { border-bottom: 1px dashed var(--line-strong); color: var(--muted); text-transform: none; font-size: .86rem; font-weight: 400; }
+:root[data-skin='terminal'] td { border-bottom: 1px dashed var(--line); }
+:root[data-skin='terminal'] :is(input,select,textarea) { caret-shape: block; caret-color: var(--text); }
+:root[data-skin='terminal'] .field { font-weight: 400; }
+:root[data-skin='terminal'] :is(input[type=checkbox],input[type=radio]) { accent-color: var(--text); }
+:root[data-skin='terminal'] .badge { border-width: 1px; font-weight: 700; font-size: .82rem; }
+:root[data-skin='terminal'] .badge.orange { border-color: var(--text); background: none; color: var(--text); }
+:root[data-skin='terminal'] .badge.grau { border-color: var(--line-strong); background: none; }
+/* Einfarbig: der Zustand steckt in der Form statt in der Farbe */
+:root[data-skin='terminal']:not([data-bunt]) .badge.rot { background: var(--text); color: var(--bg); text-shadow: none; }
+:root[data-skin='terminal']:not([data-bunt]) .badge.gelb { border-style: dashed; border-color: var(--text); }
+:root[data-skin='terminal']:not([data-bunt]) .badge.blau { border-style: dotted; border-color: var(--text); }
+:root[data-skin='terminal'] .kz { border: 1px solid var(--hell); background: none; color: var(--hell); font-weight: 700; padding: 0 1ch; letter-spacing: 0; font-size: 1rem; }
+:root[data-skin='terminal'] .gesamt { color: var(--betrag); border-top: 3px double var(--text); }
+:root[data-skin='terminal'] .f-betrag b { color: var(--betrag); }
+:root[data-skin='terminal'] .ablauf ol { gap: 0; }
+:root[data-skin='terminal'] .ablauf li { border: 1px solid var(--line-strong); border-left-width: 0; padding: 5px 1ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-skin='terminal'] .ablauf li:first-child { border-left-width: 1px; }
+:root[data-skin='terminal'] .ablauf li.erledigt::before { content: "✓ " / ""; }
+:root[data-skin='terminal'] :is(.tabs,.theme-schalter) { border: 1px solid var(--line-strong); background: var(--surface); padding: 0; }
+:root[data-skin='terminal'] .toast { background: var(--text)!important; color: var(--bg); text-shadow: none; border: 0; font-weight: 700; }
+:root[data-skin='terminal'] .toast button { color: inherit; }
+:root[data-skin='terminal'][data-bunt] .toast.err { background: var(--err-text)!important; }
+/* Menü: reine Textliste */
+:root[data-skin='terminal'] .side { border-right: 1px solid var(--line-strong); }
+:root[data-skin='terminal'] .side a { padding-block: 6px; }
+:root[data-skin='terminal'] .side .gruppe { color: var(--side-text); text-transform: none; font-size: .86rem; font-weight: 400; border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 10px; }
+:root[data-skin='terminal'] .side a.active:not(.brand) { background: var(--text); color: var(--bg); text-shadow: none; box-shadow: none!important; }
+:root[data-skin='terminal'] .side a.active:not(.brand) :is(.icon,.nav-zahl) { color: inherit; }
+:root[data-skin='terminal'] .side a.active .nav-zahl { outline: 1px solid var(--bg); }
+:root[data-skin='terminal'] .side .theme-schalter button.an { background: var(--text); color: var(--bg); }
+@media (min-width: 801px) {
+  :root[data-skin='terminal'] .side a:not(.brand)>.icon { display: none; }
+}
+/* Terminplan */
+:root[data-skin='terminal'] .plan-block,
+:root[data-skin='terminal'] .plan-karte { background: var(--surface-3); border: 1px solid var(--line-strong); border-left: 4px solid var(--info-line); }
+:root[data-skin='terminal'] .plan-spalte.anfragen { background: none; }
+/* Fenster */
+:root[data-skin='terminal'] :is(.modal,.suche-box) { border: 3px double var(--text); }
+:root[data-skin='terminal'] .modal-head { border: 0; padding: 8px 16px; }
+:root[data-skin='terminal'] .modal-head h2 { font-size: 1.05rem; }
+/* Bildröhre: feine Zeilen und leichtes Leuchten, nur nachts */
+:root[data-skin='terminal'][data-roehre][data-theme='dark'] body { text-shadow: 0 0 7px color-mix(in srgb,currentColor 32%,transparent); }
+:root[data-skin='terminal'][data-roehre][data-theme='dark'] body::after { content: ""; position: fixed; inset: 0; z-index: 190; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px,#0000001c 2px 4px); }
+:root[data-skin='terminal'][data-roehre][data-theme='dark'] :is(input,select,textarea,button) { text-shadow: inherit; }
+:root[data-skin='terminal'][data-roehre][data-theme='dark'] :is(.btn.primary,.tabs button.aktiv,.theme-schalter button.an,.chip.an,.chip.aktiv,.chip[aria-pressed=true],.suche-treffer.an,.modal-head,.modal-head *,.toast,.toast *,.nav-zahl,.side a.active:not(.brand),.ablauf li.jetzt,.halt-tipp,.auftrag-reiter [aria-pressed=true]) { text-shadow: none; }
+@media (max-width: 800px) {
+  :root[data-skin='terminal'] { font-size: 87.5%; }
+  :root[data-skin='terminal'][data-gross] { font-size: 97%; }
+  :root[data-skin='terminal'] :is(input,select,textarea) { font-size: max(16px,1rem); }
+  :root[data-skin='terminal'] .ablauf li { padding: 5px 3px; font-size: .78rem; text-align: center; }
+  :root[data-skin='terminal'] .ablauf li.erledigt::before { content: none; }
+  :root[data-skin='terminal'] .mobil-leiste a.active,
+  :root[data-skin='terminal'] .mobil-leiste button.active { background: var(--text); color: var(--bg); text-shadow: none; }
+  :root[data-skin='terminal'] .mobil-leiste :is(.active) * { color: inherit; }
+}
+/* Auswahl in den Einstellungen */
+:root[data-skin='terminal'] .skin-wahl label.an { border-color: var(--text); }
+/* Feinschliff */
+:root[data-skin='terminal'] .side .brand { font-size: .92rem; }
+:root[data-skin='terminal'] .suche-feld input:focus-visible { outline: 0; }
+:root[data-skin='terminal'] .badge.blau { border-style: solid!important; border-color: var(--info-line)!important; }
+@media (min-width: 801px) {
+  :root[data-skin='terminal'] .card>.card-head:has(+p):has(button) { float: right; margin: 0 0 6px 16px; max-width: 60%; }
+  :root[data-skin='terminal'] .card:has(>.card-head+p)::after { content: ""; display: block; clear: both; }
+  :root[data-skin='terminal'] .card>.card-head:has(button)+p { padding-top: 8px; }
+}
+:root[data-skin='terminal'] input:is([type=checkbox]:not([role=switch]),[type=radio]) { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; min-height: 20px; padding: 0; margin: 0; display: inline-grid; place-items: center; border: 1px solid var(--text); background: var(--input-bg); cursor: pointer; }
+:root[data-skin='terminal'] input:is([type=checkbox]:not([role=switch]),[type=radio]):checked::before { content: ""; width: 12px; height: 12px; background: var(--text); }
+@media (max-width: 760px) {
+  :root[data-skin='terminal'] .karten td { border: 0!important; }
+  :root[data-skin='terminal'] .karten tr { border-bottom: 1px dashed var(--line-strong); }
+}
+/* ---------- An die App angepasst ---------- */
+/* Einfarbig heben sich Reste vom Hintergrund kaum ab: Fenster fast deckend, Glas nur als Hauch */
+:root[data-skin='terminal'][data-glas] :is(.modal, .suche-box)::before { background: color-mix(in srgb, var(--surface) 96%, transparent); }
+/* Kein gleitender Balken: Läge er daneben, stünde dunkle Schrift auf dunklem Grund. Der gewählte Punkt ist selbst gefüllt */
+:root[data-skin='terminal'][data-fx] .side .fx-marke.da { display: none; }
+:root[data-skin='terminal'][data-fx] .side:has(.fx-marke.da) a.active:not(.brand) { background: var(--text); }
+:root[data-skin='terminal'] .side a.active:not(.brand) .nav-zahl { background: var(--bg); color: var(--text); outline: 0; }
+:root[data-skin='terminal'][data-tiefe] .fx-neigt { box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--text) 42%, transparent); background: var(--surface-2); }
+:root[data-skin='terminal'] .tasten { background: var(--bg); }
+:root[data-skin='terminal'] .tasten > :is(:hover, [aria-current], .gedrueckt) { background: var(--text); color: var(--bg); border-color: var(--text); text-shadow: none; }
+:root[data-skin='terminal'] .tasten kbd { text-shadow: none; }
+:root[data-skin='terminal'] .tasten > :is(:hover, [aria-current], .gedrueckt) kbd { background: var(--bg); color: var(--text); }
+:root[data-skin='terminal'] .optik-schalter input { width: 24px; height: 24px; }
+/* Die feste Zeichenbreite macht lange Auswahltexte breiter als ein Handy */
+:root[data-skin='terminal'] label > select { max-width: 100%; }
+/* Auswahl der Farbe in den Einstellungen */
+.btn.rohr { gap: 8px; }
+.btn.rohr i { width: 16px; height: 16px; border: 1px solid var(--line-strong); }
+.btn.rohr input { width: 44px; height: 30px; min-height: 30px; padding: 2px; cursor: pointer; }
+.rohr-probe { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+@media print {
+  :root[data-skin='terminal'] { --hell: #111 !important; --betrag: #111 !important; --accent: #111 !important; --on-accent: #fff !important; font-family: Arial, sans-serif; }
+  :root[data-skin='terminal'] body { text-shadow: none !important; }
+  :root[data-skin='terminal'] body::after { display: none !important; }
+}

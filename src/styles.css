@@ -738,6 +738,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .leitstand-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
 .leitstand-stats strong { display:block; font-size:1.35rem; }
 .leitstand .btn, .leitstand select { min-height:44px; max-width:100%; }
+.leitstand label { min-width:0; max-width:100%; }
 .leitstand .halle-karte { margin-top:10px; min-width:0; }
 @media(min-width:800px){ .leitstand-stats { grid-template-columns:repeat(5,minmax(0,1fr)); } }
 

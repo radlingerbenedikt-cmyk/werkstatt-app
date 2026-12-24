@@ -3,11 +3,11 @@ export const FIRMA_STANDARD = '#7a4fb5'
 export const farbeGueltig = (f) => (/^#[0-9a-f]{6}$/i.test(f || '') ? f.toLowerCase() : FIRMA_STANDARD)
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
-const mische = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t))
+export const mische = (a, b, t) => hex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t))
 const helligkeit = (h) => { const [r, g, b] = rgb(h).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 export const kontrast = (a, b) => { const x = helligkeit(a), y = helligkeit(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
 /** Farbe so weit Richtung „zu“ schieben, bis sie auf allen Untergründen genug Kontrast hat */
-const bis = (f, zu, gegen, k) => { let t = 0, c = f; while (gegen.some((g) => kontrast(c, g) < k) && t < 1) c = mische(f, zu, t = Math.min(1, t + 0.02)); return c }
+export const bis = (f, zu, gegen, k) => { let t = 0, c = f; while (gegen.some((g) => kontrast(c, g) < k) && t < 1) c = mische(f, zu, t = Math.min(1, t + 0.02)); return c }
 
 export function firmenToene(farbe) {
   const f = farbeGueltig(farbe), w = '#ffffff', n = '#000000'

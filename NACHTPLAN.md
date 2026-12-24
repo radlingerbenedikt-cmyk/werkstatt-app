@@ -90,3 +90,4 @@
 | `stand-542` | Fenster fragen nach, bevor Getipptes verloren geht |
 | `stand-543` | Vertippte Zahlen löschen nichts mehr, DATEV und Online-Buchung behalten Angefangenes |
 | `stand-544` | Selbst speichernde Felder: Fehler bleibt sichtbar, Zurück-Taste verliert nichts |
+| `stand-545` | Design „Altes Programm“ aus der Demo, neuer Standard, Kundenseiten bleiben schlicht |

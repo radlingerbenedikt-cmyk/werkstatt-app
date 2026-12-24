@@ -8,8 +8,8 @@
     <script>
       // Darstellung vor dem ersten Zeichnen setzen (kein helles Aufblitzen im Dunkelmodus)
       try {
-        var e = document.documentElement, t = localStorage.getItem('werkstatt-theme'), s = localStorage.getItem('werkstatt-skin') || 'nachtschicht'
-        var d = ['carbon'].includes(s) || t === 'dunkel' || (t !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var e = document.documentElement, t = localStorage.getItem('werkstatt-theme'), s = localStorage.getItem('werkstatt-skin') || (/^#\/(freigabe|portal|termin|impressum|widerruf|datenschutz-hinweis)(\/|\?|$)/.test(location.hash) ? 'nachtschicht' : 'terminal')
+        var d = ['carbon'].includes(s) || t === 'dunkel' || (t === null && s === 'terminal') || (t !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)
         e.setAttribute('data-theme', d ? 'dark' : 'light')
         if (s !== 'orange') e.setAttribute('data-skin', s)
       } catch (e) {}

@@ -1,7 +1,8 @@
 // Die wählbaren Skins. Farben und Formen stehen in src/skins.css, hier nur Name, Text und die Farben für die Vorschau.
 // nurDunkel: Dieser Skin hat keine helle Fassung (die Liste steht für den ersten Aufbau auch in index.html).
 export const SKINS = [
-  { key: 'nachtschicht', name: 'Nachtschicht', text: 'Petrol und Türkis, der Standard', leiste: '#0b2a33', grund: '#eaf3f4', akzent: '#0b7a72' },
+  { key: 'terminal', name: 'Altes Programm', text: 'Grüne Schrift auf Schwarz, der Standard', leiste: '#eff2f0', grund: '#f5f7f5', akzent: '#194729' },
+  { key: 'nachtschicht', name: 'Nachtschicht', text: 'Petrol und Türkis', leiste: '#0b2a33', grund: '#eaf3f4', akzent: '#0b7a72' },
   { key: 'orange', name: 'Werkstatt-Orange', text: 'Dunkles Menü mit Orange', leiste: '#14181e', grund: '#f3f4f6', akzent: '#cc4c08' },
   { key: 'rennsport', name: 'Rennsportgrün', text: 'Dunkles Grün mit Messing', leiste: '#0f3325', grund: '#eef2ee', akzent: '#14593d' },
   { key: 'blaumann', name: 'Blaumann', text: 'Arbeitsblau, sachlich', leiste: '#1d3f7a', grund: '#edf1f7', akzent: '#1f57b8' },

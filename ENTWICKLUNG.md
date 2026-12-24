@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 545 – Design „Altes Programm“
+
+- Neues Design aus der Demo im Chat „Werkstatt-App Frontend“, nur das Aussehen, keine Funktionen: `src/altes-programm.css` (alles unter `[data-skin='terminal']`), Farben gerechnet in `src/lib/rohrfarbe.js`, Vorgabe in `skins.css`.
+- Einstellungen → Darstellung: Farbe (Grün, Bernstein, Eisblau, Weiß, eigene), ein- oder mehrfarbig, große Schrift, Bildröhre. Pro Gerät in `werkstatt-altes-programm`.
+- Es ist der neue Standard (erster Eintrag in `skins.js`) und beginnt dunkel. Wer schon ein Design oder Hell/Dunkel gewählt hat, behält es. Zurück zum alten Standard: „Nachtschicht“ wählen, oder für alle: die Reihenfolge in `skins.js`, `standardSkin` in `theme.js` und die Zeile in `index.html` zurückdrehen.
+- Kundenseiten (Portal, Freigabe, Online-Termin, Impressum, Widerruf, Datenschutz) bleiben ohne eigene Wahl bei „Nachtschicht“. Die Regel steht in `theme.js` und `index.html`, ein Test hält sie gleich.
+- Gedruckt wird weiter schwarz auf weiß in normaler Schrift.
+- Abweichung von der Demo: Der gewählte Menüpunkt ist selbst gefüllt statt vom gleitenden Balken, sonst wäre er unlesbar, wenn der Balken danebenliegt. Fenster sind fast deckend.
+- Die Skin-Prüfung startet jetzt mit einem festen Design. Sonst hätten die am `<html>` stehenden Farben des neuen Standards alle anderen überdeckt.
+
 ## Stand 544 – Selbst speichernde Felder verlieren nichts mehr
 
 - `src/Selbst.jsx`: Textfelder, die beim Verlassen speichern (Auftrag, Rechnungsentwurf, Wareneingang, Bezeichnung der Positionen, Leistungen und Arbeitsplätze im Plan). Scheitert das Speichern, bleibt der Text rot markiert stehen, mit „Nochmal speichern“. Vorher sah er aus wie gespeichert.

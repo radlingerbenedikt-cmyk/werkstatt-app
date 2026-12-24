@@ -89,7 +89,7 @@ test('Tastatur: Teil wählen und dem Auftrag zuordnen, Zeile mit Enter öffnen, 
   await gehe(page, '/plan')
   const tag = page.locator('main input[type=date]').first()
   await tag.focus(); await page.keyboard.press('Tab')
-  await expect.poll(() => tag.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none')
+  await expect.poll(() => tag.evaluate((e) => { const s = getComputedStyle(e); return s.boxShadow !== 'none' || (s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2) })).toBe(true)   // Ring oder Rahmen, je nach Design
 })
 
 test('Rechner verstehen Komma, Tausenderpunkt und €, Mehrdeutiges wird nachgefragt', async ({ page }) => {

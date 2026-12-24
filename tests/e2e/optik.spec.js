@@ -8,7 +8,7 @@ const zu = (page, h) => page.evaluate((x) => { location.hash = x }, h)
 
 test('Optik: Stufen, eigene Mischung und Firmenfarbe wirken und bleiben gespeichert', async ({ page }) => {
   await start(page)
-  await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
+  await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
   await expect(html(page)).toHaveAttribute('data-glas', '')
   await expect(html(page)).not.toHaveAttribute('data-verlauf')
   await zu(page, '#/einstellungen')
@@ -95,4 +95,51 @@ test('Halten zählt auch, wenn das Gerät gerade hängt', async ({ page }) => {
   await expect(weg).toHaveCount(n - 1)
   await page.waitForTimeout(1000)
   await expect(weg).toHaveCount(n - 1)      // genau einmal
+})
+
+test('Altes Programm: ist der Standard, lässt sich einstellen, Kundenseiten bleiben schlicht', async ({ page }) => {
+  await start(page)
+  const wert = (n) => page.evaluate((x) => getComputedStyle(document.documentElement).getPropertyValue(x).trim(), n)
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+  await expect(html(page)).toHaveAttribute('data-roehre', '')
+  expect(await wert('--text')).toBe('#58ff92')
+  // Papier bleibt schwarz auf weiß
+  await page.emulateMedia({ media: 'print' })
+  expect(await wert('--text')).toBe('#111')
+  expect(await page.evaluate(() => getComputedStyle(document.body).textShadow)).toBe('none')
+  await page.emulateMedia({ media: 'screen' })
+  await zu(page, '#/einstellungen')
+  await page.getByRole('button', { name: 'Bernstein' }).click()
+  await page.getByRole('button', { name: 'Mehrfarbig' }).click()
+  await page.getByRole('button', { name: 'Groß', exact: true }).click()
+  await page.getByRole('checkbox', { name: /Bildröhre/ }).uncheck()
+  const pruefen = async () => {
+    for (const a of ['data-bunt', 'data-gross']) await expect(html(page)).toHaveAttribute(a, '')
+    await expect(html(page)).not.toHaveAttribute('data-roehre')
+    expect(await wert('--text')).toBe('#ffb640')
+  }
+  await pruefen()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Bernstein' })).toHaveAttribute('aria-pressed', 'true', { timeout: 120000 })
+  await pruefen()
+  // Tag und Nacht, beides lesbar, auch am Handy nichts zu breit
+  for (const t of ['Hell', 'Dunkel']) {
+    await page.locator('.card').getByRole('radio', { name: t, exact: true }).click()
+    await page.waitForTimeout(500)
+    const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+    expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120))), t).toEqual([])
+  }
+  await page.setViewportSize({ width: 360, height: 780 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  // Anderes Design: nichts bleibt hängen
+  await page.getByText('Klarlack').click()
+  for (const a of ['data-bunt', 'data-gross', 'data-roehre']) await expect(html(page)).not.toHaveAttribute(a)
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--text'))).toBe('')
+  // Ohne eigene Wahl: Kunden sehen den Online-Termin im schlichten Aussehen, zurück in der App gilt wieder der Standard
+  await page.evaluate(() => { localStorage.removeItem('werkstatt-skin'); localStorage.removeItem('werkstatt-theme') })
+  await zu(page, '#/termin')
+  await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
+  await zu(page, '#/auftraege')
+  await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
 })
