@@ -1489,3 +1489,8 @@ dl.kv dd, .heute-liste button > span, .stempel-liste .woran, .scan-autos small, 
 .scan-autos button, .teil-karte { grid-template-columns: minmax(0, 1fr); }
 .leih-karten { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
 .zeitliste li > .mono, .zeitliste li > .badge { flex: none; }
+
+/* Laden abgebrochen: Meldung und Knopf in einer Zeile, am Handy untereinander */
+.fehler.mit-knopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fehler.mit-knopf > span { flex: 1 1 220px; min-width: 0; }
+.fehler.mit-knopf .btn { min-height: 44px; }

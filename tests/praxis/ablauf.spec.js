@@ -985,3 +985,32 @@ test('E12 Sehr lange Namen ohne Leerstelle: keine Seite wird breiter als das Han
   expect(c.f).toEqual([])
   await c.k.close()
 })
+
+test('E13 Laden abgebrochen: verständliche Meldung, Knopf zum Wiederholen, keine falsche Entwarnung', async ({ browser }) => {
+  const g = await neuesGeraet(browser), p = g.p, nochmal = p.getByRole('button', { name: 'Erneut versuchen' })
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const daten = /rest\/v1\//, stoer = (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Störung"}' })
+  for (const h of ['/', '/auftraege', '/kunden', '/rechnungen', '/reifenhotel', '/artikel', '/plan', '/chat?r=kunden', '/tickets']) {
+    await gehe(p, '/checkin')
+    await p.route(daten, stoer)
+    await gehe(p, h)
+    await expect.soft(nochmal.first(), `Knopf ${h}`).toBeVisible()
+    await expect.soft(p.getByText('Alle eingelagerten Reifen sind in Ordnung.')).toHaveCount(0)
+    if (h === '/artikel') await expect.soft(p.locator('.stats')).not.toContainText('0')
+    await p.unroute(daten)
+    while (await nochmal.count()) { await nochmal.first().click(); await p.waitForTimeout(400) }
+    await expect.soft(p.locator('main .fehler'), `Fehler weg ${h}`).toHaveCount(0)
+  }
+  // Ohne Netz: deutsche Meldung; kommt es zurück, lädt die Seite von selbst
+  await gehe(p, '/checkin')
+  await p.route(daten, (r) => r.abort('internetdisconnected'))
+  await gehe(p, '/tickets')
+  await expect(p.locator('main .fehler')).toContainText('Keine Verbindung zum Server', { timeout: 20000 })
+  await p.unroute(daten)
+  await p.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(p.locator('main .fehler')).toHaveCount(0)
+  // Gelöschter Eintrag: Wiederholen hilft nicht, also kein Knopf
+  await gehe(p, '/kunden/00000000-0000-0000-0000-00000000dead')
+  await expect(p.getByText(/Nicht gefunden/)).toBeVisible(); await expect(nochmal).toHaveCount(0)
+  await g.k.close()
+})

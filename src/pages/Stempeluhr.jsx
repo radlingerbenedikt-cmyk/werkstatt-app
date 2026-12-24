@@ -45,9 +45,9 @@ export default function Stempeluhr() {
         </ul>
         {state.data && !autos.length && <p className="muted">Kein Auto auf dem Hof und heute kein Termin.</p>}
       </Card>
-      <Card title={`Deine Zeiten heute: ${dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0))}`}>
+      <Card title={`Deine Zeiten heute: ${s.geladen ? dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0)) : '–'}`}>
         {heute.length ? <ul className="zeitliste">{heute.map((z) => <li key={z.id}><span>{uhr(z.start)}–{z.ende ? uhr(z.ende) : 'läuft'} · <a href={`#/auftraege/${z.auftrag_id}`}>{s.auftraege[z.auftrag_id]?.fahrzeug?.kennzeichen || s.auftraege[z.auftrag_id]?.auftragsnr}</a></span><span>{dauer(minuten(z, s.jetzt))}</span></li>)}</ul>
-          : <p className="muted" style={{ margin: 0 }}>Heute noch nichts gestempelt.</p>}
+          : <p className="muted" style={{ margin: 0 }}>{s.geladen ? 'Heute noch nichts gestempelt.' : 'Noch nicht geladen.'}</p>}
       </Card>
       {darf('chef') && <WerArbeitet auftraege={state.data || []} alle />}
     </Page>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, q, demoMode } from './supabase'
 import { useFirma } from './App'
-import { Btn, useAction } from './ui'
+import { Btn, Loading, useAction } from './ui'
 import { versuche } from './lib/offline'
 import './lib/offline-jobs'
 import { registriere } from './lib/offline'
@@ -30,6 +30,7 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [liste, setListe] = useState(null)
+  const [gestoert, setGestoert] = useState(null)   // sonst sähe ein abgebrochenes Laden aus wie ein leerer Chat
   const [wartend, setWartend] = useState([])
   const [text, setText] = useState('')
   const [mail, setMail] = useState(false)
@@ -41,12 +42,12 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
     else s = auftragId ? s.eq('auftrag_id', auftragId) : s.is('auftrag_id', null)
     try {
       const l = (await q(s)).reverse()
-      setListe(l)
+      setListe(l); setGestoert(null)
       if (kanal === 'kunde' && l.some((n) => n.von === 'kunde' && !n.gelesen_am)) {
         await q(supabase.from('nachricht').update({ gelesen_am: new Date().toISOString() }).eq('kunde_id', kunde.id).eq('von', 'kunde').is('gelesen_am', null))
         neuesAktualisieren().catch(() => {})
       }
-    } catch { setListe((x) => x || []) }
+    } catch (e) { setGestoert(e) }
   }
   useEffect(() => { laden(); const t = setInterval(laden, 8000); return () => clearInterval(t) }, [kanal, kunde?.id, auftragId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [liste?.at(-1)?.id, wartend.length])
@@ -77,7 +78,7 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
   return (
     <div className="chat">
       <div className="chat-verlauf" ref={box} style={{ maxHeight: hoehe }}>
-        {liste === null && <div className="muted">Lädt …</div>}
+        {liste === null && <Loading state={{ error: gestoert, loading: !gestoert, reload: laden }} />}
         {liste && !alle.length && <div className="muted chat-leer">{kanal === 'kunde' ? 'Noch keine Nachrichten. Der Kunde sieht sie in seinem Portal.' : 'Noch nichts geschrieben.'}</div>}
         {liste?.length >= MAX && <div className="muted chat-leer">Hier stehen die neuesten {MAX} Nachrichten.</div>}
         {alle.map((n) => (

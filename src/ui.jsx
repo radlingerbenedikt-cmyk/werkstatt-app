@@ -204,7 +204,8 @@ export function fehlerText(e) {
   if (e?.code === 'PGRST116' || /JSON object requested, multiple \(or no\) rows returned/i.test(msg)) {
     return 'Nicht gefunden: Der Eintrag existiert nicht (mehr). Vielleicht wurde er gelöscht oder der Link ist veraltet.'
   }
-  return 'Fehler: ' + msg
+  const klar = lesbar(msg)
+  return klar === msg ? 'Fehler: ' + msg : klar
 }
 
 /** Lange Listen zeigen zuerst nur die neuesten Einträge. Ohne diesen Hinweis sähe es so aus, als gäbe es nicht mehr. */
@@ -219,8 +220,23 @@ export function Luecken({ fehlt, nochmal }) {
   return <div className="hinweis" role="alert">Konnte nicht geladen werden: {fehlt.join(', ')}. Die Anzeige ist unvollständig. {nochmal && <Btn onClick={nochmal}>Nochmal laden</Btn>}</div>
 }
 
+/** Knopf für abgebrochenes Laden. Kommt das Netz zurück, versucht es die Seite von selbst */
+export function NeuVersuchen({ state }) {
+  const neu = useRef(state.reload)
+  useEffect(() => { neu.current = state.reload })
+  useEffect(() => {
+    const wieder = () => neu.current?.()
+    window.addEventListener('online', wieder)
+    return () => window.removeEventListener('online', wieder)
+  }, [])
+  return state.reload ? <Btn onClick={state.reload} disabled={state.loading}>{state.loading ? 'Lädt …' : 'Erneut versuchen'}</Btn> : null
+}
+
 export function Loading({ state }) {
-  if (state.error) return <div className="fehler" role="alert">{fehlerText(state.error)}</div>
+  if (state.error) {
+    const text = fehlerText(state.error)
+    return <div className="fehler mit-knopf" role="alert"><span>{text}</span>{!text.startsWith('Nicht gefunden') && <NeuVersuchen state={state} />}</div>
+  }
   if (state.loading && !state.data) return <div className="laden" role="status">Lädt …</div>
   return null
 }

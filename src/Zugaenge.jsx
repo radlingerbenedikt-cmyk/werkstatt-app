@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, demoMode, devJwt } from './supabase'
-import { Badge, Btn, Card, Loading, Table, useAction, useDialog, useLoad } from './ui'
+import { Badge, Btn, Card, Loading, NeuVersuchen, Table, lesbar, useAction, useDialog, useLoad } from './ui'
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
@@ -151,7 +151,7 @@ function Geraete() {
     if (error) throw new Error(error.message)
     return data
   })
-  if (state.error) return <div className="fehler">Geräteliste nicht lesbar: {state.error.message}</div>
+  if (state.error) return <div className="fehler mit-knopf"><span>Geräteliste nicht lesbar: {lesbar(state.error.message)}</span><NeuVersuchen state={state} /></div>
   if (!state.data) return null
   const beenden = (s) => run(async () => {
     if (!(await dialog.confirm(`${geraetName(s.geraet)} (${s.email}) abmelden?`, { ok: 'Abmelden', danger: true }))) return false
@@ -180,7 +180,7 @@ function Protokoll() {
     if (error) throw new Error(error.message)
     return data
   })
-  if (state.error) return <div className="fehler">Sicherheitsprotokoll nicht lesbar: {state.error.message}</div>
+  if (state.error) return <div className="fehler mit-knopf"><span>Sicherheitsprotokoll nicht lesbar: {lesbar(state.error.message)}</span><NeuVersuchen state={state} /></div>
   if (!state.data) return null
   return <>
     <h3>Sicherheitsprotokoll</h3>

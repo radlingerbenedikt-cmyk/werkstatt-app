@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
-import { Badge, Btn, Card, useAction, useLoad } from './ui'
+import { Badge, Btn, Card, Loading, useAction, useLoad } from './ui'
 import KurzListe from './KurzListe'
 import { datum, eur, num } from './lib/format'
 import { NachrichtModal, anredeKurz } from './Annahme'
@@ -56,8 +56,9 @@ export default function ReifenAngebote({ kompakt }) {
 
   if (kompakt && !liste.length) return null
   return (
-    <Card title={`Neue Reifen anbieten (${liste.length})`} actions={!kompakt && <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(x) => setAlle(x.target.checked)} /><span>auch schon angeboten</span></label>}>
-      {!liste.length && <p className="muted" style={{ margin: 0 }}>Alle eingelagerten Reifen sind in Ordnung.</p>}
+    <Card title={state.data ? `Neue Reifen anbieten (${liste.length})` : 'Neue Reifen anbieten'} actions={!kompakt && <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(x) => setAlle(x.target.checked)} /><span>auch schon angeboten</span></label>}>
+      <Loading state={state} />
+      {state.data && !liste.length && <p className="muted" style={{ margin: 0 }}>Alle eingelagerten Reifen sind in Ordnung.</p>}
       <KurzListe liste={kompakt ? liste.slice(0, 5) : liste} erste={kompakt ? 5 : 3} name="Vorschläge">{(e) => (
         <div key={e.id} className="freigabe-zeile">
           <div style={{ flex: 1, minWidth: 200 }}>

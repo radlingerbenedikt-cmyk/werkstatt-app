@@ -36,9 +36,9 @@ export default function Reifenhotel() {
   return (
     <Page title="Reifenhotel" actions={<Btn variant="primary" onClick={() => setForm('neu')}>+ Einlagern</Btn>}>
       <div className="stats">
-        <Stat label="Eingelagerte Sätze" value={eingelagert.length} />
-        <Stat label="davon Sommer / Winter" value={`${eingelagert.filter((e) => e.saison === 'sommer').length} / ${eingelagert.filter((e) => e.saison === 'winter').length}`} />
-        <Stat label="Profil knapp (Verkaufschance)" value={abgefahren} sub="< 3 mm Sommer / < 4 mm Winter" color={abgefahren ? 'warn' : ''} />
+        <Stat label="Eingelagerte Sätze" value={state.data ? eingelagert.length : '–'} />
+        <Stat label="davon Sommer / Winter" value={state.data ? `${eingelagert.filter((e) => e.saison === 'sommer').length} / ${eingelagert.filter((e) => e.saison === 'winter').length}` : '–'} />
+        <Stat label="Profil knapp (Verkaufschance)" value={state.data ? abgefahren : '–'} sub="< 3 mm Sommer / < 4 mm Winter" color={abgefahren ? 'warn' : ''} />
       </div>
       <ReifenAngebote />
       <div className="toolbar">

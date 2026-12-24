@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
-import { Badge, Btn, Card, Modal, useAction, useLoad } from './ui'
+import { Badge, Btn, Card, Modal, NeuVersuchen, useAction, useLoad } from './ui'
 import { datumZeit, eur } from './lib/format'
 import { versuche } from './lib/offline'
 import './lib/offline-jobs'
@@ -181,7 +181,7 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
 
   return (
     <Card title="Durchsicht" actions={!gesperrt && state.data && <Btn onClick={starten}>{letzter ? '☑ Weiter prüfen' : '☑ Auto durchsehen'}</Btn>}>
-      {state.error && <p className="muted" style={{ margin: 0 }}>Die Durchsicht ist gerade nicht verfügbar.</p>}
+      {state.error && <div className="zeile-zwischen"><span className="muted">Die Durchsicht ist gerade nicht verfügbar.</span><NeuVersuchen state={state} /></div>}
       {state.data && !letzter && <p className="muted" style={{ margin: 0 }}>Noch nicht durchgesehen. Ankreuzen, was auffällt, und dem Kunden gleich anbieten.</p>}
       {letzter && <><Stand check={letzter} /><p className="muted" style={{ margin: '8px 0 0' }}>{werkstatt ? 'In der Werkstatt' : 'Bei der Annahme'} geprüft, {datumZeit(letzter.geaendert_am)}</p></>}
       {angeboten.map((a) => (

@@ -52,9 +52,9 @@ export default function Artikel() {
   return (
     <Page title="Artikel & Lager" actions={<><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
       <div className="stats">
-        <Stat label="Lagerwert (EK)" value={eur(lagerwert)} />
-        <Stat label="Artikel" value={(state.data || []).filter((a) => a.aktiv).length} />
-        <Stat label="Nachbestellen" value={nachbestellen} color={nachbestellen ? 'warn' : ''} />
+        <Stat label="Lagerwert (EK)" value={state.data ? eur(lagerwert) : '–'} />
+        <Stat label="Artikel" value={state.data ? state.data.filter((a) => a.aktiv).length : '–'} />
+        <Stat label="Nachbestellen" value={state.data ? nachbestellen : '–'} color={nachbestellen ? 'warn' : ''} />
       </div>
       {lh.data?.length > 0 && (
         <Card title={`Ladenhüter: ${lh.data.length} Artikel · ${eur(lh.data.reduce((s, x) => s + Number(x.lagerwert_ek), 0))} gebunden`} actions={<Btn className="small" onClick={() => setZeigeLh(!zeigeLh)}>{zeigeLh ? 'ausblenden' : 'anzeigen'}</Btn>}>

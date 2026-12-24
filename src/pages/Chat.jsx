@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRechte } from '../Rechte'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
-import { Badge, Btn, Card, Page, SearchSelect, useAction, useLoad } from '../ui'
+import { Badge, Btn, Card, Loading, Page, SearchSelect, useAction, useLoad } from '../ui'
 import { kundeText, sucheKunden } from '../lib/daten'
 import { frageAssistent } from '../lib/assistent'
 import { Diktat, NachrichtModal } from '../Annahme'
@@ -107,6 +107,7 @@ function KundenChats({ aktiv, waehlen }) {
     <div className="chat-layout">
       <Card title="Gespräche" className={aktiv ? 'chat-liste nur-breit' : 'chat-liste'} actions={<Btn className="small" onClick={() => setNeu(!neu)}>+ Neu</Btn>}>
         {neu && <SearchSelect label="Kunde" search={sucheKunden} render={kundeText} onSelect={(k) => { setNeu(false); waehlen(k.id) }} autoFocus />}
+        <Loading state={state} />
         {state.data && !state.data.length && !neu && <p className="muted" style={{ margin: 0 }}>Noch keine Gespräche. Kunden schreiben dir über ihr Portal oder bei einer Freigabe.</p>}
         {(state.data || []).map((g) => (
           <button key={g.kunde.id} className={`gespraech ${aktiv === g.kunde.id ? 'an' : ''}`} onClick={() => waehlen(g.kunde.id)}>
@@ -115,6 +116,7 @@ function KundenChats({ aktiv, waehlen }) {
           </button>
         ))}
       </Card>
+      {aktiv && !kunde.data && <Card title="Gespräch"><Loading state={kunde} /></Card>}
       {aktiv && kunde.data && (
         <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
           {!portalAktiv(kunde.data) && <div className="hinweis">Der Kunde hat keinen gültigen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
@@ -148,6 +150,7 @@ function TeamChats({ aktiv, waehlen }) {
   return (
     <div className="chat-layout">
       <Card title="Kanäle" className={aktiv ? 'chat-liste nur-breit' : 'chat-liste'}>
+        <Loading state={state} />
         {(state.data || []).map((g) => (
           <button key={g.id} className={`gespraech ${aktiv === g.id ? 'an' : ''}`} onClick={() => waehlen(g.id)}>
             <b>{g.titel}</b><span className="muted">{g.letzte ? `${autorName(g.letzte.autor)}: ${g.letzte.text.slice(0, 50)}` : 'noch nichts'}</span>
