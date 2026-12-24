@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 529 – Monats- und Jahreswechsel
+- **Gemessen:** Rechnungen genau auf den Grenzen (31.12., 01.01., 29.02., Zeitumstellung, Storno erst im neuen Jahr). Übersicht, Monatsvergleich, Umsatzanalyse und Steuerberater-Zeitraum ergeben je Monat dieselbe Summe, auch wenn der Server in einer anderen Uhrzone läuft (`tests/monatswechsel.test.js`).
+- **Behoben:** Der letzte Tag des Monats hing an der Uhrzone des Geräts. Östlich von Deutschland (Griechenland, Türkei) endete der Dezember am 30., die Rechnungen vom 31. fehlten in DATEV-Export, Rechnungsliste und Kooperation. Jetzt rechnet `src/lib/monat.js` nur mit Text. Auch Vormonat, nächste HU, Jahr im CSV-Export und die Umsatzfrage an den Assistenten.
+- **CRM Pro und Leistungsrentabilität** blieben ab 1.000 Rechnungen ohne Erklärung leer. Sie rechnen jetzt bis 20.000. In der Nachkalkulation ist der Hinweis „möglicherweise begrenzt“ weg, denn es wird seit Längerem alles geladen.
+
 ## Stand 528 – Drucken
 - `src/lib/pdftext.js` für alle PDFs: `san` ersetzt fremde Buchstaben lesbar (Doğan → Dogan statt Do?an), `umbrechen`, `passend` (erst kleiner, dann …). Passt alles, bleibt die Rechnung Byte für Byte gleich.
 - Lange Namen laufen nicht mehr in Infoblock und Fußzeile, Reifenetiketten bleiben auf dem Etikett, das Annahmeprotokoll kürzt nichts mehr, lange Mahnungen bekommen eine zweite Seite.

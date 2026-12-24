@@ -1105,3 +1105,29 @@ test('E16 Suche: jede Schreibweise findet den Kunden', async ({ browser }) => {
   await expect(p.getByText('RO-XY 987').first()).toBeVisible()
   await g.k.close()
 })
+
+test('E17 Monatsende: Rechnung vom 31. fehlt nicht, auch mit griechischer Uhr am Gerät. Über 1.000 Rechnungen werden ausgewertet', async ({ browser }) => {
+  // Alte Rechnungen lassen sich nur an den Schutzregeln vorbei anlegen, das geht nur in dieser Testdatenbank
+  const [{ id: K }] = await s.sql("insert into kunde (nachname) values ('Altkunde') returning id")
+  await s.db.exec(`set session_replication_role = replica;
+    insert into rechnung (kunde_id, typ, status, rechnungsnr, rechnungsdatum, leistungsdatum, summe_netto, summe_ust, summe_brutto, kunde_snapshot)
+      select '${K}', 'rechnung', 'festgeschrieben', 'ALT-' || i, d, d, 10, 0, 10, '{"anzeigename":"Altkunde"}'
+        from generate_series(1, 1050) i cross join lateral (select case when i = 1050 then date '2024-12-31' else date '2024-01-01' + i % 300 end as d) x;
+    set session_replication_role = origin`)
+  try {
+    const g = await neuesGeraet(browser, { timezoneId: 'Europe/Athens' }), p = g.p
+    await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+    await gehe(p, '/rechnungen'); await p.getByLabel('Monat', { exact: true }).fill('2024-12')
+    await expect(p.getByText('ALT-1050').first()).toBeVisible()
+    await gehe(p, '/leitstand')
+    const bereich = async (name) => { const b = p.locator('details', { has: p.locator('summary', { hasText: name }) }).last(); await b.locator('summary').first().click(); return b }
+    await bereich('Wochenkapazität und Unternehmer-Cockpit')
+    await expect((await bereich('CRM Pro')).getByLabel('Segment')).toBeVisible()
+    const leistung = await bereich('Leistungsrentabilität')
+    await leistung.getByLabel('Jahr').fill('2024')
+    await expect(leistung.getByText(/1\.?050 Rechnungen/).first()).toBeVisible()
+    await g.k.close()
+  } finally {
+    await s.db.exec(`set session_replication_role = replica; delete from rechnung where rechnungsnr like 'ALT-%'; set session_replication_role = origin`)
+  }
+})

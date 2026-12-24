@@ -8,7 +8,7 @@ import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Btn, Card, In, Page, Table, useAction, useForm, useLoad, Loading, Badge, MehrZeigen } from '../ui'
-import { clean, datumZeit, download, pick } from '../lib/format'
+import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
@@ -207,7 +207,7 @@ function Integritaet() {
 
 
 function Export() {
-  const [jahr, setJahr] = useState(new Date().getFullYear())
+  const [jahr, setJahr] = useState(() => Number(isoDatum().slice(0, 4)))
   const [run, busy] = useAction()
   const exportieren = () => run(async () => {
     const rows = await q(supabase.from('v_export_rechnungen').select('*')

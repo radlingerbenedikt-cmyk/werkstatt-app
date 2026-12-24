@@ -83,7 +83,6 @@ export default function Nachkalkulation() {
           </div>
           {gruppe==='dienstleistung' && <><p className="muted">Vorläufige Zuordnung nach aktuellem Kundenwunsch. Gemischte und unbekannte Aufträge werden nicht aufgeteilt oder bewertet. Keine historische Leistungsklassifikation.</p><Table rows={gruppen} cols={[{key:'name',label:'Dienstleistung'},{key:'n',label:'Belege'},{key:'umsatz',label:'Netto',render:g=>eur(g.umsatz)},{key:'material',label:'Material',render:g=>eur(g.material)},{key:'rohertrag',label:'Rohertrag',render:g=>eur(g.rohertrag)},{key:'minuten',label:'Erfasste vollständige Zeit',render:g=>dauer(g.minuten)},{key:'stundenertrag',label:'€/h',render:g=>g.stundenertrag==null?'–':eur(g.stundenertrag)}]}/></>}
           <p className="muted">{unvollstaendig} Gruppen ohne belastbare Stundenrate (fehlende Kosten, Zeit, mehrfach abgerechneter Auftrag oder weniger als 2 Stunden). Rohertrag ist kein Gewinn.</p>
-          {rows.length >= 1000 && <div className="hinweis">Möglicherweise begrenzte Datenmenge. Rangliste nicht vollständig.</div>}
           <Table key={gruppe+rang+zeitraum} kurz={10} rows={ranking} empty="Keine ausreichend vollständigen Gruppen" cols={[
             {key:'name',handy:'l1',label:gruppe==='dienstleistung'?'Dienstleistung':gruppe==='kunde'?'Kunde':'Fahrzeug'}, {key:'n',handy:'l2',label:'Belege',align:'r',render:g=><>{g.n}<span className="nur-handy">{g.n === 1 ? ' Beleg' : ' Belege'} · {eur(g.umsatz)} netto</span></>},
             {key:'umsatz',handy:'weg',label:'Netto',align:'r',render:g=>eur(g.umsatz)},

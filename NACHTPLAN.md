@@ -14,7 +14,9 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Auswertungen am Monats- und Jahreswechsel: jede Rechnung zählt genau einmal im richtigen Monat
+- [ ] Leihwagen und Termine: Uhrzeiten und Tage stimmen auch, wenn das Gerät eine andere Uhrzone hat und in der Nacht der Zeitumstellung
+- [ ] Dateien einlesen (Kunden, Artikel, Kontoauszug, Lieferschein): kaputte, leere und sehr große Dateien geben eine klare Meldung und legen nichts halb an
+- [ ] Kunde oder Fahrzeug stillgelegt: taucht nirgends mehr in Auswahl und Erinnerungen auf, alte Aufträge und Rechnungen bleiben lesbar
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -69,3 +71,4 @@
 | `stand-526` | Suche findet Kennzeichen, Umlaute und Telefonnummern in jeder Schreibweise |
 | `stand-527` | GitHub prüft gleichzeitig statt nacheinander |
 | `stand-528` | Drucken: nichts abgeschnitten, keine „?“ in Namen, Listen ohne Menü |
+| `stand-529` | Monats- und Jahreswechsel: letzter Tag des Monats fehlt nicht mehr bei fremder Uhrzone, zwei Auswertungen gehen über 1.000 Rechnungen |

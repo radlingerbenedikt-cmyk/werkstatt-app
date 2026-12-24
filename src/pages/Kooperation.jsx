@@ -8,6 +8,7 @@ import { katLabel } from '../lib/daten'
 import Positionen from '../Positionen'
 import KooperationVorschau from './KooperationVorschau'
 import StandortPlan from './StandortPlan'
+import { monatsende } from '../lib/monat'
 
 const monatsText = (m) => `Lieferungen ${m.slice(5, 7)}/${m.slice(0, 4)}`
 
@@ -70,8 +71,7 @@ export default function Kooperation() {
     if (!d.pos.length) return
     if (!await dialog.confirm(`Alle ${d.pos.length} Positionen (${eur(laufendUmsatz)} netto) für ${monatsName(monat + '-01')} an ${p.anzeigename} abrechnen?\nEs wird ein Rechnungsentwurf erstellt.`, { ok: 'Abrechnen' })) return false
     run(async () => {
-      const [y, m] = monat.split('-').map(Number)
-      const letzter = isoDatum(new Date(y, m, 0))
+      const letzter = monatsende(monat)
       const rid = await rpc('sammelrechnung_erstellen', { p_auftrag: d.sammel.id, p_von: `${monat}-01`, p_bis: letzter < heute ? letzter : heute,
         p_text: `Sammelrechnung ${monatsName(monat + '-01')}: Lieferungen und Leistungen gemäß Kooperationsvereinbarung.` })
       nav(`/rechnungen/${rid}`)

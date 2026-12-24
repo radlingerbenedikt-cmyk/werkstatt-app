@@ -1,4 +1,5 @@
 import { rpc } from '../supabase'
+import { isoDatum, monatsName } from './format'
 
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number(n || 0))
 const dat = (d) => (d ? new Date(String(d).length === 10 ? d + 'T00:00:00' : d).toLocaleDateString('de-DE') : '')
@@ -23,11 +24,10 @@ async function festeAntwort(frage) {
   }
   if (/umsatz|verdien|rohertrag|einnahmen/.test(f)) {
     const m = MONATE.findIndex((x) => f.includes(x))
-    const jetzt = new Date()
-    const ziel = m >= 0 ? new Date(jetzt.getFullYear() - (m > jetzt.getMonth() ? 1 : 0), m, 1) : new Date(jetzt.getFullYear(), jetzt.getMonth(), 1)
-    const iso = `${ziel.getFullYear()}-${String(ziel.getMonth() + 1).padStart(2, '0')}-01`
+    const [jahr, laufend] = isoDatum().split('-').map(Number)   // deutsche Zeit, nicht die des Geräts
+    const iso = `${m >= 0 && m + 1 > laufend ? jahr - 1 : jahr}-${String(m >= 0 ? m + 1 : laufend).padStart(2, '0')}-01`
     const r = (await abfrage('umsatz', { p_monat: iso }))[0]
-    const name = ziel.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+    const name = monatsName(iso)
     if (!r) return { antwort: `Im ${name} gibt es noch keinen Umsatz.` }
     return { antwort: `Umsatz ${name}: ${eur(r.umsatz_netto)} netto aus ${r.rechnungen} Rechnung${r.rechnungen == 1 ? '' : 'en'}, Rohertrag ${eur(r.rohertrag)}.`, aktionen: [{ art: 'oeffnen', beschriftung: 'Übersicht öffnen', link: '#/' }] }
   }

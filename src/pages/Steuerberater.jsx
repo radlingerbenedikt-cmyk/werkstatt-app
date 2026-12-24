@@ -11,9 +11,9 @@ import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { ustSaetze } from '../lib/steuer'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import { pdfBytes } from './Rechnungen'
+import { monatPlus, monatsende } from '../lib/monat'
 
-const vormonat = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return isoDatum(d).slice(0, 7) }
-const monatsende = (m) => { const [y, mo] = m.split('-').map(Number); return isoDatum(new Date(y, mo, 0)) }
+const vormonat = () => monatPlus(isoDatum().slice(0, 7), -1)
 
 async function ladeDaten(von, bis, mit) {
   const rechnungen = await q(supabase.from('rechnung').select('*').eq('status', 'festgeschrieben')

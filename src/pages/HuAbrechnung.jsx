@@ -9,6 +9,7 @@ import { datum, eur, isoDatum } from '../lib/format'
 import { fahrzeugText, sucheFahrzeuge } from '../lib/daten'
 import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { round2 } from '../lib/rechnungsdaten'
+import { datumPlusMonate } from '../lib/monat'
 
 const PRUEFARTEN = ['HU+AU', 'HU', 'AU', 'Nachprüfung', 'Sonstige']
 const TEXT = {
@@ -18,7 +19,6 @@ const TEXT = {
   Nachprüfung: 'Nachprüfung zur Hauptuntersuchung',
   Sonstige: 'Fahrzeugprüfung',
 }
-const plusMonate = (iso, m) => { const d = new Date(iso + 'T00:00:00'); const t = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() !== t) d.setDate(0); return isoDatum(d) }
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
 export default function HuAbrechnung() {
@@ -56,7 +56,7 @@ export default function HuAbrechnung() {
         pruefart: art, bericht_nr: p.bericht_nr || '', fahrzeugText: p.fahrzeug, ek, vk: round2(ek * (1 + aufschlag / 100)),
         mehrere: !f && treffer.length ? treffer.map((x) => x.kunde?.anzeigename).filter(Boolean).join(', ') : '',
         fahrzeug: f, auftrag: a, ziel: schon ? 'nicht' : f ? (a ? 'auftrag' : 'neu') : 'zuordnen',
-        naechste_hu: art.startsWith('HU') ? plusMonate(p.datum || isoDatum(), 24) : '', schon, an: !schon,
+        naechste_hu: art.startsWith('HU') ? datumPlusMonate(p.datum || isoDatum(), 24) : '', schon, an: !schon,
       }
     }))
   }
@@ -163,7 +163,7 @@ export default function HuAbrechnung() {
                       onSelect={(f) => upd(z.i, { fahrzeug: f, ziel: 'neu' })} />}
               </div>) },
             { key: 'art', label: 'Prüfung', render: (z) => (
-              <select aria-label={`Prüfart ${z.i + 1}`} value={z.pruefart} onChange={(e) => upd(z.i, { pruefart: e.target.value, naechste_hu: e.target.value.startsWith('HU') ? plusMonate(z.datum, 24) : '' })} style={{ width: 130 }}>
+              <select aria-label={`Prüfart ${z.i + 1}`} value={z.pruefart} onChange={(e) => upd(z.i, { pruefart: e.target.value, naechste_hu: e.target.value.startsWith('HU') ? datumPlusMonate(z.datum, 24) : '' })} style={{ width: 130 }}>
                 {PRUEFARTEN.map((p) => <option key={p}>{p}</option>)}
               </select>) },
             { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={preisFeld(z.ek)} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}

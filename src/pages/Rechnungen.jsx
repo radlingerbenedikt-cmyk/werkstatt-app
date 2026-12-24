@@ -20,6 +20,7 @@ import Positionen from '../Positionen'
 import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
 import { passt } from '../lib/suchtext'
+import { monatsende } from '../lib/monat'
 
 function zahlstatus(r, storniert) {
   if (r.status === 'entwurf') return { label: 'Entwurf', color: 'gelb', key: 'entwurf' }
@@ -45,9 +46,7 @@ export default function Rechnungen() {
       .order('kette_nr', { ascending: false, nullsFirst: true }).limit(max)
     const versandP = falls(q(supabase.from('v_rechnung_versand_letzter').select('rechnung_id, gesendet_am')), [])
     if (monat) {
-      const [y, m] = monat.split('-').map(Number)
-      const bis = isoDatum(new Date(y, m, 0))
-      s = s.gte('rechnungsdatum', `${monat}-01`).lte('rechnungsdatum', bis)
+      s = s.gte('rechnungsdatum', `${monat}-01`).lte('rechnungsdatum', monatsende(monat))
     }
     const [liste, versand] = await Promise.all([q(s), versandP])
     const v = Object.fromEntries(versand.map((x) => [x.rechnung_id, x.gesendet_am]))
