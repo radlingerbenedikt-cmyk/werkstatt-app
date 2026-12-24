@@ -86,3 +86,4 @@
 | `stand-538` | Etiketten: 17 Rollengrößen, A4-Bögen, vier Gestaltungen, eigene Vorlagen mit Platzhaltern |
 | `stand-539` | Eigene Etikettenvorlagen auf allen Geräten gleich (Migration 100, am 24.12. ins echte Supabase eingespielt) |
 | `stand-540` | Kurzbefehle: Leiste unten mit Ziffern, `?` zeigt alle Kürzel |
+| `stand-541` | Angefangene Einstellungen überleben den Seitenwechsel, Hinweis auf Ungespeichertes |

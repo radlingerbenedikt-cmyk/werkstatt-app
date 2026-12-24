@@ -1,3 +1,4 @@
+import { alleVergessen } from './ungespeichert.js'
 import { cacheLeeren } from './offline.js'
 import { entwuerfeLeeren } from './entwurf.js'
 
@@ -8,6 +9,7 @@ import { entwuerfeLeeren } from './entwurf.js'
  */
 export function geraetAufraeumen(speicher = typeof localStorage === 'undefined' ? null : localStorage) {
   cacheLeeren()
+  alleVergessen()
   entwuerfeLeeren().catch(() => {})
   if (!speicher) return
   try {

@@ -1609,3 +1609,7 @@ input[aria-invalid=true] { border-color: var(--err-text); }
 .tasten-liste > div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; }
 .tasten-liste dd { margin: 0; }
 .tasten-liste kbd { display: inline-block; min-width: 28px; padding: 3px 8px; text-align: center; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface-2); }
+
+/* ---------- Noch nicht gespeicherte Änderungen: bleibt beim Blättern sichtbar ---------- */
+.ungespeichert { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; box-shadow: var(--shadow-s); }
+body:has(.stempel-leiste, .offline-leiste) .ungespeichert { top: 62px; }

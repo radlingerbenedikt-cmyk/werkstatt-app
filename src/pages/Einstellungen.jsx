@@ -1,4 +1,5 @@
 import SkinWahl from '../SkinWahl'
+import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
@@ -7,7 +8,7 @@ import { useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Btn, Card, In, Page, Table, useAction, useForm, useLoad, Loading, Badge, MehrZeigen } from '../ui'
+import { Btn, Card, In, Page, Table, useAction, useLoad, Loading, Badge, MehrZeigen } from '../ui'
 import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
@@ -32,10 +33,10 @@ const ZAHLEN = ['standard_ust', 'standard_zahlungsziel_tage', 'stundensatz_netto
 export default function Einstellungen() {
   const darf = useRechte()
   const { firma, reloadFirma } = useFirma()
-  const aendern = useAendern(firma)
-  const [f, set] = useForm(firma || {
+  const merk = useMerkForm('einstellungen', firma || {
     standard_ust: 19, standard_zahlungsziel_tage: 14, aufschlag_teile_prozent: 30, aufschlag_kooperation_prozent: 15,
-  })
+  }), { f, set } = merk
+  const aendern = useAendern(firma && merk.alt)
   const [run, busy] = useAction()
 
   const speichern = () => run(async () => {
@@ -56,6 +57,7 @@ export default function Einstellungen() {
     const stand = { geaendert_am: new Date().toISOString() }
     if (firma) { if (!(await aendern('firma', daten, stand))) return false }
     else await q(supabase.from('firma').insert({ ...daten, ...stand, id: 1 }))
+    merk.gespeichert(f)
     await reloadFirma()
   }, 'Firmendaten gespeichert')
 
@@ -75,6 +77,7 @@ export default function Einstellungen() {
   return (
     <Page title="Einstellungen" sub="Firmendaten erscheinen auf jeder Rechnung">
       {!firma && <div className="hinweis">Willkommen! Bitte zuerst die Firmendaten eintragen.</div>}
+      <Ungespeichert {...merk} speichern={speichern} busy={busy} />
       <Einrichtung punkte={einrichtungsCheck(firma || {})} />
       <Bereich id="firma" titel="Firma, Preise und Steuern" text="Anschrift, Bank, Stundensatz, Ziele" auf={!firma}>
       <Card title="Firma" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>

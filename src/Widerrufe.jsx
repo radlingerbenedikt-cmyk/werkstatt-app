@@ -2,8 +2,9 @@ import { bruttoAus } from './lib/durchsicht'
 import { useState } from 'react'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Txt, useAction, useForm, useLoad } from './ui'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Txt, useAction, useLoad } from './ui'
 import { useAendern } from './useAendern'
+import { Ungespeichert, useMerkForm } from './useMerkForm'
 import { datum, datumZeit, eur } from './lib/format'
 import { mailSenden } from './MailVersand'
 import { alsText, belehrung, impressumFehlt, mailAuftrag, mailWiderruf } from '../supabase/functions/_shared/recht.js'
@@ -66,8 +67,8 @@ const KEYS = ['impressum_zusatz', 'schlichtung', 'schlichtung_stelle', 'kunden_u
 export function ImpressumEinstellungen() {
   const { firma, reloadFirma } = useFirma()
   const [run, busy] = useAction()
-  const [f, set] = useForm({ ...firma, kunden_url: firma?.kunden_url || `${window.location.origin}${window.location.pathname}`, widerruf_online: !!firma?.widerruf_online })
-  const [geprueft, setGeprueft] = useState(false), aendern = useAendern(firma)
+  const merk = useMerkForm('impressum', { ...firma, kunden_url: firma?.kunden_url || `${window.location.origin}${window.location.pathname}`, widerruf_online: !!firma?.widerruf_online }), { f, set } = merk
+  const [geprueft, setGeprueft] = useState(false), aendern = useAendern(firma && { ...firma, ...Object.fromEntries(KEYS.filter((k) => k !== 'kunden_url').map((k) => [k, merk.alt[k]])) })
   if (firma && !('widerruf_online' in firma)) return <Card title="Impressum und Widerruf"><p className="muted" style={{ margin: 0 }}>Dafür fehlt Migration 068 in der Datenbank.</p></Card>
   const fehlt = impressumFehlt({ ...firma, schlichtung: f.schlichtung, schlichtung_stelle: f.schlichtung_stelle })
   const einschalten = f.widerruf_online && !firma?.widerruf_online
@@ -77,10 +78,12 @@ export function ImpressumEinstellungen() {
     if (f.widerruf_online && !url) throw new Error('Für den Widerruf wird die Adresse der App gebraucht.')
     const werte = Object.fromEntries(KEYS.map((k) => [k, String(f[k] ?? '').trim() || null]))
     if (!(await aendern('firma', { ...werte, widerruf_online: f.widerruf_online }))) return false
+    merk.gespeichert(f)
     await reloadFirma()
   }, 'Gespeichert')
   return (
     <Card title="Impressum und Widerruf" actions={<Btn variant="primary" className="small" disabled={busy || (einschalten && !geprueft)} onClick={speichern}>Speichern</Btn>}>
+      <Ungespeichert {...merk} speichern={speichern} busy={busy || (einschalten && !geprueft)} />
       {fehlt.length > 0 ? <div className="hinweis">Im Impressum fehlt noch: {fehlt.join(', ')}. Firmendaten trägst du unter <a href="#/einstellungen?b=firma">Einstellungen</a> ein.</div>
         : <p className="muted" style={{ marginTop: 0 }}>Das Impressum nutzt deine Firmendaten und ist auf allen Kundenseiten verlinkt. <a href="#/impressum" target="_blank" rel="noreferrer noopener">Impressum ansehen</a></p>}
       {!firma?.ust_id && <p className="muted">Hast du eine USt-IdNr. oder Wirtschafts-IdNr., muss sie ins Impressum. Die normale Steuernummer gehört nicht hinein.</p>}
