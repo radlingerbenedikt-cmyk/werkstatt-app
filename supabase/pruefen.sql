@@ -368,6 +368,15 @@ begin
   hinweis := case when ok then '' else '099_speisekarte.sql (erneut) ausführen' end;
   return next;
 
+  -- 100
+  nr := 49; pruefung := '100 Etikettenvorlagen';
+  ok := to_regclass('public.etikett_vorlage') is not null and exists (select 1 from pg_indexes where indexname = 'etikett_vorlage_name_uidx')
+        and not has_table_privilege('authenticated', to_regclass('public.etikett_vorlage'), 'DELETE') and not has_table_privilege('anon', to_regclass('public.etikett_vorlage'), 'SELECT');
+  ok := coalesce(ok, false);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '100_etikettvorlagen.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

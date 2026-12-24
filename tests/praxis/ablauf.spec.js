@@ -1216,3 +1216,24 @@ test('E20 Datenübernahme mit über 1.000 Artikeln: zweimal eingelesen legt nich
   expect(g.f).toEqual([])
   await g.k.close()
 })
+
+test('E21 Etikettenvorlage: auf einem Gerät gespeichert, auf dem anderen da; Löschen gilt für alle und steht im Protokoll', async ({ browser }) => {
+  const a = await neuesGeraet(browser), b = await neuesGeraet(browser)
+  for (const g of [a, b]) { await anmelden(g.p, CHEF); await expect(g.p.getByText('Heute zu tun')).toBeVisible() }
+  const oeffnen = async (p) => { await gehe(p, '/'); await gehe(p, '/artikel'); await p.getByRole('button', { name: 'Etiketten', exact: true }).click(); await expect(p.getByText('sehen alle im Betrieb')).toBeVisible() }
+  const sichern = async (p, name, text) => {
+    await p.getByLabel('Text', { exact: true }).fill(text); await knopf(p, 'Als Vorlage speichern').click()
+    const d = p.getByRole('dialog', { name: 'Vorlage speichern' }); await d.getByLabel('Name').fill(name); await d.getByRole('button', { name: 'Speichern' }).click()
+  }
+  await oeffnen(a.p); await sichern(a.p, 'Regal Bremsen', '# Bremsen')
+  await expect(a.p.getByRole('button', { name: '★ Regal Bremsen' })).toBeVisible()
+  await oeffnen(b.p); await b.p.getByRole('button', { name: '★ Regal Bremsen' }).click(); await expect(b.p.getByLabel('Text', { exact: true })).toHaveValue('# Bremsen')
+  // Zweites Gerät löscht, das erste will noch überschreiben: klare Meldung, nichts geht still verloren
+  await knopf(b.p, 'Vorlage löschen').click(); await expect(dialog(b.p)).toContainText('auf allen Geräten'); await dialog(b.p).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await expect(b.p.getByRole('button', { name: '★ Regal Bremsen' })).toHaveCount(0)
+  await sichern(a.p, 'Regal Bremsen', '# Bremsen neu'); await dialog(a.p).getByRole('button', { name: 'Überschreiben' }).click()
+  await expect(a.p.locator('.toast.err')).toContainText('gerade jemand anders gelöscht')
+  expect(await s.sql('select name, aktiv from etikett_vorlage')).toEqual([{ name: 'Regal Bremsen', aktiv: false }])
+  expect((await s.sql("select count(*)::int n from audit_log where tabelle = 'etikett_vorlage'"))[0].n).toBe(2)
+  for (const g of [a, b]) { expect(g.f).toEqual([]); await g.k.close() }
+})

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PDFDocument } from 'pdf-lib'
 import { ARTEN, BOEGEN, FERTIGE, FORMATE, STILE, feldPlatz, naechstesFeld, vorlagenLesen, fahrzeugBereich, fahrzeugCode, formatLesen, naechster, oelsorte, passende, reifenZeilen, zeilen } from '../src/lib/etiketten.js'
+import { vorlageSichern, vorlagenLaden } from '../src/lib/etikettvorlagen.js'
 import { etikettenPdf } from '../src/lib/etiketten-pdf.js'
 import { codeLesen } from '../src/lib/speisekarte.js'
 import { fahrzeugZuCode, offenerAuftrag } from '../src/lib/fahrzeugcode.js'
@@ -88,4 +89,23 @@ test('Eigene Vorlagen: Platzhalter, große Zeilen, Tippfehler werden genannt', (
   for (const [name, text] of FERTIGE) assert.ok(t(text).length >= 2, name)
   assert.deepEqual(vorlagenLesen([null, { name: ' A ', text: 'x', format: 'quatsch', qr: 1 }, { name: '', text: 'x' }, { name: 'B' }]), [{ name: 'A', text: 'x', qr: false, format: null }])
   assert.deepEqual(vorlagenLesen('kaputt'), [])
+})
+test('Eigene Vorlagen: gemeinsam, ohne Tabelle auf dem Gerät, alte ziehen beim Speichern um', async () => {
+  const ablage = (l) => { let x = l; return { lesen: () => x, schreiben: (n) => { x = n } } }
+  const db = (antwort) => { const rufe = []; const b = new Proxy({}, { get: (_, k) => (k === 'then' ? (ja) => ja(antwort(rufe)) : (...a) => { rufe.push([k, ...a]); return b }) }); return { rufe, from: (t) => { rufe.push(['from', t]); return b } } }
+  const hier = ablage([{ name: 'Alt', text: 'a' }, { name: 'radlager', text: 'veraltet' }])
+  // Tabelle fehlt noch: alles wie bisher
+  const ohne = db(() => ({ data: null, error: { code: 'PGRST205', message: 'x' } })), s1 = await vorlagenLaden(ohne, hier)
+  assert.equal(s1.gemeinsam, false); assert.equal(s1.liste.length, 2)
+  await vorlageSichern(ohne, hier, s1, { name: 'Neu', text: 'n', qr: true, format: '62x29' }); assert.equal(hier.lesen().length, 3)
+  // Ein anderer Fehler darf nicht als „keine Tabelle“ gelten, sonst speicherte die App still am Betrieb vorbei
+  await assert.rejects(vorlagenLaden(db(() => ({ data: null, error: { message: 'Failed to fetch' } })), hier), /Failed to fetch/)
+  // Tabelle da: gleiche Namen zählen aus der Datenbank
+  const mit = db(() => ({ data: [{ id: '1', name: 'Radlager', text: 'gemeinsam', qr: false, format: null }], error: null })), s2 = await vorlagenLaden(mit, hier)
+  assert.deepEqual(s2.liste.map((v) => [v.name, !!v.hier]), [['Alt', true], ['Neu', true], ['Radlager', false]])
+  await vorlageSichern(mit, hier, s2, { name: 'Alt', text: 'a', qr: false, format: null })
+  assert.ok(mit.rufe.some(([k, v]) => k === 'insert' && v.name === 'Alt')); assert.ok(!hier.lesen().some((v) => v.name === 'Alt'))
+  await vorlageSichern(mit, hier, s2, { name: 'RADLAGER', text: 'z', qr: false, format: null }); assert.ok(mit.rufe.some(([k, a, b]) => k === 'eq' && a === 'id' && b === '1'))
+  await assert.rejects(vorlageSichern(db(() => ({ data: null, error: { code: '23505' } })), hier, s2, { name: 'Neu', text: 'n' }), /jemand anders/); assert.ok(hier.lesen().some((v) => v.name === 'Neu'))
+  await assert.rejects(vorlageSichern(db(() => ({ data: [], error: null })), hier, s2, { name: 'Radlager', text: 'n' }), /gelöscht/)
 })

@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 539 – Etikettenvorlagen für alle Geräte
+
+- **Migration 100** (`etikett_vorlage`): Eigene Vorlagen sehen alle im Betrieb. Gelöscht wird nur ausgeblendet, Änderungen stehen im Protokoll. Jeder freigeschaltete Mitarbeiter darf Vorlagen ändern.
+- **Ohne Migration 100** läuft die App wie bisher, das Gerät merkt sich die Vorlagen selbst (`src/lib/etikettvorlagen.js`). Danach erscheinen solche Vorlagen als „nur hier“ und ziehen beim nächsten Speichern um.
+
 ## Stand 538 – Etikettengrößen und Vorlagen
 
 - **Mehr Rollen** (17 statt 7, `FORMATE`) und **A4-Bögen für normale Drucker** (`BOEGEN`: 24, 21, 14, 8 Stück). Das erste freie Feld ist wählbar, das Gerät merkt sich, wo der angefangene Bogen weitergeht. Auch für Reifenetiketten.

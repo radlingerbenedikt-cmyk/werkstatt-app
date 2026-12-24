@@ -17,7 +17,7 @@
 - [ ] Mehrfachauswahl in Listen (Wunsch 24.12., gemeint war wohl der Kontaktweg, nachfragen): z. B. mehrere Aufträge oder Artikel markieren und gemeinsam ändern
 
 ## Für den Morgen (braucht dein Ja)
-- Eigene Etikettenvorlagen auf allen Geräten gleich: braucht eine neue Tabelle (Migration 100), bisher merkt sie sich jedes Gerät selbst
+- `100_etikettvorlagen.sql` ins echte Supabase einspielen, damit Etikettenvorlagen auf allen Geräten gleich sind (die App läuft auch ohne)
 - Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
 - Checks: Passen die Punkte je Check? Eigene Prüflisten des Betriebs bräuchten eine Datenbank-Änderung
 - E-Mail direkt senden: eingebaut, aber in Supabase fehlen die Funktion `mail-senden` und die Zugangsdaten des Postfachs (gibt der Nutzer selbst ein)
@@ -85,3 +85,4 @@
 | `stand-536` | Checks für Autos: Winter, Frühjahr, Urlaub, HU-Vorprüfung, Gebrauchtwagen, mit Prüfbericht als PDF |
 | `stand-537` | Stillgelegte Kunden und Autos: keine Auswahl, keine Erinnerung, weiter auffindbar; ein QR-Code je Auto |
 | `stand-538` | Etiketten: 17 Rollengrößen, A4-Bögen, vier Gestaltungen, eigene Vorlagen mit Platzhaltern |
+| `stand-539` | Eigene Etikettenvorlagen auf allen Geräten gleich (Migration 100, im echten Supabase noch offen) |

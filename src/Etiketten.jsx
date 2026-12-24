@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useFirma } from './App'
 import { Chips } from './Annahme'
-import { rpc } from './supabase'
-import { Btn, Field, Modal, useAction, useDialog } from './ui'
+import { rpc, supabase } from './supabase'
+import { vorlageAusblenden, vorlageSichern, vorlagenLaden } from './lib/etikettvorlagen'
+import { Btn, Field, Modal, useAction, useDialog, useLoad } from './ui'
 import { datum, download, isoDatum } from './lib/format'
-import { A4, ARTEN, BOEGEN, FELDER, FERTIGE, FORMATE, STILE, fahrzeugCode, formatLesen, naechster, naechstesFeld, oelsorte, passende, reifenZeilen, vorlagenLesen, zeilen } from './lib/etiketten'
+import { A4, ARTEN, BOEGEN, FELDER, FERTIGE, FORMATE, STILE, fahrzeugCode, formatLesen, naechster, naechstesFeld, oelsorte, passende, reifenZeilen, zeilen } from './lib/etiketten'
 
 const SPEICHER = 'werkstatt-etiketten'
 const gemerkt = () => { try { return JSON.parse(localStorage.getItem(SPEICHER)) || {} } catch { return {} } }
 const merken = (neu) => { try { localStorage.setItem(SPEICHER, JSON.stringify({ ...gemerkt(), ...neu })); return true } catch { return false /* Speicher gesperrt */ } }
+const speicher = {
+  lesen: () => gemerkt().vorlagen,
+  schreiben: (l) => { if (!merken({ vorlagen: l })) throw new Error('Der Browser speichert hier nichts. Bitte den privaten Modus verlassen.') },
+}
 
 const GROESSE = 'Bitte die Etikettengröße als Breite x Höhe in mm eintragen, z. B. 62x29.'
 
@@ -86,7 +91,8 @@ export default function Etiketten({ fahrzeug: F, auftrag: A, positionen = [], on
   const [art, setArt] = useState(vorschlag[0] || (F ? 'oel' : 'frei'))
   const [format, setFormat] = useState(() => gemerkt().format || FORMATE[0][0]), [ab, setAb] = useState(() => feldGemerkt(format))
   const [stil, setStil] = useState(() => (STILE.some(([w]) => w === gemerkt().stil) ? gemerkt().stil : 'klassisch'))
-  const [eigene, setEigene] = useState(() => vorlagenLesen(gemerkt().vorlagen)), [vorlage, setVorlage] = useState(null)   // 'e:Name' eigene, 'f:Name' mitgelieferte
+  const vorrat = useLoad(() => vorlagenLaden(supabase, speicher), []), eigene = vorrat.data?.liste || []
+  const [vorlage, setVorlage] = useState(null)   // 'e:Name' eigene, 'f:Name' mitgelieferte
   const leer = (a) => ({ zusatz: a === 'oel' ? oelsorte(positionen) : '', ...(gemerkt().abstand?.[a] || { monate: '', abstand: '' }) })
   const [f, setF] = useState(() => ({ datum: isoDatum(), km: String(A?.km_stand ?? F?.km_stand ?? ''), text: '', anzahl: '1', ...leer(art) }))
   const [qr, setQr] = useState(true), [textQr, setTextQr] = useState(false), [termin, setTermin] = useState(true)
@@ -130,20 +136,22 @@ export default function Etiketten({ fahrzeug: F, auftrag: A, positionen = [], on
     setVorlage(w); setF((x) => ({ ...x, text })); setTextQr(!!e && e.qr)
     if (e?.format) { setFormat(e.format); setAb(feldGemerkt(e.format)) }
   }
-  const vorlagenSichern = (l) => { if (!merken({ vorlagen: l })) throw new Error('Der Browser speichert hier nichts. Bitte den privaten Modus verlassen.'); setEigene(l) }
   const vorlageSpeichern = () => run(async () => {
     if (!f.text.trim()) throw new Error('Bitte erst einen Text eintragen.')
     if (!g) throw new Error(GROESSE)
     const name = (await dialog.prompt('Unter welchem Namen soll die Vorlage erscheinen?', { title: 'Vorlage speichern', label: 'Name', ok: 'Speichern', value: vorlage?.startsWith('e:') ? vorlage.slice(2) : '' }))?.trim().slice(0, 40)
     if (!name) return false
-    if (eigene.some((v) => v.name === name) && !await dialog.confirm(`Die Vorlage „${name}“ gibt es schon. Überschreiben?`, { ok: 'Überschreiben' })) return false
-    vorlagenSichern([...eigene.filter((v) => v.name !== name), { name, text: f.text, qr: textQr, format: g.wert }].sort((a, b) => a.name.localeCompare(b.name)))
+    if (eigene.some((v) => v.name.toLowerCase() === name.toLowerCase()) && !await dialog.confirm(`Die Vorlage „${name}“ gibt es schon. Überschreiben?`, { ok: 'Überschreiben' })) return false
+    if (!vorrat.data) throw new Error('Die Vorlagen sind noch nicht geladen. Bitte gleich noch einmal versuchen.')
+    await vorlageSichern(supabase, speicher, vorrat.data, { name, text: f.text, qr: textQr, format: g.wert })
+    await vorrat.reload()
     setVorlage(`e:${name}`)
   }, 'Vorlage gespeichert')
   const vorlageLoeschen = () => run(async () => {
     const name = vorlage.slice(2)
-    if (!await dialog.confirm(`Vorlage „${name}“ löschen?`, { ok: 'Löschen', danger: true })) return false
-    vorlagenSichern(eigene.filter((v) => v.name !== name)); setVorlage(null)
+    if (!await dialog.confirm(`Vorlage „${name}“ löschen?${vorrat.data?.gemeinsam ? ' Sie verschwindet auf allen Geräten.' : ''}`, { ok: 'Löschen', danger: true })) return false
+    await vorlageAusblenden(supabase, speicher, eigene.find((v) => v.name === name))
+    await vorrat.reload(); setVorlage(null)
   }, 'Vorlage gelöscht')
 
   return (
@@ -154,12 +162,12 @@ export default function Etiketten({ fahrzeug: F, auftrag: A, positionen = [], on
       <Vorschau bild={bild} fehler={fehler} alt={bild ? `Vorschau: ${wahl.name}` : ''} />
       <div className="form">
         {art === 'frei' && <>
-          <div className="field wide"><span>Vorlage</span><Chips werte={[...eigene.map((v) => [`e:${v.name}`, `★ ${v.name}`]), ...FERTIGE.map(([n]) => [`f:${n}`, n])]} aktiv={(w) => w === vorlage} onToggle={vorlageNehmen} /></div>
+          <div className="field wide"><span>Vorlage</span><Chips werte={[...eigene.map((v) => [`e:${v.name}`, `★ ${v.name}${v.hier && vorrat.data.gemeinsam ? ' (nur hier)' : ''}`]), ...FERTIGE.map(([n]) => [`f:${n}`, n])]} aktiv={(w) => w === vorlage} onToggle={vorlageNehmen} /></div>
           <Field label="Text" wide hint="Mit # am Anfang wird eine Zeile groß, ohne # ist es die erste. Höchstens 8 Zeilen."><textarea rows={5} maxLength={400} value={f.text} onChange={set('text')} /></Field>
           <div className="field wide"><span>Wird automatisch ausgefüllt</span><Chips werte={Object.keys(FELDER).filter((k) => FELDER[k](daten)).map((k) => [k, `+ ${k}`])} aktiv={(k) => f.text.toLowerCase().includes(`{${k.toLowerCase()}}`)}
             onToggle={(k) => setF((x) => ({ ...x, text: `${x.text}${x.text && !/\s$/.test(x.text) ? '\n' : ''}{${k}}`.slice(0, 400) }))} /></div>
           <div className="field wide etikett-knoepfe"><Btn onClick={vorlageSpeichern} disabled={busy}>Als Vorlage speichern</Btn>{vorlage?.startsWith('e:') && <Btn onClick={vorlageLoeschen} disabled={busy}>Vorlage löschen</Btn>}</div>
-          <p className="muted field wide">Eigene Vorlagen (★) merkt sich nur dieses Gerät.</p>
+          <p className="muted field wide">{vorrat.error ? 'Eigene Vorlagen konnten nicht geladen werden. Alles andere geht trotzdem.' : vorrat.data?.gemeinsam ? `Eigene Vorlagen (★) sehen alle im Betrieb.${eigene.some((v) => v.hier) ? ' „Nur hier“: noch einmal speichern, dann sehen sie alle.' : ''}` : 'Eigene Vorlagen (★) merkt sich nur dieses Gerät.'}</p>
         </>}
         {wahl.wartung && <div className="field wide"><span>Gestaltung</span><Chips werte={STILE} aktiv={(w) => w === stil} onToggle={setStil} /></div>}
         {(wahl.wartung || art === 'rad') && <>
