@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 535 – Etiketten und QR-Code im Auto
+
+- **Etiketten** (`src/Etiketten.jsx`, Inhalte `src/lib/etiketten.js`, PDF `src/lib/etiketten-pdf.js`): Ölwechsel, Bremsflüssigkeit, Kühlmittel, Klimaservice, Getriebeöl, Zahnriemen, Inspektion, Batterie, Radschrauben, QR-Code, Schlüsselanhänger, freier Text. Erreichbar in Auftrag, Halle und Fahrzeughistorie. Was laut Positionen gemacht wurde, steht vorn.
+- **Größe:** gängige Rollen oder eigene Maße, das Gerät merkt sie sich. Die Vorschau ist das echte PDF.
+- **Drucken ohne Umweg** (`src/lib/drucken.js`): Die Seite hat genau die Größe des Etiketts, 300 dpi, nur Schwarz.
+- **Abstände werden nie geraten.** Monate und km trägt der Betrieb ein, danach schlägt das Gerät sie vor. Auf Wunsch wird der Termin als Wartung am Auto gemerkt (`wartung_erfassen`, keine Migration) und steht in der Historie.
+- **QR im Auto:** `F-` und die ersten 12 Stellen der Fahrzeug-ID, keine Kundendaten. Scannen geht im Check-in, in der Halle und mit dem Handscanner überall. Offener Auftrag: der öffnet sich, sonst die Historie. Nach einem Halterwechsel führt der alte Aufkleber über die FIN zum heutigen Eintrag.
+- **Reifenetiketten** gibt es jetzt für jede Rolle, 100 × 60 bleibt die Vorgabe.
+- **Rechte-Test genauer:** `tests/leck.test.js` suchte nach „6284“ und konnte an zufälligen Kennungen oder Uhrzeiten anschlagen. Jetzt zählt nur der Betrag, mit Gegenproben.
+
 ## Stand 534 – Kontaktwege und kurzer Check-in
 
 - **Kontaktwege:** Im Check-in sind mehrere möglich. `auftrag.kontakt_weg` ist freier Text und enthält jetzt z. B. `whatsapp,sms`, alte Einträge bleiben gültig, keine Migration. Logik in `src/lib/kontakt.js`.

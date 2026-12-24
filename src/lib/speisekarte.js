@@ -1,3 +1,4 @@
+import { fahrzeugBereich } from './etiketten.js'
 // Speisekarte: feste Arbeiten mit Nummer. Reine Logik, testbar.
 // Codes auf Karte und Aufklebern: S-12 = Nummer 12, B-1a2b3c4d = Bühne, AU-2026-00839 = Auftrag, X-WEG / X-ENDE / X-PROBE-YZ = Befehle
 export const GRUPPEN = [['arbeit', 'Arbeiten', 1], ['erschwernis', 'Erschwerter Aufwand', 40], ['kleinigkeit', 'Kleinigkeiten', 70]]
@@ -39,6 +40,7 @@ export function codeLesen(roh) {
   if (m) return { art: 'karte', nr: Number(m[1]), code: c.startsWith('S') ? `S-${Number(m[1])}` : m[1] }
   if (/^B-[0-9A-F]{8}$/.test(c)) return { art: 'buehne', code: c }
   if (/^AU-[\dA-Z-]+$/.test(c)) return { art: 'auftrag', nr: c }
+  if (fahrzeugBereich(c)) return { art: 'fahrzeug', code: c }
   return { art: 'artikel', code: text }
 }
 

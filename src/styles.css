@@ -1574,3 +1574,10 @@ input[aria-invalid=true] { border-color: var(--err-text); }
 .kontakt-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
 .kontakt-knoepfe .btn { justify-content: center; min-height: var(--touch); }
 .kontakt-knoepfe .gewuenscht { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+
+/* Etiketten: Papier bleibt auch im dunklen Aussehen weiß, der Thermodrucker kennt nur Schwarz */
+.etikett-vorschau { display: grid; place-items: center; min-height: 120px; margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); text-align: center; }
+.etikett-vorschau img { max-width: 100%; max-height: 220px; border-radius: 4px; box-shadow: 0 1px 4px var(--line-strong); }
+.wartung-liste { list-style: none; margin: 0; padding: 0; }
+.wartung-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 0; }
+.wartung-liste li + li { border-top: 1px solid var(--line); }

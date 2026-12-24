@@ -1,12 +1,11 @@
+import { ReifenEtiketten } from '../Etiketten'
 import { zahlOder } from '../lib/zahl'
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Stat, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
-import { clean, datum, download, eur, isoDatum, num, pick } from '../lib/format'
+import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
 import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import ReifenAngebote from '../ReifenAngebote'
-import PdfViewer from '../PdfViewer'
-import { useFirma } from '../App'
 import { useAendern } from '../useAendern'
 import { passt } from '../lib/suchtext'
 
@@ -69,7 +68,6 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
   const [f, set] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
   const [kunde, setKunde] = useState(eintrag?.kunde ? { ...eintrag.kunde, id: eintrag.kunde_id } : null)
   const [etikett, setEtikett] = useState(null)
-  const { firma } = useFirma()
   const [run, busy] = useAction()
   const dialog = useDialog()
   const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id)) : Promise.resolve([]), [kunde?.id])
@@ -98,10 +96,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
     <Modal title={eintrag ? `Einlagerung ${eintrag.einlagerungsnr}` : 'Reifen einlagern'} onClose={onClose} wide
       footer={<>
         {eintrag && !ausgelagert && <Btn variant="danger" onClick={auslagern} disabled={busy} style={{ marginRight: 'auto' }}>Auslagern</Btn>}
-        {eintrag && !ausgelagert && <Btn onClick={() => run(async () => {
-          const { reifenEtiketten } = await import('../lib/etikett')
-          setEtikett(await reifenEtiketten(eintrag, { firma, kunde: eintrag.kunde, fahrzeug: eintrag.fahrzeug }))
-        })} disabled={busy}>🏷 Etiketten</Btn>}
+        {eintrag && !ausgelagert && <Btn onClick={() => setEtikett(true)}>Etiketten</Btn>}
         <Btn onClick={onClose}>Abbrechen</Btn>
         {!ausgelagert && <Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}
       </>}>
@@ -132,7 +127,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
         <In f={f} set={set} k="preis_saison_netto" label="Preis/Saison netto (€)" inputMode="decimal" hint={zahlOder(f.preis_saison_netto) ? eur(zahlOder(f.preis_saison_netto) * 1.19) + ' brutto' : ''} />
         <Txt f={f} set={set} k="zustand_notiz" label="Zustand / Schäden" rows={2} />
       </div>
-      {etikett && <PdfViewer bytes={etikett} titel={`Etiketten ${eintrag.einlagerungsnr} (100 × 60 mm)`} onClose={() => setEtikett(null)} onSave={() => download(etikett, `Etiketten_${eintrag.einlagerungsnr}.pdf`, 'application/pdf')} />}
+      {etikett && <ReifenEtiketten eintrag={eintrag} onClose={() => setEtikett(false)} />}
     </Modal>
   )
 }

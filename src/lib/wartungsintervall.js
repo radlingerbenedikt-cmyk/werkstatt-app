@@ -1,3 +1,9 @@
+/** Je Arbeit nur der neueste Eintrag, das Dringendste zuerst */
+export function aktuelleWartung(rows = []) {
+  const m = new Map()
+  for (const r of rows) { const k = r.arbeit.trim().toLowerCase(), da = m.get(k); if (!da || r.erstellt_am > da.erstellt_am) m.set(k, r) }
+  return [...m.values()].sort((a, b) => (a.faellig_am || '9999').localeCompare(b.faellig_am || '9999') || (a.faellig_km ?? 1e9) - (b.faellig_km ?? 1e9))
+}
 export function wartungsstatus(r, heute, km, kmDatum){
  const date=r.faellig_am||null, limit=r.faellig_km??null
  const known=km!=null&&km!==''&&Number.isFinite(Number(km))&&!!kmDatum&&kmDatum<=heute

@@ -1,32 +1,40 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
-import { Badge, Card, Loading, Page, Stueckweise, useLoad } from '../ui'
-import { datum, num } from '../lib/format'
+import { Badge, Btn, Card, Loading, Page, Stueckweise, useLoad } from '../ui'
+import { datum, isoDatum, num } from '../lib/format'
 import { besuche, filtern, seitdem } from '../lib/fahrzeughistorie'
+import { aktuelleWartung, wartungsstatus } from '../lib/wartungsintervall'
+import Etiketten from '../Etiketten'
 import { darf } from '../lib/rechte'
 
 const TEIL = 'id, pos, bezeichnung, menge, einheit, artikel(artikelnr, herstellernr, hersteller, kategorie)'
 
 /** Alle Besuche eines Autos mit Arbeiten, Teilen und Artikelnummern */
 export default function Fahrzeughistorie() {
-  const { id } = useParams()
+  const { id } = useParams(), nav = useNavigate()
+  const [etikett, setEtikett] = useState(false)
   const [suche, setSuche] = useState('')
   const [nurTeile, setNurTeile] = useState(false)
   const state = useLoad(async () => {
-    const [f, auftraege, rechnungen] = await Promise.all([
+    const [f, auftraege, rechnungen, wartung] = await Promise.all([
       q(supabase.from('fahrzeug').select('*, kunde(id, anzeigename)').eq('id', id).single()),
       q(supabase.from('auftrag').select(`id, auftragsnr, status, annahme_am, fertig_am, km_stand, kundenwunsch, auftragsposition(${TEIL}, bestellposition(artikelnr))`).eq('fahrzeug_id', id).order('annahme_am', { ascending: false })),
       darf('rechnungen') ? q(supabase.from('rechnung').select(`id, rechnungsnr, typ, auftrag_id, storno_von_id, rechnungsdatum, leistungsdatum, km_stand, rechnungsposition(${TEIL})`).eq('fahrzeug_id', id).eq('status', 'festgeschrieben').order('rechnungsdatum', { ascending: false })) : [],
+      q(supabase.from('wartungsintervall').select('id, arbeit, faellig_am, faellig_km, erstellt_am').eq('fahrzeug_id', id)).catch(() => []),
     ])
-    return { f, alle: besuche(auftraege, rechnungen) }
+    return { f, alle: besuche(auftraege, rechnungen), wartung: aktuelleWartung(wartung) }
   }, [id])
   if (!state.data) return <Page title="Fahrzeughistorie" back="/kunden"><Loading state={state} /></Page>
-  const { f, alle } = state.data, liste = filtern(alle, suche, nurTeile)
+  const { f, alle, wartung } = state.data, liste = filtern(alle, suche, nurTeile)
 
   return (
     <Page title={`Historie ${f.kennzeichen || 'ohne Kennzeichen'}`} back={`/kunden/${f.kunde_id}`}
+      actions={<><Btn onClick={() => setEtikett(true)}>Etikett drucken</Btn>{f.aktiv !== false && <Btn variant="primary" onClick={() => nav(`/checkin?fahrzeug=${f.id}`)}>Check-in</Btn>}</>}
       sub={<>{[[f.marke, f.modell].filter(Boolean).join(' '), f.km_stand != null && `${num(f.km_stand)} km`].filter(Boolean).join(' · ')}{f.kunde && <> · <Link to={`/kunden/${f.kunde_id}`}>{f.kunde.anzeigename}</Link></>}</>}>
+      {wartung.length > 0 && <Card title="Nächste Wartung"><ul className="wartung-liste">{wartung.map((w) => { const s = wartungsstatus(w, isoDatum(), f.km_stand, f.km_datum)
+        return <li key={w.id}><b>{w.arbeit}</b><span>{[w.faellig_am && datum(w.faellig_am), w.faellig_km != null && `${num(w.faellig_km)} km`].filter(Boolean).join(' oder ')}</span>{/ällig/.test(s) && <Badge color={s === 'Fällig' ? 'red' : 'orange'}>{s}</Badge>}</li> })}</ul></Card>}
+      {etikett && <Etiketten fahrzeug={f} onClose={() => setEtikett(false)} onGemerkt={state.reload} />}
       <div className="toolbar breit">
         <input type="search" aria-label="In der Historie suchen" placeholder="Teil, Artikelnummer oder Arbeit …" value={suche} onChange={(e) => setSuche(e.target.value)} />
         <label className="historie-schalter"><input type="checkbox" checked={nurTeile} onChange={(e) => setNurTeile(e.target.checked)} /> nur Teile</label>

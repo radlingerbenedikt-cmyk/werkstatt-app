@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase, q, rpc } from './supabase'
 import { lesbar, useToast } from './ui'
 import { mitCache, versuche } from './lib/offline'
 import './lib/offline-jobs'
 import { aktuellesAuto, autoFinden, codeLesen, scannerErkennung } from './lib/speisekarte'
+import { fahrzeugZuCode, offenerAuftrag } from './lib/fahrzeugcode'
 import { laufende } from './lib/stempel'
 import useStempel from './useStempel'
 
@@ -29,7 +30,7 @@ function piep(gut) {
 }
 
 export default function ScanAnbieter({ children }) {
-  const toast = useToast(), loc = useLocation(), stempel = useStempel()
+  const toast = useToast(), loc = useLocation(), nav = useNavigate(), stempel = useStempel()
   const [daten, setDaten] = useState({ autos: [], buehnen: [] })
   const [gescannt, setGescannt] = useState(null)      // { id, seit }
   const [warten, setWarten] = useState([])            // Codes, zu denen noch kein Auto gewählt ist
@@ -46,7 +47,7 @@ export default function ScanAnbieter({ children }) {
   const laden = useCallback(async () => {
     const d = await mitCache('scan-autos', async () => {
       const [autos, buehnen] = await Promise.all([
-        q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, unterschrieben_am, da_seit, kundenwunsch, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit', 'fertig'])),
+        q(supabase.from('auftrag').select('id, auftragsnr, status, fahrzeug_id, buehne_id, termin, unterschrieben_am, da_seit, kundenwunsch, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit', 'fertig'])),
         q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')),
       ])
       return { autos, buehnen }
@@ -98,7 +99,9 @@ export default function ScanAnbieter({ children }) {
     }
     if (fest) return buchen(fest, c.code)
     const { autos, buehnen } = await laden()
-    const neu = c.art === 'karte' ? null : autoFinden(c, autos, buehnen)
+    const wagen = c.art === 'fahrzeug' ? await fahrzeugZuCode(supabase, q, c.code) : null
+    const neu = wagen ? offenerAuftrag(autos, wagen.id) : c.art === 'karte' ? null : autoFinden(c, autos, buehnen)
+    if (wagen && !neu) { nav(`/fahrzeug/${wagen.id}`); return sagen(true, `${wagen.kennzeichen || 'Auto'}: kein Auftrag offen, hier ist die Historie`) }
     if (neu) {
       waehlen(neu.id)
       const offen = wartend.current; merken([])

@@ -11,6 +11,8 @@ import { Badge, Btn, Kennzeichen, Loading, Modal, lesbar, useAction, useDialog, 
 import { datum, datumZeit, eur, isoDatum, num, uhr, zeitText } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-werte'
+import { fahrzeugZuCode, offenerAuftrag } from '../lib/fahrzeugcode'
+import Etiketten from '../Etiketten'
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { kontaktLinks, kontaktText, telNr } from '../lib/kontakt'
 import { Diktat, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
@@ -50,6 +52,10 @@ export default function Halle() {
     const c = code.trim(), art = codeLesen(c)?.art
     if (art === 'buehne') { const { autos, buehnen } = await autosLaden(); return nav(`/halle/${autoFinden(codeLesen(c), autos, buehnen).id}`) }
     if (art === 'karte' || art === 'befehl' || art === 'probe') { buchen(c); return false }
+    if (art === 'fahrzeug') {
+      const f = await fahrzeugZuCode(supabase, q, c), a = offenerAuftrag((await autosLaden()).autos, f.id)
+      return nav(a ? `/halle/${a.id}` : `/fahrzeug/${f.id}`)
+    }
     if (/^EL-/i.test(c)) {
       const e = (await q(supabase.from('reifeneinlagerung').select('*, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)').eq('einlagerungsnr', c.toUpperCase()).limit(1)))[0]
       if (!e) throw new Error(`Einlagerung ${c} nicht gefunden`)
@@ -105,7 +111,7 @@ export default function Halle() {
         <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
       </div>
       <Meldungsliste />
-      {scan && <Scanner titel="Scannen" hinweis="Bühne, Speisekarte, Reifenetikett, Teil oder Auftrag" onClose={() => setScan(false)} onCode={gescannt} />}
+      {scan && <Scanner titel="Scannen" hinweis="QR im Auto, Bühne, Speisekarte, Reifenetikett, Teil oder Auftrag" onClose={() => setScan(false)} onCode={gescannt} />}
       {info && <Modal title={info.art === 'reifen' ? `Reifen ${info.e.einlagerungsnr}` : info.a.bezeichnung} onClose={() => setInfo(null)}
         footer={<><Btn onClick={() => { setInfo(null); setScan(true) }}>Nächster Scan</Btn><Btn variant="primary" onClick={() => setInfo(null)}>OK</Btn></>}>
         {info.art === 'reifen' ? (
@@ -171,7 +177,7 @@ export function HalleAuftrag() {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [notiz, setNotiz] = useState('')
-  const [mail, setMail] = useState(false)
+  const [mail, setMail] = useState(false), [etikett, setEtikett] = useState(false)
   const [paket, setPaket] = useState(false)
   const [diktat, setDiktat] = useState(false)
   const [scanTeil, setScanTeil] = useState(false)
@@ -281,6 +287,8 @@ export function HalleAuftrag() {
       {a.benachrichtigt_am && <div className="muted" style={{ textAlign: 'center' }}>Kunde informiert am {datumZeit(a.benachrichtigt_am)}</div>}
       {(offen || a.status === 'abgerechnet') && <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
 
+      {a.fahrzeug && <Btn className="gross voll" onClick={() => setEtikett(true)}>Etikett drucken (Ölzettel, QR-Code …)</Btn>}
+      {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
       {offen && <ZusatzKarte auftrag={a} />}
 
       <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>

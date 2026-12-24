@@ -30,6 +30,7 @@ import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK, zustandErfasst } from '../lib/annahme-werte'
 import { kontaktText } from '../lib/kontakt'
+import Etiketten from '../Etiketten'
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
@@ -162,7 +163,7 @@ export function AuftragDetail() {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [pdf, setPdf] = useState(null)
-  const [mail, setMail] = useState(false)
+  const [mail, setMail] = useState(false), [etikett, setEtikett] = useState(false)
   const [uhrKey, setUhrKey] = useState(0)
   const aendern = useAendern()
   const [frKey, setFrKey] = useState(0)
@@ -278,7 +279,8 @@ export function AuftragDetail() {
       </div>
       <div className="auftrag-teile" data-reiter={reiter}>
       <div className="grid2 ab-auto">
-        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <Btn className="small" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn>}>
+        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
+          {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
             <dt>Telefon</dt><dd>{a.kunde.mobil || a.kunde.telefon || '–'}</dd>

@@ -38,7 +38,10 @@ await db.exec('reset role')
 await z("update kunde set portal_token = gen_random_uuid(), portal_bis = now() + interval '1 day' where id = $1", [K])
 const [{ portal_token: T }] = await z('select portal_token from kunde where id = $1', [K])
 
-const MARKE = new RegExp(`8795[.,]9|1404[.,]39|${NR.replace(/\W/g, '.')}|6284|BANKMARKE|1234[.,]56|7561[.,]38`)
+// 6284 allein steht zufällig auch in Kennungen und Mikrosekunden: nur als Betrag oder als ganze Zahl zählen
+const MARKE = new RegExp(`8795[.,]9|1404[.,]39|${NR.replace(/\W/g, '.')}|6\\.?284[.,]17|(?<![\\w.-])6284(?![\\w-])|BANKMARKE|1234[.,]56|7561[.,]38`)
+for (const x of ['{"betrag":"6284.17"}', '6.284,17 €', '{"summe":6284}', 'offen 6284 €', '6284,17']) assert.match(x, MARKE)
+for (const x of ['"a1b26284-6284-4628-8abc-def016284567"', '"2026-12-24T08:31:12.6284+00:00"', '"2026-12-24T08:31:12.628417Z"']) assert.doesNotMatch(x, MARKE)
 const fns = await z(`select p.proname n, p.proargtypes::regtype[]::text[] t, coalesce(p.proargnames, '{}') a,
   has_function_privilege('authenticated', p.oid, 'execute') au, has_function_privilege('anon', p.oid, 'execute') an
   from pg_proc p where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype`)

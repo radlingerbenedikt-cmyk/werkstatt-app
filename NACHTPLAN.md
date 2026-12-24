@@ -14,13 +14,14 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Etiketten (Wunsch 24.12.): Etikettendrucker mit wählbarer Größe; Ölzettel, Bremsflüssigkeit, Kühlmittel, Klimaservice, Zahnriemen, Reifen (100 × 60 gibt es schon), Schlüsselanhänger, freies Etikett; QR-Aufkleber fürs Auto, Scannen öffnet das Fahrzeug
 - [ ] Auto-Checks (Wunsch 24.12.): fertige Prüflisten wie Urlaubs-, Winter-, Frühjahrs-, Gebrauchtwagen-Check, aufbauend auf der Durchsicht
 - [ ] Mehrfachauswahl in Listen (Wunsch 24.12., gemeint war wohl der Kontaktweg, nachfragen): z. B. mehrere Aufträge oder Artikel markieren und gemeinsam ändern
 - [ ] Kunde oder Fahrzeug stillgelegt: taucht nirgends mehr in Auswahl und Erinnerungen auf, alte Aufträge und Rechnungen bleiben lesbar
 
 ## Für den Morgen (braucht dein Ja)
+- Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
 - E-Mail direkt senden: eingebaut, aber in Supabase fehlen die Funktion `mail-senden` und die Zugangsdaten des Postfachs (gibt der Nutzer selbst ein)
+- Netlify steht seit 24.12. auf öffentlich (Auftrag des Nutzers), Tester bekommen eigene Konten
 - Netlify: Dort läuft Stand 532. Stand 533 (Halten-Knopf auf langsamen Geräten) liegt als `einspielen/app-stand-533.zip` bereit, Nutzer sagt „Später“ (24.12.)
 - Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
@@ -80,3 +81,4 @@
 | `stand-532` | Neue Optik: Nachtschicht, eigene Firmenfarbe, Effekte einstellbar, Halten statt Klicken |
 | `stand-533` | Dateien einlesen: leer, zu groß, falsche Sorte oder beschädigt gibt klare Meldung, nichts halb angelegt |
 | `stand-534` | Kontaktwege mehrfach wählbar, WhatsApp/SMS/E-Mail an Auftrag, Halle, Kunde; kurzer Check-in; Übernahme mit 1.150 Artikeln geprüft |
+| `stand-535` | Etiketten: Ölzettel, Bremsflüssigkeit, Klima u. a., Schlüsselanhänger, freier Text, Reifen auf jeder Rolle; QR im Auto scannen |

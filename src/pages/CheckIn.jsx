@@ -10,6 +10,9 @@ import { pruefeSchein } from '../lib/fahrzeugschein'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { TANK, zustandErfasst } from '../lib/annahme-werte'
+import { fahrzeugBereich } from '../lib/etiketten'
+import { fahrzeugZuCode } from '../lib/fahrzeugcode'
+import Scanner from '../Scanner'
 import { KONTAKT, kontaktListe, kontaktWechseln } from '../lib/kontakt'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
@@ -37,6 +40,7 @@ export default function CheckIn() {
   const weg = kurz ? [0, 3, 4] : [0, 1, 2, 3, 4]
   const [schein, setSchein] = useState(null)
   const [suche, setSuche] = useState('')
+  const [scan, setScan] = useState(false)
   const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
   const [neu, setNeu] = useState(null)            // Formular für Neukunde
   const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
@@ -111,7 +115,7 @@ export default function CheckIn() {
       setTermin(a)
       if (a.fahrzeug) await waehlen(a.fahrzeug.id)
       setAuf((x) => ({ ...x, wunsch: a.kundenwunsch || '' }))
-    }
+    } else if (params.get('fahrzeug')) await waehlen(params.get('fahrzeug'))
     return liste
   }, [])
 
@@ -145,6 +149,15 @@ export default function CheckIn() {
     setNeu(null)
     setSigName([f.kunde.vorname, f.kunde.nachname].filter(Boolean).join(' ') || f.kunde.anzeigename)
   }
+
+  /** QR-Aufkleber im Auto: Kamera, oder Handscanner tippt ins Suchfeld */
+  const gescannt = (code) => run(async () => {
+    const f = await fahrzeugZuCode(supabase, q, code)
+    if (!f) throw new Error('Das ist kein QR-Aufkleber aus einem Auto.')
+    if (f.aktiv === false) throw new Error('Dieses Auto ist stillgelegt. Bitte über das Kennzeichen suchen oder neu aufnehmen.')
+    setSuche(f.kennzeichen || ''); await waehlen(f.id)
+  })
+  const suchen = (t) => { if (!fahrzeugBereich(t.trim().replace(/ß/g, '-'))) return setSuche(t); setSuche(''); gescannt(t) }
 
   const kennzeichenFoto = (bild) => run(async () => {
     const r = await kiLesen('kennzeichen', bild)
@@ -301,6 +314,7 @@ export default function CheckIn() {
       </div>
       <div className="schritte">{weg.map((i) => <span key={i} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{SCHRITTE[i]}</span>)}</div>
 
+      {scan && <Scanner titel="QR-Aufkleber scannen" hinweis="Aufkleber im Auto in den Rahmen halten" onCode={gescannt} onClose={() => setScan(false)} />}
       {schritt === 0 && (
         <>
           {alle.data && angefangen.map((e) => (
@@ -317,11 +331,12 @@ export default function CheckIn() {
             <Chips werte={[[true, 'Kurz'], [false, 'Ausführlich']]} aktiv={(w) => kurz === w} onToggle={(w) => { setKurz(w); try { localStorage.setItem(KURZ, w ? '1' : '0') } catch { /* Speicher gesperrt */ } }} />
             <p className="muted">{kurz ? 'Fahrzeug, Auftrag, Unterschrift. Ohne Fotos, Vorschäden und Durchsicht.' : 'Mit Zustand, Fotos, Vorschäden und Durchsicht.'}</p>
             <Field label="Kennzeichen oder Name">
-              <input className="gross" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />
+              <input className="gross" value={suche} onChange={(e) => suchen(e.target.value)} placeholder="RO-AB 123" autoFocus={!termin} autoCapitalize="characters" />
             </Field>
             <div className="halle-knoepfe zwei">
               <FotoKnopf onFoto={kennzeichenFoto} className="gross"><Icon name="kamera" /> Kennzeichen</FotoKnopf>
               <FotoKnopf onFoto={scheinFoto} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
+              {!termin && <Btn className="gross breit" onClick={() => setScan(true)}>QR-Aufkleber scannen</Btn>}
             </div>
             <p className="muted">Fotos von Kennzeichen, Fahrzeugschein und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>
             {busy && <div className="laden">Lese Foto …</div>}
