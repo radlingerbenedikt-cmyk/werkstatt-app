@@ -14,7 +14,10 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Alle Seiten am Handy noch einmal durchmessen: zu kleine Tippflächen und Ankreuzfelder suchen
+- [ ] Dialoge am Handy durchsehen: Speichern-Knopf immer sichtbar, nichts zu breit, Tippflächen groß genug
+- [ ] Lesbarkeit in allen Skins, hell und dunkel, auf allen Seiten messen und zu schwache Farben korrigieren
+- [ ] Großer Betrieb: Seiten mit 600 Kunden und 1.500 Aufträgen durchmessen, langsame Seiten beschleunigen
+- [ ] Leere Seiten: Neuer Betrieb ohne Daten sieht überall, was als Nächstes zu tun ist
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -47,3 +50,4 @@
 | `stand-505` | Keine Liste hört mehr still bei 50 auf |
 | `stand-506` | Ältere Mahnungen, Bestellungen, Nachrichten und Tickets erreichbar |
 | `stand-507` | Artikel und Speisekarte am Handy kompakt |
+| `stand-508` | Größere Tippflächen am Handy und Tablet |

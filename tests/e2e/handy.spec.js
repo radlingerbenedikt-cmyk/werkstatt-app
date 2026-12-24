@@ -160,3 +160,31 @@ test('Handy: Artikel und Speisekarte kompakt, Lagerknopf und Preise erreichbar',
   await lager.click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('Handy: Tippflächen groß genug, nichts verdeckt seinen Nachbarn', async ({ page }) => {
+  test.setTimeout(180000)
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const s of ['/', '/stempeluhr', '/halle', '/auftraege', '/teile-zuordnen', '/kundenbindung', '/plan?r=einstellungen', '/leihwagen', '/tickets']) {
+    await page.evaluate((h) => { location.hash = h }, '#' + s)
+    await expect(page.locator('main')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(500)
+    const fehler = await page.evaluate(() => {
+      const l = []
+      for (const e of [...document.querySelectorAll('main :is(button, input, select, summary)')].slice(0, 150)) {
+        const z = e.matches('[type=checkbox], [type=radio]') ? e.closest('label') || e : e
+        const r = z.getBoundingClientRect()
+        if (!r.width || !r.height || e.disabled) continue
+        const wer = `${e.tagName}.${e.className} „${(z.innerText || e.getAttribute('aria-label') || '').slice(0, 30)}“`
+        if (!e.matches('.link, td input, .zelle input') && r.height < 43.5) l.push(`${wer} nur ${Math.round(r.height)} px hoch`)
+        e.scrollIntoView({ block: 'center', inline: 'center' })
+        const m = e.getBoundingClientRect(), o = document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2)
+        if (o?.matches('.link') && o !== e && !o.contains(e) && !e.contains(o)) l.push(`${wer} verdeckt von „${o.innerText}“`)
+      }
+      return l
+    })
+    expect(fehler, s).toEqual([])
+  }
+})

@@ -91,7 +91,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
               const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma))
               return (
                 <div key={z.schluessel} className="freigabe-zeile">
-                  <input type="checkbox" aria-label={`${z.kunde} auswählen`} disabled={!z.email || gesperrt(z, 'mail')} checked={wahl.has(z.schluessel) && !gesperrt(z, 'mail')} onChange={() => toggle(z.schluessel)} style={{ width: 18 }} />
+                  <label className="kaestchen"><input type="checkbox" aria-label={`${z.kunde} auswählen`} disabled={!z.email || gesperrt(z, 'mail')} checked={wahl.has(z.schluessel) && !gesperrt(z, 'mail')} onChange={() => toggle(z.schluessel)} /></label>
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <b>{z.kunde}</b>{z.kennzeichen && ` · ${z.kennzeichen}`}{z.fahrzeug && <span className="muted"> {z.fahrzeug}</span>}
                     <div className="muted" style={{ fontSize: '.85rem' }}>{z.info || (z.rechnungsnr && `Rechnung ${z.rechnungsnr} vom ${datum(z.rechnungsdatum)}`)} · {z.email || <i>keine E-Mail</i>}{z.telefon && ` · ${z.telefon}`}</div>

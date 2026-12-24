@@ -59,7 +59,7 @@ function Vorschlag() {
           <Card key={g.name} title={<>{g.name} <span className="muted" style={{ fontWeight: 400 }}>· {g.rows.length} Artikel · ca. {eur(summe)} netto</span></>}
             actions={<Btn variant="primary" onClick={() => anlegen(g)} disabled={busy || !g.id}>Bestellung anlegen</Btn>}>
             <Table rows={g.rows} cols={[
-              { key: 'x', label: '', render: (r) => <input type="checkbox" checked={!aus[r.artikel_id]} onChange={(e) => setAus({ ...aus, [r.artikel_id]: !e.target.checked })} aria-label={`${r.bezeichnung} bestellen`} /> },
+              { key: 'x', label: '', render: (r) => <label className="kaestchen"><input type="checkbox" checked={!aus[r.artikel_id]} onChange={(e) => setAus({ ...aus, [r.artikel_id]: !e.target.checked })} aria-label={`${r.bezeichnung} bestellen`} /></label> },
               { key: 'bezeichnung', label: 'Artikel', render: (r) => <><b>{r.bezeichnung}</b><div className="muted mono">{r.artikelnr}</div></> },
               { key: 'grund', label: 'Warum', render: (r) => <Badge color={r.grund.startsWith('unter') ? 'rot' : r.grund.startsWith('Saison') ? 'orange' : 'gelb'}>{r.grund}</Badge> },
               { key: 'bestand', label: 'Bestand', align: 'r', render: (r) => <>{menge(r.bestand)}{Number(r.offen_bestellt) > 0 && <div className="muted">+{menge(r.offen_bestellt)} bestellt</div>}</> },

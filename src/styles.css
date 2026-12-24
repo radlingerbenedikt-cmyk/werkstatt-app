@@ -1455,3 +1455,24 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 }
 @media (max-width: 760px) { .karten .h-l2.r { text-align: left; } }
 @media (max-width: 760px) { .karten .h-l1 .muted { font-weight: 400; } .btn + .toolbar { margin-top: 12px; } }
+/* Tippflächen: mindestens 44 px am Handy und auf jedem Gerät mit Fingerbedienung */
+@media (max-width: 760px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']), select, td input:not([type='checkbox']):not([type='radio']), td select,
+  .mengenwahl input, .zeiten-zeile input[type=time], .kal-filter select, .umbau-kopf select { min-height: var(--touch); }
+  .chip, .tabs button, .start-knopf, .start-knopf.klein, .ticket-reiter button, .dash-ansichten button, .kal-hinweis, .leih-plan td button:not(.link), a.woran,
+  .form > button:not(.btn), section > button:not([class]) { min-height: var(--touch); }
+  .theme-schalter button, .theme-schalter.kompakt button { min-width: 40px; min-height: var(--touch); }
+  .btn.small, .mengenwahl .btn.small { min-width: var(--touch); }
+  details > summary { padding-block: 11px; }
+  input[type='checkbox'], input[type='radio'] { flex: none; width: 24px; height: 24px; }
+  label:has(> input:is([type='checkbox'], [type='radio'])) { min-height: var(--touch); }
+  label:has(> input:is([type='checkbox'], [type='radio'])):not([class]) { display: inline-flex; align-items: center; gap: 10px; }
+  .kaestchen { display: inline-grid; place-items: center; min-width: var(--touch); margin-left: -10px; }
+  .zeile-zwischen > a { display: inline-flex; align-items: center; min-height: var(--touch); }
+  .zeiten-zeile input[type=time] { flex: 1 1 0; min-width: 0; }
+  .stempel-liste .woran { flex: 1 1 110px; min-width: 110px; }
+  .pos-griffe .link { min-width: 40px; min-height: var(--touch); }
+  /* Textknöpfe sehen aus wie vorher, reagieren aber auch knapp daneben */
+  .link { position: relative; }
+  .link::after { content: ''; position: absolute; inset: -11px -6px; }
+}

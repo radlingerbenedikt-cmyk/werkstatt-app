@@ -650,7 +650,7 @@ function BuchungEinrichten() {
             { key: 'dauer_min', label: 'Dauer', render: (l) => <select value={l.dauer_min} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, dauer_min: Number(e.target.value) }, ['dauer_min'])}>{[15, 30, 45, 60, 90, 120, 150, 180, 240].map((m) => <option key={m} value={m}>{m} Min.</option>)}</select> },
             { key: 'preis_text', label: 'Preis (Anzeige)', render: (l) => <input key={l.preis_text} defaultValue={l.preis_text || ''} placeholder="ab 25 €" onBlur={(e) => e.target.value !== (l.preis_text || '') && zeileSpeichern('termin_leistung', { ...l, preis_text: e.target.value || null }, ['preis_text'])} aria-label="Preis" /> },
             { key: 'platz_art', label: 'Platz', render: (l) => <select value={l.platz_art} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, platz_art: e.target.value }, ['platz_art'])}><option value="buehne">Bühne</option><option value="reifenplatz">Reifenplatz</option><option value="egal">egal</option></select> },
-            { key: 'aktiv', label: 'Online', render: (l) => <input type="checkbox" checked={l.aktiv} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /> },
+            { key: 'aktiv', label: 'Online', render: (l) => <label className="kaestchen"><input type="checkbox" checked={l.aktiv} onChange={(e) => zeileSpeichern('termin_leistung', { ...l, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /></label> },
           ]} />
         </Card>
         <div className="grid2">
@@ -658,7 +658,7 @@ function BuchungEinrichten() {
             <Table rows={daten.data.buehnen} cols={[
               { key: 'name', label: 'Name', render: (b) => <input key={b.name} defaultValue={b.name} onBlur={(e) => e.target.value !== b.name && zeileSpeichern('hebebuehne', { ...b, name: e.target.value }, ['name'])} aria-label="Name" /> },
               { key: 'art', label: 'Art', render: (b) => <select value={b.art} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, art: e.target.value }, ['art'])}><option value="buehne">Hebebühne</option><option value="reifenplatz">Reifenplatz</option><option value="platz">Sonstiger Platz</option></select> },
-              { key: 'aktiv', label: 'Aktiv', render: (b) => <input type="checkbox" checked={b.aktiv} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /> },
+              { key: 'aktiv', label: 'Aktiv', render: (b) => <label className="kaestchen"><input type="checkbox" checked={b.aktiv} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /></label> },
             ]} />
           </Card>
           <Card title="Betriebsruhe" actions={<Btn disabled={busy} className="small" onClick={ruheNeu}>+ Zeitraum</Btn>}>
