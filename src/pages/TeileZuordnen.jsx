@@ -95,6 +95,15 @@ export default function TeileZuordnen() {
               const passt = d.auftraege.find((a) => a.id === t.passender_auftrag)
               return (
                 <div key={t.position_id} className={`teil-karte ziehbar ${gewaehlt === t.position_id ? 'gewaehlt' : ''}`}
+                  tabIndex={0} role="group" aria-label={`${t.bezeichnung}${gewaehlt === t.position_id ? ', gewählt' : ''}. Enter wählt das Teil, Leertaste hebt es an.`}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || e.target !== e.currentTarget) return
+                    e.preventDefault()
+                    const an = gewaehlt !== t.position_id
+                    setGetippt(an); setGewaehlt(an ? t.position_id : null)
+                    // weiter zum Auftrag: der mit passender Fahrgestellnummer zuerst, sonst der oberste
+                    if (an) requestAnimationFrame(() => (document.querySelector('.auftrag-ziel.passt') || document.querySelector('.auftrag-ziel'))?.focus())
+                  }}
                   onPointerDown={(e) => ziehen(e, t.position_id, `${mengen[t.position_id] ?? mengeText(startmenge(t.rest))} × ${t.bezeichnung}`)}
                   onClick={(e) => {
                     const el = e.currentTarget, an = gewaehlt !== t.position_id
@@ -140,6 +149,7 @@ export default function TeileZuordnen() {
               return (
                 <button key={a.id} className={`auftrag-ziel ${zug?.ziel?.id === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
                   data-ziel={a.id}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault() }}   // Enter vom Auswählen noch gedrückt: nicht gleich zuordnen
                   onClick={() => (aktiv ? zuordnen(aktiv.position_id, a) : nav(`/auftraege/${a.id}`))}>
                   <div className="teil-kopf">
                     <b>{kz(a)}</b>

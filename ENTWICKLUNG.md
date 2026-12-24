@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 517 – Zeilen und Karten mit der Tastatur
+- In der laufenden App auf 42 Ansichten nach allem gesucht, was nur auf Klick reagiert. Tabellenzeilen gingen schon mit Tab und Enter. Lücke war „Teile zuordnen“: Enter wählt jetzt das Teil und springt zum passenden Auftrag, Enter ordnet zu. Leertaste und Pfeile gehen dort ebenfalls.
+- Die markierte Zeile und Datums- und Zeitfelder zeigen jetzt deutlich, dass sie den Fokus haben.
+
 ## Stand 516 – Dialoge mit der Tastatur
 - `useFokus` (`src/useFokus.js`) für alle Dialoge, die Suche und die „Mehr“-Seite: Der Fokus springt hinein, Tab bleibt drin, beim Schließen geht es zurück zum Knopf davor. Wartet der Knopf noch aufs Speichern, wird kurz nachgefasst. Am Handy klappt dabei keine Bildschirmtastatur auf.
 - Vorschläge im Suchfeld (Kunde, Artikel) lassen sich mit Pfeiltasten und Enter wählen, vorher ging das nur mit der Maus. Behoben: Beim schnellen Zurückkehren ins Feld schloss sich die Liste mitten im Tippen.

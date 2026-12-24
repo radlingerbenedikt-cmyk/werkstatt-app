@@ -66,3 +66,28 @@ test('Tastatur: Dialog fängt den Fokus, Tab bleibt drin, Schließen führt zur�
   await page.keyboard.press('Shift+Tab'); expect(await drin()).toBe(true)
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0); await expect(neu).toBeFocused()
 })
+
+test('Tastatur: Teil wählen und dem Auftrag zuordnen, Zeile mit Enter öffnen, Datumsfeld zeigt den Fokus', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await gehe(page, '/teile-zuordnen')
+  const karte = page.locator('.teil-karte').first(), ziel = page.locator('.auftrag-ziel:focus')
+  await karte.focus(); await page.keyboard.press('Enter')
+  await expect(karte).toHaveClass(/gewaehlt/); await expect(ziel).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  const meldung = page.locator('.zuordnung-popup')
+  await expect(meldung).toContainText('hinzugefügt zu')
+  await meldung.getByRole('button', { name: 'Rückgängig' }).focus(); await page.keyboard.press('Enter')
+  await expect(page.getByText('Zuordnung zurückgenommen')).toBeVisible()
+
+  await gehe(page, '/auftraege')
+  const zeile = page.locator('tr.klick').first()
+  await zeile.focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab')
+  await expect(zeile).toBeFocused(); await expect(zeile).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Enter'); await expect(page).toHaveURL(/#\/auftraege\/[0-9a-f-]{36}/)
+
+  await gehe(page, '/plan')
+  const tag = page.locator('main input[type=date]').first()
+  await tag.focus(); await page.keyboard.press('Tab')
+  await expect.poll(() => tag.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none')
+})
