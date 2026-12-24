@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 518 – Große Schrift
+- Die Grundschrift stand fest auf 15 px. Wer im Browser größere Schrift einstellt, bekam sie nicht. Jetzt 93,75 %: bei normaler Einstellung weiter 15 px, sonst wächst alles mit.
+- 42 Ansichten bei 100, 130 und 200 % auf 390 px gemessen (Browser-Einstellung nachgestellt über `Page.setFontSizes`). Block `@media (max-width: 19em)` in `styles.css` greift nur bei großer Schrift: große Knöpfe untereinander, Abzeichen und Knöpfe brechen um, die untere Leiste passt weiter in eine Zeile.
+
 ## Stand 517 – Zeilen und Karten mit der Tastatur
 - In der laufenden App auf 42 Ansichten nach allem gesucht, was nur auf Klick reagiert. Tabellenzeilen gingen schon mit Tab und Enter. Lücke war „Teile zuordnen“: Enter wählt jetzt das Teil und springt zum passenden Auftrag, Enter ordnet zu. Leertaste und Pfeile gehen dort ebenfalls.
 - Die markierte Zeile und Datums- und Zeitfelder zeigen jetzt deutlich, dass sie den Fokus haben.

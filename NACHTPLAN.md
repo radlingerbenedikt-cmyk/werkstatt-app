@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Große Schrift am Handy (130 und 200 %): nichts überlappt, kein Knopf wird abgeschnitten
 - [ ] Doppelt tippen: schnelles zweimal Antippen legt nirgends etwas doppelt an
 - [ ] Zahlenfelder: Komma, Punkt, Leerzeichen und €-Zeichen werden überall gleich verstanden
 
@@ -59,3 +58,4 @@
 | `stand-515` | Abgebrochenes Laden: deutsche Meldung und Knopf „Erneut versuchen“ |
 | `stand-516` | Dialoge und Suchfelder vollständig mit der Tastatur bedienbar |
 | `stand-517` | Teile ohne Maus zuordnen, markierte Zeile gut sichtbar |
+| `stand-518` | Schrift wächst mit der Browser-Einstellung, bis 200 % bleibt alles bedienbar |

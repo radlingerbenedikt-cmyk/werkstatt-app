@@ -221,3 +221,25 @@ test('Kunden binden: lange Erinnerungsliste erst kurz, der Rest auf Knopfdruck',
   while (await karte.locator('.mehr-zeigen button').count()) await karte.locator('.mehr-zeigen button').click()
   await expect(zeilen).toHaveCount(alle)
 })
+
+test('Handy mit großer Schrift: Schrift wächst mit, nichts ragt aus dem Bild oder aus seinem Knopf', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const cdp = await page.context().newCDPSession(page)
+  const schrift = (px) => cdp.send('Page.setFontSizes', { fontSizes: { standard: px, fixed: px } })   // wie in den Browser-Einstellungen
+  await cdp.send('Page.enable')
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  const grund = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+  expect(await grund()).toBe(15)                                          // normale Einstellung: unverändert
+  for (const px of [21, 32]) {
+    await schrift(px)
+    await expect.poll(grund).toBeCloseTo(px * 0.9375, 1)
+    for (const h of ['/', '/halle', '/auftraege', '/plan', '/mahnwesen', '/checkin', '/mobil', '/bestellungen']) {
+      await page.evaluate((x) => { location.hash = '#' + x }, h)
+      await expect(page.locator('.laden')).toHaveCount(0)
+      const m = await page.evaluate(() => ({ breite: document.documentElement.scrollWidth, raus: [...document.querySelectorAll('.btn, .mobil-leiste a, .mobil-leiste button')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 2).map((e) => e.innerText) }))
+      expect.soft(m.breite, `${h} bei ${px}`).toBeLessThanOrEqual(390)
+      expect.soft(m.raus, `${h} bei ${px}`).toEqual([])
+    }
+  }
+})

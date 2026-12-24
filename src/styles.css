@@ -54,7 +54,7 @@
   --accent-dark: var(--accent-hover);
 
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 15px;
+  font-size: 93.75%;   /* 15 px bei normaler Einstellung, wächst mit der Schriftgröße des Browsers */
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
@@ -333,7 +333,7 @@ dl.kv dd { margin: 0; }
 .btn.gross { min-height: 56px; font-size: 1.05rem; padding: 12px 18px; border-radius: 12px; }
 .btn.voll, .halle .btn.gross.voll { width: 100%; margin-bottom: 12px; }
 input.gross, textarea.gross { font-size: 1.15rem; padding: 12px; }
-.halle .field input, .halle .field select, .halle textarea { font-size: 16px; } /* iOS zoomt sonst */
+.halle .field input, .halle .field select, .halle textarea { font-size: max(16px, 1rem); } /* iOS zoomt sonst */
 .halle-fuss { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); z-index: 20; }
 .halle-fuss .btn { width: 100%; max-width: 680px; display: flex; margin: 0 auto; }
 .app .halle-fuss { left: 236px; }
@@ -427,12 +427,12 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .pruef-kreuze .bald { border-color: var(--warn); } .pruef-kreuze .jetzt { border-color: var(--err); }
 .pruef-kreuze .ok.an { background: #2b8a3e; } .pruef-kreuze .bald.an { background: #a86a00; } .pruef-kreuze .jetzt.an { background: #c92a2f; }
 .pruef-mm { font-size: .85rem; color: var(--muted); }
-.halle .pruef-mm input, .pruef-mm input { width: 58px; text-align: center; padding: 6px 4px; font-size: 16px; }
+.halle .pruef-mm input, .pruef-mm input { width: 58px; text-align: center; padding: 6px 4px; font-size: max(16px, 1rem); }
 .pruef-buehne { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 .pruef-buehne summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
 .befund-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .befund-zeile label { flex: 1; min-width: 0; display: grid; gap: 4px; font-size: .92rem; }
-.befund-zeile input { width: 100%; font-size: 16px; }
+.befund-zeile input { width: 100%; font-size: max(16px, 1rem); }
 .befund-icon { display: grid; place-items: center; padding: 6px; border-radius: 10px; background: var(--surface-3); }
 .befund-icon.jetzt { background: var(--err-soft); color: var(--err-text); } .befund-icon.bald { background: var(--warn-soft); color: var(--warn-text); }
 .befund-marken { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -440,9 +440,9 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .befund-marke.jetzt { background: var(--err-soft); color: var(--err-text); } .befund-marke.bald { background: var(--warn-soft); color: var(--warn-text); } .befund-marke.ok { background: var(--ok-soft); color: var(--ok-text); }
 .angebot-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
 .angebot-text { display: grid; gap: 5px; font-size: .88rem; }
-.angebot-text input { width: 100%; font-weight: 650; font-size: 16px; }
+.angebot-text input { width: 100%; font-weight: 650; font-size: max(16px, 1rem); }
 .angebot-preis { white-space: nowrap; display: block; text-align: right; }
-.angebot-preis input { width: 88px; text-align: right; font-size: 16px; font-weight: 700; }
+.angebot-preis input { width: 88px; text-align: right; font-size: max(16px, 1rem); font-weight: 700; }
 .angebot-preis .link { display: block; margin: 6px 0 0 auto; font-size: .78rem; white-space: normal; max-width: 110px; text-align: right; }
 .angebot-antwort { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1.1fr .8fr; gap: 6px; }
 .angebot-antwort button { min-height: 46px; border: 2px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 650; cursor: pointer; padding: 4px 6px; }
@@ -467,7 +467,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .freigabe-preis { font-size: 1.65rem; font-weight: 750; margin: 4px 0 18px; }
 .freigabe-preis .muted { font-size: .85rem; font-weight: 400; }
 .freigabe-knoepfe { display: grid; gap: 10px; margin-top: 12px; }
-.freigabe-box .field input { font-size: 16px; padding: 12px; }
+.freigabe-box .field input { font-size: max(16px, 1rem); padding: 12px; }
 
 /* ---------- Pakete ---------- */
 .paket-zeile { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -509,7 +509,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .blase-zeit { font-size: .7rem; color: var(--faint); margin-top: 3px; }
 .blase details summary { cursor: pointer; }
 .chat-eingabe { display: grid; grid-template-columns: 1fr auto; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
-.chat-eingabe textarea { resize: none; font-size: 16px; }
+.chat-eingabe textarea { resize: none; font-size: max(16px, 1rem); }
 .chat-knoepfe { display: flex; flex-direction: column; gap: 6px; }
 .chat-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
 .chat-layout > .card { margin-bottom: 0; }
@@ -700,7 +700,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-value { overflow-wrap: anywhere; }
   .modal { max-width: 100%; }
-  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px; }
+  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: max(16px, 1rem); }
 }
 
 /* 020: Schnellzugriffe und kompakte Tagesagenda */
@@ -801,7 +801,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .skip-link { position:fixed; top:8px; left:8px; z-index:2000; transform:translateY(-200%); padding:12px; background:var(--surface); color:var(--text); border:2px solid var(--accent-text); border-radius:var(--radius-s); }
 .skip-link:focus { transform:none; }
 @media (max-width:800px) {
-  .field > :is(input,select,textarea):not([type=checkbox]):not([type=radio]) { font-size:16px; }
+  .field > :is(input,select,textarea):not([type=checkbox]):not([type=radio]) { font-size: max(16px, 1rem); }
   .field > :is(input,select):not([type=checkbox]):not([type=radio]) { min-height:var(--touch); }
   .page-head .btn, .card-head .btn, .modal-foot .btn { min-height:var(--touch); }
   .kacheln { grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr)); }
@@ -1499,3 +1499,22 @@ dl.kv dd, .heute-liste button > span, .stempel-liste .woran, .scan-autos small, 
 /* Der Dialog selbst nimmt den Fokus an, ohne eigenen Rahmen. Felder und Knöpfe darin behalten ihren */
 .modal:focus, .suche-box:focus, .mobil-mehr:focus { outline: none; }
 .search-select li.an { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Auswahl in Tabellen: das gewählte Wort steht ganz da */
+td select { min-width: 8.6em; }
+
+/* Große Schrift am Handy (Browser-Einstellung ab etwa 130 %). em zählt hier die Schriftgröße des Browsers:
+   Bei normaler Schrift hat auch das schmalste Handy über 19em, dann gilt nichts davon */
+@media (max-width: 19em) {
+  .halle-knoepfe.zwei, .mobile-pro-grid { grid-template-columns: minmax(0, 1fr); }
+  .btn, .badge { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+  .btn { min-width: 0; }
+  .mobil-leiste a, .mobil-leiste button { min-width: 0; font-size: min(.72rem, 3vw); }
+  .schritte span { font-size: min(.76rem, 3.1vw); }
+  h1, h2, h3, b, .badge, .btn { hyphens: auto; }
+  main table td, main a, main .muted { overflow-wrap: anywhere; }
+  main .form, main label, main fieldset { min-width: 0; max-width: 100%; }
+  main select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+  main td select { width: auto; min-width: 8.6em; }
+  main tfoot td { padding-inline: 4px; font-size: min(1rem, 5vw); white-space: normal; }
+}
