@@ -4,7 +4,7 @@ import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { AeltereLaden, Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Stueckweise, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { mailSenden } from '../MailVersand'
 import { mitVermerk } from '../lib/versand'
@@ -87,7 +87,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
             <Btn className="small" disabled={!mitMail.length} onClick={() => setWahl((w) => { const n = new Set(w); const alle = mitMail.every((z) => n.has(z.schluessel)); mitMail.forEach((z) => (alle ? n.delete(z.schluessel) : n.add(z.schluessel))); return n })}>Alle mit Einwilligung</Btn>
             <Btn className="small" variant="primary" disabled={!gew.length} onClick={() => setVersand({ typ, rows: gew })}><Icon name="mail" /> {gew.length || ''} per E-Mail</Btn>
           </>}>
-            {liste.map((z) => {
+            <Stueckweise liste={liste} erste={15}>{(z) => {
               const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma))
               return (
                 <div key={z.schluessel} className="freigabe-zeile">
@@ -105,7 +105,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
                   </div>
                 </div>
               )
-            })}
+            }}</Stueckweise>
           </Card>
         )
       })}

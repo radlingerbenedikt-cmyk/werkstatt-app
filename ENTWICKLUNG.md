@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 511 – Großer Betrieb durchgemessen
+- Echte App im Praxis-Nachbau mit 600 Kunden, 651 Fahrzeugen, 1.500 Aufträgen und 851 Rechnungen, 36 Ansichten am Handy: jede unter 0,4 s, mit 150 ms Verzögerung je Abfrage unter 0,9 s. Gemessen auf dem Entwicklungsrechner, nicht übers Internet.
+- Artikel fragt bei genau 100 Zeilen doppelt: gewollt, `seiten.js` prüft nach, ob die Antwort abgeschnitten war.
+- „Kunden binden“ war dabei am Handy 33.000 px lang. Je Gruppe stehen jetzt erst 15 Kunden da, der Rest kommt auf Knopfdruck. „Alle mit Einwilligung“ wählt weiter die ganze Gruppe.
+
 ## Stand 510 – Lesbarkeit in allen Skins nachgemessen
 - 50 Ansichten (Seiten, Akten, Dialoge) am PC und am Handy in 18 Fassungen gemessen: keine Schrift unter dem Mindestkontrast (WCAG AA). An den Farben war nichts zu ändern.
 - GitHub war bei Stand 507 rot: Die Schrift ist dort breiter, meine Grenze für die Zeilenhöhe war um 2 px zu knapp. Grenze angepasst, alle Handy-Tests auch mit breiter Schrift geprüft.

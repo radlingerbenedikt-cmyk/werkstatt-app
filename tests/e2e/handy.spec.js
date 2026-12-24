@@ -209,3 +209,15 @@ test('Handy: Dialog behält Titel, Schließen und Speichern im Bild, Esc schlie�
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.karten tr.klick', { hasText: 'Ölwechsel-Paket' })).toBeVisible()
 })
+
+test('Kunden binden: lange Erinnerungsliste erst kurz, der Rest auf Knopfdruck', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => { location.hash = '#/kundenbindung' })
+  const karte = page.locator('.card', { hasText: 'HU fällig (' }), zeilen = karte.locator('.freigabe-zeile')
+  await expect(zeilen).toHaveCount(15)
+  const alle = Number(/HU fällig \((\d+)\)/.exec(await karte.innerText())[1])
+  expect(alle).toBeGreaterThan(15)
+  while (await karte.locator('.mehr-zeigen button').count()) await karte.locator('.mehr-zeigen button').click()
+  await expect(zeilen).toHaveCount(alle)
+})
