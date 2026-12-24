@@ -12,9 +12,10 @@ import { T_ART, T_PRIO, T_STATUS, filtern, sortiert, ticketNr, ueberfaellig } fr
 import { useAendern } from '../useAendern'
 
 const SPALTEN = 'id, nr, titel, beschreibung, art, prioritaet, status, zustaendig, faellig, kunde_id, auftrag_id, erledigt_am, erstellt_am, erstellt_von, kunde(anzeigename), auftrag(auftragsnr)'
-export const ticketsLaden = () => Promise.all([
+/** Erledigte: die der letzten 14 Tage, mit alte = Anzahl auch ältere */
+export const ticketsLaden = (alte = 0) => Promise.all([
   q(supabase.from('ticket').select(SPALTEN).neq('status', 'erledigt').order('nr').limit(500)),
-  q(supabase.from('ticket').select(SPALTEN).eq('status', 'erledigt').gte('erledigt_am', new Date(Date.now() - 14 * 86400000).toISOString()).order('erledigt_am', { ascending: false }).limit(50)),
+  q((alte ? (x) => x : (x) => x.gte('erledigt_am', new Date(Date.now() - 14 * 86400000).toISOString()))(supabase.from('ticket').select(SPALTEN).eq('status', 'erledigt')).order('erledigt_am', { ascending: false }).limit(alte || 50)),
 ]).then(([a, b]) => [...a, ...b])
 const kurz = autorName
 
@@ -25,7 +26,8 @@ export default function Tickets() {
   const [wer, setWer] = useState('')
   const toast = useToast()
   const [spalte, setSpalte] = useState('neu')   // am Handy eine Spalte auf einmal
-  const state = useLoad(ticketsLaden)
+  const [alte, setAlte] = useState(0)
+  const state = useLoad(() => ticketsLaden(alte), [alte])
   const team = useLoad(() => rpc('team_liste').catch(() => ({ ich: '', team: [] })))
   const alle = state.data || []
   const sichtbar = sortiert(filtern(alle, { text, wer, ich: team.data?.ich }))
@@ -68,7 +70,8 @@ export default function Tickets() {
                     <small className={ueberfaellig(t, heute) ? 'spaet' : ''}>{t.zustaendig ? kurz(t.zustaendig) : 'niemand zuständig'}{t.faellig && ` · bis ${datum(t.faellig)}`}</small>
                   </button>
                 ))}
-                {!l.length && <p className="muted">{k === 'erledigt' ? 'In den letzten 14 Tagen nichts erledigt' : 'Nichts offen'}</p>}
+                {!l.length && <p className="muted">{k !== 'erledigt' ? 'Nichts offen' : alte ? 'Nichts gefunden' : 'In den letzten 14 Tagen nichts erledigt'}</p>}
+                {k === 'erledigt' && (!alte || alle.filter((t) => t.status === 'erledigt').length >= alte) && <Btn className="small" disabled={state.loading} onClick={() => setAlte(alte ? alte * 4 : 200)}>Ältere erledigte laden</Btn>}
               </section>
             )
           })}

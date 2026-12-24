@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 506 – Ältere Einträge erreichbar
+- Mahnschreiben, Bestellungen und gesendete Nachrichten: „Ältere laden“ wie schon bei Aufträgen und Rechnungen.
+- Tickets: Erledigte zeigen weiter die letzten 14 Tage, ein Knopf holt die älteren dazu. Danach findet sie auch die Suche.
+
 ## Stand 505 – Keine Liste hört mehr still auf
 - Aktionen an Kunden, Hinweise der Datenübernahme, Kundenwert, Kundensegmente, Smart Office und Nachkalkulation hörten nach 20 oder 50 Einträgen auf. Jetzt nennt ein Knopf den Rest und zeigt ihn.
 - Baustein dafür: `Stueckweise` in `src/ui.jsx`, für Tabellen `kurz={n}`.

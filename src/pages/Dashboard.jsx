@@ -289,7 +289,7 @@ function NeuesKarte() {
 
 function TicketKarte() {
   const nav = useNavigate()
-  const s = useLoad(ticketsLaden)
+  const s = useLoad(() => ticketsLaden())
   const l = sortiert((s.data || []).filter((t) => t.status !== 'erledigt'))
   return <Card title={`Tickets (${l.length} offen)`} actions={<><Btn className="small" onClick={() => nav('/tickets?neu=1')}>+ Neu</Btn><Btn className="small" onClick={() => nav('/tickets')}>Alle zeigen</Btn></>}>
     {l.slice(0, 4).map((t) => <button key={t.id} type="button" className="neues-zeile" onClick={() => nav(`/tickets?id=${t.id}`)}>

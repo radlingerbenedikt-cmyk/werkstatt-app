@@ -3,7 +3,7 @@ import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useLoad } from '../ui'
 import { datum, download, eur } from '../lib/format'
 import { berechne, mahnText, mahnungPdf, anredeBrief, STUFE } from '../lib/mahnung'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
@@ -20,13 +20,14 @@ export default function Mahnwesen() {
   const [nurFaellig, setNurFaellig] = useState(true)
   const [offen, setOffen] = useState(null)
   const [tick, setTick] = useState(0)
+  const [max, setMax] = useState(50)
   const state = useLoad(async () => {
     const [liste, historie] = await Promise.all([
       q(supabase.from('v_mahnwesen').select('*').order('tage_ueberfaellig', { ascending: false })),
-      q(supabase.from('mahnung').select('*, rechnung(rechnungsnr, kunde_snapshot)').order('erstellt_am', { ascending: false }).limit(50)),
+      q(supabase.from('mahnung').select('*, rechnung(rechnungsnr, kunde_snapshot)').order('erstellt_am', { ascending: false }).limit(max)),
     ])
     return { liste, historie }
-  }, [tick])
+  }, [tick, max])
   const L = state.data?.liste || []
   const faellig = L.filter((v) => v.naechste_stufe)
   const zeigen = nurFaellig ? faellig : L
@@ -69,6 +70,7 @@ export default function Mahnwesen() {
           { key: 'kosten', label: 'Gebühr/Zinsen', align: 'r', render: (m) => eur(Number(m.gebuehr) + Number(m.pauschale) + Number(m.zinsen)) },
           { key: 'frist', label: 'Frist bis', render: (m) => datum(m.frist_bis) },
         ]} />
+        <AeltereLaden anzahl={state.data?.historie.length} max={max} setMax={setMax} was="Mahnschreiben" />
       </Card>
       <p className="muted" style={{ fontSize: '.8rem' }}>Hinweis: Verbraucher kommen ohne Hinweis auf der Rechnung erst durch die erste Erinnerung in Verzug – deshalb rechnet die App Zinsen ab dem Datum der Erinnerung (Basiszinssatz in den Einstellungen, ändert sich zum 1.1. und 1.7.). Keine Rechtsberatung.</p>
       {offen && <MahnungModal v={offen} onClose={() => setOffen(null)} onDone={() => setTick((t) => t + 1)} />}

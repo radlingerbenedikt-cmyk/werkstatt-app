@@ -4,7 +4,7 @@ import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { mailSenden } from '../MailVersand'
 import { mitVermerk } from '../lib/versand'
@@ -244,7 +244,8 @@ function Aktion({ onChange }) {
 /* ---------- Verlauf ---------- */
 function Verlauf({ tick }) {
   const nav = useNavigate()
-  const state = useLoad(() => q(supabase.from('kunde_nachricht').select('*, kunde(anzeigename)').order('erstellt_am', { ascending: false }).limit(300)), [tick])
+  const [max, setMax] = useState(300)
+  const state = useLoad(() => q(supabase.from('kunde_nachricht').select('*, kunde(anzeigename)').order('erstellt_am', { ascending: false }).limit(max)), [tick, max])
   return (
     <Card title="Gesendete Nachrichten">
       <Loading state={state} />
@@ -256,6 +257,7 @@ function Verlauf({ tick }) {
         { key: 'betreff', label: 'Betreff', render: (n) => <span className="muted">{n.betreff}</span> },
         { key: 'status', label: '', render: (n) => n.status === 'fehler' ? <Badge color="rot" title={n.fehler}>Fehler</Badge> : <Badge color="gruen">✔</Badge> },
       ]} />
+      <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Nachrichten" />
     </Card>
   )
 }

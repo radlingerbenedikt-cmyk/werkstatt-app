@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Loading, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Loading, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { datum, datumZeit, download, eur, num } from '../lib/format'
 import { csvExport } from '../lib/csv'
 import { mailSenden } from '../MailVersand'
@@ -79,7 +79,8 @@ function Vorschlag() {
 
 function Liste() {
   const nav = useNavigate()
-  const state = useLoad(() => q(supabase.from('bestellung').select('*, lieferant(name), bestellposition(menge, ek_netto)').order('erstellt_am', { ascending: false }).limit(100)))
+  const [max, setMax] = useState(100)
+  const state = useLoad(() => q(supabase.from('bestellung').select('*, lieferant(name), bestellposition(menge, ek_netto)').order('erstellt_am', { ascending: false }).limit(max)), [max])
   return (
     <Card>
       <Loading state={state} />
@@ -92,6 +93,7 @@ function Liste() {
         { key: 'wert', label: 'Wert netto', align: 'r', render: (b) => eur(b.bestellposition.reduce((s, p) => s + Number(p.menge) * Number(p.ek_netto || 0), 0)) },
         { key: 'status', label: 'Status', render: (b) => <Badge color={STATUS[b.status][1]}>{STATUS[b.status][0]}</Badge> },
       ]} />
+      <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Bestellungen" />
     </Card>
   )
 }
