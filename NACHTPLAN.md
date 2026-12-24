@@ -74,3 +74,4 @@
 | `stand-529` | Monats- und Jahreswechsel: letzter Tag des Monats fehlt nicht mehr bei fremder Uhrzone, zwei Auswertungen gehen über 1.000 Rechnungen |
 | `stand-530` | Fahrzeughistorie je Auto mit Artikelnummern, Nummern auch im Auftrag und in der Halle |
 | `stand-531` | Uhrzeiten und Leihwagen-Tage immer in Werkstattzeit, unmögliche Rückgabedaten werden abgelehnt |
+| `stand-532` | Neue Optik: Nachtschicht, eigene Firmenfarbe, Effekte einstellbar, Halten statt Klicken |

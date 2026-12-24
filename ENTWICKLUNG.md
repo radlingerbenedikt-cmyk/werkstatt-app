@@ -266,9 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
-## Zweig „optik“ – neue Oberfläche aus der Effekte-Demo
+## Stand 532 – neue Oberfläche aus der Effekte-Demo
 
-Vorlage ist die Demo aus dem Chat „Werkstatt-App Frontend“ (`~/effekte-demo/index.html`). Liegt auf dem Zweig `optik`, auf `main` erst nach Freigabe.
+Vorlage ist die Demo aus dem Chat „Werkstatt-App Frontend“ (`~/effekte-demo/index.html`). Am 24.12.2026 freigegeben und vom Zweig `optik` übernommen.
 
 - **Farben:** Nachtschicht hat jetzt auch eine helle Fassung und ist Standard für Geräte ohne eigene Wahl. Neu ist „Eigene Firmenfarbe“: `src/lib/firmenfarbe.js` rechnet aus einer Farbe lesbare Töne für hell und dunkel. Gilt wie alle Skins je Gerät.
 - **Effekte** (Einstellungen → Darstellung): Voll, Dezent (Vorgabe), Aus oder einzeln Bewegung, Glas, Farbverlauf, 3D. Werte in `src/lib/optik-werte.js`, Steuerung in `src/lib/optik.js`, Stile in `src/optik.css`. Alles hängt an Attributen von `<html>`, ohne `data-fx` bleibt die App schlicht. „Bewegung reduzieren“ im System gilt weiter.
