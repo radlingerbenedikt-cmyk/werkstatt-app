@@ -14,12 +14,15 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Planungsrechner: Ergebnisse mit von Hand nachgerechneten Beispielen vergleichen
+- [ ] Suche: findet Kennzeichen mit und ohne Leerzeichen, Umlaute, Telefonnummern in jeder Schreibweise
+- [ ] Drucken: Auftrag, Rechnung, Etiketten und Listen auf A4 ansehen, nichts abgeschnitten
+- [ ] Auswertungen am Monats- und Jahreswechsel: jede Rechnung zählt genau einmal im richtigen Monat
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
 - Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
+- Aktionstag: 40 Minuten Arbeit bei Terminen alle 30 Minuten zählt heute als „Autos direkt hintereinander“ (18 am Tag). Kommen die Kunden pünktlich zum Termin und warten, passen nur 12. Was soll die App zeigen?
 
 ## Erledigt
 | Rückkehrpunkt | Was |
@@ -64,3 +67,4 @@
 | `stand-522` | Tablet über Nacht: morgens steht der richtige Tag da; HU erst am Folgetag überfällig |
 | `stand-523` | Zurück-Taste schließt zuerst das offene Fenster |
 | `stand-524` | Zwei Geräte gleichzeitig: Rückfrage statt stillem Überschreiben, in allen Formularen |
+| `stand-525` | Planungsrechner von Hand nachgerechnet, Aufrunden berichtigt |

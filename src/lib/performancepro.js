@@ -1,3 +1,4 @@
+import { aufrunden } from './aufrunden.js'
 const n=v=>v===null||v===undefined||String(v).trim()===''?NaN:Number(v)
 const valid=(...v)=>v.every(x=>Number.isFinite(x)&&x>=0)
 export function performance(orders,material){
@@ -10,7 +11,7 @@ export function capacityScenario(s){
  const [lifts,staff,hours,days,util,load,recorded]=['lifts','staff','hours','days','util','load','recorded'].map(k=>n(s[k]))
  if(!valid(lifts,staff,hours,days,util,load,recorded)||!Number.isInteger(lifts)||!Number.isInteger(staff)||hours>24||days>31||util>100)return null
  const lift=lifts*hours*days, labor=staff*hours*days, effective=Math.min(lift,labor)*util/100
- return {lift,labor,effective,loadRatio:effective?load/effective*100:null,gap:Math.max(0,load-effective),unrecorded:Math.max(0,labor-recorded),overRecorded:Math.max(0,recorded-labor),required:hours*days*util?Math.ceil(load/(hours*days*util/100)):null,bottleneck:lift<labor?'Hebebühnen':labor<lift?'Personal':'Gleichstand'}
+ return {lift,labor,effective,loadRatio:effective?load/effective*100:null,gap:Math.max(0,load-effective),unrecorded:Math.max(0,labor-recorded),overRecorded:Math.max(0,recorded-labor),required:hours*days*util?aufrunden(load/(hours*days*util/100)):null,bottleneck:lift<labor?'Hebebühnen':labor<lift?'Personal':'Gleichstand'}
 }
 export function reworkScenario(s){const [hours,rate,parts]=['hours','rate','parts'].map(k=>n(s[k]));return valid(hours,rate,parts)?{labor:hours*rate,total:hours*rate+parts}:null}
 export function toolScenario(s){const [price,annual,uses,minutes,rate]=['price','annual','uses','minutes','rate'].map(k=>n(s[k]));if(!valid(price,annual,uses,minutes,rate))return null;const benefit=uses*minutes/60*rate-annual;return {benefit,payback:benefit>0?price/benefit:null}}

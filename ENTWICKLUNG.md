@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 525 – Planungsrechner nachgerechnet
+- 17 Beispiele von Hand gerechnet und als Test festgehalten (`tests/nachgerechnet.test.js`); alle Formeln stimmten.
+- Fehler gefunden: Ging eine Teilung genau auf, zählten Break-even, Personal- und Platzbedarf manchmal eins zu viel. `aufrunden` (src/lib/aufrunden.js) statt `Math.ceil`, auch bei Restziel-Stunden und Wartungsdatum.
+
 ## Stand 524 – Zwei Geräte gleichzeitig
 - `useAendern` (nur geänderte Felder, Rückfrage bei Streit) gilt jetzt auch für Pakete, Dokumentvorlagen, Unfalldokumente, DATEV, Termin-Einstellungen, Leistungen und Bühnen, Aktionstage und deren Kalkulation, Datenschutz-Vorgänge und -Angaben, Impressum/Widerruf sowie Einzelfelder in Rechnungsentwurf, Wareneingang und Positionen.
 - Firmendaten werden beim Start geladen: Ein Gerät, das seit gestern offen war, schrieb vorher seine alten Werte mit zurück.
