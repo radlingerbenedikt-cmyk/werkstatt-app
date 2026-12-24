@@ -108,3 +108,16 @@ test('Handy: Nachkalkulation und Steuerberater kurz, alle Zeilen und Angaben err
   await expect(page.locator('.card', { hasText: 'Rentabilität nach' }).locator('tbody tr')).toHaveCount(10)
   ;[h, b] = await hoehe(); expect(h).toBeLessThan(5000); expect(b).toBeLessThanOrEqual(360)
 })
+
+test('Übersicht: Listen kurz, aber jede sagt, wie viel noch kommt', async ({ page }) => {
+  await page.goto('/')
+  const heute = page.locator('.heute-karte'), rechnungen = page.locator('.card', { has: page.getByRole('heading', { name: 'Überfällige Rechnungen' }) })
+  await expect(heute.locator('li').first()).toBeVisible({ timeout: 120000 })
+  for (const [karte, zeilen, kurz] of [[heute, 'li', 6], [rechnungen, 'tbody tr', 4]]) {
+    await expect(karte.locator(zeilen)).toHaveCount(kurz)
+    const knopf = karte.getByRole('button', { name: /^(Noch|Restliche) \d+ zeigen$/ }), rest = Number((await knopf.innerText()).match(/\d+/)[0])
+    await knopf.click()
+    await expect(karte.locator(zeilen)).toHaveCount(kurz + rest)
+  }
+  expect(new URL(page.url()).hash).toMatch(/^(#\/)?$/)   // Knopf öffnet keine Rechnung
+})

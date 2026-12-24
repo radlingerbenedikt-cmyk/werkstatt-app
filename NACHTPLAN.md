@@ -14,7 +14,10 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Übersicht am Handy (7.700 px): prüfen, was man morgens wirklich braucht
+- [ ] Listen, die still bei 50 aufhören (Kundenbindung, Datenübernahme-Hinweise): sagen, wie viele es insgesamt sind, und den Rest zeigen
+- [ ] Ältere Einträge erreichbar machen, wo die Abfrage bei 50 bis 100 endet (Mahnungen, Bestellungen, erledigte Tickets)
+- [ ] Pakete am Handy (8.150 px) und Artikel am Handy (7.860 px): kompakter
+- [ ] Alle Seiten am Handy noch einmal durchmessen: zu kleine Tippflächen und Ankreuzfelder suchen
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -43,3 +46,4 @@
 | `stand-501` | Einstellungen am Handy in Bereichen zum Aufklappen |
 | `stand-502` | Nachkalkulation und Steuerberater am Handy kompakt |
 | `stand-503` | Check-in, Leihwagen und Cockpit laden schneller |
+| `stand-504` | Übersicht: kurze Listen, die sagen, wie viel noch kommt |

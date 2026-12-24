@@ -126,10 +126,10 @@ export default function Dashboard({ userId }) {
   const inhalte = {
     ...kz,
 heute: () => (<Card title="Heute zu tun" className="heute-karte">
-        {aufgaben.length ? <ul className="heute-liste">{aufgaben.map((a) => (
+        {aufgaben.length ? <HeuteListe>{aufgaben.map((a) => (
           <li key={a.text}><button type="button" className={a.ton} onClick={() => nav(a.ziel)}>
             <Icon name={a.icon} size={20} /><span><b>{a.text}</b><small>{a.sub}</small></span><i aria-hidden="true">›</i>
-          </button></li>))}</ul> : !d.fehlt.length && <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
+          </button></li>))}</HeuteListe> : !d.fehlt.length && <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
       </Card>),
 schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe">
         {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
@@ -193,7 +193,7 @@ trend: () => (<Card title="Umsatz & Rohertrag – letzte 12 Monate">
         </div>
       </Card>),
 auftraege: () => (<Card title={`Offene Aufträge (${d.auftraege.length})`} actions={<Btn className="small" onClick={() => nav('/auftraege')}>Alle zeigen</Btn>}>
-          <Table rows={d.auftraege.slice(0, 8)} empty="Keine offenen Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
+          <Table kurz={4} rows={d.auftraege} empty="Keine offenen Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
             { key: 'auftragsnr', handy: 'l3', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => a.kunde?.anzeigename },
             { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <Kennzeichen kz={a.fahrzeug?.kennzeichen} /> },
@@ -201,7 +201,7 @@ auftraege: () => (<Card title={`Offene Aufträge (${d.auftraege.length})`} actio
           ]} />
         </Card>),
 rechnungen: () => (<Card title="Überfällige Rechnungen">
-          <Table rows={ueberfaellig.slice(0, 8)} empty="Keine – sehr gut 👍" onRow={(o) => nav(`/rechnungen/${o.id}`)} cols={[
+          <Table kurz={4} rows={ueberfaellig} empty="Keine – sehr gut 👍" onRow={(o) => nav(`/rechnungen/${o.id}`)} cols={[
             { key: 'rechnungsnr', handy: 'l2', label: 'Nr.', render: (o) => <span className="mono">{o.rechnungsnr}</span> },
             { key: 'kunde', handy: 'l1', label: 'Kunde' },
             { key: 'tage', handy: 'r2', label: 'Seit', align: 'r', render: (o) => <b style={{ color: 'var(--err-text)' }}>{o.tage_ueberfaellig} {o.tage_ueberfaellig === 1 ? 'Tag' : 'Tagen'}</b> },
@@ -211,14 +211,14 @@ rechnungen: () => (<Card title="Überfällige Rechnungen">
 skonto: () => (<SkontoWaechter state={{ data: d.skonto }} kompakt />),
 reifen: () => (<ReifenAngebote kompakt />),
 lager: () => (<Card title="Nachbestellen">
-          <Table rows={nachbestellen.slice(0, 8)} empty="Alles auf Lager" onRow={() => nav('/artikel')} cols={[
+          <Table kurz={4} rows={nachbestellen} empty="Alles auf Lager" onRow={() => nav('/artikel')} cols={[
             { key: 'bezeichnung', label: 'Artikel' },
             { key: 'bestand', label: 'Bestand', align: 'r', render: (a) => <b style={{ color: 'var(--rot)' }}>{num(a.bestand)} {a.einheit}</b> },
             { key: 'mindestbestand', label: 'Mindest', align: 'r', render: (a) => num(a.mindestbestand) },
           ]} />
         </Card>),
 hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
-          <Table rows={d.hu.slice(0, 8)} empty="Keine" onRow={(f) => nav(`/kunden/${f.kunde_id}`)} cols={[
+          <Table kurz={4} rows={d.hu} empty="Keine" onRow={(f) => nav(`/kunden/${f.kunde_id}`)} cols={[
             { key: 'hu', handy: 'r1', label: 'HU', render: (f) => datum(f.naechste_hu) },
             { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (f) => fahrzeugText(f) },
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (f) => f.kunde?.anzeigename },
@@ -269,9 +269,18 @@ function Notiz({ text = '', onChange }) {
   return <Card title="Notizzettel" className="dash-notiz"><textarea aria-label="Notizzettel" rows={5} maxLength={2000} value={text} onChange={(e) => onChange(e.target.value)} placeholder="Nur für dich sichtbar" /></Card>
 }
 
+/** Das Dringende zuerst (so ist die Liste sortiert), der Rest auf Knopfdruck. Nichts wird verschwiegen */
+function HeuteListe({ children }) {
+  const [alle, setAlle] = useState(false), rest = children.length - 6
+  return <>
+    <ul className="heute-liste">{alle || rest <= 1 ? children : children.slice(0, 6)}</ul>
+    {rest > 1 && <Btn className="small" style={{ marginTop: 10 }} aria-expanded={alle} onClick={() => setAlle(!alle)}>{alle ? 'Weniger zeigen' : `Noch ${rest} zeigen`}</Btn>}
+  </>
+}
+
 function NeuesKarte() {
   const nav = useNavigate()
-  const s = useLoad(() => meldungenLaden(6))
+  const s = useLoad(() => meldungenLaden(4))
   return <Card title="Neuigkeiten" actions={<Btn className="small" onClick={() => nav('/neues')}>Alle zeigen</Btn>}>
     {(s.data?.liste || []).map((m) => <MeldungZeile key={m.id} m={m} neu={m.id > s.data.bis} />)}
     {s.data && !s.data.liste.length && <p className="muted">Noch nichts passiert.</p>}
@@ -283,7 +292,7 @@ function TicketKarte() {
   const s = useLoad(ticketsLaden)
   const l = sortiert((s.data || []).filter((t) => t.status !== 'erledigt'))
   return <Card title={`Tickets (${l.length} offen)`} actions={<><Btn className="small" onClick={() => nav('/tickets?neu=1')}>+ Neu</Btn><Btn className="small" onClick={() => nav('/tickets')}>Alle zeigen</Btn></>}>
-    {l.slice(0, 6).map((t) => <button key={t.id} type="button" className="neues-zeile" onClick={() => nav(`/tickets?id=${t.id}`)}>
+    {l.slice(0, 4).map((t) => <button key={t.id} type="button" className="neues-zeile" onClick={() => nav(`/tickets?id=${t.id}`)}>
       <Icon name="ticket" size={20} /><span><b>{t.titel}</b><small>{ticketNr(t)}{t.faellig && ` · bis ${datum(t.faellig)}`}</small></span>{t.prioritaet !== 'normal' && <Badge color={T_PRIO[t.prioritaet][1]}>{T_PRIO[t.prioritaet][0]}</Badge>}
     </button>)}
     {s.data && !l.length && <p className="muted">Keine offenen Tickets.</p>}

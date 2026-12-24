@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 504 – Übersicht kürzer und ehrlicher
+- „Heute zu tun“ zeigt die sechs dringendsten Punkte, die Listen darunter vier Zeilen. Ein Knopf nennt, wie viele noch kommen, und zeigt sie an Ort und Stelle.
+- Vorher hörten die Listen nach acht Zeilen ohne Hinweis auf. Reihenfolge und eigene Anordnung der Bausteine sind unverändert.
+
 ## Stand 503 – Weniger Wartezeit beim Laden
 - Check-in, Leihvertrag, Leihwagen am Auftrag, Rechnungsprüfung und die Auswertungen mit Vorjahr holen ihre Daten gleichzeitig statt nacheinander.
 - `gemeinsam()` (`src/lib/gemeinsam.js`): Fragen mehrere Karten gleichzeitig dasselbe, geht nur eine Anfrage hinaus. Genutzt für `cockpit_monate`, das acht Karten im Unternehmer-Cockpit brauchen. Nichts wird zwischengespeichert.
