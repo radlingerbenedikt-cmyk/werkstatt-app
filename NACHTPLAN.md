@@ -63,3 +63,4 @@
 | `stand-518` | Schrift wächst mit der Browser-Einstellung, bis 200 % bleibt alles bedienbar |
 | `stand-519` | Zweimal schnell getippt legt nichts doppelt an |
 | `stand-520` | Zahlen mit Komma, Punkt und € werden überall gleich verstanden |
+| `stand-521` | Reparatur: Handy-Ansicht passt auch bei breiter Geräteschrift (518 war auf GitHub rot) |

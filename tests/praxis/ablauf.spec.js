@@ -175,10 +175,7 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await knopf(seite, '+ Arbeitszeit').click()
   await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(2)
   await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
-  // Derselbe Knopf heißt jetzt anders: Ein Doppeltipp auf den vorigen Schritt darf nicht gleich fertig melden
-  await knopf(seite, '✔ Fertig').click()
-  await expect(seite.getByText('Kunde: abholbereit')).toHaveCount(0)
-  await seite.waitForTimeout(700)
+  await seite.waitForTimeout(700)   // derselbe Knopf wie „In Arbeit“: kurz gesperrt (E14)
   await knopf(seite, '✔ Fertig').click()
   await expect(seite.getByText('Kunde: abholbereit')).toBeVisible()
   // Der orange Knopf ist immer der nächste Schritt
@@ -1030,8 +1027,8 @@ test('E14 Zweimal schnell getippt legt nichts doppelt an, auch bei langsamem Net
   const zeile = p.locator('.freigabe-zeile', { hasText: 'Doppeltipper' }), knopfA = zeile.getByRole('button', { name: 'angerufen' })
   await expect(knopfA).toBeVisible()
   await p.route(/rest\/v1\//, async (r) => { await new Promise((f) => setTimeout(f, 300)); await r.continue() })
-  // drei Tipps: während des Speicherns und gleich danach, solange die Liste noch den alten Stand zeigt
-  await knopfA.evaluate(async (e) => { for (const w of [0, 120, 250]) { await new Promise((f) => setTimeout(f, w)); e.click() } })
+  // drei Tipps, solange noch gespeichert wird; die kurze Sperre danach prüft tests/doppelt.test.js ohne echte Uhr
+  await knopfA.evaluate(async (e) => { for (const w of [0, 60, 120]) { await new Promise((f) => setTimeout(f, w)); e.click() } })
   await expect(p.locator('.toast.ok', { hasText: 'Als angerufen vermerkt' })).toBeVisible()
   await expect(zeile).toHaveCount(0)
   expect((await s.sql(`select count(*)::int n from kunde_nachricht where kunde_id = '${K}'`))[0].n).toBe(1)
