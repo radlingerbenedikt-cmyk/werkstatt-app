@@ -294,11 +294,11 @@ export function MehrZeigen({ anzahl, zeigen, setZeigen, schritt = 50 }) {
 
 /* ---------- Tabelle ---------- */
 const ERSTE_ZEILEN = 30
-/** handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
-export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art }) {
-  const [zeigen, setZeigen] = useState(ERSTE_ZEILEN)
+/** kurz={15}: erst 15 Zeilen, der Rest auf Knopfdruck. handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
+export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art, kurz: erste }) {
+  const [zeigen, setZeigen] = useState(erste || ERSTE_ZEILEN)
   // Nur Übersichten, aus denen man eine Zeile öffnet, werden gekürzt. Positionen und Listen zum Ausfüllen stehen immer ganz da
-  const kurz = !!onRow && !art && !foot
+  const kurz = !!erste || (!!onRow && !art && !foot)
   const karten = cols.some((c) => c.handy)
   const beschriftet = !karten && !art && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
   if (!rows) return null

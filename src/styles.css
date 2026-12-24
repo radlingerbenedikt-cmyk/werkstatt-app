@@ -184,7 +184,7 @@ a { color: var(--info-text); }
 .field.wide { grid-column: 1 / -1; }
 .field small { color: var(--faint); font-size: .78rem; font-weight: 400; }
 .field.check { flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-size: .95rem; font-weight: 500; padding-top: 20px; }
-.field.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.field.check input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 input, select, textarea {
   font: inherit; font-weight: 400; color: var(--text); padding: 9px 11px; min-height: 40px;
   border: 1px solid var(--line-strong); border-radius: 9px; background: var(--input-bg); width: 100%;
@@ -1452,3 +1452,4 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .bereich-knopf small { grid-column: 2; color: var(--muted); }
   .bereich:not(.offen) > .bereich-inhalt { display: none; }
 }
+@media (max-width: 760px) { .karten .h-l2.r { text-align: left; } }

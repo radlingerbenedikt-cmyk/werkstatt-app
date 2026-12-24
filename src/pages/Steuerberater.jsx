@@ -161,14 +161,14 @@ export default function Steuerberater() {
             {mit.zahlungen && <Stat label="Zahlungen" value={v.zahlungen.length} />}
             {mit.eingang && <Stat label="Lieferantenrechnungen" value={v.eingang.length} />}
           </div>
-          <Table rows={v.buchungen.map((b, i) => ({ ...b, id: i }))} empty="Keine Buchungen in diesem Zeitraum" cols={[
-            { key: 'belegdatum', label: 'Datum', render: (b) => datum(b.belegdatum) },
-            { key: 'belegfeld1', label: 'Beleg', render: (b) => <span className="mono">{b.belegfeld1}</span> },
-            { key: 'text', label: 'Buchungstext' },
-            { key: 'konto', label: 'Konto', align: 'r', render: (b) => <span className="mono">{b.konto}</span> },
-            { key: 'sh', label: 'S/H', align: 'c' },
-            { key: 'gegenkonto', label: 'Gegenkonto', align: 'r', render: (b) => <span className="mono">{b.gegenkonto}</span> },
-            { key: 'umsatz', label: 'Betrag', align: 'r', render: (b) => eur(b.umsatz) },
+          <Table key={zVon + zBis} kurz={15} rows={v.buchungen.map((b, i) => ({ ...b, id: i }))} empty="Keine Buchungen in diesem Zeitraum" cols={[
+            { key: 'belegdatum', handy: 'weg', label: 'Datum', render: (b) => datum(b.belegdatum) },
+            { key: 'belegfeld1', handy: 'l2', label: 'Beleg', render: (b) => <><span className="mono">{b.belegfeld1}</span><span className="nur-handy"> · {datum(b.belegdatum)}</span></> },
+            { key: 'text', handy: 'l1', label: 'Buchungstext' },
+            { key: 'konto', handy: 'r2', label: 'Konto', align: 'r', render: (b) => <span className="mono">{b.konto}<span className="nur-handy"> {b.sh} / {b.gegenkonto}</span></span> },
+            { key: 'sh', handy: 'weg', label: 'S/H', align: 'c' },
+            { key: 'gegenkonto', handy: 'weg', label: 'Gegenkonto', align: 'r', render: (b) => <span className="mono">{b.gegenkonto}</span> },
+            { key: 'umsatz', handy: 'r1', label: 'Betrag', align: 'r', render: (b) => eur(b.umsatz) },
           ]} />
           <div className="actions" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
             <Btn variant="primary" onClick={exportieren} disabled={busy || fehlt || !v.buchungen.length}>{busy ? 'Erstelle Paket …' : 'DATEV-Paket herunterladen (ZIP)'}</Btn>
@@ -256,7 +256,7 @@ function Historie({ tick }) {
   if (!state.data?.length) return null
   return (
     <Card title="Bisherige Exporte">
-      <Table rows={state.data} cols={[
+      <Table kurz={10} rows={state.data} cols={[
         { key: 'erstellt_am', label: 'Erstellt', render: (e) => datumZeit(e.erstellt_am) },
         { key: 'zeitraum', label: 'Zeitraum', render: (e) => `${datum(e.datum_von)} – ${datum(e.datum_bis)}` },
         { key: 'inhalt', label: 'Inhalt', render: (e) => e.inhalt.map((i) => <Badge key={i}>{i}</Badge>) },

@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 502 – Nachkalkulation und Steuerberater am Handy
+- Kompakte Karten statt sieben beschrifteter Zeilen je Eintrag. `Table` kennt jetzt `kurz={n}`: erst n Zeilen, der Rest auf Knopfdruck (die Summen darüber rechnen immer mit allen).
+- Ankreuzfelder schrumpfen neben langem Text nicht mehr (`.field.check input`).
+- Der DATEV-Export selbst ist unverändert.
+
 ## Stand 501 – Einstellungen am Handy in Bereichen
 - Sechs Bereiche zum Aufklappen (`Bereich` in `Einstellungen.jsx`), am PC steht weiter alles offen. Der Inhalt bleibt eingehängt, Eingaben gehen beim Zuklappen nicht verloren.
 - Links aus anderen Seiten öffnen gleich den richtigen Bereich: `/einstellungen?b=firma|planung|geraet|kunden|sicherheit|pruefung`.
