@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Terminplan und Tafel mit der Tastatur bedienbar (Karte anheben, verschieben, ablegen)
 - [ ] Rechnung und Kunde am Handy so aufräumen wie den Auftrag
 - [ ] Check-in am Handy: jeden Schritt ansehen, Unnötiges einklappen
 - [ ] Auswertung für den Chef: Was haben Kleinigkeiten und Mehraufwand im Monat gebracht?
@@ -37,3 +36,4 @@
 | `stand-490` | Bühnenplan zum Ziehen auch im Leitstand |
 | `stand-491` | Leitstand kurz und geordnet |
 | `stand-492` | Preisfelder einheitlich mit zwei Nachkommastellen |
+| `stand-493` | Karten mit der Tastatur verschieben |

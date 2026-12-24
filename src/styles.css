@@ -1410,3 +1410,5 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 .leitstand-klappe > summary::before { content: '▸'; color: var(--muted); } .leitstand-klappe[open] > summary::before { content: '▾'; } .leitstand-klappe > :not(summary) { margin: 0 12px 12px; }
 .leitstand-auftraege { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; margin: 10px 0; } .leitstand-auftraege .halle-karte { margin: 0; } .leitstand-titel { margin: 22px 0 8px; }
 .leitstand .hinweis-zeilen > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); } .leitstand .hinweis-zeilen { margin-bottom: 10px; } .leitstand .hinweis-zeilen p { margin: 0; flex: 1 1 200px; }
+
+@media (pointer: coarse) { .nur-maus { display: none; } }

@@ -171,7 +171,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       setWann({ a, ...w }); return
     }
     hinlegen(a, w)
-  }, { text: (id, z) => {
+  }, { stufe: (ziel) => (/^(buehne|woche):/.test(ziel) ? raster * PPM : 0), text: (id, z) => {
     const a = finden(id); if (!a) return ''
     const w = zielVon(a, z)
     if (w.ohne) return a.anfrage ? '' : 'Ohne Platz'
@@ -202,7 +202,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const wartet = (d?.ohne || []).filter((a) => ansicht === 'tag' || !a.termin || new Date(a.termin) < von)
   const ohnePlatz = d && (ansicht === 'tag' || wartet.length > 0) && (
     <div data-ziel="ohne" className={`plan-ohne-huelle ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}><Card title={`${ansicht === 'tag' ? 'Ohne Platz' : 'Noch nicht eingeplant'} (${wartet.length})`} className="plan-ohne">
-      <p className="muted">In den Plan ziehen oder antippen. Mit dem Finger kurz halten, dann ziehen.</p>
+      <p className="muted">In den Plan ziehen oder antippen. Mit dem Finger kurz halten, dann ziehen.<span className="nur-maus"> Tastatur: Leertaste, Pfeile, Enter.</span></p>
       <div className="plan-ohne-liste">
         {wartet.map((a) => (
           <button key={a.id} className={`plan-karte ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kz(a))} onClick={() => setBearbeiten({ ...a, termin: a.termin || zeitAmTag(tag, fenster[0] + 60).toISOString() })}>

@@ -79,7 +79,7 @@ export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
           </section>
         ))}
       </div>
-      <p className="muted tafel-hinweis">Karte auf eine Bühne oder in eine andere Spalte ziehen. Mit dem Finger kurz halten, dann ziehen.
+      <p className="muted tafel-hinweis">Karte auf eine Bühne oder in eine andere Spalte ziehen. Mit dem Finger kurz halten, dann ziehen.<span className="nur-maus"> Tastatur: Leertaste hebt an, Pfeile verschieben, Enter legt ab.</span>
         {ohneAuto.length > 0 && <> {ohneAuto.length} {ohneAuto.length === 1 ? 'Auftrag' : 'Aufträge'} ohne Auto {ohneAuto.length === 1 ? 'steht' : 'stehen'} nur in der Auftragsliste.</>}</p>
       <ZugSchild zug={zug} />
     </div>
