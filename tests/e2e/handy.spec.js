@@ -47,3 +47,23 @@ test('Speisekarte: Einzelne Arbeiten ergeben die Monatssumme, auch in älteren M
     expect(cent(await karte.locator('.gross-zahl').innerText())).toBe(summe)
   }
 })
+
+test('Lange Listen: erst der Anfang, die Suche findet trotzdem alles', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => { location.hash = '#/rechnungen' })
+  const zeilen = page.locator('tbody tr'), mehr = page.locator('.mehr-zeigen button')
+  await expect(zeilen).toHaveCount(30)
+  const noch = Number((await mehr.innerText()).match(/noch (\d+)/)[1])
+  await mehr.click()
+  await expect(zeilen).toHaveCount(80)
+  await expect(mehr).toHaveText(noch - 50 > 50 ? `Weitere 50 zeigen (noch ${noch - 50})` : /Restliche|Noch 1/)
+  while (await mehr.count()) await mehr.click()
+  await expect(zeilen).toHaveCount(30 + noch)
+  const letzte = (await zeilen.last().innerText()).match(/RE-\d{4}-\d+/)[0]
+  // Neu geöffnet steht wieder nur der Anfang da, die Suche findet die letzte Rechnung trotzdem
+  await page.evaluate(() => { location.hash = '#/kunden' }); await expect(page.locator('.page-head h1')).toContainText('Kunden')
+  await page.evaluate(() => { location.hash = '#/rechnungen' }); await expect(zeilen).toHaveCount(30)
+  await page.getByPlaceholder('Nr., Kunde …').fill(letzte)
+  await expect(zeilen).toHaveCount(1); await expect(zeilen).toContainText(letzte); await expect(mehr).toHaveCount(0)
+})

@@ -3,6 +3,7 @@ import Icon from './Icon'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, useAction, useLoad } from './ui'
+import KurzListe from './KurzListe'
 import { datum, eur, num } from './lib/format'
 import { NachrichtModal, anredeKurz } from './Annahme'
 import { signatur } from './MailVersand'
@@ -57,7 +58,7 @@ export default function ReifenAngebote({ kompakt }) {
   return (
     <Card title={`Neue Reifen anbieten (${liste.length})`} actions={!kompakt && <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(x) => setAlle(x.target.checked)} /><span>auch schon angeboten</span></label>}>
       {!liste.length && <p className="muted" style={{ margin: 0 }}>Alle eingelagerten Reifen sind in Ordnung.</p>}
-      {liste.slice(0, kompakt ? 5 : 100).map((e) => (
+      <KurzListe liste={kompakt ? liste.slice(0, 5) : liste} erste={kompakt ? 5 : 3} name="Vorschläge">{(e) => (
         <div key={e.id} className="freigabe-zeile">
           <div style={{ flex: 1, minWidth: 200 }}>
             <b>{e.kunde}</b>{e.kennzeichen && ` · ${e.kennzeichen}`} · {e.dimension} {e.saison && <Badge color={e.saison === 'winter' ? 'blau' : 'orange'}>{e.saison}</Badge>}
@@ -74,7 +75,7 @@ export default function ReifenAngebote({ kompakt }) {
             {!e.angebot_am && <Btn className="small" onClick={() => run(() => erledigt(e))}>erledigt</Btn>}
           </div>
         </div>
-      ))}
+      )}</KurzListe>
       {mail && <NachrichtModal titel="Reifenangebot senden" art="reifenangebot" an={mail.e.email || ''} onClose={() => setMail(null)}
         betreff={`Ihre ${mail.e.saison === 'winter' ? 'Winter' : mail.e.saison === 'sommer' ? 'Sommer' : ''}reifen ${mail.e.dimension}: Zeit für neue?`}
         text={mail.text} onSent={() => erledigt(mail.e)} />}

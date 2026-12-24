@@ -64,7 +64,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
 
   await test.step('Ein Ölfilter von fünf auf einen Auftrag ziehen', async () => {
     await seiteOhneFehler(page, fehler, '/teile-zuordnen')
-    const teil = page.locator('.teil-karte', { hasText: 'LS-104812' }).filter({ hasText: 'Ölfilter BMW N47' })
+    const teil = page.locator('.teile-zuordnen .teil-karte', { hasText: 'LS-104812' }).filter({ hasText: 'Ölfilter BMW N47' })
     const ziel = page.locator('.auftrag-ziel', { hasText: 'RO-MM 123' })
     const popup = page.locator('.zuordnung-popup')
     for (const [rest, drin] of [[4, 1], [3, 2]]) {

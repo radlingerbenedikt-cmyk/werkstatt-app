@@ -14,7 +14,7 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Alle Seiten mit 600 Autos und 15 je Woche durchgehen: Geschwindigkeit, Übersicht
+- [ ] Leitstand lädt 2 Sekunden: Ursache suchen und beschleunigen
 - [ ] Skin „Cupertino“: nur den Plan mit betroffenen Dateien schreiben, noch nichts bauen
 
 ## Für den Morgen (braucht dein Ja)
@@ -38,3 +38,4 @@
 | `stand-495` | Check-in am Handy kürzer: Bereiche klappen nacheinander auf |
 | `stand-496` | GitHub: hängender Browser-Download wird neu versucht |
 | `stand-497` | Monatsübersicht: Was Kleinigkeiten und Mehraufwand gebracht haben |
+| `stand-498` | Lange Listen zeigen erst den Anfang, Rest auf Knopfdruck |

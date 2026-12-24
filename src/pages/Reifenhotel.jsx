@@ -48,15 +48,15 @@ export default function Reifenhotel() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data ? rows : null} onRow={setForm} cols={[
-          { key: 'lagerplatz', label: 'Platz', render: (e) => <b>{e.lagerplatz}</b> },
-          { key: 'einlagerungsnr', label: 'Nr.', render: (e) => <span className="mono">{e.einlagerungsnr}</span> },
-          { key: 'kunde', label: 'Kunde', render: (e) => e.kunde?.anzeigename },
-          { key: 'fz', label: 'Fahrzeug', render: (e) => e.fahrzeug?.kennzeichen },
-          { key: 'saison', label: 'Saison', render: (e) => e.saison && <Badge color={e.saison === 'winter' ? 'blau' : e.saison === 'sommer' ? 'orange' : 'grau'}>{e.saison}</Badge> },
-          { key: 'reifen', label: 'Reifen', render: (e) => [e.dimension, e.hersteller, e.profil].filter(Boolean).join(' · ') },
-          { key: 'profil', label: 'Profil min.', align: 'r', render: (e) => { const m = minProfil(e); return Number.isFinite(m) ? <span style={{ color: m < (e.saison === 'winter' ? 4 : 3) ? 'var(--rot)' : '' }}>{num(m)} mm</span> : '–' } },
-          { key: 'felge', label: 'Felge', render: (e) => e.mit_felge ? '✔' : '' },
-          { key: 'seit', label: 'Seit', render: (e) => e.status === 'eingelagert' ? datum(e.eingelagert_am) : <Badge>ausgelagert {datum(e.ausgelagert_am)}</Badge> },
+          { key: 'lagerplatz', handy: 'l1', label: 'Platz', render: (e) => <b>{e.lagerplatz}</b> },
+          { key: 'einlagerungsnr', handy: 'weg', label: 'Nr.', render: (e) => <span className="mono">{e.einlagerungsnr}</span> },
+          { key: 'kunde', handy: 'l2', label: 'Kunde', render: (e) => e.kunde?.anzeigename },
+          { key: 'fz', handy: 'r2', label: 'Fahrzeug', render: (e) => e.fahrzeug?.kennzeichen },
+          { key: 'saison', handy: 'r1', label: 'Saison', render: (e) => e.saison && <Badge color={e.saison === 'winter' ? 'blau' : e.saison === 'sommer' ? 'orange' : 'grau'}>{e.saison}</Badge> },
+          { key: 'reifen', handy: 'l3', label: 'Reifen', render: (e) => [e.dimension, e.hersteller, e.profil].filter(Boolean).join(' · ') },
+          { key: 'profil', handy: 'r3', label: 'Profil min.', align: 'r', render: (e) => { const m = minProfil(e); return Number.isFinite(m) ? <span style={{ color: m < (e.saison === 'winter' ? 4 : 3) ? 'var(--rot)' : '' }}>{num(m)} mm</span> : '–' } },
+          { key: 'felge', handy: 'weg', label: 'Felge', render: (e) => e.mit_felge ? '✔' : '' },
+          { key: 'seit', handy: 'l4', label: 'Seit', render: (e) => e.status === 'eingelagert' ? <><span className="nur-handy">seit </span>{datum(e.eingelagert_am)}</> : <Badge>ausgelagert {datum(e.ausgelagert_am)}</Badge> },
         ]} />
       </Card>
       {form && <EinlagerungForm eintrag={form === 'neu' ? null : form} onClose={() => setForm(null)} onSaved={state.reload} />}

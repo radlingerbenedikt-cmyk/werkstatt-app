@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 498 – Lange Listen kurz
+- Alle Seiten mit dem Demo-Bestand gemessen: Laden unter 0,2 s (Leitstand 2 s), aber Listen bis 50.000 px am Handy.
+- `Table` zeigt bei Übersichten (`onRow`, ohne `art` und `foot`) erst 30 Zeilen, dann je 50 mehr (`MehrZeigen` in ui.jsx, die Restzahl steht am Knopf). Suche, Filter und Summen rechnen weiter über alle geladenen Zeilen. Positionen und Listen zum Ausfüllen sind immer vollständig.
+- „Teile zuordnen“: 20 Teile, 30 Aufträge. Der Auftrag mit passender Fahrgestellnummer steht immer da.
+- Reifenhotel: erst drei Verkaufsvorschläge, dann die Liste. Am Handy kompakte Karten. Nummer und Felge stehen beim Öffnen des Eintrags.
+
 ## Stand 497 – Was bringen Kleinigkeiten und Mehraufwand?
 - „Speisekarte & Pakete“ zeigt je Monat (sechs Monate) Netto, Stunden und Anteil der Rechnungen, dazu die einzelnen Arbeiten. Nur mit dem Recht „Rechnungen“, nur lesend, keine Migration.
 - `src/lib/zusatzertrag.js` ordnet Rechnungszeilen über den Text der Karte zu, denn Positionen kennen ihr Paket nicht. Texte, die auch bei normalen Arbeiten vorkommen, zählen nicht. Stornos heben sich auf.

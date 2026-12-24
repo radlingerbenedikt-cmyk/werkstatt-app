@@ -3,7 +3,7 @@ import { useZiehen } from '../lib/ziehen'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { Badge, Btn, Card, Loading, Page, useAction, useLoad } from '../ui'
+import { Badge, Btn, Card, Loading, Page, useAction, useLoad, MehrZeigen } from '../ui'
 import { datum, eur } from '../lib/format'
 import { mengeLesen, mengeSchritt, mengeText, startmenge } from '../lib/teilemenge'
 
@@ -20,6 +20,7 @@ export default function TeileZuordnen() {
   const [mengen, setMengen] = useState({})
   const [suche, setSuche] = useState('')
   const [sucheA, setSucheA] = useState('')
+  const [zeigenT, setZeigenT] = useState(20), [zeigenA, setZeigenA] = useState(30)
   const [popup, setPopup] = useState(null)          // letzte Zuordnung: was, wie viel, wohin
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export default function TeileZuordnen() {
   const teil = (id) => d?.teile.find((t) => t.position_id === id)
   const aktiv = teil(gewaehlt)
   const setMenge = (t, v) => setMengen((m) => ({ ...m, [t.position_id]: v }))
+  const passtFin = (a) => aktiv?.fin && a.fahrzeug?.fin && a.fahrzeug.fin.toUpperCase() === aktiv.fin
   const kz = (a) => a?.fahrzeug?.kennzeichen || a?.auftragsnr
 
   const zuordnen = (positionId, auftrag, feste) => run(async () => {
@@ -89,7 +91,7 @@ export default function TeileZuordnen() {
             </p>
             <input placeholder="Suchen: Bezeichnung, Nummer, FIN, Lieferant …" value={suche} onChange={(e) => setSuche(e.target.value)} style={{ width: '100%', marginBottom: 10 }} />
             {teile.length === 0 && <div className="muted">Alles zugeordnet ✔</div>}
-            {teile.map((t) => {
+            {teile.filter((t, i) => i < zeigenT || t.position_id === gewaehlt).map((t) => {
               const passt = d.auftraege.find((a) => a.id === t.passender_auftrag)
               return (
                 <div key={t.position_id} className={`teil-karte ziehbar ${gewaehlt === t.position_id ? 'gewaehlt' : ''}`}
@@ -124,15 +126,17 @@ export default function TeileZuordnen() {
                 </div>
               )
             })}
+            <MehrZeigen anzahl={teile.length} zeigen={zeigenT} setZeigen={setZeigenT} />
           </Card>
           <Card title={`Laufende Aufträge (${d.auftraege.length})`}>
             {/* fester Platz, damit die Liste beim Auswählen nicht verrutscht */}
             <p style={{ marginTop: 0, minHeight: '1.5em' }}>{aktiv ? <><b>{mengen[aktiv.position_id] ?? mengeText(startmenge(aktiv.rest))} × {aktiv.bezeichnung}</b>: jetzt den Auftrag antippen.</> : <span className="muted">Teil links wählen oder hierher ziehen.</span>}</p>
             <input placeholder="Suchen: Kennzeichen, Kunde, Auftrag …" aria-label="Auftrag suchen" value={sucheA} onChange={(e) => setSucheA(e.target.value)} style={{ width: '100%', marginBottom: 10 }} />
             {auftraege.length === 0 && <div className="muted">Keine offenen Aufträge{sucheA && ' zu dieser Suche'}.</div>}
-            {auftraege.map((a) => {
+            {/* Der Auftrag zur Fahrgestellnummer steht immer da, auch wenn er weit unten käme */}
+            {auftraege.filter((a, i) => i < zeigenA || passtFin(a) || popup?.auftrag.id === a.id).map((a) => {
               const drin = (a.auftragsposition || []).filter((p) => p.wareneingang_position_id)
-              const finPasst = aktiv?.fin && a.fahrzeug?.fin && a.fahrzeug.fin.toUpperCase() === aktiv.fin
+              const finPasst = passtFin(a)
               return (
                 <button key={a.id} className={`auftrag-ziel ${zug?.ziel?.id === a.id ? 'ueber' : ''} ${finPasst ? 'passt' : ''} ${aktiv ? 'bereit' : ''} ${popup?.auftrag.id === a.id ? 'neu' : ''}`}
                   data-ziel={a.id}
@@ -150,6 +154,7 @@ export default function TeileZuordnen() {
                 </button>
               )
             })}
+            <MehrZeigen anzahl={auftraege.length} zeigen={zeigenA} setZeigen={setZeigenA} />
           </Card>
         </div>
       )}

@@ -285,13 +285,24 @@ export function Txt({ f, set, k, label, rows = 3 }) {
   )
 }
 
+/** Knopf unter langen Listen. Die Zahl der fehlenden Einträge steht immer dabei, es wird nichts verschwiegen */
+export function MehrZeigen({ anzahl, zeigen, setZeigen, schritt = 50 }) {
+  const rest = anzahl - zeigen
+  if (rest <= 0) return null
+  return <div className="mehr-zeigen"><Btn onClick={() => setZeigen(zeigen + schritt)}>{rest > schritt ? `Weitere ${schritt} zeigen (noch ${rest})` : rest === 1 ? 'Noch 1 zeigen' : `Restliche ${rest} zeigen`}</Btn></div>
+}
+
 /* ---------- Tabelle ---------- */
+const ERSTE_ZEILEN = 30
 /** handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
 export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art }) {
+  const [zeigen, setZeigen] = useState(ERSTE_ZEILEN)
+  // Nur Übersichten, aus denen man eine Zeile öffnet, werden gekürzt. Positionen und Listen zum Ausfüllen stehen immer ganz da
+  const kurz = !!onRow && !art && !foot
   const karten = cols.some((c) => c.handy)
   const beschriftet = !karten && !art && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
   if (!rows) return null
-  return (
+  return <>
     <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : art || ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
@@ -301,7 +312,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
           {rows.length === 0 && (
             <tr><td colSpan={cols.length} className="leer">{empty}</td></tr>
           )}
-          {rows.map((r, i) => (
+          {(kurz ? rows.slice(0, zeigen) : rows).map((r, i) => (
             <tr key={r.id ?? i} {...zeile?.(r)} onClick={onRow ? () => onRow(r) : undefined} tabIndex={onRow ? 0 : undefined}
               onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r) } : undefined} className={[onRow && 'klick', zeile?.(r).className].filter(Boolean).join(' ')}>
               {cols.map((c) => (
@@ -315,7 +326,8 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
         {foot && <tfoot>{foot}</tfoot>}
       </table>
     </div>
-  )
+    {kurz && <MehrZeigen anzahl={rows.length} zeigen={zeigen} setZeigen={setZeigen} />}
+  </>
 }
 
 /* ---------- Modal ---------- */
