@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { aufTheme, nurDunkel, setTheme, themeWahl } from './lib/theme'
+import { aufTheme, nurDunkel, themeWahl } from './lib/theme'
+import { themaSanft } from './lib/optik'
 
 /** Schlichte Linien-Symbole (24×24), Farbe = Textfarbe */
 const P = {
@@ -70,7 +71,7 @@ export function ThemeSchalter({ kompakt, flaeche }) {
   return (
     <div className={`theme-schalter ${kompakt ? 'kompakt' : ''} ${flaeche ? 'hell-flaeche' : ''}`} role="radiogroup" aria-label="Darstellung">
       {opt.map(([k, ic, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={w === k} className={w === k ? 'an' : ''} onClick={() => setTheme(k)} title={l}>
+        <button key={k} type="button" role="radio" aria-checked={w === k} className={w === k ? 'an' : ''} onClick={(e) => themaSanft(k, e.currentTarget)} title={l}>
           <Icon name={ic} size={16} />{!kompakt && <span>{l}</span>}
         </button>
       ))}

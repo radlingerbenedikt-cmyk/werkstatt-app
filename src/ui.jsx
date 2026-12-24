@@ -1,4 +1,5 @@
 import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useFokus } from './useFokus'
 import { useZurueck } from './useZurueck'
@@ -113,14 +114,16 @@ export function DialogProvider({ children }) {
         <Modal title={d.opt.title || 'Bitte bestätigen'} onClose={abbruch}
           footer={<>
             <Btn onClick={abbruch}>Abbrechen</Btn>
-            <Btn variant={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()}
-              onClick={() => close(d.prompt ? wert.trim() : true)}>{d.opt.ok || 'OK'}</Btn>
+            {d.opt.halten
+              ? <HaltBtn className={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()} onHalten={() => close(d.prompt ? wert.trim() : true)}>{d.opt.ok || 'OK'}</HaltBtn>
+              : <Btn variant={d.opt.danger ? 'danger' : 'primary'} disabled={d.prompt && !wert.trim()}
+                onClick={() => close(d.prompt ? wert.trim() : true)}>{d.opt.ok || 'OK'}</Btn>}
           </>}>
           <p style={{ whiteSpace: 'pre-wrap', marginTop: 0 }}>{d.text}</p>
           {d.prompt && (
             <Field label={d.opt.label || 'Eingabe'}>
               <input autoFocus value={wert} onChange={(e) => setWert(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && wert.trim() && close(wert.trim())} />
+                onKeyDown={(e) => e.key === 'Enter' && !d.opt.halten && wert.trim() && close(wert.trim())} />
             </Field>
           )}
         </Modal>
@@ -128,7 +131,8 @@ export function DialogProvider({ children }) {
     </DialogCtx.Provider>
   )
 }
-/** { confirm(text, {ok, danger, title}) → Promise<bool>, prompt(text, {label}) → Promise<string|null> } */
+/** halten: true = der Bestätigen-Knopf muss gehalten werden (nur für Unumkehrbares).
+ *  { confirm(text, {ok, danger, title, halten}) → Promise<bool>, prompt(text, {label}) → Promise<string|null> } */
 export const useDialog = () => useContext(DialogCtx)
 
 /* ---------- Layout ---------- */
@@ -179,6 +183,41 @@ export function Card({ title, actions, children, className = '' }) {
 
 export function Btn({ variant = 'default', className = '', ...p }) {
   return <button className={`btn ${variant} ${className}`} {...p} />
+}
+
+const HALT_MS = 800
+/** Knopf für Unumkehrbares: wirkt erst nach knapp einer Sekunde Halten (Maus, Finger, Leertaste, Eingabetaste).
+ *  Bedienhilfen (Vorleser, Sprachsteuerung) können nicht halten: Ihr Klick kommt ohne Druck davor und gilt sofort. */
+export function HaltBtn({ onHalten, className = '', disabled, ...p }) {
+  const [haelt, setHaelt] = useState(false), [tipp, setTipp] = useState(null)
+  const uhr = useRef(0), tippUhr = useRef(0), gedrueckt = useRef(false), taste = useRef(false)
+  const stopp = () => { clearTimeout(uhr.current); uhr.current = 0; setHaelt(false) }
+  useEffect(() => () => { clearTimeout(uhr.current); clearTimeout(tippUhr.current) }, [])
+  useEffect(() => { if (disabled) stopp() }, [disabled])
+  const start = () => {
+    if (disabled || uhr.current) return
+    setTipp(null); setHaelt(true)
+    uhr.current = setTimeout(() => { stopp(); navigator.vibrate?.(20); onHalten() }, HALT_MS)
+  }
+  const los = (e, zeigen) => {
+    if (!uhr.current) return
+    stopp()
+    if (!zeigen) return
+    const r = e.currentTarget.getBoundingClientRect()
+    setTipp({ left: Math.min(Math.max(r.left + r.width / 2, 80), window.innerWidth - 80), top: Math.max(r.top - 8, 44) })
+    clearTimeout(tippUhr.current); tippUhr.current = setTimeout(() => setTipp(null), 1800)
+  }
+  const istTaste = (e) => e.key === ' ' || e.key === 'Enter'
+  return <>
+    <button type="button" className={`btn halten ${haelt ? 'haelt' : ''} ${className}`} disabled={disabled} aria-description="Gedrückt halten" style={{ '--halten': `${HALT_MS}ms` }} {...p}
+      onPointerDown={(e) => { if (e.button === 0 && e.isPrimary) { gedrueckt.current = true; start() } }}
+      onPointerUp={(e) => los(e, true)} onPointerLeave={(e) => los(e)} onPointerCancel={(e) => los(e)}
+      onKeyDown={(e) => { if (!istTaste(e)) return; e.preventDefault(); if (!e.repeat) { taste.current = true; start() } }}
+      onKeyUp={(e) => { if (!istTaste(e)) return; e.preventDefault(); if (taste.current) los(e, true); taste.current = false }}
+      onBlur={(e) => los(e)} onContextMenu={(e) => e.preventDefault()}
+      onClick={() => { if (gedrueckt.current) { gedrueckt.current = false; return } if (!disabled) onHalten() }} />
+    {tipp && createPortal(<div className="halt-tipp" role="status" style={tipp}>Gedrückt halten</div>, document.body)}
+  </>
 }
 
 export function Badge({ color = 'grau', children }) {

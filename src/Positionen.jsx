@@ -4,7 +4,7 @@ import Icon from './Icon'
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
-import { Btn, Card, SearchSelect, Table, useAction } from './ui'
+import { Btn, Card, HaltBtn, SearchSelect, Table, useAction } from './ui'
 import { useAendern } from './useAendern'
 import { eur, num } from './lib/format'
 import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
@@ -168,7 +168,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
           </div>) },
         { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
-        { key: 'x', label: '', align: 'r', render: (p) => !locked && <Btn className="small danger" onClick={() => loeschen(p)} title="Position löschen">✕</Btn> },
+        { key: 'x', label: '', align: 'r', render: (p) => !locked && <HaltBtn className="small danger" onHalten={() => loeschen(p)} disabled={busy} title="Position löschen: gedrückt halten">✕</HaltBtn> },
       ]} />
       <ZugSchild zug={zug} />
       {sortiert.length > 0 && (

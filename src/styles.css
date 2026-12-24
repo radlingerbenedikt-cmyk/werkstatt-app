@@ -1203,6 +1203,10 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .skin-bild b { position: absolute; right: 7px; top: 9px; width: 28px; height: 11px; border-radius: 3px; }
 .theme-fest { color: var(--muted); }
 .side .theme-fest { color: var(--side-text); }
+/* Der Schalter unten im Menü war breiter als das Menü und schob es beim Antippen zur Seite */
+.side { overflow-x: hidden; }
+.side .theme-schalter { display: flex; }
+.side .theme-schalter button { flex: 1 1 auto; min-width: 0; padding: 6px 3px; gap: 4px; font-size: .72rem; }
 
 /* ---------- Ziehen und Ablegen ---------- */
 .ziehbar { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

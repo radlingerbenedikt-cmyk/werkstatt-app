@@ -201,7 +201,7 @@ function Vertrag({ id, onClose }) {
       await q(supabase.from('leihvertrag').update({ verlaengert_bis: rueckgabeLesen(t) }).eq('id', id)); state.reload()
     }, 'Verlängert')
   }
-  const stornieren = async () => (await dialog.confirm('Reservierung stornieren?', { ok: 'Stornieren', danger: true })) && run(async () => { await q(supabase.from('leihvertrag').update({ status: 'storniert' }).eq('id', id)); state.reload() })
+  const stornieren = async () => (await dialog.confirm('Reservierung stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && run(async () => { await q(supabase.from('leihvertrag').update({ status: 'storniert' }).eq('id', id)); state.reload() })
   const berechnen = () => run(async () => { await rpc('leihvertrag_berechnen', { p_id: id }); state.reload() }, 'Als Position am Auftrag eingetragen')
   return <Modal title={`${v.art === 'miete' ? 'Mietvertrag' : 'Leihvertrag'} ${v.nummer}`} onClose={onClose} wide footer={<>
     <Btn onClick={drucken} disabled={busy}><Icon name="rechnung" /> {v.status === 'reserviert' ? 'Entwurf ansehen' : 'Vertrag'}</Btn>

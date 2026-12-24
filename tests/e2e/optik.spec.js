@@ -1,0 +1,79 @@
+// Optik-Schicht: wirkt, stört nie die Bedienung und lässt sich abschalten. Unumkehrbares braucht Halten.
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+const html = (p) => p.locator('html')
+async function start(page) { await page.goto('/'); await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 }) }
+const zu = (page, h) => page.evaluate((x) => { location.hash = x }, h)
+
+test('Optik: Stufen, eigene Mischung und Firmenfarbe wirken und bleiben gespeichert', async ({ page }) => {
+  await start(page)
+  await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
+  await expect(html(page)).toHaveAttribute('data-glas', '')
+  await expect(html(page)).not.toHaveAttribute('data-verlauf')
+  await zu(page, '#/einstellungen')
+  await page.getByRole('button', { name: 'Voll', exact: true }).click()
+  for (const a of ['data-bewegung', 'data-glas', 'data-verlauf', 'data-tiefe']) await expect(html(page)).toHaveAttribute(a, '')
+  await page.getByRole('checkbox', { name: /Farbverlauf/ }).uncheck()
+  await expect(page.getByRole('button', { name: 'Voll', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByText('Eigene Firmenfarbe').click()
+  await page.getByLabel(/^Firmenfarbe/).fill('#ffee00')
+  const akzent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())
+  const gelb = await akzent()
+  expect(gelb).not.toBe('#7a4fb5')
+  await page.reload()
+  await expect(html(page)).not.toHaveAttribute('data-verlauf')
+  expect(await akzent()).toBe(gelb)
+  // Zurück auf einen festen Skin: von der Firmenfarbe bleibt nichts übrig
+  await page.getByText('Werkstatt-Orange').click({ timeout: 120000 })
+  expect(await akzent()).toMatch(/^#(cc4c08|f2711c)$/)
+  await page.getByRole('button', { name: 'Aus', exact: true }).click()
+  for (const a of ['data-fx', 'data-bewegung', 'data-glas', 'data-verlauf', 'data-tiefe']) await expect(html(page)).not.toHaveAttribute(a)
+})
+
+test('Tag und Nacht: ein Klick während des Wechsels kommt an', async ({ page }) => {
+  await start(page)
+  await page.locator('.side').getByRole('radio', { name: 'Dunkel' }).click()
+  await page.waitForTimeout(500)
+  const l = await page.locator('.side').getByRole('link', { name: 'Einstellungen' }).boundingBox()
+  await page.mouse.click(l.x + 40, l.y + l.height / 2)
+  await expect(page).toHaveURL(/einstellungen/, { timeout: 1200 })
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+})
+
+test('Halten: kurz antippen löscht nichts, Halten löscht, auch mit der Tastatur', async ({ page }) => {
+  await start(page)
+  await zu(page, '#/auftraege')
+  await page.getByRole('row', { name: /RO-MM 123/ }).first().click()
+  const weg = page.getByRole('button', { name: '✕' })
+  await expect(weg.first()).toBeVisible()
+  const n = await weg.count()
+  await weg.first().click()
+  await expect(page.getByText('Gedrückt halten', { exact: true })).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(weg).toHaveCount(n)
+  await weg.first().click({ delay: 950 })
+  await expect(weg).toHaveCount(n - 1)
+  await weg.first().focus()
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(300)
+  await expect(weg).toHaveCount(n - 1)
+  await page.keyboard.press('Enter', { delay: 950 })
+  await expect(weg).toHaveCount(n - 2)
+})
+
+test('Glas: Hinter dem Fenster ist es verschwommen, alles bleibt lesbar', async ({ page }) => {
+  await start(page)
+  await zu(page, '#/einstellungen')
+  await page.getByRole('button', { name: 'Voll', exact: true }).click()
+  await zu(page, '#/auftraege')
+  await page.getByRole('button', { name: /Neuer Auftrag/ }).first().click()
+  await expect(page.locator('.modal')).toBeVisible()
+  expect(await page.locator('.modal').evaluate((e) => getComputedStyle(e, '::before').backdropFilter)).toContain('blur')
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => { document.documentElement.dataset.theme = x }, t)
+    await page.waitForTimeout(300)
+    const { violations } = await new AxeBuilder({ page }).include('.modal').withRules(['color-contrast']).analyze()
+    expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120))), t).toEqual([])
+  }
+})

@@ -210,7 +210,7 @@ export function RechnungDetail() {
       if (neu(jetzt) !== neu(auftragPos)) { state.reload(); return run(async () => { throw new Error('Der Auftrag hat sich gerade geändert. Bitte die Hinweise ansehen und dann festschreiben.') }) }
     }
     const plausiText = warnungen.length ? `⚠ Plausi-Wächter: ${warnungen.length} ${warnungen.length === 1 ? 'Auffälligkeit' : 'Auffälligkeiten'}\n${warnungen.map((h) => '• ' + h.text).join('\n')}\n\n` : ''
-    if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben' })) return false
+    if (!await dialog.confirm(`${plausiText}${titel} über ${eur(daten.brutto)} an ${r.kunde.anzeigename} festschreiben?\n\nDanach bekommt sie eine Rechnungsnummer und kann NICHT mehr geändert oder gelöscht werden – Korrektur nur per Storno.`, { ok: warnungen.length ? 'Trotzdem festschreiben' : 'Festschreiben', title: 'Rechnung festschreiben', halten: true })) return false
     run(async () => {
       const neu = await rpc('rechnung_festschreiben', { p_id: id })
       // PDF sofort archivieren
@@ -234,7 +234,7 @@ export function RechnungDetail() {
   const xml = () => run(async () => setXmlText(xrechnungXml(daten)))
 
   const stornieren = async () => {
-    const grund = await dialog.prompt(`Rechnung ${r.rechnungsnr} stornieren.\nEs wird eine Stornorechnung mit negativen Beträgen erzeugt.`, { label: 'Stornogrund', title: 'Stornieren' })
+    const grund = await dialog.prompt(`Rechnung ${r.rechnungsnr} stornieren.\nEs wird eine Stornorechnung mit negativen Beträgen erzeugt.`, { label: 'Stornogrund', title: 'Stornieren', ok: 'Stornieren', danger: true, halten: true })
     if (!grund) return false
     run(async () => {
       const s = await rpc('rechnung_stornieren', { p_id: id, p_grund: grund })

@@ -4,7 +4,7 @@ import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
 import { useTagWechsel } from './useTagWechsel'
-import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode, rueckkehr } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
@@ -13,6 +13,7 @@ import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from
 import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
 import { useFokus } from './useFokus'
+import { seiteGeoeffnet } from './lib/optik'
 import { useZurueck } from './useZurueck'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
@@ -225,6 +226,19 @@ const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/pla
 const navFuer = (darf) => NAV.map((g) => ({ ...g, links: g.links.filter(([to]) => darf(seitenRecht(to))) })).filter((g) => g.links.length)
 
 /** Zahl neben einem Menüpunkt */
+/** Markierung im Menü: gleitet zum aktiven Punkt. Misst nach jedem Zeichnen, weil Punkte je nach Rechten fehlen */
+function MenuMarke() {
+  const el = useRef(), { pathname } = useLocation()
+  useLayoutEffect(() => { seiteGeoeffnet(pathname) }, [pathname])
+  useLayoutEffect(() => {
+    const a = el.current.parentElement.querySelector('a.active:not(.brand)'), m = el.current
+    if (!a?.offsetHeight) return m.classList.remove('da')
+    m.style.transform = `translateY(${a.offsetTop}px)`; m.style.height = `${a.offsetHeight}px`
+    m.classList.add('da')
+  })
+  return <i ref={el} className="fx-marke" aria-hidden="true" />
+}
+
 function NavZahl({ n }) {
   return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} offen</span></span> : null
 }
@@ -337,6 +351,7 @@ function Shell({ session, demo }) {
       <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
         <nav className="side" aria-label="Hauptnavigation">
+          <MenuMarke />
           <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
             <span>{firma?.name || 'Werkstatt'}<small>{session.user?.email || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>

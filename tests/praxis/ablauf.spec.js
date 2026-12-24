@@ -20,6 +20,8 @@ const wert = {}
 test.beforeAll(async () => { s = await nachbauStarten() })
 test.afterAll(async () => { await s?.beenden() })
 
+/** Unumkehrbares wirkt erst nach dem Halten */
+const HALTEN = { delay: 950 }
 async function neuesGeraet(browser, opt = {}) {
   const k = await browser.newContext({ baseURL: s.adresse, viewport: { width: 1360, height: 900 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', ...opt })
   const p = await k.newPage(), f = []
@@ -207,7 +209,7 @@ test('B4a Ohne Steuernummer oder Anschrift der Werkstatt kein Festschreiben', as
 
 test('B5 Festschreiben: Nummer, PDF in der Ablage, Original unverändert', async () => {
   await knopf(seite, 'Festschreiben').click()
-  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click()
+  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click(HALTEN)
   await expect(seite.getByText('Rechnung festgeschrieben')).toBeVisible()
   const [r] = await s.sql('select rechnungsnr, summe_brutto, pdf_pfad, pdf_sha256 from rechnung where id = $1', [wert.rechnung])
   expect(r.summe_brutto).toBe(137.43)
@@ -252,7 +254,7 @@ test('B7 Teilzahlung, Rest und Storno', async () => {
   await expect(seite.locator('.ablauf')).toContainText('Bezahlt. Hier ist alles erledigt.')
   await knopf(seite, 'Stornieren').click()
   await dialog(seite).getByLabel('Stornogrund').fill('Testfall')
-  await dialog(seite).getByRole('button', { name: /OK|Stornieren|Weiter|Speichern/ }).last().click()
+  await dialog(seite).getByRole('button', { name: 'Stornieren' }).click(HALTEN)
   await expect(seite.getByRole('heading', { name: /Stornorechnung/ })).toBeVisible()
   const alle = await s.sql("select rechnungsnr, summe_brutto from rechnung where status = 'festgeschrieben' order by festgeschrieben_am")
   expect(alle.map((x) => x.summe_brutto)).toEqual([137.43, -137.43])
@@ -276,7 +278,7 @@ test('B9 Ablage gestört: Rechnung bleibt gültig, klare Meldung, PDF wird nachg
   await gehe(seite, `/rechnungen/${r.id}`)
   s.steuerung.dateiFehler = true
   await knopf(seite, 'Festschreiben').click()
-  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click()
+  await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click(HALTEN)
   await expect(seite.getByText(/bereits festgeschrieben; PDF-Archivierung fehlgeschlagen/).first()).toBeVisible()
   s.steuerung.dateiFehler = false
   await knopf(seite, 'PDF ansehen').click()
@@ -363,7 +365,7 @@ test('C3 Zwei schreiben gleichzeitig fest: keine doppelte Nummer', async () => {
   }
   const seiten = [seite, wert.g.p]
   await Promise.all(seiten.map(async (p, i) => { await gehe(p, `/rechnungen/${ids[i]}`); await knopf(p, 'Festschreiben').click() }))
-  await Promise.all(seiten.map((p) => dialog(p).getByRole('button', { name: /estschreiben$/ }).click()))
+  await Promise.all(seiten.map((p) => dialog(p).getByRole('button', { name: /estschreiben$/ }).click(HALTEN)))
   for (const p of seiten) await expect(p.getByText('Rechnung festgeschrieben')).toBeVisible()
   const nrn = (await s.sql("select rechnungsnr from rechnung where status = 'festgeschrieben'")).map((x) => x.rechnungsnr)
   expect(nrn.length).toBe(5)

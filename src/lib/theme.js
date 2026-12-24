@@ -1,11 +1,13 @@
 import { normalisiereTheme } from './design.js'
-import { skinVon } from './skins.js'
+import { SKINS, skinVon } from './skins.js'
+import { farbeGueltig, firmenToene } from './firmenfarbe.js'
 /**
  * Darstellung: 'auto' (wie das Gerät), 'hell' oder 'dunkel'.
  * Wird pro Gerät gespeichert und vor dem ersten Zeichnen gesetzt (kein Aufblitzen).
  */
 const KEY = 'werkstatt-theme'
 const SKIN = 'werkstatt-skin'
+const FARBE = 'werkstatt-firmenfarbe'
 const hoerer = new Set()
 
 export function themeWahl() {
@@ -14,7 +16,21 @@ export function themeWahl() {
 
 /** Gewählter Skin (Aussehen), auch pro Gerät */
 export function skinWahl() {
-  try { return skinVon(localStorage.getItem(SKIN)).key } catch { return 'orange' }
+  try { return skinVon(localStorage.getItem(SKIN)).key } catch { return SKINS[0].key }
+}
+/** Eigene Firmenfarbe, auch pro Gerät */
+export function firmenfarbe() {
+  try { return farbeGueltig(localStorage.getItem(FARBE)) } catch { return farbeGueltig() }
+}
+export function setFirmenfarbe(f) {
+  try { localStorage.setItem(FARBE, farbeGueltig(f)) } catch { /* egal */ }
+  themeAnwenden()
+}
+let eigene = []   // gerade gesetzte Farben, damit beim Wechsel nichts übrig bleibt
+function firmaFaerben(root, an, dunkel) {
+  for (const k of eigene) root.style.removeProperty(k)
+  const t = an ? Object.entries(firmenToene(firmenfarbe())[dunkel ? 'dark' : 'light']) : []
+  eigene = t.map(([k, v]) => { root.style.setProperty('--' + k, v); return '--' + k })
 }
 export const nurDunkel = () => !!skinVon(skinWahl()).nurDunkel
 
@@ -28,6 +44,7 @@ export function themeAnwenden(w = themeWahl()) {
   root.setAttribute('data-theme', dunkel ? 'dark' : 'light')
   if (skin.key === 'orange') root.removeAttribute('data-skin')
   else root.setAttribute('data-skin', skin.key)
+  firmaFaerben(root, skin.key === 'firma', dunkel)
   root.style.colorScheme = dunkel ? 'dark' : 'light'
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', dunkel && !skin.nurDunkel ? '#0f1216' : skin.grund)

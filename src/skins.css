@@ -2,7 +2,7 @@
    Skins: wählbares Aussehen (Einstellungen → Darstellung)
    Name und Vorschaufarben stehen in src/lib/skins.js.
    Reihenfolge je Skin: Form, helle Farben, dunkle Farben, eigene Regeln.
-   Der Standard „orange“ hat hier keinen Block, er steht in styles.css.
+   „orange“ hat hier keinen Block, es steht in styles.css. Standard ist der erste Eintrag in skins.js.
    ===================================================================== */
 :root[data-skin] { --focus: var(--accent); }
 
@@ -39,6 +39,8 @@
 :root[data-skin='oldtimer'] .side .brand .logo { background: #d9b271; color: #4a1420; }
 
 /* nachtschicht */
+:root[data-skin='nachtschicht'][data-theme='light'] { --bg: #eaf3f4; --surface-2: #f4f9fa; --surface-3: #dfebed; --line: #d0e0e3; --line-strong: #a9c4c9; --text: #10282e; --muted: #47626a; --faint: #4f6a72; --side: #0b2a33; --side-2: #143b46; --side-text: #a9c8d0; --side-line: #1a4551; --accent: #0b7a72; --accent-hover: #08635d; --accent-soft: #d8f1ee; --accent-text: #0a6b64; --on-accent: #ffffff; --accent-2: #2dd4bf; }
+:root[data-skin='nachtschicht'][data-theme='light'] .side { --accent: #2dd4bf; --on-accent: #04201d; }
 :root[data-skin='nachtschicht'][data-theme='dark'] { --bg: #08191f; --surface: #0f262e; --surface-2: #143039; --surface-3: #1c3c47; --line: #1e414c; --line-strong: #33606d; --input-bg: #0a1e25; --text: #e4f2f5; --muted: #96b4bd; --faint: #8aa8b1; --side: #051217; --side-2: #0f2a33; --side-text: #93b3bd; --side-line: #12303a; --accent: #2dd4bf; --accent-hover: #5be3d2; --accent-soft: rgba(45, 212, 191, .14); --accent-text: #6fe6d7; --on-accent: #04201d; --accent-2: #1b7f78; }
 
 /* carbon */
@@ -68,3 +70,8 @@
 :root[data-skin='klartext'] .btn.primary { border-color: transparent; }
 :root[data-skin='klartext'] .side a.active:not(.brand) { background: #fff; color: #000; }
 :root[data-skin='klartext'] .side a.active:not(.brand) .icon { color: #000; }
+
+/* firma: Vorgabe, andere Farben setzt src/lib/theme.js zur Laufzeit */
+:root[data-skin='firma'][data-theme='light'] { --bg: #f0eff5; --line: #d8d7e4; --side: #242136; --side-2: #36324d; --accent: #7a4fb5; --accent-hover: #69449c; --accent-soft: #eee8f5; --accent-text: #734aaa; --on-accent: #ffffff; --accent-2: #af95d3; }
+:root[data-skin='firma'][data-theme='dark'] { --side: #12121c; --side-2: #1e1d2d; --accent: #aa8ed0; --accent-hover: #b9a2d8; --accent-soft: #2a253e; --accent-text: #c4b2de; --on-accent: #0b0e12; --accent-2: #55377f; }
+:root[data-skin='firma'][data-theme='light'] .side { --accent: #ffffff; --on-accent: #14181e; }

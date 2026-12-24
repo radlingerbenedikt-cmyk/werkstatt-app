@@ -8,10 +8,10 @@
     <script>
       // Darstellung vor dem ersten Zeichnen setzen (kein helles Aufblitzen im Dunkelmodus)
       try {
-        var e = document.documentElement, t = localStorage.getItem('werkstatt-theme'), s = localStorage.getItem('werkstatt-skin')
-        var d = ['nachtschicht', 'carbon'].includes(s) || t === 'dunkel' || (t !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var e = document.documentElement, t = localStorage.getItem('werkstatt-theme'), s = localStorage.getItem('werkstatt-skin') || 'nachtschicht'
+        var d = ['carbon'].includes(s) || t === 'dunkel' || (t !== 'hell' && matchMedia('(prefers-color-scheme: dark)').matches)
         e.setAttribute('data-theme', d ? 'dark' : 'light')
-        if (s && s !== 'orange') e.setAttribute('data-skin', s)
+        if (s !== 'orange') e.setAttribute('data-skin', s)
       } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -23,6 +23,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>" />
   </head>
   <body>
+    <div id="fx-grund" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

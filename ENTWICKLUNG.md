@@ -266,6 +266,17 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Zweig „optik“ – neue Oberfläche aus der Effekte-Demo
+
+Vorlage ist die Demo aus dem Chat „Werkstatt-App Frontend“ (`~/effekte-demo/index.html`). Liegt auf dem Zweig `optik`, auf `main` erst nach Freigabe.
+
+- **Farben:** Nachtschicht hat jetzt auch eine helle Fassung und ist Standard für Geräte ohne eigene Wahl. Neu ist „Eigene Firmenfarbe“: `src/lib/firmenfarbe.js` rechnet aus einer Farbe lesbare Töne für hell und dunkel. Gilt wie alle Skins je Gerät.
+- **Effekte** (Einstellungen → Darstellung): Voll, Dezent (Vorgabe), Aus oder einzeln Bewegung, Glas, Farbverlauf, 3D. Werte in `src/lib/optik-werte.js`, Steuerung in `src/lib/optik.js`, Stile in `src/optik.css`. Alles hängt an Attributen von `<html>`, ohne `data-fx` bleibt die App schlicht. „Bewegung reduzieren“ im System gilt weiter.
+- **Glas** liegt auf `::before` statt auf dem Fenster selbst, sonst stünden Fenster im Fenster falsch. Kein eigenes `-webkit-backdrop-filter` schreiben: Der Bauschritt streicht sonst die Fassung für Chrome.
+- **Tag und Nacht** wächst als Kreis aus dem Schalter (2 Sekunden, einstellbar). Ein Klick währenddessen beendet den Wechsel und kommt an.
+- **Halten statt Klicken** (`HaltBtn`, `dialog.confirm(…, { halten: true })`): Position löschen, Stornieren, Festschreiben. Die Warntexte vor dem Festschreiben bleiben. Vorleser und Sprachsteuerung lösen direkt aus.
+- Aus der Demo noch nicht übernommen: Ladekreis mit Häkchen im Knopf, Zeile wächst zur Seite, laufende Beträge.
+
 ## Stand 531 – Uhrzeiten immer in Werkstattzeit
 
 Zeitpunkte wurden an rund 25 Stellen in der Uhrzone des Geräts angezeigt, und die Belegung der Leihwagen rechnete mit den Tagen des Geräts. Mit einem Handy im Ausland oder einem falsch eingestellten PC standen Reservierungen am falschen Tag.

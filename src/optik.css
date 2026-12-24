@@ -1,0 +1,88 @@
+/* =====================================================================
+   Optik: Bewegung, Glas, Farbverlauf, 3D (Einstellungen → Darstellung)
+   Alles hängt an html[data-fx]. Ohne das Attribut sieht die App schlicht aus.
+   Gesteuert in src/lib/optik.js. Farben nur über var(--…) aus den Skins.
+   ===================================================================== */
+#fx-grund, .fx-marke { display: none; }
+[data-fx] { --fx-kante: rgba(255, 255, 255, .69); --fx-reflex: rgba(255, 255, 255, .4); --fx-feder: cubic-bezier(.3, 1.35, .5, 1); }
+[data-fx][data-theme='dark'] { --fx-kante: rgba(255, 255, 255, .18); --fx-reflex: rgba(255, 255, 255, .05); }
+
+/* ---------- Farbverlauf: ruht, wenn das Fenster nicht aktiv ist ---------- */
+[data-verlauf] { background: var(--bg); }
+[data-verlauf] body { background: none; }
+[data-verlauf] #fx-grund { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#fx-grund i { position: absolute; width: 85vmax; height: 85vmax; border-radius: 50%; will-change: transform; }
+#fx-grund i:nth-child(1) { left: -38vmax; top: -46vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 15%, transparent), transparent); animation: fx-w1 70s ease-in-out infinite alternate; }
+#fx-grund i:nth-child(2) { right: -32vmax; top: -12vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent); animation: fx-w2 90s ease-in-out infinite alternate; }
+#fx-grund i:nth-child(3) { left: 6vmax; bottom: -52vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--muted) 14%, transparent), transparent); animation: fx-w3 80s ease-in-out infinite alternate; }
+@keyframes fx-w1 { to { transform: translate(46vmax, 26vmax) scale(1.15); } }
+@keyframes fx-w2 { to { transform: translate(-44vmax, 22vmax) scale(.9); } }
+@keyframes fx-w3 { to { transform: translate(30vmax, -34vmax) scale(1.2); } }
+.fx-pause #fx-grund i { animation-play-state: paused; }
+
+/* ---------- Glas ----------
+   Die Unschärfe liegt auf ::before, nicht auf dem Fenster selbst: Sonst würden Fenster im Fenster am falschen Platz stehen. */
+[data-glas][data-verlauf] .side { background: color-mix(in srgb, var(--side) 90%, transparent); }
+[data-glas] .mobil-leiste { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); }
+[data-glas] .modal-bg { backdrop-filter: none; background: color-mix(in srgb, var(--overlay) 72%, transparent); }
+@media (min-width: 801px) {
+  [data-glas] :is(.modal, .suche-box) { position: relative; isolation: isolate; background: none; border-color: color-mix(in srgb, var(--line-strong) 70%, transparent); box-shadow: var(--shadow-l), inset 0 1px 0 var(--fx-kante); }
+  [data-glas] :is(.modal, .suche-box)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, var(--fx-reflex), transparent 34%), color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(24px) saturate(1.4); }
+  [data-glas] .modal-foot { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+  [data-glas] .suche-feld { background: var(--input-bg); }
+}
+[data-fx] .toast { border: 1px solid rgba(255, 255, 255, .15); box-shadow: var(--shadow-l), inset 0 1px 0 rgba(255, 255, 255, .33); }
+
+/* ---------- Menü: die Markierung gleitet ----------
+   Klartext und Chiemsee füllen den ganzen Menüpunkt, dort bleibt es beim festen Rahmen. */
+[data-fx]:not([data-skin='klartext'], [data-skin='chiemsee']) .side .fx-marke.da { display: block; position: absolute; left: 10px; right: 10px; top: 0; border-radius: 8px; background: var(--side-2); box-shadow: inset 3px 0 0 var(--fx-marke, var(--accent)); pointer-events: none; }
+[data-bewegung] .side .fx-marke.da { transition: transform .38s var(--fx-feder), height .2s; }
+[data-fx]:not([data-skin='klartext'], [data-skin='chiemsee']) .side:has(.fx-marke.da) a:not(.brand) { position: relative; }
+[data-fx]:not([data-skin='klartext'], [data-skin='chiemsee']) .side:has(.fx-marke.da) a.active:not(.brand) { background: none; box-shadow: none; }
+[data-skin='rennsport'] { --fx-marke: #d2a648; }
+[data-skin='blaumann'] { --fx-marke: #fff; }
+[data-skin='oldtimer'] { --fx-marke: #d9b271; }
+
+/* ---------- Bewegung ---------- */
+[data-bewegung] :is(.btn, .chip, .start-knopf) { transition: transform .28s var(--fx-feder), background .15s, border-color .15s, color .15s; }
+[data-bewegung] :is(.btn, .chip, .start-knopf):active:not(:disabled) { transform: scale(.96); transition-duration: .08s; }
+@keyframes fx-fenster { from { transform: translateY(26px) scale(.96); } }
+@keyframes fx-auf { from { opacity: 0; } }
+@keyframes fx-rein { from { opacity: 0; transform: translateY(14px); } }
+[data-bewegung] :is(.modal, .suche-box) { animation: fx-fenster .32s cubic-bezier(.2, .9, .3, 1.15); }
+[data-bewegung] .modal-bg { animation: fx-auf .18s ease-out; }
+[data-bewegung] .toast { animation: fx-rein .3s var(--fx-feder); }
+[data-bewegung][data-neue-seite] .page :is(.card, .stat):not(:is(.card, .modal) *) { animation: fx-rein .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+[data-bewegung][data-neue-seite] .page > :nth-child(2) { animation-delay: .04s; }
+[data-bewegung][data-neue-seite] .page > :nth-child(3) { animation-delay: .08s; }
+[data-bewegung][data-neue-seite] .page > :nth-child(4) { animation-delay: .12s; }
+[data-bewegung][data-neue-seite] .page > :nth-child(n + 5) { animation-delay: .16s; }
+
+/* ---------- 3D ---------- */
+[data-tiefe] :is(.card, .stat) { transition: transform .25s ease-out, box-shadow .25s ease-out; }
+[data-tiefe] .fx-neigt { position: relative; z-index: 1; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-duration: .08s, .25s; box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .4); }
+[data-tiefe] .fx-neigt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%); }
+
+/* ---------- Tag und Nacht ---------- */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* ---------- Halten zum Bestätigen (gilt immer, auch mit Optik „Aus“) ---------- */
+.btn.halten { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.btn.halten::before { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: currentColor; opacity: .3; pointer-events: none; transition: transform .26s ease-out; }
+.btn.halten.haelt::before { transform: scaleX(1); transition: transform var(--halten, 800ms) linear; }
+.halt-tipp { position: fixed; z-index: 200; transform: translate(-50%, -100%); padding: 8px 12px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: .87rem; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-l); }
+
+/* ---------- Einstellungen ---------- */
+.optik-wahl { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.optik-zeile { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 8px 0; }
+.optik-zeile > b { min-width: 110px; }
+.optik-zeile .btn { min-height: var(--touch); }
+.optik-schalter { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; min-height: 56px; border-top: 1px solid var(--line); cursor: pointer; }
+.optik-schalter strong, .optik-schalter small { display: block; }
+.optik-schalter small { color: var(--muted); }
+.optik-schalter input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
+.firma-farbe { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 14px; font-weight: 600; }
+.firma-farbe input { width: 64px; height: 44px; padding: 4px; cursor: pointer; }
+.firma-farbe small { font-weight: 400; color: var(--muted); }
+@media print { #fx-grund, .halt-tipp { display: none !important; } [data-verlauf] { background: #fff; } }

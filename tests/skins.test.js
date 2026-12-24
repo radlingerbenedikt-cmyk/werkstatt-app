@@ -7,7 +7,7 @@ const lies = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 const css = lies('src/skins.css'), basis = lies('src/styles.css')
 
 test('Unbekannter Skin ergibt den Standard', () => {
-  for (const x of [null, undefined, '', 'gibtsnicht', '__proto__']) assert.equal(skinVon(x).key, 'orange')
+  for (const x of [null, undefined, '', 'gibtsnicht', '__proto__']) assert.equal(skinVon(x).key, SKINS[0].key)
   assert.equal(skinVon('carbon').key, 'carbon')
 })
 test('Jeder Skin hat Farben, und die Vorschau zeigt die echten', () => {

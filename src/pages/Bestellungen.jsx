@@ -134,7 +134,7 @@ export function BestellungDetail() {
     state.reload()
   }, demoMode ? 'Als bestellt markiert (Demo – keine Mail verschickt)' : 'Bestellung verschickt')
   const markieren = (s, msg) => run(async () => {
-    if (s === 'storniert' && !(await dialog.confirm('Bestellung stornieren?', { ok: 'Stornieren', danger: true }))) return false
+    if (s === 'storniert' && !(await dialog.confirm('Bestellung stornieren?', { ok: 'Stornieren', danger: true, halten: true }))) return false
     const zeit = new Date().toISOString()
     const da = await q(supabase.from('bestellung').update({ status: s, ...(s === 'bestellt' ? { bestellt_am: zeit } : s === 'geliefert' ? { geliefert_am: zeit } : {}) }).eq('id', id).eq('status', b.status).select('id'))
     if (!da.length) { state.reload(); throw new Error('Ein anderes Gerät war schneller. Die Bestellung wurde neu geladen.') }
