@@ -37,3 +37,4 @@
 | `stand-493` | Karten mit der Tastatur verschieben |
 | `stand-494` | Kundenakte und Rechnung am Handy aufgeräumt |
 | `stand-495` | Check-in am Handy kürzer: Bereiche klappen nacheinander auf |
+| `stand-496` | GitHub: hängender Browser-Download wird neu versucht |

@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 496 – Safari-Test auf GitHub robuster
+- Der Lauf zu Stand 493 war rot, weil der Download des Testbrowsers 8 Minuten hing. Browser und Systempakete werden jetzt getrennt geladen, je bis zu drei Versuche. Die Tests selbst sind unverändert.
+
 ## Stand 495 – Check-in am Handy kürzer
 - Durchsicht: ein Bereich nach dem anderen (`.pruef-titel`). „Rest geprüft“ schließt den Bereich und öffnet den nächsten. Mängel stehen in der Überschrift und unter „Aufgefallen“.
 - Warnleuchten klappen erst auf, wenn eine an ist. Leere Fotorahmen entfallen am Handy, die Fotoknöpfe bleiben.

@@ -49,7 +49,7 @@ jobs:
   iphone:
     name: iPhone (Safari-Technik)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -61,8 +61,12 @@ jobs:
       - run: npm ci
       - run: npm run build:demo
       - name: WebKit laden
-        timeout-minutes: 8
-        run: npx playwright install --with-deps webkit
+        timeout-minutes: 14
+        # Beides bleibt gelegentlich hängen. Dann abbrechen und neu versuchen, statt den ganzen Lauf zu verlieren
+        run: |
+          nochmal() { for i in 1 2 3; do timeout -k 10 130 "$@" && return 0; echo "Versuch $i hängt oder scheitert"; sudo pkill -9 apt-get || true; sleep 5; done; return 1; }
+          nochmal npx playwright install webkit
+          nochmal npx playwright install-deps webkit
       - name: Test
         timeout-minutes: 8
         run: npx playwright test --project=iphone
