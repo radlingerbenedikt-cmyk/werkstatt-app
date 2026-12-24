@@ -2,7 +2,8 @@ import {PlanSpeichern,PlanLaden} from "./Planungsarchiv"
 import {useState} from 'react'
 import {eur,num,isoDatum} from '../lib/format'
 import {energy,meter,airSavings,maintenance,downtime} from '../lib/workshopiot'
-function Fields({value,set,fields}){return <div className="form">{fields.map(([k,label])=><label key={k}>{label}<input type="number" min="0" step="any" value={value[k]} onChange={e=>set(o=>({...o,[k]:e.target.value}))}/></label>)}</div>}
+import {ZahlEin} from '../ZahlEin'
+function Fields({value,set,fields}){return <div className="form">{fields.map(([k,label])=><label key={k}>{label}<ZahlEin value={value[k]} onChange={e=>set(o=>({...o,[k]:e.target.value}))}/></label>)}</div>}
 export default function WorkshopIoT(){
  const [e,se]=useState({power:3,hours:4,days:220,price:.3,percent:20});const [m,sm]=useState({start:10000,end:10300,days:30});const [d,sd]=useState({hours:4,rate:120});const [rows,sr]=useState([{id:1,name:'Hebebühne',due:''},{id:2,name:'Kompressor',due:''},{id:3,name:'Drehmomentschlüssel',due:''}]);const [name,sn]=useState('');
  const a=energy(e.power,e.hours,e.days,e.price),b=airSavings(e.power,e.hours,e.days,e.price,e.percent),c=meter(m.start,m.end,m.days,e.price),loss=downtime(d.hours,d.rate),list=maintenance(rows,isoDatum());

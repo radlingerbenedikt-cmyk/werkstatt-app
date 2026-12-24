@@ -1,3 +1,4 @@
+import { kmLesen } from '../lib/zahl'
 import { useState } from 'react'
 import Icon from '../Icon'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -237,7 +238,7 @@ function Uebergabe({ phase, v, fotos, onFoto, onClose, onSaved }) {
   const hinweise = aus ? ausgabeHinweise(w, { ...v, fahrer_geburtsdatum: f.fahrer_geburtsdatum }) : []
   const foto = async (bild) => { await q(supabase.from('leihvertrag_foto').insert({ leihvertrag_id: v.id, phase, bild })); onFoto() }
   const speichern = () => run(async () => {
-    const km = Number(String(f.km).replace(/\D/g, '')); if (!String(f.km).trim() || !km && km !== 0) throw new Error('km-Stand eintragen')
+    const km = kmLesen(f.km); if (km == null) throw new Error('km-Stand eintragen')
     const jetzt = new Date().toISOString()
     if (aus) {
       if (!f.fahrer_name.trim()) throw new Error('Fahrer eintragen'); if (!f.geprueft) throw new Error('Führerschein im Original prüfen und bestätigen'); if (!sig) throw new Error('Unterschrift fehlt')

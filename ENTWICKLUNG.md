@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 520 – Zahlen überall gleich lesen
+- In den Planungsrechnern machte `<input type="number">` aus „12,50“ still 1250 (gemessen in Chromium mit de-DE und en-US). 35 Stellen in 23 Dateien nutzen jetzt `src/ZahlEin.jsx`: gleiche Regeln wie `zahlLesen`, unlesbare oder mehrdeutige Eingaben („1.200“) melden sich am Feld. Ganze Zahlen wie Jahr, Minuten und Punkte bleiben `type="number"`.
+- Retouren und Smart Office verstehen „1.234,56 €“. Der km-Stand am Leihwagen läuft über `kmLesen`: „45000,5“ wurde dort zu 450005.
+- Für neue Felder: speichern über `clean`/`zahlLesen`, rechnen mit `ZahlEin`.
+
 ## Stand 519 – Zweimal schnell getippt
 - Rund 45 Knöpfe hatten beim Speichern keine Sperre. Gegenprobe mit langsamem Netz: drei Tipps auf „angerufen“ ergaben drei Einträge. Jetzt einer.
 - Der Schutz sitzt zentral in `useAction` (`src/lib/doppelt.js`): Derselbe Knopf löst nichts Zweites aus, solange er arbeitet und bis 600 ms nach dem Tipp. Nach Fehler oder Abbruch ist er sofort wieder frei. Ausgenommen mit `data-mehrfach`: „Teile zuordnen“ (jeder Tipp ein Stück) und das Zählen in der Inventur.

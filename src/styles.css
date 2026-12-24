@@ -1518,3 +1518,7 @@ td select { min-width: 8.6em; }
   main td select { width: auto; min-width: 8.6em; }
   main tfoot td { padding-inline: 4px; font-size: min(1rem, 5vw); white-space: normal; }
 }
+
+/* Unlesbare Zahl direkt am Feld (ZahlEin) */
+small.fehler-text { display: block; color: var(--err-text); }
+input[aria-invalid=true] { border-color: var(--err-text); }

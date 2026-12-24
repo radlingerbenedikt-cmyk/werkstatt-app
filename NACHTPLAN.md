@@ -14,7 +14,10 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Zahlenfelder: Komma, Punkt, Leerzeichen und €-Zeichen werden überall gleich verstanden
+- [ ] Datum und Uhrzeit: um Mitternacht, am Monatsende und bei der Zeitumstellung stimmen Tag, Woche und Stunden
+- [ ] Zurück-Taste: schließt am Handy zuerst das offene Fenster, statt die Seite zu verlassen
+- [ ] Zwei Geräte gleichzeitig: Wer eine veraltete Ansicht speichert, überschreibt nichts still (alle Formulare durchsehen)
+- [ ] Planungsrechner: Ergebnisse mit von Hand nachgerechneten Beispielen vergleichen
 
 ## Für den Morgen (braucht dein Ja)
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
@@ -59,3 +62,4 @@
 | `stand-517` | Teile ohne Maus zuordnen, markierte Zeile gut sichtbar |
 | `stand-518` | Schrift wächst mit der Browser-Einstellung, bis 200 % bleibt alles bedienbar |
 | `stand-519` | Zweimal schnell getippt legt nichts doppelt an |
+| `stand-520` | Zahlen mit Komma, Punkt und € werden überall gleich verstanden |

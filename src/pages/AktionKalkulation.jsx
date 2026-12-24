@@ -5,6 +5,7 @@ import { eur } from '../lib/format'
 import { darf } from '../lib/rechte'
 import Oelpreis from './Oelpreis'
 import { aktionKalkulation } from '../lib/aktion-kalkulation'
+import {ZahlEin} from '../ZahlEin'
 export default function AktionKalkulation({ ak, firma }) {
   const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m }
   const [f,setF] = useState(() => ({ anzahl: ak.plan_anzahl ?? ak.buchungen.length, preis: ak.plan_preis ?? ak.festpreis_brutto ?? '', material: ak.plan_material ?? '', arbeit: ak.plan_arbeit ?? ak.raster_min, fixkosten: ak.plan_fixkosten ?? '' }))
@@ -18,7 +19,7 @@ export default function AktionKalkulation({ ak, firma }) {
   }, 'Planung gespeichert')
   return <details className="aktion-kalk"><summary>Wirtschaftlichkeit planen</summary>
     <p className="muted">Nur Planung, keine Rechnungsdaten. Buchungen enthalten auch offene Anfragen. Materialkosten ohne abzugsfähige Vorsteuer; Tageskosten einschließlich gewünschtem Unternehmerlohn eingeben.</p>
-    <div className="form">{[['anzahl','Fahrzeuge',1],['preis','Ø Preis brutto (€)',0.01],['material','Material je Fahrzeug (€)',0.01],['arbeit','Bearbeitung je Fahrzeug (Min.)',1],['fixkosten','Weitere Tageskosten (€)',0.01]].map(([key,label,step]) => <Field key={key} label={label}><input type="number" min="0" step={step} value={f[key]} onChange={e=>setF({...f,[key]:e.target.value})}/></Field>)}</div>
+    <div className="form">{[['anzahl','Fahrzeuge',1],['preis','Ø Preis brutto (€)',0.01],['material','Material je Fahrzeug (€)',0.01],['arbeit','Bearbeitung je Fahrzeug (Min.)',1],['fixkosten','Weitere Tageskosten (€)',0.01]].map(([key,label,step]) => <Field key={key} label={label}><ZahlEin value={f[key]} onChange={e=>setF({...f,[key]:e.target.value})}/></Field>)}</div>
     {!k ? <p className="muted">Bitte alle Werte gültig eingeben. Wenn keine weiteren Tageskosten anfallen, 0 eintragen.</p> : <>
       <p><b>{k.kapazitaet} Fahrzeuge</b> rechnerische Kapazität · {k.auslastung == null ? '–' : Math.round(k.auslastung)+' %'} geplant</p>
       {k.ueberbucht && <div className="info">Geplante Menge überschreitet die rechnerische Kapazität.</div>}

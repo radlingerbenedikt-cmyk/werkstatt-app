@@ -91,3 +91,22 @@ test('Tastatur: Teil wählen und dem Auftrag zuordnen, Zeile mit Enter öffnen, 
   await tag.focus(); await page.keyboard.press('Tab')
   await expect.poll(() => tag.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none')
 })
+
+test('Rechner verstehen Komma, Tausenderpunkt und €, Mehrdeutiges wird nachgefragt', async ({ page }) => {
+  await page.goto('/#/kooperation')
+  const plan = page.locator('details', { has: page.getByLabel('Gesamtkosten netto (€)') }).last()
+  await expect(plan).toBeAttached({ timeout: 120000 })
+  await plan.evaluate((d) => { for (let e = d; e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true })
+  const kosten = plan.getByLabel('Gesamtkosten netto (€)'), anteil = plan.getByLabel('Eigener Anteil (%)')
+  await anteil.fill('50')
+  for (const [t, halb] of [['12,50', '6,25'], ['1.234,56 €', '617,28'], ['1200', '600,00'], ['12.5', '6,25']]) {
+    await kosten.fill(''); await kosten.pressSequentially(t)
+    await expect(kosten).toHaveValue(t)                                    // beim Tippen springt nichts um
+    await expect(plan.getByText(`Eigener Betrieb: ${halb}`)).toBeVisible()
+  }
+  await kosten.fill('1.200'); await kosten.press('Tab')
+  await expect(plan.getByRole('alert')).toContainText('1200 oder 1,2')
+  await expect(plan.getByText('Ungültige')).toBeVisible()
+  await kosten.fill('1200')
+  await expect(plan.getByRole('alert')).toHaveCount(0)
+})
