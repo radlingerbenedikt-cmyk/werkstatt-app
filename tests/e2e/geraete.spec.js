@@ -9,6 +9,7 @@ test('iPhone: Demo startet, Hauptseiten laufen, nichts ragt über den Rand', asy
   for (const s of ['/halle', '/stempeluhr', '/scannen', '/checkin', '/', '/kunden', '/auftraege', '/rechnungen', '/plan', '/reifenhotel', '/einstellungen', '/wareneingang', '/artikel', '/bank', '/hu', '/nachkalkulation', '/bestellungen', '/pakete', '/leitstand', '/termin']) {
     await page.evaluate((h) => { location.hash = h }, '#' + s)
     await expect(page.locator('.laden')).toHaveCount(0, { timeout: 60000 })
+    await page.evaluate(() => document.querySelectorAll('.bereich-knopf[aria-expanded=false]').forEach((b) => b.click()))
     await page.waitForTimeout(300)
     expect.soft(await page.locator('.fehler').allTextContents(), s).toEqual([])
     expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), s).toBeLessThanOrEqual(0)

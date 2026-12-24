@@ -67,3 +67,25 @@ test('Lange Listen: erst der Anfang, die Suche findet trotzdem alles', async ({ 
   await page.getByPlaceholder('Nr., Kunde …').fill(letzte)
   await expect(zeilen).toHaveCount(1); await expect(zeilen).toContainText(letzte); await expect(mehr).toHaveCount(0)
 })
+
+test('Handy: Einstellungen in Bereichen, Eingaben bleiben beim Zuklappen, Links führen ans Ziel', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => { location.hash = '#/einstellungen' })
+  const karte = (n) => page.locator('.page .card h2', { hasText: n }).first(), alle = ['Firma', 'Arbeitszeit pro Woche', 'Darstellung', 'Mahnwesen', 'Datensicherung', 'Änderungsprotokoll']
+  for (const n of alle) await expect(karte(n)).toBeVisible()          // PC: alles offen
+  await expect(page.locator('.bereich-knopf').first()).toBeHidden()
+  await page.setViewportSize({ width: 360, height: 780 })
+  for (const n of alle) await expect(karte(n)).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1600)
+  const firma = page.getByRole('button', { name: /^Firma, Preise und Steuern/ })
+  await firma.click()
+  await page.getByLabel('Website').fill('www.beispiel.test')
+  await firma.click(); await expect(karte('Firma')).toBeHidden(); await firma.click()
+  await expect(page.getByLabel('Website')).toHaveValue('www.beispiel.test')
+  await page.evaluate(() => { location.hash = '#/kunden' })
+  await expect(page.getByRole('heading', { name: 'Kunden', level: 1 })).toBeVisible()
+  await page.evaluate(() => { location.hash = '#/einstellungen?b=sicherheit' })
+  await expect(karte('Datensicherung')).toBeInViewport()
+  await expect(karte('Firma')).toBeHidden()
+})

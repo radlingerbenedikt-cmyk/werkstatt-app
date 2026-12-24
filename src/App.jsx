@@ -82,7 +82,7 @@ function NotsperreHinweis() {
     window.addEventListener('werkstatt-notsperre', sehen)
     return () => { lebt = false; window.removeEventListener('werkstatt-notsperre', sehen) }
   }, [])
-  return an ? <div className="fehler" role="alert" style={{ margin: '12px 28px 0' }}><strong>Notsperre ist an.</strong> Mitarbeiter und Kunden kommen gerade nicht hinein. <a href="#/einstellungen">Aufheben unter Einstellungen → Zugänge</a></div> : null
+  return an ? <div className="fehler" role="alert" style={{ margin: '12px 28px 0' }}><strong>Notsperre ist an.</strong> Mitarbeiter und Kunden kommen gerade nicht hinein. <a href="#/einstellungen?b=sicherheit">Aufheben unter Einstellungen → Zugänge</a></div> : null
 }
 
 /** Warnt, wenn das Supabase-Projekt Selbstregistrierung oder anonyme Anmeldung erlaubt */

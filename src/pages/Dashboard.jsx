@@ -162,7 +162,7 @@ qualitaet: () => (<Card title="Qualitätsziele heute" className="qualitaetskarte
         </div>
         <p className="muted">Freiwillige Selbsteinschätzung für Dokumentation und Übergabe. Punkte haben keine Auswirkung auf Aufträge und werden nur auf diesem Gerät gespeichert.</p>
       </Card>),
-tag: () => (<Card title="Tagescockpit" actions={<Btn className="small" onClick={() => nav('/einstellungen')}>Ziele einstellen</Btn>}>
+tag: () => (<Card title="Tagescockpit" actions={<Btn className="small" onClick={() => nav('/einstellungen?b=firma')}>Ziele einstellen</Btn>}>
         {d.tageswerte ? <>
           <div className="stats">
             <ZielStat label="Umsatz heute netto" ist={d.tageswerte.umsatz} ziel={firma?.ziel_umsatz_tag} format={eur}/>

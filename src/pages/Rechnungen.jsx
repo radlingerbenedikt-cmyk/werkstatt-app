@@ -288,7 +288,7 @@ export function RechnungDetail() {
         </div>
       )}
 
-      {firma && angabenFehlen.length > 0 && <div className="hinweis">Diese Angaben deiner Werkstatt müssen auf jeder Rechnung stehen und fehlen noch: <b>{angabenFehlen.join(', ')}</b>. <a href="#/einstellungen">In den Einstellungen eintragen</a>, dann festschreiben.</div>}
+      {firma && angabenFehlen.length > 0 && <div className="hinweis">Diese Angaben deiner Werkstatt müssen auf jeder Rechnung stehen und fehlen noch: <b>{angabenFehlen.join(', ')}</b>. <a href="#/einstellungen?b=firma">In den Einstellungen eintragen</a>, dann festschreiben.</div>}
       {!fest && plausi.length > 0 && (
         <Card title={`Plausi-Wächter · ${plausi.length} ${plausi.length === 1 ? 'Hinweis' : 'Hinweise'}`}>
           <ul className="plausi">

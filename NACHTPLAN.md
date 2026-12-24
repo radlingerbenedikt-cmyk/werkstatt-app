@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Einstellungen am Handy (15.000 px): in Bereiche gliedern, die man aufklappt
 - [ ] Nachkalkulation und Steuerberater am Handy (15.000 und 26.000 px): kompakte Karten, lange Listen kürzen
 - [ ] Alle übrigen Seiten auf Abfragen prüfen, die nacheinander statt gleichzeitig laufen
 - [ ] Übersicht am Handy (7.700 px): prüfen, was man morgens wirklich braucht
@@ -43,3 +42,4 @@
 | `stand-498` | Lange Listen zeigen erst den Anfang, Rest auf Knopfdruck |
 | `stand-499` | Leitstand lädt schneller |
 | `stand-500` | Plan für den Skin „Cupertino“ geschrieben, nichts gebaut |
+| `stand-501` | Einstellungen am Handy in Bereichen zum Aufklappen |

@@ -1443,3 +1443,12 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 @media (max-width: 720px) { .zusatz-ertrag .karten td:is(.h-l2, .h-l3) { text-align: left; } }
 
 .mehr-zeigen { display: flex; justify-content: center; padding: 14px 0 2px; } .nur-eins .teil-karte ~ .mehr-zeigen { display: none; }
+/* Einstellungen: am Handy Bereiche zum Aufklappen, am PC alles offen */
+.bereich-knopf { display: none; }
+@media (max-width: 760px) {
+  .bereich-knopf { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 0 6px; width: 100%; min-height: 60px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .bereich-knopf::before { content: '▸'; content: '▸' / ''; grid-row: 1 / 3; font-size: 1.3rem; line-height: 1; color: var(--muted); }
+  .bereich.offen > .bereich-knopf::before { content: '▾'; content: '▾' / ''; }
+  .bereich-knopf small { grid-column: 2; color: var(--muted); }
+  .bereich:not(.offen) > .bereich-inhalt { display: none; }
+}

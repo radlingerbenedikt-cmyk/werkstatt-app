@@ -79,7 +79,7 @@ export function ImpressumEinstellungen() {
   }, 'Gespeichert')
   return (
     <Card title="Impressum und Widerruf" actions={<Btn variant="primary" className="small" disabled={busy || (einschalten && !geprueft)} onClick={speichern}>Speichern</Btn>}>
-      {fehlt.length > 0 ? <div className="hinweis">Im Impressum fehlt noch: {fehlt.join(', ')}. Firmendaten trägst du unter <a href="#/einstellungen">Einstellungen</a> ein.</div>
+      {fehlt.length > 0 ? <div className="hinweis">Im Impressum fehlt noch: {fehlt.join(', ')}. Firmendaten trägst du unter <a href="#/einstellungen?b=firma">Einstellungen</a> ein.</div>
         : <p className="muted" style={{ marginTop: 0 }}>Das Impressum nutzt deine Firmendaten und ist auf allen Kundenseiten verlinkt. <a href="#/impressum" target="_blank" rel="noreferrer noopener">Impressum ansehen</a></p>}
       {!firma?.ust_id && <p className="muted">Hast du eine USt-IdNr. oder Wirtschafts-IdNr., muss sie ins Impressum. Die normale Steuernummer gehört nicht hinein.</p>}
       <div className="form">

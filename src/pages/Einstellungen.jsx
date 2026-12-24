@@ -2,11 +2,12 @@ import SkinWahl from '../SkinWahl'
 import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Btn, Card, In, Page, Table, useAction, useForm, useLoad, Loading, Badge } from '../ui'
+import { Btn, Card, In, Page, Table, useAction, useForm, useLoad, Loading, Badge, MehrZeigen } from '../ui'
 import { clean, datumZeit, download, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
@@ -75,6 +76,7 @@ export default function Einstellungen() {
     <Page title="Einstellungen" sub="Firmendaten erscheinen auf jeder Rechnung">
       {!firma && <div className="hinweis">Willkommen! Bitte zuerst die Firmendaten eintragen.</div>}
       <Einrichtung punkte={einrichtungsCheck(firma || {})} />
+      <Bereich id="firma" titel="Firma, Preise und Steuern" text="Anschrift, Bank, Stundensatz, Ziele" auf={!firma}>
       <Card title="Firma" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="name" label="Firmenname *" />
@@ -109,6 +111,8 @@ export default function Einstellungen() {
           <In f={f} set={set} k="kleinunternehmer" type="checkbox" label="Kleinunternehmer (§ 19 UStG)" />
         </div>
       </Card>
+      </Bereich>
+      <Bereich id="planung" titel="Arbeitszeit und Planung" text="Stunden pro Tag, Fixkosten">
       <Card title="Arbeitszeit pro Woche" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <p className="muted">Netto-Anwesenheitszeit ohne Pausen. 0 = frei, leer = nicht festgelegt. Feiertage und Betriebsruhe werden automatisch berücksichtigt.</p>
         <div className="form">{ARBEITSFELDER.map((k,i)=><In key={k} f={f} set={set} k={k} label={['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'][i]+' (Stunden)'} inputMode="decimal" />)}</div>
@@ -117,8 +121,12 @@ export default function Einstellungen() {
         <p className="muted">Fixkosten ohne separat kalkulierten Unternehmerlohn. Leer = nicht festgelegt.</p>
         <div className="form">{PLANFELDER.map((k,i)=><In key={k} f={f} set={set} k={k} label={['Fixkosten pro Monat (€)','Unternehmerlohn je Anwesenheitsstunde (€)','Gewünschter Überschuss pro Monat (€)','Arbeitswochen pro Jahr'][i]} inputMode="decimal" />)}</div>
       </Card>
+      </Bereich>
+      <Bereich id="geraet" titel="Dieses Gerät" text="Aussehen, hell und dunkel, Push-Nachrichten">
       {darstellung}
       {firma && <PushEinstellungen />}
+      </Bereich>
+      <Bereich id="kunden" titel="Kunden, Mahnungen und E-Mail" text="Erinnerungen, Gebühren, Signatur">
       <Card title="Kunden binden" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="bewertung_link" label="Google-Bewertungslink" wide hint="Google Unternehmensprofil → „Bewertungen erhalten“ → Link kopieren" />
@@ -147,13 +155,33 @@ export default function Einstellungen() {
           Versand läuft über dein Postfach (z. B. Gmail mit App-Passwort, Port 465) oder einen Mail-Dienst. Einrichtung: siehe Anleitung, Abschnitt „E-Mail-Versand“. Mit „Test-Mail an mich senden“ prüfst du, ob alles klappt.
         </p>
       </Card>
-      {firma && <Datensicherung />}
-      {firma && <Zugaenge />}
-      {firma && <AppFehler />}
-      {firma && darf('rechnungen') && <Integritaet />}
-      {firma && darf('rechnungen') && <Export />}
-      {firma && <AuditLog />}
+      </Bereich>
+      {firma && <Bereich id="sicherheit" titel="Sicherheit und Zugänge" text="Datensicherung, Konten, App-Fehler">
+      <Datensicherung />
+      <Zugaenge />
+      <AppFehler />
+      </Bereich>}
+      {firma && <Bereich id="pruefung" titel="Prüfung und Protokoll" text="Hash-Kette, Export, letzte Änderungen">
+      {darf('rechnungen') && <Integritaet />}
+      {darf('rechnungen') && <Export />}
+      <AuditLog />
+      </Bereich>}
     </Page>
+  )
+}
+
+/** Am Handy ein Bereich zum Aufklappen, am PC steht alles offen da. Der Inhalt bleibt immer bestehen, damit Eingaben beim Zuklappen nicht verloren gehen.
+    Mit /einstellungen?b=<id> führt ein Link direkt hierher. */
+function Bereich({ id, titel, text, auf = false, children }) {
+  const [params] = useSearchParams(), ziel = params.get('b') === id
+  const [offen, setOffen] = useState(auf || ziel)
+  const ref = useRef(null)
+  useEffect(() => { if (ziel) { setOffen(true); ref.current?.scrollIntoView({ block: 'start' }) } }, [ziel])
+  return (
+    <div className={`bereich ${offen ? 'offen' : ''}`} ref={ref}>
+      <button type="button" className="bereich-knopf" aria-expanded={offen} aria-controls={`bereich-${id}`} onClick={() => setOffen(!offen)}><b>{titel}</b><small>{text}</small></button>
+      <div className="bereich-inhalt" id={`bereich-${id}`}>{children}</div>
+    </div>
   )
 }
 
@@ -200,16 +228,18 @@ function Export() {
 
 function AuditLog() {
   const state = useLoad(() => q(supabase.from('audit_log').select('*').order('id', { ascending: false }).limit(50)))
+  const [zeigen, setZeigen] = useState(10)
   return (
     <Card title="Änderungsprotokoll (letzte 50)" actions={<Btn className="small" onClick={state.reload}>Aktualisieren</Btn>}>
       <Loading state={state} />
-      <Table rows={state.data} empty="Keine Einträge. Nur Chef-Konten sehen das Protokoll." cols={[
+      <Table rows={state.data?.slice(0, zeigen)} empty="Keine Einträge. Nur Chef-Konten sehen das Protokoll." cols={[
         { key: 'zeitpunkt', label: 'Zeit', render: (r) => datumZeit(r.zeitpunkt) },
         { key: 'benutzer', label: 'Benutzer' },
         { key: 'tabelle', label: 'Tabelle' },
         { key: 'aktion', label: 'Aktion', render: (r) => <Badge color={r.aktion === 'DELETE' ? 'rot' : r.aktion === 'INSERT' ? 'gruen' : 'blau'}>{r.aktion}</Badge> },
         { key: 'was', label: 'Datensatz', render: (r) => <span>{(r.neu || r.alt)?.rechnungsnr || (r.neu || r.alt)?.anzeigename || (r.neu || r.alt)?.bezeichnung || r.datensatz_id?.slice(0, 8)}</span> },
       ]} />
+      <MehrZeigen anzahl={state.data?.length || 0} zeigen={zeigen} setZeigen={setZeigen} />
     </Card>
   )
 }

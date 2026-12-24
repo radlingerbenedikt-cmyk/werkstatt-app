@@ -20,6 +20,7 @@ for (const teil of [0, 1]) {
     for (const s of SEITEN.filter((_, i) => i % 2 === teil)) {
       await page.evaluate((h) => { location.hash = h }, '#' + s)
       await expect(page.locator('.laden')).toHaveCount(0)
+      await page.evaluate(() => document.querySelectorAll('.bereich-knopf[aria-expanded=false]').forEach((b) => b.click()))   // auch Zugeklapptes prüfen
       await page.waitForTimeout(250)
       for (const [skin, thema] of FASSUNGEN) {
         await page.evaluate(([k, t]) => { document.documentElement.dataset.skin = k; document.documentElement.dataset.theme = t }, [skin, thema])

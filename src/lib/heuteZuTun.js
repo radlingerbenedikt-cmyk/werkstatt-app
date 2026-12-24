@@ -16,7 +16,7 @@ export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], uebe
   neu(skontoBald, 'dringend', 'lieferant', mz(skontoBald, 'Lieferantenrechnung', 'Lieferantenrechnungen') + ' mit Skonto', 'Frist endet in den nächsten 7 Tagen', '/wareneingang')
   neu(widerrufe, 'dringend', 'hu', mz(widerrufe, 'Widerruf', 'Widerrufe') + ' bearbeiten', 'Eingang bestätigen und Arbeit stoppen', '/datenschutz?r=widerruf')
   neu(datenschutz, 'dringend', 'hu', mz(datenschutz, 'Datenschutz-Vorgang', 'Datenschutz-Vorgänge') + ' bearbeiten', 'Frist endet in den nächsten 14 Tagen', '/datenschutz')
-  neu(nachtsicherung ? 1 : 0, 'dringend', 'import', 'Nachtsicherung prüfen', nachtsicherung, '/einstellungen')
+  neu(nachtsicherung ? 1 : 0, 'dringend', 'import', 'Nachtsicherung prüfen', nachtsicherung, '/einstellungen?b=sicherheit')
   neu(termine, 'normal', 'checkin', mz(termine, 'Fahrzeug', 'Fahrzeuge') + ' heute annehmen', 'Zum Check-in', '/checkin')
   neu(fertig, 'normal', 'auftrag', mz(fertig, 'Fahrzeug', 'Fahrzeuge') + ' abholbereit', 'Übergeben und abrechnen', '/halle')
   neu(bank.length, 'normal', 'bank', mz(bank.length, 'Bankbuchung', 'Bankbuchungen') + ' zuordnen', 'Zahlungen den Rechnungen zuweisen', '/bank')
@@ -24,7 +24,7 @@ export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], uebe
   neu(altteile, 'normal', 'paket', mz(altteile, 'Altteil', 'Altteile') + ' zurückgeben', 'Pfand vom Händler holen', '/retouren')
   neu(hu.length, 'normal', 'hu', mz(hu.length, 'Kunde', 'Kunden') + ' wegen HU anrufen', 'Fällig in den nächsten 30 Tagen', '/kundenbindung')
   neu(erinnerungen, 'normal', 'herz', mz(erinnerungen, 'Kunde', 'Kunden') + ' erinnern', 'Service, Reifen oder Bewertung', '/kundenbindung')
-  neu(appFehler, 'normal', 'einstellungen', mz(appFehler, 'App-Fehler', 'App-Fehler') + ' ansehen', 'Bitte an den Entwickler weitergeben', '/einstellungen')
-  neu(sicherungFaellig, 'normal', 'import', 'Datensicherung erstellen', 'Die letzte außerhalb von Supabase ist zu lange her', '/einstellungen')
+  neu(appFehler, 'normal', 'einstellungen', mz(appFehler, 'App-Fehler', 'App-Fehler') + ' ansehen', 'Bitte an den Entwickler weitergeben', '/einstellungen?b=sicherheit')
+  neu(sicherungFaellig, 'normal', 'import', 'Datensicherung erstellen', 'Die letzte außerhalb von Supabase ist zu lange her', '/einstellungen?b=sicherheit')
   return l
 }
