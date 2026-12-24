@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Leitstand ist rund 28.000 Pixel lang: Listen kürzen (Erste zeigen, „Alle zeigen“), Abschnitte einklappbar, nichts entfernen
 - [ ] Preise in den Positionen einheitlich mit zwei Nachkommastellen anzeigen
 - [ ] Terminplan und Tafel mit der Tastatur bedienbar (Karte anheben, verschieben, ablegen)
 - [ ] Rechnung und Kunde am Handy so aufräumen wie den Auftrag
@@ -37,3 +36,4 @@
 | `stand-488` | Scannen in der Halle versteht Bühnen-Aufkleber und Kartennummern |
 | `stand-489` | Erinnerung an Kleinigkeiten beim Fertigmelden |
 | `stand-490` | Bühnenplan zum Ziehen auch im Leitstand |
+| `stand-491` | Leitstand kurz und geordnet |

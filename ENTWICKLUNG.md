@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 491 – Leitstand kurz und geordnet
+- Reihenfolge: Kennzahlen, Bühnenplan, Aufträge, Hinweise, Aufgaben, Material. Workflow-Cockpit, Szenarien, Assistenz und Wochenkapazität sind Klappen darunter. Nichts entfernt.
+- `KurzListe.jsx`: zeigt den Anfang, der Rest kommt mit „Alle N … zeigen“.
+
 ## Stand 490 – Bühnenplan im Leitstand
 - `HofPlan.jsx`: Bühnen und „Auf dem Hof ohne Bühne“ zum Ziehen, mit Rückgängig. Aus der Halle herausgelöst, jetzt auch im Leitstand. Änderungen daran wirken an beiden Stellen.
 

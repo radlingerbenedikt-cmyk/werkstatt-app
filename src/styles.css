@@ -1405,3 +1405,8 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 .scan-verlauf li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; } .scan-verlauf small { display: block; color: var(--muted); } .scan-verlauf .weg b { text-decoration: line-through; font-weight: 400; }
 .vorschlaege { border: 0; padding: 0; margin: 0 0 14px; } .vorschlaege legend { font-weight: 650; padding: 0; margin-bottom: 4px; }
 .zusatz-hinweis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.leitstand-klappe { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.leitstand-klappe > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-weight: 650; cursor: pointer; list-style: none; } .leitstand-klappe > summary::-webkit-details-marker { display: none; }
+.leitstand-klappe > summary::before { content: '▸'; color: var(--muted); } .leitstand-klappe[open] > summary::before { content: '▾'; } .leitstand-klappe > :not(summary) { margin: 0 12px 12px; }
+.leitstand-auftraege { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; margin: 10px 0; } .leitstand-auftraege .halle-karte { margin: 0; } .leitstand-titel { margin: 22px 0 8px; }
+.leitstand .hinweis-zeilen > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); } .leitstand .hinweis-zeilen { margin-bottom: 10px; } .leitstand .hinweis-zeilen p { margin: 0; flex: 1 1 200px; }
