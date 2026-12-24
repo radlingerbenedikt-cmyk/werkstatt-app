@@ -33,6 +33,8 @@ export function kmLesen(eingabe) {
 
 /** Vorhandene Zahl fürs Eingabefeld: immer mit Komma, ohne Tausenderpunkt */
 export const zahlFeld = (n) => (n == null ? '' : String(n).replace('.', ','))
+/** Preis fürs Eingabefeld: mindestens zwei Nachkommastellen (5,50), genauere Preise bleiben vollständig (1,125) */
+export const preisFeld = (n) => zahlFeld(n).replace(/^(-?\d+)(?:,(\d*))?$/, (_, g, k = '') => `${g},${k.padEnd(2, '0')}`)
 
 /**
  * Beim Verlassen eines Feldes: speichern(text) nur, wenn wirklich etwas anderes eingetippt wurde. Unlesbares meldet speichern
@@ -40,7 +42,8 @@ export const zahlFeld = (n) => (n == null ? '' : String(n).replace('.', ','))
  */
 export function feldSpeichern(e, alt, speichern) {
   const feld = e.target, text = feld.value
-  if (text === feld.defaultValue || zahlOder(text, NaN) === (alt == null ? NaN : Number(alt))) return
+  if (text === feld.defaultValue) return
+  if (zahlOder(text, NaN) === (alt == null ? NaN : Number(alt))) { feld.value = feld.defaultValue; return }   // gleicher Wert, nur anders getippt
   if (text.trim() && Number.isNaN(zahlOder(text, NaN))) feld.value = feld.defaultValue
   return speichern(text)
 }

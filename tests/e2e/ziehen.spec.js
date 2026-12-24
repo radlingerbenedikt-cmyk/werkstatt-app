@@ -175,7 +175,7 @@ test('Auftrag: Einkaufspreis eintragen und ausblenden, am Handy in Reitern', asy
   await expect(pos.getByLabel('Einkaufspreis')).toHaveCount(0)
   await expect(pos).not.toContainText(/Ertrag|Wareneinsatz/)
   await pos.getByRole('button', { name: 'EK anzeigen' }).click()
-  await expect(ek).toHaveValue('5,5')
+  await expect(ek).toHaveValue('5,50')
   for (const breite of [1440, 1080, 916, 768, 390, 360]) {
     await page.setViewportSize({ width: breite, height: 900 })
     const raus = await pos.evaluate((p) => { const r = p.querySelector('.card').getBoundingClientRect().right; return [...p.querySelectorAll('td, input, select, button')].filter((e) => e.getBoundingClientRect().right > r + 1).length })

@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 492 – Preise einheitlich
+- `preisFeld` (lib/zahl.js): Preisfelder in Positionen, Wareneingang und HU-Abrechnung zeigen mindestens zwei Nachkommastellen. Nur Anzeige: gespeicherte Werte und Rechnungen sind unverändert, genauere Preise werden nicht gerundet.
+
 ## Stand 491 – Leitstand kurz und geordnet
 - Reihenfolge: Kennzahlen, Bühnenplan, Aufträge, Hinweise, Aufgaben, Material. Workflow-Cockpit, Szenarien, Assistenz und Wochenkapazität sind Klappen darunter. Nichts entfernt.
 - `KurzListe.jsx`: zeigt den Anfang, der Rest kommt mit „Alle N … zeigen“.

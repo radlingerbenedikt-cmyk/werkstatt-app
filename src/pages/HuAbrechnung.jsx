@@ -1,4 +1,4 @@
-import { feldSpeichern, zahlFeld, zahlLesen } from '../lib/zahl'
+import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
 import { ausleseFehler } from '../lib/auslesen'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -166,9 +166,9 @@ export default function HuAbrechnung() {
               <select aria-label={`Prüfart ${z.i + 1}`} value={z.pruefart} onChange={(e) => upd(z.i, { pruefart: e.target.value, naechste_hu: e.target.value.startsWith('HU') ? plusMonate(z.datum, 24) : '' })} style={{ width: 130 }}>
                 {PRUEFARTEN.map((p) => <option key={p}>{p}</option>)}
               </select>) },
-            { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={zahlFeld(z.ek)} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
+            { key: 'ek', label: 'EK netto', align: 'r', render: (z) => <input defaultValue={preisFeld(z.ek)} key={`ek${z.i}${z.ek}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
                 onBlur={(e) => feldSpeichern(e, z.ek, (t) => run(() => { const v = round2(zahlLesen(t) ?? 0); upd(z.i, { ek: v, vk: round2(v * (1 + aufschlag / 100)) }) }))} /> },
-            { key: 'vk', label: 'VK netto', align: 'r', render: (z) => <input defaultValue={zahlFeld(z.vk)} key={`vk${z.i}${z.vk}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
+            { key: 'vk', label: 'VK netto', align: 'r', render: (z) => <input defaultValue={preisFeld(z.vk)} key={`vk${z.i}${z.vk}`} inputMode="decimal" style={{ width: 85, textAlign: 'right' }}
                 onBlur={(e) => feldSpeichern(e, z.vk, (t) => run(() => upd(z.i, { vk: round2(zahlLesen(t) ?? 0) })))} /> },
             { key: 'ziel', label: 'Berechnen', render: (z) => (
               <select aria-label={`Ziel ${z.i + 1}`} value={z.ziel} onChange={(e) => upd(z.i, { ziel: e.target.value })} style={{ width: 200 }}>

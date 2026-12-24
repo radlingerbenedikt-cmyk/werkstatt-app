@@ -1,4 +1,4 @@
-import { feldSpeichern, zahlFeld, zahlLesen } from '../lib/zahl'
+import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { ausleseFehler } from '../lib/auslesen'
 import { belegZahl, pruefeBelegZeilen } from "../lib/belegpruefung.js"
@@ -279,7 +279,7 @@ export function WareneingangDetail() {
             ? <input defaultValue={zahlFeld(p.menge)} key={`${p.id}-m-${p.menge}`} aria-label={`Menge ${p.pos}`} style={{ width: 80, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.menge, (t) => posAendern(p, 'menge', t))} />
             : `${num(p.menge)} ${p.artikel.einheit}` },
           { key: 'ek', label: 'EK netto', align: 'r', render: (p) => offen
-            ? <input defaultValue={zahlFeld(p.ek_netto)} key={`${p.id}-e-${p.ek_netto}`} style={{ width: 100, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.ek_netto, (t) => posAendern(p, 'ek_netto', t))} />
+            ? <input defaultValue={preisFeld(p.ek_netto)} key={`${p.id}-e-${p.ek_netto}`} style={{ width: 100, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.ek_netto, (t) => posAendern(p, 'ek_netto', t))} />
             : eur(p.ek_netto) },
           { key: 'sum', label: 'Summe', align: 'r', render: (p) => eur(p.menge * p.ek_netto) },
           { key: 'auftrag', label: 'Für Auftrag', render: (p) => <div className="we-zuordnung">

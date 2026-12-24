@@ -1,4 +1,4 @@
-import { feldSpeichern, zahlFeld, zahlLesen } from './lib/zahl'
+import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
 import Icon from './Icon'
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
@@ -106,7 +106,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', ek_netto: 'Einkaufspreis', rabatt_prozent: 'Rabatt in Prozent' }
   const zahl = (p, feld, breite = 80) => locked
     ? null
-    : <input defaultValue={zahlFeld(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal" aria-label={FELD[feld] || feld}
+    : <input defaultValue={(feld.endsWith('_netto') ? preisFeld : zahlFeld)(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal" aria-label={FELD[feld] || feld}
         style={{ width: breite, textAlign: 'right' }}
         onBlur={(e) => feldSpeichern(e, p[feld], (t) => aendern(p, feld, t))} />
 
@@ -159,7 +159,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </select>
           {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && (p.altteil_netto
             ? <label className="muted" style={{ whiteSpace: 'nowrap', fontSize: '.8rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
-                <input aria-label="Altteilwert" defaultValue={zahlFeld(p.altteil_netto)} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
+                <input aria-label="Altteilwert" defaultValue={preisFeld(p.altteil_netto)} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
                   onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>
             : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
           </div>) },

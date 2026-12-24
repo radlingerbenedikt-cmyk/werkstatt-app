@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { feldSpeichern, kmLesen, zahlFeld, zahlLesen, zahlOder } from '../src/lib/zahl.js'
+import { feldSpeichern, kmLesen, preisFeld, zahlFeld, zahlLesen, zahlOder } from '../src/lib/zahl.js'
 import { clean } from '../src/lib/format.js'
 
 test('Eindeutige Zahlen werden richtig gelesen', () => {
@@ -23,7 +23,7 @@ test('Kilometer: Punkt trennt Tausender', () => {
 test('Durchklicken ohne Änderung speichert nichts', () => {
   const lauf = (value, defaultValue, alt) => { const target = { value, defaultValue }, rufe = []; feldSpeichern({ target }, alt, (t) => rufe.push(t)); return [rufe, target.value] }
   assert.deepEqual(lauf('1.200', '1.200', 1200), [[], '1.200'])
-  assert.deepEqual(lauf('1,50', '1,5', 1.5), [[], '1,50'])
+  assert.deepEqual(lauf('1,50', '1,5', 1.5), [[], '1,5'], 'gleicher Wert: nichts gespeichert, Anzeige wieder einheitlich')
   assert.deepEqual(lauf('6', '5', 5), [['6'], '6']); assert.deepEqual(lauf('3', '', null), [['3'], '3']); assert.deepEqual(lauf('', '5', 5), [[''], ''])
   assert.deepEqual(lauf('1.200', '5', 5), [['1.200'], '5'], 'Unlesbares wird gemeldet, das Feld zeigt wieder den gültigen Wert')
   assert.equal(zahlFeld(1.125), '1,125'); assert.equal(zahlFeld(null), '')
@@ -32,4 +32,11 @@ test('Keine Seite wandelt Eingaben mehr selbst um', () => {
   const sammeln = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? sammeln(path.join(d, x.name)) : [path.join(d, x.name)]))
   const treffer = sammeln('src').filter((f) => f.endsWith('.jsx')).filter((f) => /Number\([^\n]{0,60}replace\(','/.test(fs.readFileSync(f, 'utf8')))
   assert.deepEqual(treffer, [])
+})
+test('Preisfeld: immer zwei Nachkommastellen, nie gerundet, wieder gleich lesbar', () => {
+  for (const [n, t] of [[5.5, '5,50'], [8, '8,00'], [0, '0,00'], [-12.3, '-12,30'], [1.125, '1,125'], [1234.5, '1234,50'], ['95.00', '95,00'], [null, '']]) {
+    assert.equal(preisFeld(n), t); if (t) assert.equal(zahlLesen(t), Number(n))
+  }
+  const e = { target: { value: '5,5', defaultValue: '5,50' } }
+  feldSpeichern(e, 5.5, () => assert.fail('gleicher Preis wird nicht gespeichert')); assert.equal(e.target.value, '5,50')
 })

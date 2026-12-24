@@ -670,10 +670,10 @@ test('E5 Tausenderpunkt: „1.200“ wird nie still zu 1,20 €', async ({ brows
   await expect(g.p.getByText('Heute zu tun')).toBeVisible()
 
   await gehe(g.p, `/auftraege/${A}`)
-  const feld = g.p.locator('input[value="777"]')
+  const feld = g.p.locator('input[value="777,00"]')
   await feld.fill('1.200'); await feld.blur()
   await expect(g.p.locator('.toast.err').last()).toContainText('nicht eindeutig. Bitte 1200 oder 1,2 eingeben')
-  await expect(feld).toHaveValue('777')
+  await expect(feld).toHaveValue('777,00')
   expect(await preis()).toBe(777)
   await feld.fill('1.234,50'); await feld.blur()
   await expect.poll(preis).toBe(1234.5)
