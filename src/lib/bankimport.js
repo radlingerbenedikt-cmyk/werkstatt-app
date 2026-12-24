@@ -6,6 +6,7 @@
  */
 
 import { csvZeilen, dekodiere } from './csv.js'
+import { dateiLesen } from './dateilesen.js'
 
 const ln = (e) => (e.localName || e.nodeName || '').split(':').pop()
 function kinder(el, name) {
@@ -36,7 +37,7 @@ function partei(tx, rolle) {
 
 function parseCamt(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText.replace(/^﻿/, ''), 'application/xml')
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist kein gültiges XML.')
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist beschädigt oder unvollständig (kein gültiges XML). Bitte bei der Bank noch einmal herunterladen.')
   const eintraege = alle(doc.documentElement, 'Ntry')
   if (!eintraege.length) throw new Error('Keine Umsätze in der CAMT-Datei gefunden.')
   const umsaetze = []
@@ -53,9 +54,10 @@ function parseCamt(xmlText) {
       const betrag = Number(betragEl?.textContent) * (soll ? -1 : 1)
       const gegen = tx ? partei(tx, soll ? 'Cdtr' : 'Dbtr') : { name: null, iban: null }
       const zweck = tx ? kinder(eins(tx, 'RmtInf'), 'Ustrd').map((u) => u.textContent.trim()).join(' ') : null
+      if (!echterTag(buchung) || !betragEl || !Number.isFinite(betrag)) throw new Error(UNLESBAR(`Umsatz ${umsaetze.length + 1}`))
       umsaetze.push({
         buchungsdatum: buchung,
-        valuta,
+        valuta: echterTag(valuta) ? valuta : null,
         betrag: Math.round(betrag * 100) / 100,
         waehrung: betragEl?.getAttribute('Ccy') || 'EUR',
         gegenpartei: gegen.name,
@@ -66,6 +68,7 @@ function parseCamt(xmlText) {
       })
     }
   }
+  if (!umsaetze.length) throw new Error('In der Datei stehen nur vorgemerkte, noch keine gebuchten Umsätze.')
   return umsaetze
 }
 
@@ -95,8 +98,15 @@ function deDatum(s) {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : null
 }
 
-function deBetrag(s) {
+/** Gibt es den Tag wirklich? (kein 31.02.) */
+const echterTag = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && new Date(iso + 'T00:00:00Z').toJSON()?.slice(0, 10) === iso
+const UNLESBAR = (wo) => `${wo}: Datum oder Betrag ist nicht lesbar. Damit kein Geldeingang fehlt, wurde nichts eingelesen. Bitte die Datei bei der Bank noch einmal herunterladen.`
+
+export function deBetrag(s) {
   let t = (s || '').replace(/[€\s]/g, '').replace(/EUR/i, '')
+  if (!t) return null
+  if (/^[^-].*-$/.test(t)) t = '-' + t.slice(0, -1)                 // „12,50-“
+  if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')  // „1.234“ sind tausend, nicht eins Komma zwei
   if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.')
   else t = t.replace(/,/g, '')
   const n = Number(t)
@@ -127,10 +137,16 @@ function parseCsv(text) {
     ref: spalte(kopf, 'kundenreferenzendtoend', 'endtoendreferenz', 'kundenreferenz', 'referenz'),
   }
   const umsaetze = []
-  for (const z of zeilen.slice(kopfIndex + 1)) {
+  for (const [i, z] of zeilen.slice(kopfIndex + 1).entries()) {
     const g = (i) => (i >= 0 ? (z[i] || '').trim() : '')
     const datum = deDatum(g(c.datum))
-    if (!datum) continue
+    const roh = g(c.betrag)
+    if (!datum) {
+      // Saldo- und Fußzeilen haben kein Datum; steht dort eins, das keiner lesen kann, fehlt sonst ein Umsatz
+      if (/^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}/.test(g(c.datum)) && deBetrag(roh)) throw new Error(UNLESBAR(`Umsatz ${i + 1}`))
+      continue
+    }
+    if (!echterTag(datum) || (c.betrag >= 0 && roh && deBetrag(roh) === null)) throw new Error(UNLESBAR(`Umsatz ${i + 1}`))
     let betrag = c.betrag >= 0 ? deBetrag(g(c.betrag)) : null
     if (betrag === null && (c.soll >= 0 || c.haben >= 0)) {
       const s = deBetrag(g(c.soll)) || 0
@@ -144,7 +160,7 @@ function parseCsv(text) {
     const zweck = g(c.zweck)
     umsaetze.push({
       buchungsdatum: datum,
-      valuta: deDatum(g(c.valuta)),
+      valuta: echterTag(deDatum(g(c.valuta))) ? deDatum(g(c.valuta)) : null,
       betrag: Math.round(betrag * 100) / 100,
       waehrung: g(c.waehrung) || 'EUR',
       gegenpartei: name || null,
@@ -165,9 +181,9 @@ async function sha(text) {
 
 /** Datei → { format, umsaetze:[…mit import_hash] } */
 export async function leseKontoauszug(datei) {
-  const bytes = new Uint8Array(await datei.arrayBuffer())
+  const bytes = await dateiLesen(datei, 'konto')
   const text = dekodiere(bytes)
-  const istXml = text.trimStart().startsWith('<')
+  const istXml = text.replace(/^\uFEFF/, '').trimStart().startsWith('<')
   const umsaetze = istXml ? parseCamt(text) : parseCsv(text)
   // Hash: gleiche Bankdaten → gleicher Hash. Identische Umsätze am selben Tag werden durchnummeriert.
   const zaehler = {}

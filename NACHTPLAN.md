@@ -14,11 +14,10 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Dateien einlesen (Kunden, Artikel, Kontoauszug, Lieferschein): kaputte, leere und sehr große Dateien geben eine klare Meldung und legen nichts halb an
+- [ ] Mehr als 1.000 Zeilen: Supabase liefert je Abfrage höchstens 1.000. Datenübernahme und Preisliste (vorhandene Kunden, Fahrzeuge, Artikel, Bestände) seitenweise laden, sonst droht Doppeltes oder falscher Bestand; danach alle anderen Listen mit `limit` über 1.000 durchsehen
 - [ ] Kunde oder Fahrzeug stillgelegt: taucht nirgends mehr in Auswahl und Erinnerungen auf, alte Aufträge und Rechnungen bleiben lesbar
 
 ## Für den Morgen (braucht dein Ja)
-- Neue Version bei Netlify hochladen (097 bis 099 sind seit 24.12. in Supabase eingespielt)
 - Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
 - Fahrzeughistorie nach einem Halterwechsel: Heute sieht man beim neuen Kunden nur, was seit dem Wechsel gemacht wurde. Soll dort auch die Technik von vorher stehen (ohne Namen des Vorbesitzers)?
@@ -75,3 +74,4 @@
 | `stand-530` | Fahrzeughistorie je Auto mit Artikelnummern, Nummern auch im Auftrag und in der Halle |
 | `stand-531` | Uhrzeiten und Leihwagen-Tage immer in Werkstattzeit, unmögliche Rückgabedaten werden abgelehnt |
 | `stand-532` | Neue Optik: Nachtschicht, eigene Firmenfarbe, Effekte einstellbar, Halten statt Klicken |
+| `stand-533` | Dateien einlesen: leer, zu groß, falsche Sorte oder beschädigt gibt klare Meldung, nichts halb angelegt |

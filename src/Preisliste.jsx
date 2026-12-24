@@ -5,6 +5,7 @@ import { supabase, q } from './supabase'
 import { Badge, Btn, Field, Modal, Table, useAction } from './ui'
 import { eur, isoDatum } from './lib/format'
 import { leseTabelle, deZahl } from './lib/datenuebernahme'
+import { dateiLesen } from './lib/dateilesen'
 
 const norm = (s) => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z0-9]/g, '')
 const finde = (kopf, woerter) => kopf.findIndex((k) => woerter.some((w) => norm(k).includes(w)))
@@ -20,7 +21,8 @@ export default function Preisliste({ onClose, onDone }) {
   const [vorschau, setVorschau] = useState(null)
 
   const datei = (f) => run(async () => {
-    const t = leseTabelle(new Uint8Array(await f.arrayBuffer()))
+    const t = leseTabelle(await dateiLesen(f, 'tabelle'))
+    if (!t.zeilen.length) throw new Error('Die Datei enthält keine Datenzeilen.')
     setTab({ ...t, name: f.name })
     setSp({
       code: finde(t.kopf, ['herstellernr', 'artikelnr', 'artnr', 'bestellnr', 'ean', 'nummer', 'teilenr']),
@@ -65,7 +67,7 @@ export default function Preisliste({ onClose, onDone }) {
       {vorschau && <Btn variant="primary" onClick={uebernehmen} disabled={busy || !vorschau.treffer.some((t) => t.an)}>{vorschau.treffer.filter((t) => t.an).length} Preise übernehmen</Btn>}
     </>}>
       <p className="muted" style={{ marginTop: 0 }}>CSV-Preisliste deines Händlers (aus Excel: „Speichern unter → CSV“). Zugeordnet wird über Artikelnummer, Herstellernummer oder EAN. Artikel mit festem VK: VK bleibt, außer du wählst eine VK-Spalte; sonst rechnet die App den VK aus dem neuen EK + Aufschlag.</p>
-      <input type="file" accept=".csv,.txt,text/csv" aria-label="Preisliste" onChange={(e) => e.target.files[0] && datei(e.target.files[0])} />
+      <input type="file" accept=".csv,.txt,text/csv" aria-label="Preisliste" onChange={(e) => { const f = e.target.files[0]; if (f) { setTab(null); setVorschau(null); datei(f) } }} />
       {tab && (
         <div className="form" style={{ marginTop: 12 }}>
           {[['code', 'Artikel-/Hersteller-Nr. oder EAN *'], ['ek', 'Einkaufspreis netto *'], ['vk', 'Verkaufspreis (optional)']].map(([k, l]) => (

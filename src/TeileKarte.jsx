@@ -1,3 +1,4 @@
+import { dateiLesen } from './lib/dateilesen'
 import { useMemo, useState } from 'react'
 import { darf } from './lib/rechte'
 import { supabase, q, rpc, demoMode } from './supabase'
@@ -78,8 +79,8 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
     let t
     if (typeof quelle === 'string') t = warenkorbLesen(quelle)
     else if (quelle.type.startsWith('image/')) t = { ...warenkorbAusBeleg(await kiLesen(undefined, await verkleinern(quelle, 2200, 0.85))), ki: true }
-    else if (quelle.type === 'application/pdf') t = { ...warenkorbAusBeleg(await kiLesen(undefined, await alsDataUrl(quelle))), ki: true }
-    else t = warenkorbLesen(new Uint8Array(await quelle.arrayBuffer()))
+    else if (quelle.type === 'application/pdf') t = (await dateiLesen(quelle, 'beleg')) && { ...warenkorbAusBeleg(await kiLesen(undefined, await alsDataUrl(quelle))), ki: true }
+    else t = warenkorbLesen(await dateiLesen(quelle, 'tabelle'))
     if (t.zeilen.length > 200) throw new Error('Mehr als 200 Zeilen – das ist eher eine Preisliste. Die gehört unter Artikel → Preisliste.')
     setTab(t); setSp(t.sp); setAus({})
   })

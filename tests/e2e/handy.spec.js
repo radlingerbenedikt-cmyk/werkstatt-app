@@ -156,7 +156,7 @@ test('Handy: Artikel und Speisekarte kompakt, Lagerknopf und Preise erreichbar',
   }
   await page.evaluate(() => { location.hash = '#/artikel' })
   const lager = page.locator('.karten tr.klick').getByRole('button', { name: 'Lager' }).first()
-  expect((await lager.boundingBox()).height).toBeGreaterThanOrEqual(44)
+  expect(await lager.evaluate((b) => b.offsetHeight)).toBeGreaterThanOrEqual(44)
   await lager.click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })

@@ -3,6 +3,7 @@ import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Page, Stat, Stueckweise, Table, useAction, useDialog } from '../ui'
 import { FELDER, autoZuordnung, kundenSchluessel, leseTabelle, teileName, wandleZeile } from '../lib/datenuebernahme'
 import { importTreffer } from '../lib/fahrzeugtreffer'
+import { dateiLesen } from '../lib/dateilesen'
 import { bestandsDifferenz, blockweise } from '../lib/bloecke'
 
 const ARTEN = {
@@ -32,7 +33,7 @@ export default function Datenuebernahme() {
   const neu = () => { setArt(null); setTab(null); setPruefung(null); setErgebnis(null); setFortschritt(null) }
 
   const laden = (a, f) => run(async () => {
-    const t = leseTabelle(new Uint8Array(await f.arrayBuffer()))
+    const t = leseTabelle(await dateiLesen(f, 'tabelle'))
     if (!t.zeilen.length) throw new Error('Die Datei enthält keine Datenzeilen.')
     setArt(a); setTab(t); setDatei(f.name); setZu(autoZuordnung(t.kopf, ARTEN[a].typen)); setPruefung(null); setErgebnis(null)
   })

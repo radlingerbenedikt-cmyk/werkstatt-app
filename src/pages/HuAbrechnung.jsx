@@ -1,3 +1,4 @@
+import { dateiLesen } from '../lib/dateilesen'
 import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
 import { ausleseFehler } from '../lib/auslesen'
 import { useRef, useState } from 'react'
@@ -63,7 +64,7 @@ export default function HuAbrechnung() {
 
   const pdfLesen = (datei) => run(async () => {
     if (demoMode) throw new Error('Das Auslesen per Claude braucht Supabase. In der Demo: „Beispiel-Sammelrechnung testen“.')
-    const bytes = new Uint8Array(await datei.arrayBuffer())
+    const bytes = await dateiLesen(datei, 'beleg')
     let bin = ''
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     const { data, error } = await supabase.functions.invoke('lieferschein-lesen', { body: { datei_base64: btoa(bin), media_type: datei.type || 'application/pdf', modus: 'hu' } })

@@ -77,3 +77,22 @@ test('Glas: Hinter dem Fenster ist es verschwommen, alles bleibt lesbar', async 
     expect(violations.flatMap((v) => v.nodes.map((x) => x.html.slice(0, 120))), t).toEqual([])
   }
 })
+
+test('Halten zählt auch, wenn das Gerät gerade hängt', async ({ page }) => {
+  await start(page)
+  await zu(page, '#/auftraege')
+  await page.getByRole('row', { name: /RO-MM 123/ }).first().click()
+  const weg = page.getByRole('button', { name: '✕' })
+  await expect(weg.first()).toBeVisible()
+  const n = await weg.count()
+  // Die App ist blockiert, während der Finger hält: Beim Loslassen ist die Uhr noch nicht abgelaufen, gehalten wurde trotzdem lang genug
+  await weg.first().evaluate((b) => {
+    const jetzt = performance.now()
+    const stoss = (art, t) => { const e = new PointerEvent(art, { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }); Object.defineProperty(e, 'timeStamp', { value: t }); b.dispatchEvent(e) }
+    stoss('pointerdown', jetzt); stoss('pointerup', jetzt + 900)
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  })
+  await expect(weg).toHaveCount(n - 1)
+  await page.waitForTimeout(1000)
+  await expect(weg).toHaveCount(n - 1)      // genau einmal
+})

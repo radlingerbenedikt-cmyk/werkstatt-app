@@ -6,6 +6,9 @@
  * Ergebnis ist ein einheitliches Objekt für den Wareneingang.
  */
 
+import { dekodiere } from './csv.js'
+import { dateiLesen } from './dateilesen.js'
+
 const EINHEIT = { H87: 'Stk', C62: 'Stk', EA: 'Stk', PCE: 'Stk', LTR: 'L', HUR: 'Std', SET: 'Satz', PR: 'Paar', KGM: 'kg', MTR: 'm', LS: 'pausch.' }
 
 const zahl = (s) => (s === null || s === undefined || s === '' ? null : Number(String(s).trim()))
@@ -161,7 +164,7 @@ function parseUBL(root) {
 /** XML-Text → einheitliches Rechnungsobjekt */
 export function parseERechnung(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText.replace(/^﻿/, ''), 'application/xml')
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist kein gültiges XML.')
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist beschädigt oder unvollständig (kein gültiges XML). Bitte noch einmal herunterladen.')
   const root = doc.documentElement
   let r
   if (ln(root) === 'CrossIndustryInvoice') r = parseCII(root)
@@ -184,16 +187,20 @@ export function parseERechnung(xmlText) {
 /** Liest XML direkt oder holt sie aus einem ZUGFeRD-/Factur-X-PDF */
 export async function leseERechnungDatei(datei) {
   const name = datei.name || 'datei'
-  const bytes = new Uint8Array(await datei.arrayBuffer())
+  const bytes = await dateiLesen(datei, 'erechnung')
   const istPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 // %PDF
   if (!istPdf) {
-    const text = new TextDecoder('utf-8').decode(bytes)
+    const text = dekodiere(bytes)
+    if (!text.replace(/^\uFEFF/, '').trimStart().startsWith('<')) throw new Error('Das ist keine E-Rechnung. Gebraucht wird eine XML-Datei oder ein ZUGFeRD-PDF.')
     return { ...parseERechnung(text), xml: text, quelle: name }
   }
   const pdfjs = await import('pdfjs-dist')
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
-  const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise
+  let doc
+  try { doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise } catch (e) {
+    throw new Error(e?.name === 'PasswordException' ? 'Das PDF ist mit einem Passwort geschützt. Bitte ohne Passwort speichern und noch einmal wählen.' : 'Das PDF ist beschädigt oder unvollständig. Bitte noch einmal herunterladen.', { cause: e })
+  }
   const liste = anhaengeAlsListe(await doc.getAttachments())
   const bevorzugt = ['factur-x.xml', 'zugferd-invoice.xml', 'xrechnung.xml', 'zugferd_invoice.xml']
   const treffer = liste.find((a) => bevorzugt.includes(a.filename?.toLowerCase())) || liste.find((a) => a.filename?.toLowerCase().endsWith('.xml'))
@@ -202,7 +209,7 @@ export async function leseERechnungDatei(datei) {
   }
   const inhalt = treffer.content || (await doc.getAttachmentContent(treffer.id))
   if (!inhalt) throw new Error(`Der Anhang ${treffer.filename} im PDF ist leer.`)
-  const text = new TextDecoder('utf-8').decode(inhalt)
+  const text = dekodiere(inhalt)
   return { ...parseERechnung(text), xml: text, quelle: `${name} → ${treffer.filename}` }
 }
 

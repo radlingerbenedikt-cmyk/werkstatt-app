@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 533 – Kaputte Dateien beim Einlesen
+
+- `src/lib/dateilesen.js`: `dateiLesen(datei, zweck)` prüft vor allem anderen auf leer, zu groß, nicht lesbar und falsche Sorte. Die Sorte kommt aus dem Inhalt, nicht aus dem Namen. Genutzt von Datenübernahme, Preisliste, Warenkorb, Kontoauszug, E-Rechnung, Lieferschein und HU-Abrechnung.
+- **CSV:** Ein Zollzeichen mitten im Feld (`Felge 15" Stahl`) verschluckt nicht mehr den Rest der Datei. Fehlt ein schließendes Anführungszeichen, bricht das Einlesen mit Zeilennummer ab. „Unicode-Text“ aus Excel (UTF-16) wird gelesen.
+- **Kontoauszug:** Ein Umsatz mit unlesbarem Datum oder Betrag stoppt das Einlesen, statt still zu fehlen. `1.234` sind 1.234 €, `12,50-` ist ein Abgang.
+- **E-Rechnung:** Beschädigte oder mit Passwort geschützte PDFs bekommen eine deutsche Meldung. XML in Windows-Kodierung behält Umlaute.
+- **Halten-Knopf:** Es zählt die Zeit aus den Ereignissen, nicht nur die eigene Uhr. Auf einem hängenden Gerät kam das Loslassen sonst zuerst an, und nichts passierte (GitHub-Lauf zu Stand 532, Test B5).
+
 ## Stand 532 – neue Oberfläche aus der Effekte-Demo
 
 Vorlage ist die Demo aus dem Chat „Werkstatt-App Frontend“ (`~/effekte-demo/index.html`). Am 24.12.2026 freigegeben und vom Zweig `optik` übernommen.

@@ -194,13 +194,18 @@ export function HaltBtn({ onHalten, className = '', disabled, ...p }) {
   const stopp = () => { clearTimeout(uhr.current); uhr.current = 0; setHaelt(false) }
   useEffect(() => () => { clearTimeout(uhr.current); clearTimeout(tippUhr.current) }, [])
   useEffect(() => { if (disabled) stopp() }, [disabled])
-  const start = () => {
+  const seit = useRef(0)
+  const fertig = () => { stopp(); navigator.vibrate?.(20); onHalten() }
+  const start = (e) => {
     if (disabled || uhr.current) return
+    seit.current = e.timeStamp
     setTipp(null); setHaelt(true)
-    uhr.current = setTimeout(() => { stopp(); navigator.vibrate?.(20); onHalten() }, HALT_MS)
+    uhr.current = setTimeout(fertig, HALT_MS)
   }
   const los = (e, zeigen) => {
     if (!uhr.current) return
+    // Hängt das Gerät, kommt das Loslassen vor der Uhr an. Es zählt, wie lange wirklich gehalten wurde.
+    if (zeigen && !disabled && e.timeStamp - seit.current >= HALT_MS) return fertig()
     stopp()
     if (!zeigen) return
     const r = e.currentTarget.getBoundingClientRect()
@@ -210,9 +215,9 @@ export function HaltBtn({ onHalten, className = '', disabled, ...p }) {
   const istTaste = (e) => e.key === ' ' || e.key === 'Enter'
   return <>
     <button type="button" className={`btn halten ${haelt ? 'haelt' : ''} ${className}`} disabled={disabled} aria-description="Gedrückt halten" style={{ '--halten': `${HALT_MS}ms` }} {...p}
-      onPointerDown={(e) => { if (e.button === 0 && e.isPrimary) { gedrueckt.current = true; start() } }}
+      onPointerDown={(e) => { if (e.button === 0 && e.isPrimary) { gedrueckt.current = true; start(e) } }}
       onPointerUp={(e) => los(e, true)} onPointerLeave={(e) => los(e)} onPointerCancel={(e) => los(e)}
-      onKeyDown={(e) => { if (!istTaste(e)) return; e.preventDefault(); if (!e.repeat) { taste.current = true; start() } }}
+      onKeyDown={(e) => { if (!istTaste(e)) return; e.preventDefault(); if (!e.repeat) { taste.current = true; start(e) } }}
       onKeyUp={(e) => { if (!istTaste(e)) return; e.preventDefault(); if (taste.current) los(e, true); taste.current = false }}
       onBlur={(e) => los(e)} onContextMenu={(e) => e.preventDefault()}
       onClick={() => { if (gedrueckt.current) { gedrueckt.current = false; return } if (!disabled) onHalten() }} />

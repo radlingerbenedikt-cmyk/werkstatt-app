@@ -12,6 +12,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import ERechnungImport from '../ERechnungImport'
+import { dateiLesen } from '../lib/dateilesen'
 import { leseERechnungDatei, parseERechnung } from '../lib/erechnung-import'
 import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
@@ -175,7 +176,7 @@ export function WareneingangDetail() {
 
   const pdfAuslesen = (datei) => run(async () => {
     if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(datei.type) || datei.size > 10 * 1024 * 1024) throw new Error("Nur PDF, JPEG, PNG oder WebP bis 10 MB")
-    const bytes = new Uint8Array(await datei.arrayBuffer())
+    const bytes = await dateiLesen(datei, 'beleg')
     // Beleg ablegen (nur mit Supabase Storage möglich)
     try {
       const hash = await sha256Hex(bytes)
@@ -268,7 +269,7 @@ export function WareneingangDetail() {
             <div className="field"><span>&nbsp;</span><div className="actions"><Btn onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn><Btn onClick={() => setNeuArtikel({})}>+ Neuer Artikel</Btn></div></div>
             <Field label="Lieferschein-PDF / Foto auslesen (Claude)">
               <input type="file" accept="application/pdf,image/*" disabled={busy}
-                onChange={(e) => e.target.files[0] && pdfAuslesen(e.target.files[0])} />
+                onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) pdfAuslesen(f) }} />
             </Field>
           </div>
         </Card>
