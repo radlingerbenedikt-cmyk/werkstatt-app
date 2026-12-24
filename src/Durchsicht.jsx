@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Modal, NeuVersuchen, useAction, useLoad } from './ui'
-import { datumZeit, eur } from './lib/format'
+import { datumZeit, download, eur } from './lib/format'
 import { versuche } from './lib/offline'
 import './lib/offline-jobs'
-import { FotoKnopf } from './Annahme'
+import { Chips, FotoKnopf } from './Annahme'
+import PdfViewer from './PdfViewer'
 import Piktogramm from './Piktogramm'
-import { ANGEBOTE, BEREICHE, PUNKTE, STUFEN, angeboteFertig, angebotsliste, befundText, bruttoAus, geaendertePunkte, nachStufe, nettoAus, profilStufe } from './lib/durchsicht'
+import { ANGEBOTE, PUNKTE, bereicheFuer, checksSortiert, fertigeChecks, STUFEN, angeboteFertig, angebotsliste, befundText, bruttoAus, geaendertePunkte, nachStufe, nettoAus, profilStufe } from './lib/durchsicht'
 
 const ZEICHEN = { ok: '✓', bald: '!', jetzt: '✕' }
 export const satzVon = (firma) => (firma?.kleinunternehmer ? 0 : Number(firma?.standard_ust ?? 19))
@@ -39,11 +40,15 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
   const kreuz = (k, s) => setze(k, { s: punkte[k]?.s === s ? undefined : s })
   const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
   // Ein Bereich nach dem anderen: Ist einer fertig, geht der nächste auf
-  const liste = BEREICHE.filter((b) => !b.buehne || buehne), rest = (b, p = punkte) => b.punkte.filter((k) => !p[k]?.s)
-  const [auf, setAuf] = useState(() => {
+  const [check, setCheck] = useState('')
+  const alle = bereicheFuer(check), liste = alle.filter((b) => !b.buehne || buehne), rest = (b, p = punkte) => b.punkte.filter((k) => !p[k]?.s)
+  const anfang = (liste) => {
     const halb = liste.filter((b) => rest(b).length && rest(b).length < b.punkte.length), erster = liste.find((b) => rest(b).length)
     return (halb.length ? halb : [erster]).filter(Boolean).map((b) => b.key)
-  })
+  }
+  const [auf, setAuf] = useState(() => anfang(liste))
+  const waehlen = (k) => { setCheck(k); setAuf(anfang(bereicheFuer(k).filter((b) => !b.buehne || buehne))) }
+  const punkteHier = alle.flatMap((b) => b.punkte), fertig = punkteHier.filter((k) => punkte[k]?.s).length
   const restGut = (b, offen) => {
     setPunkte((alt) => ({ ...alt, ...Object.fromEntries(offen.map((k) => [k, { ...alt[k], s: 'ok' }])) }))
     const danach = liste.slice(liste.indexOf(b) + 1).find((x) => rest(x).length)
@@ -82,9 +87,11 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
   return (
     <>
       <div className="halle-karte">
+        <Chips werte={[['', 'Alles'], ...checksSortiert().map((c) => [c.key, c.name])]} aktiv={(k) => k === check} onToggle={waehlen} />
+        {check && <p className="muted pruef-stand" role="status">{fertig === punkteHier.length ? '✓ Check vollständig' : `${fertig} von ${punkteHier.length} Punkten geprüft`}{!buehne && fertig < punkteHier.length && alle.some((b) => b.buehne) && ', ein Teil davon auf der Bühne'}</p>}
         <div className="pruef-legende"><span className="ok">✓ in Ordnung</span><span className="bald">! bald</span><span className="jetzt">✕ jetzt nötig</span></div>
         {liste.map((b) => bereich(b))}
-        {!buehne && BEREICHE.filter((b) => b.buehne).map((b) => <details key={b.key} className="pruef-buehne"><summary>Auto steht auf der Bühne? Unterseite mitprüfen</summary>{bereich(b, true)}</details>)}
+        {!buehne && alle.filter((b) => b.buehne).map((b) => <details key={b.key} className="pruef-buehne"><summary>Auto steht auf der Bühne? Unterseite mitprüfen</summary>{bereich(b, true)}</details>)}
       </div>
       {befunde.length > 0 && (
         <div className="halle-karte">
@@ -154,6 +161,7 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
   const { firma } = useFirma()
   const satz = satzVon(firma)
   const [run, busy] = useAction()
+  const [bericht, setBericht] = useState(null)
   const [offen, setOffen] = useState(null)   // null | 'pruefen' | 'anbieten'
   const [punkte, setPunkte] = useState({})
   const [basis, setBasis] = useState({})     // Stand beim Öffnen: gespeichert werden nur Änderungen dazu
@@ -180,9 +188,11 @@ export function DurchsichtKarte({ auftrag, onChange, gesperrt }) {
   }, weiter ? 'Angebote gespeichert' : 'Durchsicht gespeichert')
 
   return (
-    <Card title="Durchsicht" actions={!gesperrt && state.data && <Btn onClick={starten}>{letzter ? '☑ Weiter prüfen' : '☑ Auto durchsehen'}</Btn>}>
+    <Card title="Durchsicht" actions={state.data && <>{letzter && Object.keys(letzter.punkte || {}).length > 0 && <Btn disabled={busy} onClick={() => run(async () => { const { pruefberichtPdf } = await import('./lib/pruefbericht-pdf'); setBericht(await pruefberichtPdf({ F: firma, a: auftrag, K: auftrag.kunde, FZ: auftrag.fahrzeug, check: letzter })) })}>Prüfbericht</Btn>}{!gesperrt && <Btn onClick={starten}>{letzter ? '☑ Weiter prüfen' : '☑ Auto durchsehen'}</Btn>}</>}>
       {state.error && <div className="zeile-zwischen"><span className="muted">Die Durchsicht ist gerade nicht verfügbar.</span><NeuVersuchen state={state} /></div>}
       {state.data && !letzter && <p className="muted" style={{ margin: 0 }}>Noch nicht durchgesehen. Ankreuzen, was auffällt, und dem Kunden gleich anbieten.</p>}
+      {bericht && <PdfViewer bytes={bericht} titel="Prüfbericht" onClose={() => setBericht(null)} onSave={() => download(bericht, `Pruefbericht_${auftrag.auftragsnr}.pdf`, 'application/pdf')} />}
+      {letzter && fertigeChecks(letzter.punkte).length > 0 && <p style={{ marginTop: 0 }}>{fertigeChecks(letzter.punkte).map((c) => <Badge key={c.key} color="gruen">✓ {c.name}</Badge>)}</p>}
       {letzter && <><Stand check={letzter} /><p className="muted" style={{ margin: '8px 0 0' }}>{werkstatt ? 'In der Werkstatt' : 'Bei der Annahme'} geprüft, {datumZeit(letzter.geaendert_am)}</p></>}
       {angeboten.map((a) => (
         <div key={a.id} className="freigabe-zeile"><Piktogramm name={ANGEBOTE[a.punkt]?.icon} size={26} /><span style={{ flex: 1, minWidth: 0 }}><b>{a.text}</b>{a.netto != null && <> · {eur(bruttoAus(a.netto, satz))}</>}</span><Badge color={ANTWORT_TEXT[a.antwort]?.[1]}>{ANTWORT_TEXT[a.antwort]?.[0]}</Badge></div>

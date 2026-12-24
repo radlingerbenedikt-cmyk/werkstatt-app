@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 536 – Checks für Autos
+
+- **Fertige Prüflisten** in der Durchsicht (Check-in, Auftrag, Halle): Winter-, Frühjahrs-, Urlaubs-, Gebrauchtwagen-Check und HU-Vorprüfung. Es sind Auswahlen aus den vorhandenen Punkten (`CHECKS` in `src/lib/durchsicht.js`), keine Migration. Der zur Jahreszeit passende steht vorn.
+- **Vollständig** heißt: jeder Punkt des Checks ist angekreuzt. Das wird aus den Kreuzen abgeleitet und nicht extra gespeichert, es kann also nicht auseinanderlaufen.
+- **Prüfbericht** als PDF für den Kunden (`src/lib/pruefbericht-pdf.js`): Befunde mit Begründung, was in Ordnung ist, und der Hinweis, dass Ungenanntes nicht geprüft wurde.
+
 ## Stand 535 – Etiketten und QR-Code im Auto
 
 - **Etiketten** (`src/Etiketten.jsx`, Inhalte `src/lib/etiketten.js`, PDF `src/lib/etiketten-pdf.js`): Ölwechsel, Bremsflüssigkeit, Kühlmittel, Klimaservice, Getriebeöl, Zahnriemen, Inspektion, Batterie, Radschrauben, QR-Code, Schlüsselanhänger, freier Text. Erreichbar in Auftrag, Halle und Fahrzeughistorie. Was laut Positionen gemacht wurde, steht vorn.

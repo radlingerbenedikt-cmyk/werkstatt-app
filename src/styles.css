@@ -1581,3 +1581,4 @@ input[aria-invalid=true] { border-color: var(--err-text); }
 .wartung-liste { list-style: none; margin: 0; padding: 0; }
 .wartung-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 0; }
 .wartung-liste li + li { border-top: 1px solid var(--line); }
+.pruef-stand { margin: 10px 0 0; }

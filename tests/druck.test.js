@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { rechnungPdf } from '../src/lib/pdf.js'
+import { pruefberichtPdf } from '../src/lib/pruefbericht-pdf.js'
+import { PUNKTE } from '../src/lib/durchsicht.js'
 import { reifenEtiketten } from '../src/lib/etikett.js'
 import { speisekartePdf } from '../src/lib/speisekarte-pdf.js'
 import { leihvertragPdf } from '../src/lib/dokument-pdf.js'
@@ -40,6 +42,7 @@ const c=M.berechne(v,F,3,[{gebuehr:5,pauschale:0}],'2026-12-24')
 const faelle = {
  rechnung:()=>rechnungPdf(d), kva:()=>rechnungPdf({...d,typ:'angebot',fest:false,pos:pos.slice(0,3)}),
  klein:()=>rechnungPdf({...d,pos:pos.slice(1,3),gruppen:[{satz:19,basis:100,ust:19}],netto:100,brutto:119,FZ:{kennzeichen:'RO-A 1'},K:{anrede:'Herr',vorname:'Max',nachname:'Huber',strasse:'Weg 1',plz:'1',ort:'Ort',kundennr:'K-1'}}),
+ pruefbericht:()=>pruefberichtPdf({F,K,FZ,a:{auftragsnr:'AU-2026-00099',km_stand:234567},check:{geaendert_am:'2026-12-24T23:30:00Z',punkte:Object.fromEntries(Object.keys(PUNKTE).map((k,i)=>[k,{s:['ok','bald','jetzt'][i%3],notiz:i%2?'Stark verschlissen, beim nächsten Termin unbedingt gemeinsam mit den Scheiben erneuern':'',mm:PUNKTE[k].reifen?'2,5':undefined}]))}}),
  etikett:()=>reifenEtiketten({einlagerungsnr:'RE-2026-00123',lagerplatz:'Regal 12 / Fach 3',dimension:'205/55 R16 91H vorne, 225/50 R16 hinten',saison:'winter',mit_felge:true},{firma:F,kunde:K,fahrzeug:FZ}),
  speise:()=>speisekartePdf({firma:F,pakete:[{nr:1,name:'Ölwechsel mit Filter und Entsorgung sowie Fehlerspeicher auslesen und Serviceanzeige zurücksetzen',gruppe:'arbeit',aktiv:true},{nr:112,name:'Räderwechsel',gruppe:'arbeit',aktiv:true}],buehnen:[{id:'0f0e1d2c-0000-4000-8000-000000000001',nr:1,code:'B-1',name:'Hebebühne hinten links am Hof'}]}),
  mahnung:()=>M.mahnungPdf({m:{stufe:3,...c,erstellt_am:'2026-12-24'},v,K,F,text:M.mahnText(3,v,c,F),anrede:M.anredeBrief({nachname:'Doğan',anrede:'Herr'})}),

@@ -47,6 +47,23 @@ export const BEREICHE = [
   { key: 'unten', titel: 'Auf der Bühne', buehne: true, punkte: ['bremse_vorn', 'bremse_hinten', 'stossdaempfer', 'lenkung', 'manschette', 'auspuff', 'oelverlust', 'unterboden'] },
 ]
 
+const REIFEN = ['reifen_vl', 'reifen_vr', 'reifen_hl', 'reifen_hr'], LICHT = ['licht_vorn', 'licht_hinten'], BREMSE = ['bremse_vorn', 'bremse_hinten']
+const FAHRWERK = [...BREMSE, 'stossdaempfer', 'lenkung', 'manschette', 'auspuff', 'oelverlust', 'unterboden']
+/** Fertige Prüflisten: eine Auswahl aus den Punkten. monate = dann steht der Check vorn */
+export const CHECKS = [
+  { key: 'winter', name: 'Winter-Check', monate: [10, 11, 12, 1, 2], punkte: [...REIFEN, ...LICHT, 'scheibe', 'wischer_vorn', 'wischer_hinten', 'scheinwerfer', 'kuehlmittel', 'wischwasser', 'batterie', 'oel', ...BREMSE] },
+  { key: 'fruehjahr', name: 'Frühjahrs-Check', monate: [3, 4, 5], punkte: [...REIFEN, 'scheibe', 'wischer_vorn', 'wischer_hinten', 'karosserie', 'unterboden', 'klima', 'innenraumfilter', 'oel', 'kuehlmittel', 'wischwasser', ...BREMSE] },
+  { key: 'urlaub', name: 'Urlaubs-Check', monate: [6, 7, 8, 9], punkte: [...REIFEN, ...LICHT, 'scheibe', 'wischer_vorn', 'oel', 'kuehlmittel', 'bremsfluessigkeit', 'wischwasser', 'batterie', 'riemen', 'klima', 'verbandskasten', 'warndreieck', ...BREMSE] },
+  { key: 'hu', name: 'HU-Vorprüfung', punkte: ['scheibe', 'wischer_vorn', ...LICHT, 'scheinwerfer', ...REIFEN, 'karosserie', 'bremsfluessigkeit', 'verbandskasten', 'warndreieck', ...FAHRWERK] },
+  { key: 'gebraucht', name: 'Gebrauchtwagen-Check', punkte: BEREICHE.flatMap((b) => b.punkte) },
+]
+/** Was zur Jahreszeit passt, steht vorn */
+export const checksSortiert = (monat = new Date().getMonth() + 1) => [...CHECKS].sort((a, b) => !!b.monate?.includes(monat) - !!a.monate?.includes(monat))
+/** Bereiche mit nur den Punkten dieses Checks; ohne Check alle */
+export const bereicheFuer = (key) => { const c = CHECKS.find((x) => x.key === key); return c ? BEREICHE.map((b) => ({ ...b, punkte: b.punkte.filter((k) => c.punkte.includes(k)) })).filter((b) => b.punkte.length) : BEREICHE }
+/** Vollständig ist ein Check erst, wenn jeder einzelne Punkt angekreuzt ist */
+export const fertigeChecks = (punkte = {}) => CHECKS.filter((c) => c.punkte.every((k) => STUFEN[punkte[k]?.s]))
+
 /** Ohne Befund, einfach mit ankreuzen */
 export const EXTRAS = {
   raeder: { name: 'Räder wechseln', icon: 'raeder', arbeit: 'Räder wechseln', warum: 'Das Auto ist schon da, ein Termin weniger.' },
