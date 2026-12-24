@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, q } from './supabase'
 import Icon from './Icon'
 import { useFokus } from './useFokus'
+import { useZurueck } from './useZurueck'
 import { datum, eur } from './lib/format'
 import { mitLuecken } from './lib/ladefehler'
 
@@ -63,6 +64,7 @@ export default function Suche({ onClose }) {
   const [i, setI] = useState(0)
   const nr = useRef(0), box = useRef()
   useFokus(box)
+  useZurueck(onClose)
   useEffect(() => {
     const meine = ++nr.current
     if (sauber(t).length < 2) { setListe([]); setFehlt([]); return }

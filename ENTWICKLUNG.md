@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 523 – Zurück-Taste
+- Zurück (Android-Taste, Wischen am iPhone, Browser-Pfeil) verließ bei offenem Fenster die ganze Seite. Jetzt schließt es zuerst das oberste Fenster, genau wie ✕. Gilt für alle `Modal`, die Suche und das Menü „Mehr“.
+- `src/useZurueck.js` legt beim Öffnen einen Merker in den Verlauf. Beim Schließen wird bewusst kein `history.back()` ausgelöst, weil es einen Seitenwechsel nach dem Speichern rückgängig machen könnte. Neue Fenster ohne `Modal`: `useZurueck(schliessen, offen)` aufrufen.
+
 ## Stand 522 – Datum und Uhrzeit
 - Geprüft: Mitternacht, Monatsende, Schaltjahr, Kalenderwoche 53 und beide Zeitumstellungen (`tests/tagwechsel.test.js`). Die Datenbank rechnet seit 090 in deutscher Zeit.
 - Blieb ein Tablet über Nacht an, zeigten Plan und Startseite morgens noch gestern. `src/useTagWechsel.js` baut die reinen Übersichten nach Mitternacht neu auf, aber nur nach einer Minute Ruhe, ohne offenes Fenster und ohne getippten Text.

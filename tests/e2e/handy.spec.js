@@ -244,3 +244,35 @@ test('Handy mit großer Schrift: Schrift wächst mit, nichts ragt aus dem Bild o
     }
   }
 })
+
+test('Zurück-Taste schließt zuerst das offene Fenster und führt sonst wie gewohnt eine Seite zurück', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  const geh = (h) => page.evaluate((x) => { const a = document.createElement('a'); a.href = '#' + x; document.body.append(a); a.click(); a.remove() }, h)
+  const zurueck = () => page.evaluate(() => window.history.back()), fenster = page.getByRole('dialog')
+  await geh('/plan')
+  const neu = page.getByRole('button', { name: '+ Termin' })
+  // offen → Zurück schließt nur das Fenster
+  await neu.click(); await expect(fenster).toBeVisible()
+  await zurueck(); await expect(fenster).toHaveCount(0)
+  await expect(page).toHaveURL(/#\/plan$/); await expect(neu).toBeVisible()
+  // mehrmals mit ✕ geschlossen → ein einziges Zurück verlässt die Seite
+  for (let i = 0; i < 3; i++) { await neu.click(); await fenster.getByRole('button', { name: 'Schließen' }).click(); await expect(fenster).toHaveCount(0) }
+  await zurueck(); await expect(page).toHaveURL(/#\/$/)
+  // Adresse von Hand geändert, nachdem ein Fenster offen war: neue Seite bleibt stehen
+  const tippe = (h) => page.evaluate((x) => { location.hash = '#' + x }, h)
+  await tippe('/plan'); await neu.click(); await fenster.getByRole('button', { name: 'Schließen' }).click(); await expect(fenster).toHaveCount(0)
+  await tippe('/kunden'); await page.waitForTimeout(400); await expect(page).toHaveURL(/#\/kunden$/)
+  await geh('/')
+  // Menü „Mehr“ → andere Seite → Zurück zur vorigen, ohne dass das Menü wieder aufgeht
+  await page.locator('.mobil-leiste button').last().click(); await expect(fenster).toBeVisible()
+  await fenster.getByRole('link', { name: 'Tickets' }).click()
+  await expect(page).toHaveURL(/#\/tickets$/); await expect(fenster).toHaveCount(0)
+  // Ticket öffnen und mit ✕ schließen: Zurück öffnet es nicht noch einmal
+  await geh('/tickets?neu=1'); await expect(fenster).toBeVisible()
+  await fenster.getByRole('button', { name: 'Schließen' }).click(); await expect(fenster).toHaveCount(0)
+  await zurueck(); await page.waitForTimeout(400)
+  await expect(fenster).toHaveCount(0); await expect(page).toHaveURL(/#\/tickets$/)
+  await zurueck(); await expect(page).toHaveURL(/#\/$/); await expect(fenster).toHaveCount(0)
+})

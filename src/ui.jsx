@@ -1,6 +1,7 @@
 import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useFokus } from './useFokus'
+import { useZurueck } from './useZurueck'
 import { tippSperre } from './lib/doppelt'
 
 /* ---------- Daten laden ---------- */
@@ -363,6 +364,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
 export function Modal({ title, onClose, children, footer, wide }) {
   const grund = useRef(), box = useRef()
   useFokus(box)
+  useZurueck(onClose)
   useEffect(() => {
     // Liegen zwei Dialoge übereinander, schließt Esc nur den obersten
     const h = (e) => {

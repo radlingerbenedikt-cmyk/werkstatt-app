@@ -13,6 +13,7 @@ import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from
 import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
 import { useFokus } from './useFokus'
+import { useZurueck } from './useZurueck'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
 import Absturz from './Absturz'
@@ -233,6 +234,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
   const [offen, setOffen] = useState(false)
   const [navSuche, setNavSuche] = useState(''), mehr = useRef()
   useFokus(mehr, offen)
+  useZurueck(() => setOffen(false), offen)
   useEffect(() => { setOffen(false); setNavSuche('') }, [loc.pathname])
   useEffect(() => {
     if (!offen) return
