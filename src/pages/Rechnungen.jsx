@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import PdfViewer from '../PdfViewer'
 import AblaufLeiste from '../AblaufLeiste'
 import MailModal from '../MailVersand'
@@ -157,6 +158,7 @@ export function RechnungDetail() {
   const nav = useNavigate()
   const { firma } = useFirma()
   const [run, busy] = useAction()
+  const aendern = useAendern()
   const [zahlung, setZahlung] = useState(false)
   const [vorschau, setVorschau] = useState(null)
   const [xmlText, setXmlText] = useState(null)
@@ -188,8 +190,9 @@ export function RechnungDetail() {
   const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
 
   const feld = (k, v) => run(async () => {
-    await q(supabase.from('rechnung').update({ [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }).eq('id', id))
+    const gut = await aendern('rechnung', { [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }, undefined, r)
     state.reload()
+    return !!gut
   })
 
   const plausi = fest ? [] : pruefeRechnung({ pos, auftragPos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })

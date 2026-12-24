@@ -1041,3 +1041,48 @@ test('E14 Zweimal schnell getippt legt nichts doppelt an, auch bei langsamem Net
   expect((await s.sql("select count(*)::int n from ticket where titel = 'Doppelt getippt'"))[0].n).toBe(1)
   await g.k.close()
 })
+
+test('E15 Zwei Geräte gleichzeitig: niemand überschreibt den anderen still', async ({ browser }) => {
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const firma = async () => (await s.sql('select datenschutz_kontakt k, datenschutz_url u from firma where id = 1'))[0]
+  const vorher = await firma(), frage = p.getByRole('dialog', { name: 'Gleichzeitig geändert' })
+
+  // Firmendaten: anderes Feld → beides bleibt, gleiches Feld → Rückfrage
+  await gehe(p, '/datenschutz?r=angaben')
+  const karte = p.locator('.card', { hasText: 'Datenschutzhinweis für Kunden' }), kontakt = karte.getByLabel('Kontakt für Datenschutz')
+  await expect(kontakt).toBeVisible()
+  await s.sql("update firma set datenschutz_url = 'https://anderes-geraet.example' where id = 1")
+  await kontakt.fill('Büro'); await knopf(karte, 'Speichern').click()
+  await expect.poll(async () => (await firma()).k).toBe('Büro')
+  expect((await firma()).u).toBe('https://anderes-geraet.example')
+  await p.waitForTimeout(700)
+  await s.sql("update firma set datenschutz_kontakt = 'Vom Tablet' where id = 1")
+  await kontakt.fill('Vom Handy'); await knopf(karte, 'Speichern').click()
+  await expect(frage).toContainText('Vom Tablet')
+  await knopf(frage, 'Abbrechen').click()
+  expect((await firma()).k).toBe('Vom Tablet')
+  await knopf(karte, 'Speichern').click(); await knopf(frage, 'Meine speichern').click()
+  await expect.poll(async () => (await firma()).k).toBe('Vom Handy')
+  await s.sql(`update firma set datenschutz_kontakt = ${vorher.k ? `'${vorher.k}'` : 'null'}, datenschutz_url = ${vorher.u ? `'${vorher.u}'` : 'null'} where id = 1`)
+
+  // Paket: Positionen werden im Ganzen ersetzt
+  const [{ id: P }] = await s.sql("insert into paket (name, gruppe) values ('Gleichzeitig-Paket', 'arbeit') returning id")
+  await s.sql(`insert into paket_position (paket_id, pos, bezeichnung, menge, einheit, einzelpreis_netto) values ('${P}', 1, 'Alt', 1, 'Stk', 10)`)
+  await gehe(p, '/pakete'); await p.getByText('Gleichzeitig-Paket').first().click()
+  await expect(p.getByRole('dialog', { name: /Gleichzeitig-Paket/ })).toBeVisible()
+  await s.sql(`insert into paket_position (paket_id, pos, bezeichnung, menge, einheit, einzelpreis_netto) values ('${P}', 2, 'Vom Tablet ergänzt', 1, 'Stk', 20)`)
+  await knopf(p.getByRole('dialog', { name: /Gleichzeitig-Paket/ }), 'Speichern').click()
+  await expect(frage).toBeVisible(); await knopf(frage, 'Abbrechen').click()
+  expect((await s.sql(`select count(*)::int n from paket_position where paket_id = '${P}'`))[0].n).toBe(2)
+
+  // Bestellung: anderes Gerät war schneller
+  const [{ id: L }] = await s.sql("insert into lieferant (name) values ('Gleichzeitig GmbH') returning id")
+  const [{ id: B }] = await s.sql(`insert into bestellung (lieferant_id) values ('${L}') returning id`)
+  await gehe(p, `/bestellungen/${B}`); await expect(p.getByRole('button', { name: /bestellt/i }).first()).toBeVisible()
+  await s.sql(`update bestellung set status = 'storniert' where id = '${B}'`)
+  await p.getByRole('button', { name: /bestellt/i }).first().click()
+  await expect(p.getByText('Ein anderes Gerät war schneller')).toBeVisible()
+  expect((await s.sql(`select status from bestellung where id = '${B}'`))[0].status).toBe('storniert')
+  await g.k.close()
+})

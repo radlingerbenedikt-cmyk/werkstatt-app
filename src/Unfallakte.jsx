@@ -85,10 +85,13 @@ function DokumentModal({ neu, auftrag, onClose, onSaved }) {
   const [name, setName] = useState(auftrag.kunde?.anzeigename || '')
   const [sig, setSig] = useState(null)
   const [run, busy] = useAction()
+  const aendern = useAendern(alt)
   const speichern = (mit) => run(async () => {
     if (mit && (!sig || !name.trim())) throw new Error('Name und Unterschrift fehlen')
     const z = { text, ...(mit ? { unterschrift: sig, unterschrift_name: name.trim(), unterschrieben_am: new Date().toISOString() } : {}) }
-    await q(alt ? supabase.from('dokument').update(z).eq('id', alt.id) : supabase.from('dokument').insert({ ...z, auftrag_id: auftrag.id, vorlage_id: v.id, titel: v.titel })); onSaved()
+    if (alt) { if (!(await aendern('dokument', z))) return false }
+    else await q(supabase.from('dokument').insert({ ...z, auftrag_id: auftrag.id, vorlage_id: v.id, titel: v.titel }))
+    onSaved()
   }, mit ? 'Unterschrieben und gespeichert' : 'Dokument gespeichert')
   return <Modal title={v.titel} onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant={v.unterschrift ? 'default' : 'primary'} onClick={() => speichern(false)} disabled={busy}>{v.unterschrift ? 'Ohne Unterschrift speichern' : 'Speichern'}</Btn>{v.unterschrift && <Btn variant="primary" onClick={() => speichern(true)} disabled={busy || !sig}>Unterschreiben</Btn>}</>}>
     {!v.geprueft_am && <div className="hinweis">Diese Vorlage ist ein ungeprüfter Entwurf. Bitte rechtlich prüfen lassen und unter „Dokumente → Vorlagen“ freigeben.</div>}

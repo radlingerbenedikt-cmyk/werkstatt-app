@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Zwei Geräte gleichzeitig: Wer eine veraltete Ansicht speichert, überschreibt nichts still (alle Formulare durchsehen)
 - [ ] Planungsrechner: Ergebnisse mit von Hand nachgerechneten Beispielen vergleichen
 
 ## Für den Morgen (braucht dein Ja)
@@ -64,3 +63,4 @@
 | `stand-521` | Reparatur: Handy-Ansicht passt auch bei breiter Geräteschrift (518 war auf GitHub rot) |
 | `stand-522` | Tablet über Nacht: morgens steht der richtige Tag da; HU erst am Folgetag überfällig |
 | `stand-523` | Zurück-Taste schließt zuerst das offene Fenster |
+| `stand-524` | Zwei Geräte gleichzeitig: Rückfrage statt stillem Überschreiben, in allen Formularen |

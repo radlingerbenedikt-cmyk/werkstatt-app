@@ -40,7 +40,7 @@ test('Werte im Text lesbar und begrenzt', () => {
   assert.ok(t.length < 400); assert.match(t, /bei dir leer/); assert.match(t, /1\.12\.2026/); assert.match(t, /„1,5“, bei dir „19, 7“/)
 })
 test('Formulare für bestehende Datensätze gehen über useAendern und brechen bei Nein ab', () => {
-  for (const [d, n] of [['pages/Kunden.jsx', 2], ['pages/Artikel.jsx', 1], ['pages/Lieferanten.jsx', 1], ['pages/Leihwagen.jsx', 1], ['pages/Reifenhotel.jsx', 1], ['pages/Tickets.jsx', 1], ['pages/Einstellungen.jsx', 1], ['Unfallakte.jsx', 1]]) {
+  for (const [d, n] of [['pages/Kunden.jsx', 2], ['pages/Artikel.jsx', 1], ['pages/Lieferanten.jsx', 1], ['pages/Leihwagen.jsx', 1], ['pages/Reifenhotel.jsx', 1], ['pages/Tickets.jsx', 1], ['pages/Einstellungen.jsx', 1], ['Unfallakte.jsx', 2], ['pages/Dokumente.jsx', 1], ['pages/Datenschutz.jsx', 2], ['Widerrufe.jsx', 1], ['pages/AktionKalkulation.jsx', 1], ['pages/Plan.jsx', 1]]) {
     const s = fs.readFileSync(new URL(`../src/${d}`, import.meta.url), 'utf8')
     assert.equal((s.match(/await aendern\('/g) || []).length, n, d)
     assert.ok((s.match(/if \(!r\) return false|await aendern\([^\n]*return false/g) || []).length >= n, `${d}: Abbruch`)

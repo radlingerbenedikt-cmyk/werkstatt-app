@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Table, useAction, useLoad, useForm, In, Txt } from '../ui'
+import { useAendern } from '../useAendern'
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { PLATZHALTER } from '../lib/dokumente'
 
@@ -21,10 +22,12 @@ export function Vorlagen({ bereich }) {
 function VorlageForm({ v, onClose, onSaved }) {
   const [f, set] = useForm({ titel: v.titel, text: v.text, geprueft: !!v.geprueft_am })
   const [run, busy] = useAction()
+  const aendern = useAendern(v)
   const geaendert = f.text !== v.text || f.titel !== v.titel
   const speichern = () => run(async () => {
     if (!f.titel.trim() || !f.text.trim()) throw new Error('Titel und Text dürfen nicht leer sein')
-    await q(supabase.from('dokument_vorlage').update({ titel: f.titel.trim(), text: f.text, geprueft_am: f.geprueft ? (v.geprueft_am && !geaendert ? v.geprueft_am : isoDatum()) : null }).eq('id', v.id)); onSaved()
+    if (!(await aendern('dokument_vorlage', { titel: f.titel.trim(), text: f.text, geprueft_am: f.geprueft ? (v.geprueft_am && !geaendert ? v.geprueft_am : isoDatum()) : null }))) return false
+    onSaved()
   }, 'Vorlage gespeichert')
   return <Modal title={v.titel} onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
     <div className="form"><In f={f} set={set} k="titel" label="Titel" wide /><Txt f={f} set={set} k="text" label="Text (Zeilen mit ## sind Überschriften)" rows={18} />

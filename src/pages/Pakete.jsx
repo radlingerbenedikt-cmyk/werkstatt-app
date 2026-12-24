@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, SearchSelect, Table, useAction, useDialog, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { eur, num } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ZusatzpreiseKarte } from '../Durchsicht'
@@ -72,6 +73,7 @@ function PaketForm({ paket, alle, onClose, onSaved }) {
   const [sk, setSk] = useState(0)
   const upd = (i, w) => setPos((p) => p.map((x, j) => (j === i ? { ...x, ...w } : x)))
   const zahl = zahlLesen
+  const aendern = useAendern(paket)
   const [da, setDa] = useState(paket)   // nach einem Abbruch schon angelegt: beim zweiten Versuch weiterschreiben
 
   const speichern = () => run(async () => {
@@ -83,7 +85,13 @@ function PaketForm({ paket, alle, onClose, onSaved }) {
     if (doppelt) throw new Error(`Nummer ${nr} gehört schon zu „${doppelt.name}“`)
     const mengen = pos.map((x) => zahl(x.menge)), preise = pos.map((x) => zahl(x.einzelpreis_netto))   // vor dem Speichern prüfen
     const daten = { name: k.name.trim(), beschreibung: k.beschreibung.trim() || null, festpreis_netto: zahl(k.festpreis), aktiv: k.aktiv, nr, gruppe: k.gruppe }
-    const p = da ? await q(supabase.from('paket').update(daten).eq('id', da.id).select().single()) : await q(supabase.from('paket').insert(daten).select().single())
+    if (da && da === paket) {   // Positionen werden im Ganzen ersetzt: vorher sehen, ob jemand anderes dran war
+      const stand = (l) => JSON.stringify(l.map((x) => [x.id, x.bezeichnung, Number(x.menge), x.einzelpreis_netto == null ? null : Number(x.einzelpreis_netto)]).sort())
+      const dort = await q(supabase.from('paket_position').select('id, bezeichnung, menge, einzelpreis_netto').eq('paket_id', da.id))
+      if (stand(dort) !== stand(paket.paket_position || []) && !(await dialog.confirm('Inzwischen hat jemand anderes die Positionen dieses Pakets geändert. Mit deinen überschreiben?', { ok: 'Meine speichern', title: 'Gleichzeitig geändert' }))) return false
+    }
+    const p = da ? await aendern('paket', daten) : await q(supabase.from('paket').insert(daten).select().single())
+    if (!p) return false
     setDa(p)
     // Erst die neuen anlegen, dann die alten löschen: Bricht das Netz dazwischen ab, ist das Paket nicht leer
     const alte = da ? (await q(supabase.from('paket_position').select('id').eq('paket_id', p.id))).map((x) => x.id) : []

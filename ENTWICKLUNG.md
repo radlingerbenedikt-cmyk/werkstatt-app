@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 524 – Zwei Geräte gleichzeitig
+- `useAendern` (nur geänderte Felder, Rückfrage bei Streit) gilt jetzt auch für Pakete, Dokumentvorlagen, Unfalldokumente, DATEV, Termin-Einstellungen, Leistungen und Bühnen, Aktionstage und deren Kalkulation, Datenschutz-Vorgänge und -Angaben, Impressum/Widerruf sowie Einzelfelder in Rechnungsentwurf, Wareneingang und Positionen.
+- Firmendaten werden beim Start geladen: Ein Gerät, das seit gestern offen war, schrieb vorher seine alten Werte mit zurück.
+- Paketpositionen werden im Ganzen ersetzt, deshalb eigener Vergleich davor. Bestellungen wechseln den Status nur vom angezeigten Stand aus.
+- Ohne Rückfrage bleibt es bei Schaltern und beim Verschieben (Termin, Bühne, Ticket): Es gilt, was zuletzt kam.
+
 ## Stand 523 – Zurück-Taste
 - Zurück (Android-Taste, Wischen am iPhone, Browser-Pfeil) verließ bei offenem Fenster die ganze Seite. Jetzt schließt es zuerst das oberste Fenster, genau wie ✕. Gilt für alle `Modal`, die Suche und das Menü „Mehr“.
 - `src/useZurueck.js` legt beim Öffnen einen Merker in den Verlauf. Beim Schließen wird bewusst kein `history.back()` ausgelöst, weil es einen Seitenwechsel nach dem Speichern rückgängig machen könnte. Neue Fenster ohne `Modal`: `useZurueck(schliessen, offen)` aufrufen.

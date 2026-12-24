@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Field, Btn, useAction, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { supabase, q, rpc } from '../supabase'
 import { eur } from '../lib/format'
 import { darf } from '../lib/rechte'
@@ -12,10 +13,11 @@ export default function AktionKalkulation({ ak, firma }) {
   const basis = { ...f, minuten: mins(ak.bis)-mins(ak.von), raster: ak.raster_min, plaetze: ak.plaetze_je_slot, ust: firma?.kleinunternehmer ? 0 : firma?.standard_ust }
   const k = aktionKalkulation(basis)
   const [run,busy] = useAction()
+  const aendern = useAendern(ak)
   const ist = useLoad(() => rpc('aktion_ist', { p_aktion: ak.id }), [ak.id])
   const speichern = () => run(async () => {
     if (!k || !Number.isInteger(Number(f.arbeit))) throw new Error('Bitte gültige ganze Bearbeitungsminuten eingeben.')
-    await q(supabase.from('aktionstag').update(Object.fromEntries(Object.entries(f).map(([key,v])=>['plan_'+key,Number(v)]))).eq('id',ak.id).select('id').single())
+    if (!(await aendern('aktionstag', Object.fromEntries(Object.entries(f).map(([key,v])=>['plan_'+key,Number(v)]))))) return false
   }, 'Planung gespeichert')
   return <details className="aktion-kalk"><summary>Wirtschaftlichkeit planen</summary>
     <p className="muted">Nur Planung, keine Rechnungsdaten. Buchungen enthalten auch offene Anfragen. Materialkosten ohne abzugsfähige Vorsteuer; Tageskosten einschließlich gewünschtem Unternehmerlohn eingeben.</p>

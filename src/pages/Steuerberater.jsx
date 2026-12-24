@@ -3,6 +3,7 @@ import JSZip from 'jszip'
 import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Page, Stat, Table, useAction, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { datum, datumZeit, download, eur, isoDatum } from '../lib/format'
 import { falls } from '../lib/ladefehler'
 import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, eingangsGruppen, konten, pruefeDatei } from '../lib/datev'
@@ -196,6 +197,7 @@ function DatevEinstellungen({ firma, reloadFirma }) {
     datev_konten: firma.datev_konten || {},
   })
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const aendern = useAendern(firma)
   const std = STANDARDKONTEN[f.datev_kontenrahmen]
   const kontenAktuell = { ...std, ...f.datev_konten }
   const kontoFelder = [...new Set([...Object.keys(std), 'altteil', ...ustSaetze(firma).map((s) => `erloes${s}`)])]
@@ -203,7 +205,7 @@ function DatevEinstellungen({ firma, reloadFirma }) {
   const speichern = () => run(async () => {
     const abweichend = {}
     for (const [k, val] of Object.entries(f.datev_konten)) if (val !== '' && Number(val) !== std[k]) abweichend[k] = Number(val)
-    await q(supabase.from('firma').update({
+    if (!(await aendern('firma', {
       datev_beraternummer: f.datev_beraternummer === '' ? null : Number(f.datev_beraternummer),
       datev_mandantennummer: f.datev_mandantennummer === '' ? null : Number(f.datev_mandantennummer),
       datev_kontenrahmen: f.datev_kontenrahmen,
@@ -211,7 +213,7 @@ function DatevEinstellungen({ firma, reloadFirma }) {
       datev_wj_beginn_monat: Number(f.datev_wj_beginn_monat),
       datev_debitoren: f.datev_debitoren,
       datev_konten: abweichend,
-    }).eq('id', 1))
+    }))) return false
     await reloadFirma()
   }, 'DATEV-Einstellungen gespeichert')
 

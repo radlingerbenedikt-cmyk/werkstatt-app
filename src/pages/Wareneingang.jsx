@@ -14,6 +14,7 @@ import { useFirma } from '../App'
 import ERechnungImport from '../ERechnungImport'
 import { leseERechnungDatei, parseERechnung } from '../lib/erechnung-import'
 import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { clean, datum, eur, isoDatum, num, pick, sha256Hex } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
 import { ArtikelForm } from './Artikel'
@@ -89,6 +90,7 @@ export function WareneingangDetail() {
   const nav = useNavigate()
   const dialog = useDialog()
   const [run, busy] = useAction()
+  const aendern = useAendern()
   const [neuArtikel, setNeuArtikel] = useState(null)
   const [scan, setScan] = useState(false)
   const [postPdf, setPostPdf] = useState(null)
@@ -128,8 +130,9 @@ export function WareneingangDetail() {
   const naechstePos = () => (pos.length ? Math.max(...pos.map((p) => p.pos)) + 1 : 1)
 
   const kopfSpeichern = (feld, wert) => run(async () => {
-    await q(supabase.from('wareneingang').update({ [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }).eq('id', id))
+    const gut = await aendern('wareneingang', { [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }, undefined, w)
     state.reload()
+    return !!gut
   })
 
   const artikelHinzu = (a) => run(async () => {
@@ -149,8 +152,9 @@ export function WareneingangDetail() {
 
   const posAendern = (p, feld, wert) => run(async () => {
     const v = zahlLesen(wert) ?? 0
-    await q(supabase.from('wareneingang_position').update({ [feld]: v }).eq('id', p.id))
+    const gut = await aendern('wareneingang_position', { [feld]: v }, undefined, p)
     state.reload()
+    return !!gut
   })
 
   const posLoeschen = (p) => run(async () => {

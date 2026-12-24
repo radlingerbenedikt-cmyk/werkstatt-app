@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Txt, useAction, useForm, useLoad } from './ui'
+import { useAendern } from './useAendern'
 import { datum, datumZeit, eur } from './lib/format'
 import { mailSenden } from './MailVersand'
 import { alsText, belehrung, impressumFehlt, mailAuftrag, mailWiderruf } from '../supabase/functions/_shared/recht.js'
@@ -66,7 +67,7 @@ export function ImpressumEinstellungen() {
   const { firma, reloadFirma } = useFirma()
   const [run, busy] = useAction()
   const [f, set] = useForm({ ...firma, kunden_url: firma?.kunden_url || `${window.location.origin}${window.location.pathname}`, widerruf_online: !!firma?.widerruf_online })
-  const [geprueft, setGeprueft] = useState(false)
+  const [geprueft, setGeprueft] = useState(false), aendern = useAendern(firma)
   if (firma && !('widerruf_online' in firma)) return <Card title="Impressum und Widerruf"><p className="muted" style={{ margin: 0 }}>Dafür fehlt Migration 068 in der Datenbank.</p></Card>
   const fehlt = impressumFehlt({ ...firma, schlichtung: f.schlichtung, schlichtung_stelle: f.schlichtung_stelle })
   const einschalten = f.widerruf_online && !firma?.widerruf_online
@@ -75,7 +76,8 @@ export function ImpressumEinstellungen() {
     if (url && !/^https?:\/\/\S+$/.test(url)) throw new Error('Die Adresse der App muss mit https:// beginnen.')
     if (f.widerruf_online && !url) throw new Error('Für den Widerruf wird die Adresse der App gebraucht.')
     const werte = Object.fromEntries(KEYS.map((k) => [k, String(f[k] ?? '').trim() || null]))
-    await q(supabase.from('firma').update({ ...werte, widerruf_online: f.widerruf_online }).eq('id', 1)); await reloadFirma()
+    if (!(await aendern('firma', { ...werte, widerruf_online: f.widerruf_online }))) return false
+    await reloadFirma()
   }, 'Gespeichert')
   return (
     <Card title="Impressum und Widerruf" actions={<Btn variant="primary" className="small" disabled={busy || (einschalten && !geprueft)} onClick={speichern}>Speichern</Btn>}>

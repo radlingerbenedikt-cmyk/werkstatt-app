@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
@@ -488,12 +489,13 @@ function Aktionstage() {
     })
   })
 
+  const aendern = useAendern()
   const speichern = () => run(async () => {
     const f = form
     if (!f.titel || !f.datum || !f.leistung) throw new Error('Titel, Datum und Leistung ausfüllen')
     const row = { titel: f.titel, datum: f.datum, von: f.von, bis: f.bis, raster_min: Number(f.raster_min), plaetze_je_slot: Number(f.plaetze_je_slot),
       leistung: f.leistung, festpreis_brutto: zahlLesen(f.festpreis_brutto), beschreibung: f.beschreibung || null, oeffentlich: !!f.oeffentlich }
-    if (f.id) await q(supabase.from('aktionstag').update(row).eq('id', f.id))
+    if (f.id) { if (!(await aendern('aktionstag', row, undefined, state.data.find((x) => x.id === f.id)))) return false }
     else await q(supabase.from('aktionstag').insert(row))
     setForm(null); state.reload()
   }, 'Aktionstag gespeichert')
@@ -571,6 +573,7 @@ function naechsterFreitag() { const d = tagStart(new Date()); return plusTage(d,
    ===================================================================== */
 function BuchungEinrichten() {
   const { firma, reloadFirma: reload } = useFirma()
+  const firmaAendern = useAendern(firma), aendern = useAendern()
   const [run, busy] = useAction()
   const dialog = useDialog()
   const [f, setF] = useState(() => ({ termin_online: firma?.termin_online ?? true, termin_zeiten: firma?.termin_zeiten || {}, termin_raster: firma?.termin_raster || 30, termin_vorlauf_std: firma?.termin_vorlauf_std ?? 12, termin_tage: firma?.termin_tage || 28, termin_hinweis: firma?.termin_hinweis || '' }))
@@ -585,7 +588,7 @@ function BuchungEinrichten() {
     return { leistungen, buehnen, ruhe }
   })
   const speichern = () => run(async () => {
-    await q(supabase.from('firma').update({ ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: Number(f.termin_vorlauf_std), termin_tage: Number(f.termin_tage), termin_hinweis: f.termin_hinweis || null }).eq('id', firma.id))
+    if (!(await firmaAendern('firma', { ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: Number(f.termin_vorlauf_std), termin_tage: Number(f.termin_tage), termin_hinweis: f.termin_hinweis || null }))) return false
     reload()
   }, 'Gespeichert')
   const zeit = (tag, i, v) => setF((x) => { const z = { ...x.termin_zeiten }; z[tag] = [...(z[tag] || ['07:30', '17:00'])]; z[tag][i] = v; return { ...x, termin_zeiten: z } })
@@ -593,7 +596,7 @@ function BuchungEinrichten() {
 
   const zeileSpeichern = (tabelle, row, felder) => run(async () => {
     const upd = Object.fromEntries(felder.map((k) => [k, row[k]]))
-    if (row.id) await q(supabase.from(tabelle).update(upd).eq('id', row.id))
+    if (row.id) { if (!(await aendern(tabelle, upd, undefined, [...daten.data.leistungen, ...daten.data.buehnen].find((x) => x.id === row.id)))) { daten.reload(); return false } }
     else await q(supabase.from(tabelle).insert(upd))
     daten.reload()
   }, 'Gespeichert')

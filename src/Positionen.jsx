@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Btn, Card, SearchSelect, Table, useAction } from './ui'
+import { useAendern } from './useAendern'
 import { eur, num } from './lib/format'
 import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
 import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen, UST_ARTEN, ustSaetze } from './lib/steuer'
@@ -53,6 +54,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     onChange()
   })
 
+  const sicher = useAendern()
   const aendern = (p, feld, wert) => run(async () => {
     let v = wert
     if (feld === 'ek_netto') {
@@ -62,8 +64,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       v = zahlLesen(wert) ?? 0
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
     }
-    await q(supabase.from(table).update({ [feld]: v }).eq('id', p.id))
+    const gut = await sicher(table, { [feld]: v }, undefined, p)
     onChange()
+    return !!gut
   })
 
   const altteil = (p, wert) => run(async () => {

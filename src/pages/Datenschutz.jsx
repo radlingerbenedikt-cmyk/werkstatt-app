@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode, devJwt } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { useAendern } from '../useAendern'
 import { ImpressumEinstellungen, Widerrufe } from '../Widerrufe'
 import { ausLokal, datum, datumZeit, download, lokalInput } from '../lib/format'
 import { DIENSTLEISTER, FRIST_TEXT, MASSNAHMEN, VERZEICHNIS, VORGANG, monateText, restzeit } from '../lib/datenschutz'
@@ -38,11 +39,12 @@ function Vorgaenge() {
   const [run, busy] = useAction()
   const [offen, setOffen] = useState(null)
   const state = useLoad(() => q(supabase.from('datenschutz_vorgang').select('*, kunde(anzeigename)').order('status', { ascending: false }).order('frist').limit(300)))
+  const aendern = useAendern()
   const neu = (art) => setOffen({ art, betreff: '', notiz: '', eingang: lokalInput(new Date()), ergebnis: '' })
   const speichern = (erledigt) => run(async () => {
     const o = offen
     const werte = { betreff: o.betreff.trim(), notiz: o.notiz || null, eingang_am: new Date(ausLokal(o.eingang)).toISOString() }
-    if (o.id) await q(supabase.from('datenschutz_vorgang').update({ ...werte, ergebnis: o.ergebnis || null, status: erledigt ? 'erledigt' : 'offen' }).eq('id', o.id))
+    if (o.id) { if (!(await aendern('datenschutz_vorgang', { ...werte, ergebnis: o.ergebnis || null, status: erledigt ? 'erledigt' : 'offen' }, undefined, state.data.find((x) => x.id === o.id)))) return false }
     else await q(supabase.from('datenschutz_vorgang').insert({ ...werte, art: o.art }))
     setOffen(null); state.reload()
   }, erledigt ? 'Vorgang abgeschlossen' : 'Gespeichert')
@@ -135,11 +137,13 @@ function Angaben() {
   const [run, busy] = useAction()
   const [f, setF] = useState({ datenschutz_kontakt: firma?.datenschutz_kontakt || '', datenschutz_aufsicht: firma?.datenschutz_aufsicht || '', datenschutz_url: firma?.datenschutz_url || '' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const aendern = useAendern(firma)
   return (
     <Card title="Datenschutzhinweis für Kunden" actions={<Btn variant="primary" className="small" disabled={busy} onClick={() => run(async () => {
       const url = f.datenschutz_url.trim()
       if (url && !/^https:\/\/\S+$/.test(url)) throw new Error('Die Adresse muss mit https:// beginnen.')
-      await q(supabase.from('firma').update({ datenschutz_kontakt: f.datenschutz_kontakt.trim() || null, datenschutz_aufsicht: f.datenschutz_aufsicht.trim() || null, datenschutz_url: url || null }).eq('id', 1)); await reloadFirma()
+      if (!(await aendern('firma', { datenschutz_kontakt: f.datenschutz_kontakt.trim() || null, datenschutz_aufsicht: f.datenschutz_aufsicht.trim() || null, datenschutz_url: url || null }))) return false
+      await reloadFirma()
     }, 'Gespeichert')}>Speichern</Btn>}>
       <p className="muted" style={{ marginTop: 0 }}>Er ist bei Online-Termin, Kundenportal und Freigabe verlinkt und übernimmt deine Firmendaten und Löschfristen. <a href="#/datenschutz-hinweis" target="_blank" rel="noreferrer noopener">Hinweis ansehen</a></p>
       <div className="form">
