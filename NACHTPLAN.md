@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Listen, die still bei 50 aufhören (Kundenbindung, Datenübernahme-Hinweise): sagen, wie viele es insgesamt sind, und den Rest zeigen
 - [ ] Ältere Einträge erreichbar machen, wo die Abfrage bei 50 bis 100 endet (Mahnungen, Bestellungen, erledigte Tickets)
 - [ ] Pakete am Handy (8.150 px) und Artikel am Handy (7.860 px): kompakter
 - [ ] Alle Seiten am Handy noch einmal durchmessen: zu kleine Tippflächen und Ankreuzfelder suchen
@@ -47,3 +46,4 @@
 | `stand-502` | Nachkalkulation und Steuerberater am Handy kompakt |
 | `stand-503` | Check-in, Leihwagen und Cockpit laden schneller |
 | `stand-504` | Übersicht: kurze Listen, die sagen, wie viel noch kommt |
+| `stand-505` | Keine Liste hört mehr still bei 50 auf |

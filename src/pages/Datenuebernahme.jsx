@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
-import { Badge, Btn, Card, Page, Stat, Table, useAction, useDialog } from '../ui'
+import { Badge, Btn, Card, Page, Stat, Stueckweise, Table, useAction, useDialog } from '../ui'
 import { FELDER, autoZuordnung, kundenSchluessel, leseTabelle, teileName, wandleZeile } from '../lib/datenuebernahme'
 import { importTreffer } from '../lib/fahrzeugtreffer'
 import { bestandsDifferenz, blockweise } from '../lib/bloecke'
@@ -250,13 +250,13 @@ function Pruefung({ p, art, modus, setModus, onImport, busy, fortschritt }) {
       {p.fehler.length > 0 && (
         <details open={p.fehler.length < 6} style={{ marginBottom: 10 }}>
           <summary style={{ cursor: 'pointer', color: 'var(--rot)' }}>{p.fehler.length} Zeilen mit Fehlern</summary>
-          <ul>{p.fehler.slice(0, 50).map((z) => <li key={z.nr}>Zeile {z.nr}: {z.fehler.join(', ')}</li>)}</ul>
+          <Stueckweise liste={p.fehler} erste={50} als="ul">{(z) => <li key={z.nr}>Zeile {z.nr}: {z.fehler.join(', ')}</li>}</Stueckweise>
         </details>
       )}
       {p.hinweise.length > 0 && (
         <details style={{ marginBottom: 10 }}>
           <summary style={{ cursor: 'pointer' }}>{p.hinweise.length} Hinweise (Daten werden trotzdem übernommen)</summary>
-          <ul>{p.hinweise.slice(0, 50).map((z) => <li key={z.nr}>Zeile {z.nr}: {z.hinweise.join(', ')}</li>)}</ul>
+          <Stueckweise liste={p.hinweise} erste={50} als="ul">{(z) => <li key={z.nr}>Zeile {z.nr}: {z.hinweise.join(', ')}</li>}</Stueckweise>
         </details>
       )}
 

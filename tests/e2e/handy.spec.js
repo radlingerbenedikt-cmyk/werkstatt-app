@@ -121,3 +121,23 @@ test('Übersicht: Listen kurz, aber jede sagt, wie viel noch kommt', async ({ pa
   }
   expect(new URL(page.url()).hash).toMatch(/^(#\/)?$/)   // Knopf öffnet keine Rechnung
 })
+
+test('Aktion an Kunden: auch Treffer nach den ersten 50 sind wählbar', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.evaluate(() => { location.hash = '#/kundenbindung' })
+  await page.locator('.tabs, .chips, .page').getByRole('button', { name: /Aktion/ }).first().click()
+  await page.getByLabel('Einwilligung in Werbung').selectOption('egal')
+  await page.getByLabel('Letzter Besuch älter als').selectOption('0')
+  const karte = page.locator('.card', { hasText: 'Aktion an ausgewählte Kunden' }), zeilen = karte.locator('tbody tr')
+  await expect(zeilen).toHaveCount(50)
+  await zeilen.first().getByRole('checkbox').check()
+  await karte.locator('.mehr-zeigen button').click()
+  await expect(zeilen).toHaveCount(100)
+  await zeilen.nth(80).getByRole('checkbox').check()
+  await expect(zeilen.first().getByRole('checkbox')).toBeChecked()
+  // Demokunden haben meist keine E-Mail: Die Zahl am Knopf zählt nur, wer wirklich etwas bekommt
+  const alle = Number((await karte.getByText(/^\d+ Kunden passen/).innerText()).match(/\d+/)[0])
+  while (await karte.locator('.mehr-zeigen button').count()) await karte.locator('.mehr-zeigen button').click()
+  await expect(zeilen).toHaveCount(alle)
+})

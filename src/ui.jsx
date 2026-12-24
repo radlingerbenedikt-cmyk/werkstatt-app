@@ -1,4 +1,4 @@
-import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 /* ---------- Daten laden ---------- */
@@ -290,6 +290,12 @@ export function MehrZeigen({ anzahl, zeigen, setZeigen, schritt = 50 }) {
   const rest = anzahl - zeigen
   if (rest <= 0) return null
   return <div className="mehr-zeigen"><Btn onClick={() => setZeigen(zeigen + schritt)}>{rest > schritt ? `Weitere ${schritt} zeigen (noch ${rest})` : rest === 1 ? 'Noch 1 zeigen' : `Restliche ${rest} zeigen`}</Btn></div>
+}
+
+/** Lange Liste ohne Tabelle: zuerst der Anfang, dann auf Knopfdruck mehr. Der Knopf nennt, wie viele noch kommen */
+export function Stueckweise({ liste, erste = 20, als: Als = Fragment, children }) {
+  const [zeigen, setZeigen] = useState(erste)
+  return <><Als>{liste.slice(0, zeigen).map(children)}</Als><MehrZeigen anzahl={liste.length} zeigen={zeigen} setZeigen={setZeigen} /></>
 }
 
 /* ---------- Tabelle ---------- */

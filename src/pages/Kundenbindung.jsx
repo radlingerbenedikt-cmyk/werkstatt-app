@@ -224,8 +224,8 @@ function Aktion({ onChange }) {
         <Field label="Letzter Besuch älter als"><select value={f.monate} onChange={(e) => setF({ ...f, monate: e.target.value })}><option value={0}>egal</option><option value={6}>6 Monate</option><option value={12}>12 Monate</option><option value={24}>24 Monate</option></select></Field>
       </div>
       <Loading state={state} />
-      {state.data && <p className="muted">{liste.length} Kunden passen, davon {mitMail.length} ausgewählt und mit gültiger, eindeutiger E-Mail-Adresse. Nur die ersten 50 Treffer sind auswählbar. Kunden, die Erinnerungen widersprochen haben, sind schon rausgefiltert.</p>}
-      <Table rows={liste.slice(0, 50)} empty="Kein Kunde passt. Einwilligungen trägst du beim Kunden unter „Datenschutz“ ein." cols={[
+      {state.data && <p className="muted">{liste.length} Kunden passen, davon {mitMail.length} ausgewählt und mit gültiger, eindeutiger E-Mail-Adresse. Kunden, die Erinnerungen widersprochen haben, sind schon rausgefiltert.</p>}
+      <Table kurz={50} rows={liste} empty="Kein Kunde passt. Einwilligungen trägst du beim Kunden unter „Datenschutz“ ein." cols={[
         { key: 'auswahl', label: 'Auswahl', render: k => <input type="checkbox" aria-label={`Auswahl ${k.kunde}`} checked={auswahl.includes(k.kunde_id)} onChange={e => setAuswahl(old => e.target.checked ? [...old, k.kunde_id] : old.filter(id => id !== k.kunde_id))} /> },
         { key: 'kunde', label: 'Kunde' },
         { key: 'marken', label: 'Fahrzeuge' },
