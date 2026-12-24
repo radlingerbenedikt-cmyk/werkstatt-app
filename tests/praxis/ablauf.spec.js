@@ -966,3 +966,22 @@ test('E11 Stempeluhr: Geselle stempelt, Chef sieht wer woran arbeitet, Kollegen 
   expect([...g.f, ...c.f]).toEqual([])
   await c.k.close(); await g.k.close()
 })
+
+test('E12 Sehr lange Namen ohne Leerstelle: keine Seite wird breiter als das Handy', async ({ browser }) => {
+  const LANG = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft'
+  const [{ id: K }] = await s.sql(`insert into kunde (typ, firmenname, nachname, strasse, email) values ('gewerbe', '${LANG}', 'Lang', '${LANG} 1', '${'lange.adresse.'.repeat(4)}x@test.example') returning id`)
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell) values ('${K}', 'TS-LG 12', 'Sonderaufbau', '${LANG}') returning id`)
+  const [{ id: B }] = await s.sql(`insert into hebebuehne (name) values ('${LANG.slice(0, 50)}') returning id`)
+  const [{ id: A }] = await s.sql(`insert into auftrag (kunde_id, fahrzeug_id, kundenwunsch, status, termin, buehne_id) values ('${K}', '${F}', '${LANG}', 'in_arbeit', now(), '${B}') returning id`)
+  await s.sql(`insert into leihwagen (kennzeichen, marke, modell) values ('TS-LW 99', 'Sonderaufbau', '${LANG}')`)
+  const c = await neuesGeraet(browser, { viewport: { width: 360, height: 780 } })
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
+  for (const h of ['/', '/halle', '/stempeluhr', '/scannen', '/leitstand', '/plan', '/auftraege', `/auftraege/${A}`, '/kunden', `/kunden/${K}`, '/leihwagen']) {
+    await gehe(c.p, h)
+    expect.soft(await c.p.evaluate(() => document.documentElement.scrollWidth), `Breite ${h}`).toBeLessThanOrEqual(360)
+  }
+  await gehe(c.p, `/kunden/${K}`)
+  await expect(c.p.locator('dl.kv')).toContainText(LANG)   // umgebrochen, nicht abgeschnitten
+  expect(c.f).toEqual([])
+  await c.k.close()
+})

@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Sehr lange Namen und Texte (Kunde, Fahrzeug, Artikel, Wunsch): nichts darf am Handy den Aufbau sprengen
 - [ ] Schlechtes Netz: Bricht das Laden ab, zeigt jede Seite einen Knopf zum erneuten Versuchen
 - [ ] Dialoge mit der Tastatur: Fokus springt hinein, bleibt drin und kehrt beim Schließen zurück
 
@@ -55,3 +54,4 @@
 | `stand-511` | Großer Betrieb durchgemessen, Erinnerungsliste gekürzt |
 | `stand-512` | Leere Seiten sagen, wie es weitergeht |
 | `stand-513` | Mitarbeiter ohne Rechte sehen nur Knöpfe, die auch gehen |
+| `stand-514` | Sehr lange Namen und Texte brechen um, keine Seite wird zu breit |

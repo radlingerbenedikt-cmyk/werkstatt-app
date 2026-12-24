@@ -266,6 +266,10 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 514 – Sehr lange Namen und Texte
+- Gemessen mit einem 80 Zeichen langen Wort als Firma, Straße, Fahrzeug, Artikel, Teil, Bühne und Kundenwunsch: 42 Ansichten, 360 und 1280 px. Dreizehn wurden am Handy zu breit, vier liefen auch am Rechner aus der Karte.
+- Lange Wörter brechen jetzt um. Datum, Uhrzeit und Abzeichen in den Terminlisten bleiben am Stück. Test E12 hält das fest.
+
 ## Stand 513 – Ansicht für Mitarbeiter ohne Zusatzrechte
 - 32 Ansichten als Mitarbeiter ohne Rechte durchgeklickt. Die Sperren in der Datenbank halten alle. Einige Knöpfe führten aber auf gesperrte Seiten oder wurden erst beim Speichern abgelehnt.
 - Ohne passendes Recht weg: Wareneingang und Inventur in der Halle, „Bestellungen prüfen“ im Leitstand, „Dokumente“ im Mobil-Cockpit, der Lieferanten-Hinweis im Auftrag, „Buchung einrichten“, Aktionstage anlegen und ändern, Geldfragen im Chat, gesperrte Einträge in „Heute zu tun“.

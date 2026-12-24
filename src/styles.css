@@ -1379,7 +1379,7 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 /* ---------- Auftrag am Handy: das Wichtigste oben, der Rest in vier Reitern ---------- */
 .auftrag-kurz, .auftrag-reiter { display: none; }
 @media (max-width: 800px) {
-  .auftrag-kurz { display: grid; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .auftrag-kurz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .auftrag-kurz .zeile-zwischen { align-items: center; } .auftrag-kurz .btn { min-height: 44px; }
   .auftrag-kurz p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
   .auftrag-reiter { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1.45fr; gap: 4px; position: sticky; top: 0; z-index: 4; margin: 0 -4px 12px; padding: 4px; border-radius: 12px; background: var(--surface-3); }
@@ -1479,3 +1479,13 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .link { position: relative; }
   .link::after { content: ''; position: absolute; inset: -11px -6px; }
 }
+
+/* Lange Namen ohne Leerstelle brechen um, statt die Seite breiter als das Handy zu machen.
+   Nur Namens- und Textfelder: Datum, Uhrzeit, Menge und Abzeichen bleiben am Stück */
+body { overflow-wrap: break-word; }
+dl.kv { grid-template-columns: max-content minmax(0, 1fr); }
+dl.kv dd, .heute-liste button > span, .stempel-liste .woran, .scan-autos small, .leih-karte > span:not(.badge), .teil-kopf b, .teil-karte > .muted,
+.freigabe-zeile > div:not(.actions), .buehnen-brett > section > b, .auftrag-kurz .zeile-zwischen > a, .chips > .chip, .zeitliste li > span:not(.mono, .badge) { min-width: 0; overflow-wrap: anywhere; }
+.scan-autos button, .teil-karte { grid-template-columns: minmax(0, 1fr); }
+.leih-karten { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.zeitliste li > .mono, .zeitliste li > .badge { flex: none; }
