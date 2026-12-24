@@ -9,6 +9,24 @@ const SEITEN = process.env.SKINS_ALLE
   : ['/', '/stempeluhr', '/scannen', '/auftraege', '/plan', '/halle', '/tickets', '/einstellungen']
 const FASSUNGEN = SKINS.filter((s) => s.key !== 'orange').flatMap((s) => (s.nurDunkel ? ['dark'] : ['light', 'dark']).map((t) => [s.key, t]))
 
+// Die untere Leiste ist durchscheinend, das beurteilt axe nicht. Gerechnet wird mit dem ungünstigsten Untergrund: Schwarz und Weiß dahinter
+function schwaechsteLeistenschrift() {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const farbe = (...l) => { for (const f of l) { c.fillStyle = f; c.fillRect(0, 0, 1, 1) } return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+  const hell = (f) => { const [r, g, b] = f.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const werte = []
+  for (const e of document.querySelectorAll('.mobil-leiste :is(a, button)')) {
+    for (const grund of ['var(--bg)', 'var(--surface)', 'var(--text)']) {
+      const probe = document.body.appendChild(document.createElement('i')); probe.style.color = grund
+      const hinten = getComputedStyle(probe).color; probe.remove()
+      const flaeche = farbe(hinten, getComputedStyle(e.closest('.mobil-leiste')).backgroundColor), schrift = getComputedStyle(e).color
+      const [a, b] = [hell(farbe(schrift)), hell(flaeche)]
+      werte.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+    }
+  }
+  return werte.length ? Math.min(...werte) : 0   // keine Leiste gefunden zählt als Fehler
+}
+
 for (const teil of [0, 1]) {
   test(`Skins lesbar, Teil ${teil + 1}`, async ({ page }) => {
     test.setTimeout(process.env.SKINS_ALLE ? 900000 : 300000)
@@ -27,6 +45,10 @@ for (const teil of [0, 1]) {
         const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
         for (const v of violations) for (const n of v.nodes) funde[`${skin} ${thema}: ${n.html.slice(0, 100)} ${n.any[0]?.message.slice(30, 130)}`] ||= s
         await page.setViewportSize({ width: 360, height: 780 })
+        const klein = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+        for (const v of klein.violations) for (const n of v.nodes) funde[`${skin} ${thema}, Handy: ${n.html.slice(0, 100)} ${n.any[0]?.message.slice(30, 130)}`] ||= s
+        const leiste = await page.evaluate(schwaechsteLeistenschrift)
+        if (leiste < 4.5) funde[`${skin} ${thema}: untere Leiste nur ${leiste.toFixed(2)}`] ||= s
         const breit = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
         if (breit > 0) funde[`${skin} ${thema}: ${breit} px zu breit am Handy`] ||= s
         await page.setViewportSize({ width: 1280, height: 800 })

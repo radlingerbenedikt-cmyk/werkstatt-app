@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Lesbarkeit in allen Skins, hell und dunkel, auf allen Seiten messen und zu schwache Farben korrigieren
 - [ ] Großer Betrieb: Seiten mit 600 Kunden und 1.500 Aufträgen durchmessen, langsame Seiten beschleunigen
 - [ ] Leere Seiten: Neuer Betrieb ohne Daten sieht überall, was als Nächstes zu tun ist
 
@@ -51,3 +50,4 @@
 | `stand-507` | Artikel und Speisekarte am Handy kompakt |
 | `stand-508` | Größere Tippflächen am Handy und Tablet |
 | `stand-509` | Dialoge am Handy: Titel und Schließen bleiben stehen |
+| `stand-510` | Lesbarkeit in allen Skins nachgemessen, Handy-Ansicht fest im Test |
