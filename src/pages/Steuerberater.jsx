@@ -4,6 +4,8 @@ import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Page, Stat, Table, useAction, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
+import { Ungespeichert, useMerkForm } from '../useMerkForm'
+import { ganzeZahl } from '../lib/zahl'
 import { datum, datumZeit, download, eur, isoDatum } from '../lib/format'
 import { falls } from '../lib/ladefehler'
 import { KONTO_BESCHRIFTUNG, STANDARDKONTEN, ansi, buchungen, buchungsstapelCsv, debitor, debitorenCsv, eingangsGruppen, konten, pruefeDatei } from '../lib/datev'
@@ -187,7 +189,7 @@ export default function Steuerberater() {
 
 function DatevEinstellungen({ firma, reloadFirma }) {
   const [run, busy] = useAction()
-  const [f, setF] = useState({
+  const merk = useMerkForm('datev', {
     datev_beraternummer: firma.datev_beraternummer ?? '',
     datev_mandantennummer: firma.datev_mandantennummer ?? '',
     datev_kontenrahmen: firma.datev_kontenrahmen || '03',
@@ -196,24 +198,28 @@ function DatevEinstellungen({ firma, reloadFirma }) {
     datev_debitoren: firma.datev_debitoren || 'einzeln',
     datev_konten: firma.datev_konten || {},
   })
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
-  const aendern = useAendern(firma)
+  const { f, set, setF } = merk
+  const aendern = useAendern({ ...firma, ...merk.alt })
   const std = STANDARDKONTEN[f.datev_kontenrahmen]
   const kontenAktuell = { ...std, ...f.datev_konten }
   const kontoFelder = [...new Set([...Object.keys(std), 'altteil', ...ustSaetze(firma).map((s) => `erloes${s}`)])]
 
   const speichern = () => run(async () => {
     const abweichend = {}
-    for (const [k, val] of Object.entries(f.datev_konten)) if (val !== '' && Number(val) !== std[k]) abweichend[k] = Number(val)
+    for (const [k, val] of Object.entries(f.datev_konten)) {
+      const nr = ganzeZahl(val, `Konto „${KONTO_BESCHRIFTUNG[k] || `Erlöse ${k.slice(6)} %`}“`, 1, 99999999)
+      if (nr !== null && nr !== std[k]) abweichend[k] = nr
+    }
     if (!(await aendern('firma', {
-      datev_beraternummer: f.datev_beraternummer === '' ? null : Number(f.datev_beraternummer),
-      datev_mandantennummer: f.datev_mandantennummer === '' ? null : Number(f.datev_mandantennummer),
+      datev_beraternummer: ganzeZahl(f.datev_beraternummer, 'Beraternummer', 1001, 9999999),
+      datev_mandantennummer: ganzeZahl(f.datev_mandantennummer, 'Mandantennummer', 1, 99999),
       datev_kontenrahmen: f.datev_kontenrahmen,
       datev_sachkontenlaenge: Number(f.datev_sachkontenlaenge),
       datev_wj_beginn_monat: Number(f.datev_wj_beginn_monat),
       datev_debitoren: f.datev_debitoren,
       datev_konten: abweichend,
     }))) return false
+    merk.gespeichert(f)
     await reloadFirma()
   }, 'DATEV-Einstellungen gespeichert')
 
@@ -221,6 +227,7 @@ function DatevEinstellungen({ firma, reloadFirma }) {
 
   return (
     <Card title="DATEV-Einstellungen" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
+      <Ungespeichert {...merk} speichern={speichern} busy={busy} />
       <div className="form">
         <Field label="Beraternummer"><input inputMode="numeric" value={f.datev_beraternummer} onChange={set('datev_beraternummer')} placeholder="z. B. 29098" /></Field>
         <Field label="Mandantennummer"><input inputMode="numeric" value={f.datev_mandantennummer} onChange={set('datev_mandantennummer')} placeholder="z. B. 55003" /></Field>

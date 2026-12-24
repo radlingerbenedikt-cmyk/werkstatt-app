@@ -1,4 +1,4 @@
-import { zahlLesen } from '../lib/zahl'
+import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { useEffect, useMemo, useState } from 'react'
 import { useRechte } from '../Rechte'
@@ -7,6 +7,7 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
+import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr, zeitText } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
@@ -573,10 +574,11 @@ function naechsterFreitag() { const d = tagStart(new Date()); return plusTage(d,
    ===================================================================== */
 function BuchungEinrichten() {
   const { firma, reloadFirma: reload } = useFirma()
-  const firmaAendern = useAendern(firma), aendern = useAendern()
+  const aendern = useAendern()
   const [run, busy] = useAction()
   const dialog = useDialog()
-  const [f, setF] = useState(() => ({ termin_online: firma?.termin_online ?? true, termin_zeiten: firma?.termin_zeiten || {}, termin_raster: firma?.termin_raster || 30, termin_vorlauf_std: firma?.termin_vorlauf_std ?? 12, termin_tage: firma?.termin_tage || 28, termin_hinweis: firma?.termin_hinweis || '' }))
+  const merk = useMerkForm('buchung', { termin_online: firma?.termin_online ?? true, termin_zeiten: firma?.termin_zeiten || {}, termin_raster: firma?.termin_raster || 30, termin_vorlauf_std: firma?.termin_vorlauf_std ?? 12, termin_tage: firma?.termin_tage || 28, termin_hinweis: firma?.termin_hinweis || '' }), { f, setF } = merk
+  const firmaAendern = useAendern({ ...firma, ...merk.alt })
   const [qr, setQr] = useState(null)
   useEffect(() => { qrDataUrl(terminLink()).then(setQr) }, [])
   const daten = useLoad(async () => {
@@ -588,7 +590,10 @@ function BuchungEinrichten() {
     return { leistungen, buehnen, ruhe }
   })
   const speichern = () => run(async () => {
-    if (!(await firmaAendern('firma', { ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: Number(f.termin_vorlauf_std), termin_tage: Number(f.termin_tage), termin_hinweis: f.termin_hinweis || null }))) return false
+    const vorlauf = ganzeZahl(f.termin_vorlauf_std, 'Vorlauf in Stunden', 0, 2160), tage = ganzeZahl(f.termin_tage, 'Tage im Voraus', 1, 730)
+    if (vorlauf === null || tage === null) throw new Error('Bitte Vorlauf und Tage im Voraus eintragen')
+    if (!(await firmaAendern('firma', { ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: vorlauf, termin_tage: tage, termin_hinweis: f.termin_hinweis || null }))) return false
+    merk.gespeichert(f)
     reload()
   }, 'Gespeichert')
   const zeit = (tag, i, v) => setF((x) => { const z = { ...x.termin_zeiten }; z[tag] = [...(z[tag] || ['07:30', '17:00'])]; z[tag][i] = v; return { ...x, termin_zeiten: z } })
@@ -613,6 +618,7 @@ function BuchungEinrichten() {
     <>
       <div className="grid2">
         <Card title="Online-Buchung" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
+          <Ungespeichert {...merk} speichern={speichern} busy={busy} />
           <label className="field check" style={{ paddingTop: 0 }}><input type="checkbox" checked={f.termin_online} onChange={(e) => setF({ ...f, termin_online: e.target.checked })} /> Kunden können online Termine anfragen</label>
           <div className="label">Buchbare Zeiten</div>
           <div className="zeiten-raster">

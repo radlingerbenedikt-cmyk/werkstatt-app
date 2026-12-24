@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { feldSpeichern, kmLesen, preisFeld, zahlFeld, zahlLesen, zahlOder } from '../src/lib/zahl.js'
+import { feldSpeichern, ganzeZahl, kmLesen, preisFeld, zahlFeld, zahlLesen, zahlOder } from '../src/lib/zahl.js'
 import { clean } from '../src/lib/format.js'
 
 test('Eindeutige Zahlen werden richtig gelesen', () => {
@@ -39,4 +39,8 @@ test('Preisfeld: immer zwei Nachkommastellen, nie gerundet, wieder gleich lesbar
   }
   const e = { target: { value: '5,5', defaultValue: '5,50' } }
   feldSpeichern(e, 5.5, () => assert.fail('gleicher Preis wird nicht gespeichert')); assert.equal(e.target.value, '5,50')
+})
+test('Ganze Zahl in Grenzen: leer bleibt leer, Vertipptes wird gemeldet', () => {
+  assert.equal(ganzeZahl('', 'Nr', 1, 9), null); assert.equal(ganzeZahl(null, 'Nr', 1, 9), null); assert.equal(ganzeZahl(' 29098 ', 'Nr', 1001, 9999999), 29098); assert.equal(ganzeZahl(0, 'Nr', 0, 5), 0)
+  for (const x of ['29O98', '1,5', '1.200', '-1', '0', '10', 'NaN', '1e3']) assert.throws(() => ganzeZahl(x, 'Nr', 1, 9), /Nr: Bitte eine ganze Zahl von 1 bis 9/, x)
 })

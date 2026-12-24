@@ -48,3 +48,7 @@ test('Formulare für bestehende Datensätze gehen über useAendern und brechen b
   const p = fs.readFileSync(new URL('../src/pages/Pakete.jsx', import.meta.url), 'utf8')
   assert.ok(p.indexOf(".insert(pos.map") < p.indexOf(".delete().in('id', alte)"), 'Pakete: erst anlegen, dann löschen')
 })
+test('Vertippte Zahlen löschen nichts: Speichern bricht ab', async () => {
+  for (const neu of [{ preis: NaN }, { ziel: NaN }, { saetze: [19, NaN] }, { saetze: { a: { b: NaN } } }]) await assert.rejects(lauf(neu, alt, true), /keine Zahl.*nichts gespeichert/)
+  assert.deepEqual((await lauf({ preis: null }, alt, true)).geschrieben, { preis: null })   // bewusst geleert geht weiter
+})

@@ -22,3 +22,21 @@ test('Einstellungen: Angefangenes bleibt beim Seitenwechsel, Verwerfen und Speic
   await hinweis.getByRole('button', { name: 'Jetzt speichern' }).click(); await expect(page.locator('.toast.ok')).toContainText('Firmendaten gespeichert'); await expect(hinweis).toHaveCount(0)
   await zu('#/kunden'); await expect(page).toHaveURL(/kunden/); await zu('#/einstellungen'); await expect(inhaber).toHaveValue('Max Muster'); await expect(hinweis).toHaveCount(0)
 })
+
+test('DATEV und Online-Buchung: Vertipptes löscht nichts, Angefangenes bleibt', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  const zu = (h) => page.evaluate((x) => { location.hash = x }, h), hinweis = page.locator('.ungespeichert'), speichern = hinweis.getByRole('button', { name: 'Jetzt speichern' })
+  const ok = page.locator('.toast.ok')
+
+  const berater = page.getByLabel('Beraternummer', { exact: true })
+  await zu('#/steuerberater'); await berater.fill('29098'); await speichern.click(); await expect(ok).toContainText('DATEV-Einstellungen gespeichert'); await expect(hinweis).toHaveCount(0)
+  await berater.fill('29O98'); await speichern.click(); await expect(page.getByText(/Beraternummer: Bitte eine ganze Zahl/)).toBeVisible(); await expect(hinweis).toBeVisible()
+  await zu('#/kunden'); await expect(page).toHaveURL(/kunden/); await zu('#/steuerberater'); await expect(berater).toHaveValue('29O98')
+  await hinweis.getByRole('button', { name: 'Verwerfen' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click(); await expect(berater).toHaveValue('29098')   // die gespeicherte Nummer ist noch da
+
+  const tage = page.getByLabel('Wie weit im Voraus (Tage)')
+  await zu('#/plan?r=einstellungen'); await tage.fill(''); await speichern.click(); await expect(page.getByText('Bitte Vorlauf und Tage im Voraus eintragen')).toBeVisible()
+  await tage.fill('45'); await zu('#/kunden'); await expect(page).toHaveURL(/kunden/); await zu('#/plan?r=einstellungen'); await expect(tage).toHaveValue('45')
+  await speichern.click(); await expect(hinweis).toHaveCount(0)
+  await zu('#/kunden'); await expect(page).toHaveURL(/kunden/); await zu('#/plan?r=einstellungen'); await expect(tage).toHaveValue('45'); await expect(hinweis).toHaveCount(0)
+})

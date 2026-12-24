@@ -27,11 +27,16 @@ const wert = (v) => {
 }
 export const konfliktText = (liste) => `Inzwischen hat jemand anderes etwas geändert:\n\n${liste.map((k) => `${name(k.feld)}: dort ${wert(k.dort)}, bei dir ${wert(k.hier)}`).join('\n')}\n\nDeine Eingabe trotzdem speichern?`
 
+/** Vertippte Zahl (NaN), auch in Listen und Unterfeldern: In der Datenbank käme „leer“ an und der alte Wert wäre still weg */
+const vertippt = (v) => Number.isNaN(v) || (!!v && typeof v === 'object' && Object.values(v).some(vertippt))
+
 /**
  * db = { lesen(), schreiben(werte) }, fragen(text) → true, wenn die eigene Eingabe gelten soll.
  * immer: Felder, die bei jeder Änderung mitgehen, etwa ein Zeitstempel. Ergebnis: gespeicherter Datensatz oder false (abgebrochen).
  */
 export async function aendernMit(db, alt, neu, fragen, immer = {}) {
+  const falsch = Object.keys(neu).filter((k) => vertippt(neu[k]))
+  if (falsch.length) throw new Error(`${falsch.map(name).join(', ')}: Das ist keine Zahl. Es wurde nichts gespeichert.`)
   const geaendert = aenderungen(alt, neu)
   const jetzt = await db.lesen()
   if (!jetzt) throw new Error('Diesen Eintrag gibt es nicht mehr. Bitte die Seite neu laden.')

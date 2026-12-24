@@ -31,6 +31,15 @@ export function kmLesen(eingabe) {
   return Number(t)
 }
 
+/** Ganze Zahl in Grenzen, leer = null. Vertippt wird gemeldet: Number('29O98') wäre NaN und würde beim Speichern als „leer“ gelten */
+export function ganzeZahl(eingabe, name, min, max) {
+  const t = String(eingabe ?? '').trim()
+  if (!t) return null
+  const n = /^\d{1,15}$/.test(t) ? Number(t) : NaN
+  if (!(n >= min && n <= max)) throw new Error(`${name}: Bitte eine ganze Zahl von ${min} bis ${max} eingeben, nicht „${t.slice(0, 30)}“.`)
+  return n
+}
+
 /** Vorhandene Zahl fürs Eingabefeld: immer mit Komma, ohne Tausenderpunkt */
 export const zahlFeld = (n) => (n == null ? '' : String(n).replace('.', ','))
 /** Preis fürs Eingabefeld: mindestens zwei Nachkommastellen (5,50), genauere Preise bleiben vollständig (1,125) */

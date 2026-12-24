@@ -88,3 +88,4 @@
 | `stand-540` | Kurzbefehle: Leiste unten mit Ziffern, `?` zeigt alle Kürzel |
 | `stand-541` | Angefangene Einstellungen überleben den Seitenwechsel, Hinweis auf Ungespeichertes |
 | `stand-542` | Fenster fragen nach, bevor Getipptes verloren geht |
+| `stand-543` | Vertippte Zahlen löschen nichts mehr, DATEV und Online-Buchung behalten Angefangenes |

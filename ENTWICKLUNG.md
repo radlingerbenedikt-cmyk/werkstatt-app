@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 543 – Vertippte Zahlen löschen nichts mehr
+
+- Fehler behoben: Eine vertippte Berater- oder Mandantennummer („29O98“) wurde als „gespeichert“ gemeldet, gelöscht war aber die alte Nummer. Grund: `Number()` lieferte NaN, und `aendernMit` hielt NaN für „leer“.
+- `aendernMit` (`src/lib/aendern.js`) bricht jetzt bei jedem NaN ab, auch in Listen und Unterfeldern. Das gilt für alle Formulare, die über `useAendern` speichern.
+- `ganzeZahl` (`src/lib/zahl.js`) nennt bei DATEV-Nummern, DATEV-Konten und den Feldern der Online-Buchung das Feld und die erlaubten Grenzen.
+- DATEV-Einstellungen und „Buchung einrichten“ behalten Angefangenes beim Seitenwechsel (`useMerkForm`, wie Stand 541).
+
 ## Stand 542 – Fenster fragen nach, bevor Eingaben verloren gehen
 
 - `Modal` in `src/ui.jsx`: Esc, ✕, Klick daneben und die Zurück-Taste fragen „Eingaben verwerfen?“, wenn etwas eingetippt wurde (`src/useEingaben.js`). Leere oder wieder geleerte Fenster gehen sofort zu, „Abbrechen“ fragt nicht.

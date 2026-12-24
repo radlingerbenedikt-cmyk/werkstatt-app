@@ -15,7 +15,7 @@ export function useMerkForm(name, datensatz) {
     window.addEventListener('beforeunload', h)
     return () => window.removeEventListener('beforeunload', h)
   }, [offen > 0])   // eslint-disable-line react-hooks/exhaustive-deps
-  return { f, set, offen, alt: start.alt, verwerfen: () => setF(basis), gespeichert: (stand) => setBasis(stand) }
+  return { f, set, setF, offen, alt: start.alt, verwerfen: () => setF(basis), gespeichert: (stand) => setBasis(stand) }
 }
 
 export function Ungespeichert({ offen, verwerfen, speichern, busy }) {
