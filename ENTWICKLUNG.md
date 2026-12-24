@@ -266,6 +266,9 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 527 – GitHub prüft gleichzeitig
+- Die Prüfung brach nach 26 Minuten ab, ohne dass ein Test rot war: Alles lief nacheinander. Demo (zwei Teile) und Praxistests laufen jetzt als eigene Aufträge nebeneinander. Es entfällt kein Test.
+
 ## Stand 526 – Eine Suche, jede Schreibweise
 - `src/lib/suchtext.js` gilt für alle Suchfelder: `passt(suchtext, felder)` in Listen, `sucheIn(...)` für Abfragen. Neue Suchfelder bitte damit bauen.
 - Kennzeichen, Artikel- und Belegnummern mit und ohne Trennzeichen, Müller = Mueller, Telefon mit 0, +49 oder 0049, mehrere Wörter in beliebiger Reihenfolge („Huber Rosenheim“).

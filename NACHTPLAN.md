@@ -68,3 +68,4 @@
 | `stand-524` | Zwei Geräte gleichzeitig: Rückfrage statt stillem Überschreiben, in allen Formularen |
 | `stand-525` | Planungsrechner von Hand nachgerechnet, Aufrunden berichtigt |
 | `stand-526` | Suche findet Kennzeichen, Umlaute und Telefonnummern in jeder Schreibweise |
+| `stand-527` | GitHub prüft gleichzeitig statt nacheinander |

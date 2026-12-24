@@ -24,27 +24,45 @@ jobs:
           VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_ci_placeholder_not_real
       - run: npm audit --audit-level=high
-      - name: Browser für den Test laden
-        timeout-minutes: 7
-        # ohne --with-deps: Die Systempakete sind auf dem Rechner schon da, und die Paketquellen blieben öfter hängen
-        run: timeout 180 npx playwright install chromium || timeout 180 npx playwright install chromium
-      - name: Browsertest der Demo (Playwright)
-        timeout-minutes: 14
-        run: npx playwright test --project=pc
-      - name: Praxistests (echte App, nachgebautes Supabase)
-        timeout-minutes: 8
-        run: npm run test:praxis
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: test-results/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-builds
           path: |
             dist/
             dist-demo/
+
+  browser:
+    name: Browser (${{ matrix.teil.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false   # jeder Teil läuft zu Ende, damit alle Fehler auf einmal sichtbar sind
+      matrix:
+        teil:   # gleichzeitig statt nacheinander: zusammen lief es über die Zeitgrenze
+          - { name: Demo 1, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=1/2' }
+          - { name: Demo 2, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=2/2' }
+          - { name: Praxis, befehl: 'npm run test:praxis' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Browser für den Test laden
+        timeout-minutes: 7
+        # ohne --with-deps: Die Systempakete sind auf dem Rechner schon da, und die Paketquellen blieben öfter hängen
+        run: timeout 180 npx playwright install chromium || timeout 180 npx playwright install chromium
+      - name: Test
+        timeout-minutes: 18
+        run: ${{ matrix.teil.befehl }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: playwright-report-${{ strategy.job-index }}
+          path: test-results/
 
   iphone:
     name: iPhone (Safari-Technik)
