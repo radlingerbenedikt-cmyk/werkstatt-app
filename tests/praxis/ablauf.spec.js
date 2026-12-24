@@ -209,6 +209,8 @@ test('B4a Ohne Steuernummer oder Anschrift der Werkstatt kein Festschreiben', as
 
 test('B5 Festschreiben: Nummer, PDF in der Ablage, Original unverändert', async () => {
   await knopf(seite, 'Festschreiben').click()
+  // Das Fenster darf sich nicht bewegen, sonst rutscht der Knopf unter der Maus weg und das Halten bricht ab
+  expect(await dialog(seite).evaluate((d) => [document.documentElement.hasAttribute('data-bewegung'), getComputedStyle(d).animationName])).toEqual([true, 'none'])
   await dialog(seite).getByRole('button', { name: /estschreiben$/ }).click(HALTEN)
   await expect(seite.getByText('Rechnung festgeschrieben')).toBeVisible()
   const [r] = await s.sql('select rechnungsnr, summe_brutto, pdf_pfad, pdf_sha256 from rechnung where id = $1', [wert.rechnung])

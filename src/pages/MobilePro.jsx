@@ -5,18 +5,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Btn, Card, Page, Loading, useLoad, useAction } from '../ui'
 import { supabase, q } from '../supabase'
 import Scanner from '../Scanner'
-import { leseFahrzeugCode, kalenderDatei } from '../lib/mobilepro'
+import { kalenderDatei } from '../lib/mobilepro'
+import { fahrzeugZuCode } from '../lib/fahrzeugcode'
 import { datum, uhr } from '../lib/format'
 export default function MobilePro() {
   const darf = useRechte()
   const nav = useNavigate(), [scan, setScan] = useState(false), [run] = useAction()
   const state = useLoad(() => q(supabase.from('auftrag').select('id, termin, dauer_min, auftragsnr').gte('termin',new Date().toISOString()).neq('status','storniert').order('termin').limit(30)))
   const lesen = code => run(async () => {
-    const id = leseFahrzeugCode(code)
-    if (!id) throw new Error('Kein gültiger Werkstatt-Fahrzeugcode')
-    const rows = await q(supabase.from('fahrzeug').select('id,kunde_id').eq('id',id).limit(1))
-    if (!rows.length) throw new Error('Fahrzeug in diesem Betrieb nicht gefunden')
-    nav(`/kunden/${rows[0].kunde_id}`)
+    const f = await fahrzeugZuCode(supabase, q, code)
+    if (!f) throw new Error('Kein gültiger Werkstatt-Fahrzeugcode')
+    nav(`/kunden/${f.kunde_id}`)
   })
   const exportieren = a => run(async () => {
     const url = URL.createObjectURL(new Blob([kalenderDatei(a)],{type:'text/calendar;charset=utf-8'}))

@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 537 – Stillgelegte Kunden und Autos
+
+- **Keine Auswahl mehr:** Autos eines stillgelegten Kunden standen noch im Check-in und in der HU-Abrechnung, stillgelegte Autos noch in „Neue Rechnung“ und im Reifenhotel. In der Kundenakte fehlt dort jetzt auch der Knopf „Auftrag“.
+- **Keine Erinnerung mehr:** `nurAktive` in `src/lib/daten.js` filtert Erinnerungen und Reifenangebote, Übersicht und Leitstand beachten beides bei der HU. Die Sichten in der Datenbank sind unverändert, keine Migration.
+- **Halten-Knopf steht still:** Fenster mit Halten-Knopf öffnen ohne Bewegung. Wer sofort drückte, dem glitt der Knopf unter der Maus weg, und das Festschreiben brach ohne Hinweis ab.
+- **Dringendes zuerst:** „Kunden binden“ zeigte die ersten Einträge in zufälliger Reihenfolge, jetzt nach Fälligkeit.
+- **Auffindbar bleibt alles:** Kundenliste mit „auch stillgelegte“, die Suche (Strg K) zeigt sie mit Hinweis, die Akte hat „Wieder aktivieren“. Anonymisierte Kunden erscheinen nicht.
+- **Ein QR-Code je Auto:** Der Knopf „QR“ in der Kundenakte erzeugte einen anderen Code als die Etiketten, den nur eine Seite lesen konnte. Er erzeugt jetzt denselben, und die alten Codes funktionieren überall.
+
 ## Stand 536 – Checks für Autos
 
 - **Fertige Prüflisten** in der Durchsicht (Check-in, Auftrag, Halle): Winter-, Frühjahrs-, Urlaubs-, Gebrauchtwagen-Check und HU-Vorprüfung. Es sind Auswahlen aus den vorhandenen Punkten (`CHECKS` in `src/lib/durchsicht.js`), keine Migration. Der zur Jahreszeit passende steht vorn.

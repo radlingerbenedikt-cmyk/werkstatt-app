@@ -33,12 +33,12 @@ export default function Leitstand({userId}){
   }
   // Nur Autos, zu denen es etwas zu prüfen gibt: HU fällig oder Wartungsziel eingetragen
   const autos=async()=>{
-   const auto=()=>supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum').eq('aktiv',true)
+   const auto=()=>supabase.from('fahrzeug').select('id,kunde_id,kennzeichen,naechste_hu,km_stand,km_datum,kunde(aktiv)').eq('aktiv',true)
    const hu=q(auto().lte('naechste_hu',isoDatum(new Date(Date.now()+31*86400000)))).catch(()=>null)
    const wartung=await q(supabase.from('wartungsintervall').select('id,fahrzeug_id,arbeit,faellig_am,faellig_km').order('erstellt_am',{ascending:false}).order('id',{ascending:false})).catch(()=>null)
    const mitZiel=[...new Set((wartung||[]).map(w=>w.fahrzeug_id))]
    const l=await Promise.all([hu,mitZiel.length?q(auto().in('id',mitZiel)).catch(()=>null):[]])
-   return {wartung,fahrzeuge:l.includes(null)?null:[...new Map(l.flat().map(a=>[a.id,a])).values()]}
+   return {wartung,fahrzeuge:l.includes(null)?null:[...new Map(l.flat().filter(a=>a.kunde?.aktiv!==false).map(a=>[a.id,a])).values()]}
   }
   // Alles, was nicht aufeinander wartet, gleichzeitig: Über das Internet kostet jede Runde Zeit
   const [zeiten,{positionen,artikel,bestand},buehnen,freigaben,rechnungen,posten,retouren,{wartung,fahrzeuge}]=await Promise.all([

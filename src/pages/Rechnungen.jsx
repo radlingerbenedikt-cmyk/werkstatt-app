@@ -98,7 +98,7 @@ function NeueRechnung({ onClose, onSaved }) {
   const [kunde, setKunde] = useState(null)
   const [f, set] = useForm({ leistungsdatum: isoDatum(), fahrzeug_id: '' })
   const [run, busy] = useAction()
-  const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id)) : Promise.resolve([]), [kunde?.id])
+  const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id).eq('aktiv', true)) : Promise.resolve([]), [kunde?.id])
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
     const r = await q(supabase.from('rechnung').insert({

@@ -1,4 +1,5 @@
 // Etiketten: was darauf steht und wie groß sie sind. Das PDF macht etiketten-pdf.js.
+import { leseFahrzeugCode } from './mobilepro.js'
 import { datum as dt, num } from './format.js'
 import { naechsteWartung } from './wartungsintervall.js'
 
@@ -34,6 +35,8 @@ export const ARTEN = {
 export const fahrzeugCode = (id) => `F-${String(id).replace(/-/g, '').slice(0, 12).toUpperCase()}`
 /** Kennung zurück in den Bereich, in dem die Fahrzeug-ID liegen muss */
 export function fahrzeugBereich(code) {
+  const alt = leseFahrzeugCode(code)   // Codes aus der Kundenakte bis Stand 536
+  if (alt) return [alt, alt]
   const m = /^F-([0-9A-F]{8})([0-9A-F]{4})$/i.exec(String(code || ''))
   if (!m) return null
   const kopf = `${m[1]}-${m[2]}`.toLowerCase()

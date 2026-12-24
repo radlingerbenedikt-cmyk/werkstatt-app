@@ -20,7 +20,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { Kennzeichen, Badge, Btn, Card, Loading, Luecken, Page, Stat, Table, useLoad } from '../ui'
 import { datum, eur, isoDatum, num, uhr } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
-import { AUFTRAG_STATUS, fahrzeugText } from '../lib/daten'
+import { AUFTRAG_STATUS, fahrzeugText, nurAktive } from '../lib/daten'
 import SkontoWaechter from '../SkontoWaechter'
 import ReifenAngebote from '../ReifenAngebote'
 import { QUALITAETSZIELE, ladeQualitaetsstand, schalteQualitaetsziel } from '../lib/qualitaetsmission'
@@ -53,12 +53,12 @@ export default function Dashboard({ userId }) {
       q(supabase.from('v_kooperation_monat').select('verdienst').eq('monat', monat)),
       q(supabase.from('v_kooperation_laufend').select('umsatz_netto, wareneinsatz')),
       q(supabase.from('auftrag').select('*, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit', 'fertig']).order('annahme_am')),
-      q(supabase.from('fahrzeug').select('*, kunde(anzeigename, telefon, mobil)').gte('naechste_hu', isoDatum()).lte('naechste_hu', in30).order('naechste_hu')),
+      q(supabase.from('fahrzeug').select('*, kunde(anzeigename, telefon, mobil, aktiv)').eq('aktiv', true).gte('naechste_hu', isoDatum()).lte('naechste_hu', in30).order('naechste_hu')).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
       rpc('pruefe_hashkette').catch(() => null),
       holen(q(supabase.from('bankumsatz').select('id, betrag').eq('status', 'offen')), [], 'Bankumsätze'),
       holen(q(supabase.from('v_mahnwesen').select('rechnung_id, naechste_stufe')), [], 'Mahnungen'),
       holen(q(supabase.from('v_skonto').select('*').gte('tage_rest', -14).order('skonto_bis')), [], 'Skonto'),
-      holen(q(supabase.from('v_erinnerungen').select('typ')), [], 'Erinnerungen'),
+      holen(q(supabase.from('v_erinnerungen').select('typ, kunde_id, fahrzeug_id')).then(nurAktive), [], 'Erinnerungen'),
       holen(q(supabase.from('v_bewertung_offen').select('kunde_id')), [], 'Bewertungen'),
       holen(q(supabase.from('v_nachkalkulation').select('rohertrag, ist_minuten, stundenertrag').gte('rechnungsdatum', isoDatum(new Date(Date.now() - 30 * 86400000)))), [], 'Nachkalkulation'),
       // Eine Sicherung nur bei Supabase zählt nicht: Ist das Konto weg, ist sie mit weg

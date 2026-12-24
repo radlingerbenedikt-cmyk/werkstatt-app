@@ -5,8 +5,11 @@ import { GROB, kennzeichenOder, kern, passt, sucheIn } from './suchtext'
 
 export const ladeFirma = () => q(supabase.from('firma').select('*').maybeSingle())
 
-export async function sucheKunden(term, max = 15, felder = '*') {
-  const s = supabase.from('kunde').select(felder).eq('aktiv', true).order('anzeigename').limit(term ? Math.max(max, GROB) : max)
+/** Ohne auchAlte nur, wer noch Kunde ist: für jede Auswahl. auchAlte ist zum Nachschlagen, Stillgelegte stehen hinten. */
+export async function sucheKunden(term, max = 15, felder = '*', { auchAlte = false } = {}) {
+  let s = supabase.from('kunde').select(felder)
+  s = auchAlte ? s.is('anonymisiert_am', null).order('aktiv', { ascending: false }) : s.eq('aktiv', true)
+  s = s.order('anzeigename').limit(term ? Math.max(max, GROB) : max)
   if (!term) return q(s)
   const l = await q(sucheIn(s, term, ['anzeigename', 'kundennr', 'ort', 'email'], { nummern: ['kundennr'], tel: ['telefon', 'mobil'] }))
   return l.filter((k) => passt(term, [k.anzeigename, k.kundennr, k.ort, k.email, k.telefon, k.mobil])).slice(0, max)
@@ -27,7 +30,14 @@ export async function sucheFahrzeuge(term, { felder = '*, kunde(*)', auchAlte = 
   if (!kern(term)) return []
   const t = kern(term).toLowerCase()
   const l = await q(s.or(kennzeichenOder(term)))
-  return l.filter((f) => [f.kennzeichen, f.fin].some((x) => kern(x).toLowerCase().includes(t))).slice(0, max)
+  return l.filter((f) => (auchAlte || f.kunde?.aktiv !== false) && [f.kennzeichen, f.fin].some((x) => kern(x).toLowerCase().includes(t))).slice(0, max)
+}
+
+/** Erinnerungen und Angebote ohne stillgelegte Autos und Kunden. Zeilen mit fahrzeug_id und kunde_id */
+export async function nurAktive(zeilen) {
+  if (!zeilen.length) return zeilen
+  const [f, k] = await Promise.all(['fahrzeug', 'kunde'].map((t) => q(supabase.from(t).select('id').eq('aktiv', false)).then((l) => new Set(l.map((x) => x.id)))))
+  return zeilen.filter((z) => !f.has(z.fahrzeug_id) && !k.has(z.kunde_id))
 }
 
 export const fahrzeugText = (f) =>

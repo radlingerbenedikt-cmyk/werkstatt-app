@@ -20,15 +20,15 @@ async function suchen(t) {
   const [holen, fehlt] = mitLuecken()
   const nr = (l, feld) => l.filter((x) => passt(s, [x[feld]])).slice(0, 4)
   const [kunden, fahrzeuge, auftraege, rechnungen, artikel] = await Promise.all([
-    holen(sucheKunden(s, 6), [], 'Kunden'),
-    kern(s).length >= 3 ? holen(sucheFahrzeuge(s, { felder: 'id, kennzeichen, fin, marke, modell, kunde_id, kunde(anzeigename)', auchAlte: true, max: 6 }), [], 'Fahrzeuge') : [],
+    holen(sucheKunden(s, 6, '*', { auchAlte: true }), [], 'Kunden'),
+    kern(s).length >= 3 ? holen(sucheFahrzeuge(s, { felder: 'id, kennzeichen, fin, marke, modell, aktiv, kunde_id, kunde(anzeigename)', auchAlte: true, max: 6 }), [], 'Fahrzeuge') : [],
     /\d/.test(s) ? holen(q(sucheIn(supabase.from('auftrag').select('id, auftragsnr, status, kundenwunsch, kunde(anzeigename)'), s, ['auftragsnr'], { nummern: ['auftragsnr'] }).order('annahme_am', { ascending: false }).limit(GROB)).then((l) => nr(l, 'auftragsnr')), [], 'Aufträge') : [],
     /\d/.test(s) ? holen(q(sucheIn(supabase.from('rechnung').select('id, rechnungsnr, rechnungsdatum, summe_brutto, kunde_snapshot'), s, ['rechnungsnr'], { nummern: ['rechnungsnr'] }).order('rechnungsdatum', { ascending: false }).limit(GROB)).then((l) => nr(l, 'rechnungsnr')), [], 'Rechnungen') : [],
     holen(sucheArtikel(s).then((l) => l.slice(0, 5)), [], 'Artikel'),
   ])
   return { fehlt, liste: [
-    ...fahrzeuge.map((f) => ({ key: 'f' + f.id, icon: 'auftrag', titel: f.kennzeichen, info: [f.marke, f.modell].filter(Boolean).join(' ') + (f.kunde ? ` · ${f.kunde.anzeigename}` : ''), gruppe: 'Fahrzeuge', ziel: `/kunden/${f.kunde_id}` })),
-    ...kunden.map((k) => ({ key: 'k' + k.id, icon: 'kunden', titel: k.anzeigename, info: [k.kundennr, k.ort, k.mobil || k.telefon].filter(Boolean).join(' · '), gruppe: 'Kunden', ziel: `/kunden/${k.id}` })),
+    ...fahrzeuge.map((f) => ({ key: 'f' + f.id, icon: 'auftrag', titel: f.kennzeichen, info: [f.marke, f.modell].filter(Boolean).join(' ') + (f.kunde ? ` · ${f.kunde.anzeigename}` : '') + (f.aktiv === false ? ' · stillgelegt' : ''), gruppe: 'Fahrzeuge', ziel: `/kunden/${f.kunde_id}` })),
+    ...kunden.map((k) => ({ key: 'k' + k.id, icon: 'kunden', titel: k.anzeigename, info: [k.aktiv === false && 'stillgelegt', k.kundennr, k.ort, k.mobil || k.telefon].filter(Boolean).join(' · '), gruppe: 'Kunden', ziel: `/kunden/${k.id}` })),
     ...auftraege.map((a) => ({ key: 'a' + a.id, icon: 'auftrag', titel: a.auftragsnr, info: `${a.kunde?.anzeigename || ''} · ${(a.kundenwunsch || '').slice(0, 40)}`, gruppe: 'Aufträge', ziel: `/auftraege/${a.id}` })),
     ...rechnungen.map((r) => ({ key: 'r' + r.id, icon: 'rechnung', titel: r.rechnungsnr, info: `${r.kunde_snapshot?.anzeigename || ''} · ${datum(r.rechnungsdatum)} · ${eur(r.summe_brutto)}`, gruppe: 'Rechnungen', ziel: `/rechnungen/${r.id}` })),
     ...artikel.map((x) => ({ key: 'x' + x.id, icon: 'artikel', titel: x.bezeichnung, info: x.artikelnr, gruppe: 'Artikel', ziel: `/artikel?suche=${encodeURIComponent(x.artikelnr)}` })),

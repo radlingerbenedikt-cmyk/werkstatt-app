@@ -15,7 +15,6 @@
 
 ## Offen
 - [ ] Mehrfachauswahl in Listen (Wunsch 24.12., gemeint war wohl der Kontaktweg, nachfragen): z. B. mehrere Aufträge oder Artikel markieren und gemeinsam ändern
-- [ ] Kunde oder Fahrzeug stillgelegt: taucht nirgends mehr in Auswahl und Erinnerungen auf, alte Aufträge und Rechnungen bleiben lesbar
 
 ## Für den Morgen (braucht dein Ja)
 - Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
@@ -83,3 +82,4 @@
 | `stand-534` | Kontaktwege mehrfach wählbar, WhatsApp/SMS/E-Mail an Auftrag, Halle, Kunde; kurzer Check-in; Übernahme mit 1.150 Artikeln geprüft |
 | `stand-535` | Etiketten: Ölzettel, Bremsflüssigkeit, Klima u. a., Schlüsselanhänger, freier Text, Reifen auf jeder Rolle; QR im Auto scannen |
 | `stand-536` | Checks für Autos: Winter, Frühjahr, Urlaub, HU-Vorprüfung, Gebrauchtwagen, mit Prüfbericht als PDF |
+| `stand-537` | Stillgelegte Kunden und Autos: keine Auswahl, keine Erinnerung, weiter auffindbar; ein QR-Code je Auto |

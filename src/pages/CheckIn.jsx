@@ -1,3 +1,4 @@
+import { nurAktive } from '../lib/daten'
 import { zahlLesen, zahlOder } from '../lib/zahl'
 import Icon from '../Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -100,7 +101,7 @@ export default function CheckIn() {
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => {
       const [liste, pakete, preise] = await Promise.all([
-        q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
+        q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon, aktiv)').eq('aktiv', true).limit(20000)).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
         q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')).catch(() => []),
         ladePreise().catch(() => ({})),
       ])
@@ -139,7 +140,7 @@ export default function CheckIn() {
       q(supabase.from('reifeneinlagerung').select('einlagerungsnr, lagerplatz, saison, dimension').eq('kunde_id', f.kunde_id).eq('status', 'eingelagert')),
       q(supabase.from('rechnung').select('id').eq('kunde_id', f.kunde_id).eq('status', 'festgeschrieben')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, unterschrieben_am, kundenwunsch').eq('fahrzeug_id', f.id).in('status', ['angenommen', 'in_arbeit', 'fertig'])),
-      q(supabase.from('v_reifen_angebot').select('einlagerungsnr, grund').eq('kunde_id', f.kunde_id)).catch(() => []),
+      q(supabase.from('v_reifen_angebot').select('einlagerungsnr, grund, kunde_id, fahrzeug_id').eq('kunde_id', f.kunde_id)).then(nurAktive).catch(() => []),
       q(supabase.from('auftrag').select('annahme_am, status, auftragsposition(bezeichnung)').eq('fahrzeug_id', f.id).order('annahme_am', { ascending: false }).limit(50)).catch(() => null),
       q(supabase.from('fahrzeugcheck').select('erstellt_am, angebote').eq('fahrzeug_id', f.id).order('erstellt_am', { ascending: false }).limit(1)).catch(() => []),
     ])

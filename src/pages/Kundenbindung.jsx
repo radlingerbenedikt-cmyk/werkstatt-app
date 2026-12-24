@@ -1,3 +1,4 @@
+import { nurAktive } from '../lib/daten'
 import Kundenbonus from "../Kundenbonus"
 import { useMemo, useState } from 'react'
 import Icon from '../Icon'
@@ -21,7 +22,7 @@ export default function Kundenbindung() {
   const [reiter, setReiter] = useState('erinnerungen')
   const [tick, setTick] = useState(0)
   const zahlen = useLoad(async () => {
-    const [e, b, einw] = await Promise.all([q(supabase.from('v_erinnerungen').select('typ')), q(supabase.from('v_bewertung_offen').select('kunde_id')), einwLaden()])
+    const [e, b, einw] = await Promise.all([q(supabase.from('v_erinnerungen').select('typ, kunde_id, fahrzeug_id')).then(nurAktive), q(supabase.from('v_bewertung_offen').select('kunde_id')), einwLaden()])
     return { e, b: b.filter((x) => einw.mail.has(x.kunde_id)) }
   }, [tick])
   const neu = () => setTick((t) => t + 1)
@@ -57,9 +58,10 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
   const einw = useLoad(einwLaden, [tick])
   const darf = (z, weg) => !!einw.data?.[weg].has(z.kunde_id)
   const gesperrt = (z, weg) => NUR_MIT_EINWILLIGUNG.includes(z.typ) && !darf(z, weg)
-  const state = useLoad(() => q(supabase.from(quelle).select('*')), [tick])
+  const state = useLoad(() => q(supabase.from(quelle).select('*')).then((l) => (festTyp ? l : nurAktive(l))), [tick])
   const rows = (state.data || []).map((z, i) => ({ ...z, typ: festTyp || z.typ, schluessel: `${z.bezug || z.rechnung_id}-${i}`, bezug: z.bezug || (festTyp === 'bewertung' ? `bew:${z.rechnung_id}` : null) }))
-    .sort((x, y) => (festTyp === 'bewertung' ? (darf(y, 'mail') || darf(y, 'telefon')) - (darf(x, 'mail') || darf(x, 'telefon')) : 0))
+    // Das Dringendste zuerst: Die Liste zeigt anfangs nur einen Teil
+    .sort((x, y) => (festTyp === 'bewertung' ? (darf(y, 'mail') || darf(y, 'telefon')) - (darf(x, 'mail') || darf(x, 'telefon')) : (x.datum || '').localeCompare(y.datum || '') || (x.kunde || '').localeCompare(y.kunde || '')))
   const gruppen = festTyp ? [[festTyp, rows]] : Object.keys(TYPEN).map((t) => [t, rows.filter((r) => r.typ === t)]).filter(([, l]) => l.length)
 
   const erledigt = (z, kanal) => run(async () => {

@@ -105,7 +105,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
         <Field label="Fahrzeug">
           <select value={f.fahrzeug_id || ''} onChange={set('fahrzeug_id')} disabled={!kunde}>
             <option value="">—</option>
-            {(fahrzeuge.data || []).map((x) => <option key={x.id} value={x.id}>{fahrzeugText(x)}</option>)}
+            {(fahrzeuge.data || []).filter((x) => x.aktiv || x.id === f.fahrzeug_id).map((x) => <option key={x.id} value={x.id}>{fahrzeugText(x)}</option>)}
           </select>
         </Field>
         <In f={f} set={set} k="lagerplatz" label="Lagerplatz *" placeholder="z. B. R2-03" />

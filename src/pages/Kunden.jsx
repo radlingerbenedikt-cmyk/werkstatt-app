@@ -1,6 +1,6 @@
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { neuesTicket } from '../lib/tickets'
-import { fahrzeugCode } from '../lib/mobilepro'
+import { fahrzeugCode } from '../lib/etiketten'
 import { qrDataUrl } from '../lib/girocode'
 import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
@@ -31,18 +31,20 @@ export default function Kunden() {
   const [term, setTerm] = useState('')
   const [neu, setNeu] = useState(false)
   const [max, setMax] = useState(50)
-  const state = useLoad(() => sucheKunden(term, max, '*, fahrzeug(kennzeichen, aktiv)'), [term, max])
+  const [alte, setAlte] = useState(false)
+  const state = useLoad(() => sucheKunden(term, max, '*, fahrzeug(kennzeichen, aktiv)', { auchAlte: alte }), [term, max, alte])
   return (
     <Page title="Kunden & Fahrzeuge" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neuer Kunde</Btn>}>
       <div className="toolbar breit">
         <input placeholder="Name, Kundennr., Telefon, Ort …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
         <KennzeichenSuche />
+        <label className="historie-schalter"><input type="checkbox" checked={alte} onChange={(e) => setAlte(e.target.checked)} /> auch stillgelegte</label>
       </div>
       <Card>
         <Loading state={state} />
         <Table rows={state.data} empty={term.trim() ? 'Kein Kunde gefunden. Andere Schreibweise oder Telefonnummer versuchen.' : <>Noch keine Kunden. Den ersten legst du oben mit „+ Neuer Kunde“ oder direkt beim <Link to="/checkin">Check-in</Link> an.{darf('einstellungen') && <> Eine Liste aus dem alten Programm liest die <Link to="/datenuebernahme">Datenübernahme</Link> ein.</>}</>} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
           { key: 'kundennr', handy: 'r1', label: 'Nr.' },
-          { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
+          { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.aktiv === false && <Badge>stillgelegt</Badge>} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
           { key: 'typ', handy: 'weg', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
           { key: 'autos', handy: 'l3', label: 'Autos', render: (k) => { const l = (k.fahrzeug || []).filter((f) => f.aktiv && f.kennzeichen); return <span className="muted">{l.slice(0, 3).map((f) => f.kennzeichen).join(', ')}{l.length > 3 && ` +${l.length - 3}`}</span> } },
           { key: 'ort', handy: 'l2', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
@@ -172,6 +174,7 @@ export function KundeDetail() {
   const nav = useNavigate()
   const [edit, setEdit] = useState(false)
   const [qr, setQr] = useState(null)
+  const [run, busy] = useAction()
   const [max, setMax] = useState(30)
   const [reiter, setReiter] = useState('akte')   // nur am Handy, am PC steht alles untereinander
   const [fz, setFz] = useState(null) // null | 'neu' | fahrzeug
@@ -196,7 +199,9 @@ export function KundeDetail() {
   return (
     <Page title={k.anzeigename} sub={`${k.kundennr} · ${k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat'}${k.ist_kooperationspartner ? ' · Kooperationspartner' : ''}`}
       back="/kunden"
-      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn><Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn></>}>
+      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn>{k.aktiv && <Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn>}</>}>
+      {!k.aktiv && !k.anonymisiert_am && <div className="hinweis zeile-zwischen"><span>Dieser Kunde ist stillgelegt: keine Auswahl bei neuen Aufträgen, keine Erinnerungen. Alles Bisherige bleibt lesbar.</span>
+        <Btn disabled={busy} onClick={() => run(async () => { await q(supabase.from('kunde').update({ aktiv: true }).eq('id', k.id)); await state.reload() }, 'Kunde ist wieder aktiv')}>Wieder aktivieren</Btn></div>}
       <div className="auftrag-reiter drei" role="group" aria-label="Bereich">
         {[['akte', 'Akte'], ['technik', 'Technik'], ['nachrichten', 'Nachrichten']].map(([k2, l]) => <button key={k2} type="button" aria-pressed={reiter === k2} onClick={() => setReiter(k2)}>{l}</button>)}
       </div>
@@ -219,7 +224,7 @@ export function KundeDetail() {
             { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
             { key: 'km_stand', handy: 'l3', label: 'km', align: 'r', render: (x) => x.km_stand == null ? '–' : <>{num(x.km_stand)}<span className="nur-handy"> km</span></> },
             { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: x.naechste_hu.slice(0, 10) < isoDatum() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
-            { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn><Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn></span> },
+            { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn>{x.aktiv && k.aktiv && <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn>}</span> },
           ]} />
         </Card>
       </div>

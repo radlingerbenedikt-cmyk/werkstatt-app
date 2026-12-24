@@ -1,3 +1,4 @@
+import { nurAktive } from './lib/daten'
 import { waNr } from './lib/kontakt'
 import { useState } from 'react'
 import Icon from './Icon'
@@ -31,7 +32,7 @@ export default function ReifenAngebote({ kompakt }) {
   const [run] = useAction()
   const [alle, setAlle] = useState(false)
   const [mail, setMail] = useState(null)
-  const state = useLoad(() => q(supabase.from('v_reifen_angebot').select('*').order('dringend', { ascending: false }).order('profil_min')), [])
+  const state = useLoad(() => q(supabase.from('v_reifen_angebot').select('*').order('dringend', { ascending: false }).order('profil_min')).then(nurAktive), [])
   const liste = (state.data || []).filter((e) => alle || !e.angebot_am)
 
   const vorbereiten = (e, weg) => run(async () => {

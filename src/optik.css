@@ -50,6 +50,8 @@
 @keyframes fx-auf { from { opacity: 0; } }
 @keyframes fx-rein { from { opacity: 0; transform: translateY(14px); } }
 [data-bewegung] :is(.modal, .suche-box) { animation: fx-fenster .32s cubic-bezier(.2, .9, .3, 1.15); }
+/* Der Halten-Knopf muss sofort stillstehen: Glitt er beim Öffnen unter der Maus weg, brach das Halten ab */
+[data-bewegung] .modal:has(.btn.halten) { animation: none; }
 [data-bewegung] .modal-bg { animation: fx-auf .18s ease-out; }
 [data-bewegung] .toast { animation: fx-rein .3s var(--fx-feder); }
 [data-bewegung][data-neue-seite] .page :is(.card, .stat):not(:is(.card, .modal) *) { animation: fx-rein .3s cubic-bezier(.2, .8, .2, 1) backwards; }

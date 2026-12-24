@@ -16,6 +16,8 @@ test('QR im Auto: kurze Kennung ohne Kundendaten, auch vom Scanner mit falscher 
   const [von, bis] = fahrzeugBereich('F-1A2B3C4D5E6F'); assert.ok(von <= ID && ID <= bis)
   for (const x of ['F-123', 'F-1A2B3C4D5E6G', 'F-1A2B3C4D5E6F7', '']) assert.equal(fahrzeugBereich(x), null)
   assert.equal(codeLesen('F-026.400').art, 'artikel')
+  // Codes, die bis Stand 536 aus der Kundenakte kamen, führen weiter genau zu diesem Auto
+  assert.deepEqual(fahrzeugBereich(`werkstatt:fz:${ID}`), [ID, ID]); assert.equal(codeLesen(`werkstatt:fz:${ID}`).art, 'fahrzeug')
 })
 test('Nächster Termin: rechnet richtig, rät nichts und nennt Fehler', () => {
   assert.deepEqual(naechster(D), { am: '2027-12-24', km: 135500 })
