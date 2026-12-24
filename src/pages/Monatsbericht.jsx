@@ -1,12 +1,12 @@
+import { cockpitMonate } from '../lib/cockpitMonate'
 import {useState} from 'react'
-import {rpc} from '../supabase'
 import {Btn,Loading,useLoad} from '../ui'
 import {eur,num,isoDatum} from '../lib/format'
 import {monatsbericht} from '../lib/monatsbericht'
 export default function Monatsbericht({firma,kosten}){
  const heute=isoDatum().slice(0,7), vorher=m=>{const [y,n]=m.split('-').map(Number);return n===1?`${y-1}-12`:`${y}-${String(n-1).padStart(2,'0')}`},[monat,M]=useState(()=>vorher(heute))
  const vor=vorher(monat),jahr=Number(monat.slice(0,4)),vj=Number(vor.slice(0,4))
- const state=useLoad(async()=>{const a=await rpc('cockpit_monate',{p_jahr:jahr});return {monat,a,b:jahr===vj?a:await rpc('cockpit_monate',{p_jahr:vj})}},[monat])
+ const state=useLoad(async()=>{const [a,b]=await Promise.all([cockpitMonate(jahr),cockpitMonate(vj)]);return {monat,a,b}},[monat])
  const r=!state.loading&&!state.error&&state.data?.monat===monat?monatsbericht(state.data.a,state.data.b,Number(monat.slice(5)),Number(vor.slice(5)),firma?.ziel_rohertrag_monat,kosten):null
  const h=v=>v===null?'–':num(v)+' h'
  const zeilen=r?[['Nettoumsatz',eur(r.u)],['Umsatzänderung zum Vormonat',eur(r.umsatzDelta)],['Rohertrag',eur(r.roh)],['Rohertragsänderung zum Vormonat',eur(r.rohDelta)],['Abweichung vom aktuellen Rohertragsziel',eur(r.abweichung)],['Saldo nach kalkulatorischen Plankosten',eur(r.saldo)],['Verkaufte Stunden',h(r.v)],['Erfasste Auftragsstunden',h(r.i)],['Abrechnungsquote',r.quote===null?'–':num(r.quote)+' %']]:[]

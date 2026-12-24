@@ -1,3 +1,4 @@
+import { cockpitMonate } from '../lib/cockpitMonate'
 import {useState} from 'react'
 import {rpc} from '../supabase'
 import {Btn,Loading,useLoad} from '../ui'
@@ -5,7 +6,7 @@ import {eur,num,isoDatum} from '../lib/format'
 import {produktivitaet} from '../lib/produktivitaet'
 export default function Produktivitaet({firma}){
  const heute=isoDatum().slice(0,7),[monat,M]=useState(heute),[stunden,H]=useState({}),[satz,S]=useState(null)
- const state=useLoad(async()=>{const j=Number(monat.slice(0,4)),m=Number(monat.slice(5,7));const [rows,u]=await Promise.all([rpc('cockpit_monate',{p_jahr:j}),rpc('bi_umsatz_monat',{p_jahr:j,p_monat:m})]);return {monat,z:rows.find(r=>Number(r.monat)===m),u}},[monat])
+ const state=useLoad(async()=>{const j=Number(monat.slice(0,4)),m=Number(monat.slice(5,7));const [rows,u]=await Promise.all([cockpitMonate(j),rpc('bi_umsatz_monat',{p_jahr:j,p_monat:m})]);return {monat,z:rows.find(r=>Number(r.monat)===m),u}},[monat])
  const d=!state.loading&&!state.error&&state.data?.monat===monat?state.data:null
  const rate=satz??firma?.stundensatz_netto??'',a=produktivitaet(d?.z,d?.u?.arbeit,stunden[monat],rate)
  const h=v=>v===null?'–':num(v)+' h',pct=v=>v===null?'–':num(v)+' %'

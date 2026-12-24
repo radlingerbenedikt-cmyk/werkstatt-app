@@ -88,11 +88,14 @@ export default function CheckIn() {
   })
 
   const alle = useLoad(async () => {
-    const basis = await mitCache('checkin-basis', async () => ({
-      liste: await q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
-      pakete: await q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')).catch(() => []),
-      preise: await ladePreise().catch(() => ({})),
-    }))
+    const basis = await mitCache('checkin-basis', async () => {
+      const [liste, pakete, preise] = await Promise.all([
+        q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon)').eq('aktiv', true).limit(20000)),
+        q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')).catch(() => []),
+        ladePreise().catch(() => ({})),
+      ])
+      return { liste, pakete, preise }
+    })
     const liste = basis.liste
     setPakete(basis.pakete)
     setPreise(basis.preise || {})

@@ -1,5 +1,5 @@
+import { cockpitMonate } from '../lib/cockpitMonate'
 import {useState} from 'react'
-import {rpc} from '../supabase'
 import {Btn,Loading,useLoad} from '../ui'
 import {eur,num,isoDatum} from '../lib/format'
 import {biZeitraum,biVeraenderung} from '../lib/businessintelligence'
@@ -7,7 +7,7 @@ const prozent=v=>v===null?'–':num(v)+' %'
 export default function BusinessIntelligence({firma}){
  const heute=isoDatum(), aktuell=Number(heute.slice(0,4)), [jahr,setJahr]=useState(aktuell)
  const monate=jahr===aktuell?Number(heute.slice(5,7))-1:12
- const state=useLoad(async()=>({jahr,werte:await Promise.all([rpc('cockpit_monate',{p_jahr:jahr}),rpc('cockpit_monate',{p_jahr:jahr-1})])}),[jahr])
+ const state=useLoad(async()=>({jahr,werte:await Promise.all([cockpitMonate(jahr),cockpitMonate(jahr-1)])}),[jahr])
  const daten=!state.loading&&state.data?.jahr===jahr?state.data.werte:null
  const a=daten&&biZeitraum(daten[0],monate,firma?.ziel_rohertrag_monat), b=daten&&biZeitraum(daten[1],monate,null)
  return <section><h2>Business Intelligence · Jahresvergleich</h2><div className="kapazitaet-nav"><Btn disabled={jahr<=1901} onClick={()=>setJahr(jahr-1)}>Zurück</Btn><strong>{jahr}</strong><Btn disabled={jahr>=aktuell} onClick={()=>setJahr(jahr+1)}>Weiter</Btn><Btn onClick={state.reload}>Aktualisieren</Btn></div><Loading state={state}/><p className="muted">{monate} abgeschlossene Monate, jeweils Januar bis zum gleichen Monatsende im Vorjahr. Laufender Monat ausgeschlossen. Aktuelles Ziel gilt rückwirkend als Vergleichsmaßstab.</p>

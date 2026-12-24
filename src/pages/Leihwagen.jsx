@@ -184,8 +184,7 @@ function Vertrag({ id, onClose }) {
   const [schritt, setSchritt] = useState(null)
   const [pdf, setPdf] = useState(null)
   const state = useLoad(async () => {
-    const v = await q(supabase.from('leihvertrag').select(VOLL).eq('id', id).single())
-    const fotos = await q(supabase.from('leihvertrag_foto').select('*').eq('leihvertrag_id', id).order('erstellt_am'))
+    const [v, fotos] = await Promise.all([q(supabase.from('leihvertrag').select(VOLL).eq('id', id).single()), q(supabase.from('leihvertrag_foto').select('*').eq('leihvertrag_id', id).order('erstellt_am'))])
     return { v, fotos, kosten: v.status === 'zurueck' && v.art === 'miete' ? await rpc('leihvertrag_kosten', { p_id: id }) : null }
   }, [id])
   const d = state.data, v = d?.v
@@ -274,8 +273,8 @@ export function LeihwagenKarte({ auftrag }) {
   const [neu, setNeu] = useState(null)
   const [offen, setOffen] = useState(null)
   const state = useLoad(async () => {
-    const [eigene, flotte] = await Promise.all([q(supabase.from('leihvertrag').select(VOLL).eq('auftrag_id', auftrag.id).order('von')), q(supabase.from('leihwagen').select('*').eq('aktiv', true).order('kennzeichen'))])
-    const belegt = await q(supabase.from('leihvertrag').select('*').in('status', ['reserviert', 'ausgegeben']))
+    const [eigene, flotte, belegt] = await Promise.all([q(supabase.from('leihvertrag').select(VOLL).eq('auftrag_id', auftrag.id).order('von')), q(supabase.from('leihwagen').select('*').eq('aktiv', true).order('kennzeichen')),
+      q(supabase.from('leihvertrag').select('*').in('status', ['reserviert', 'ausgegeben']))])
     return { eigene, flotte, belegt }
   }, [auftrag.id])
   const d = state.data

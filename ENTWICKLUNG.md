@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 503 – Weniger Wartezeit beim Laden
+- Check-in, Leihvertrag, Leihwagen am Auftrag, Rechnungsprüfung und die Auswertungen mit Vorjahr holen ihre Daten gleichzeitig statt nacheinander.
+- `gemeinsam()` (`src/lib/gemeinsam.js`): Fragen mehrere Karten gleichzeitig dasselbe, geht nur eine Anfrage hinaus. Genutzt für `cockpit_monate`, das acht Karten im Unternehmer-Cockpit brauchen. Nichts wird zwischengespeichert.
+- Bewusst nicht angefasst: Rechnung und DATEV-Export, weil dort die Reihenfolge zur Prüfung gehört.
+
 ## Stand 502 – Nachkalkulation und Steuerberater am Handy
 - Kompakte Karten statt sieben beschrifteter Zeilen je Eintrag. `Table` kennt jetzt `kurz={n}`: erst n Zeilen, der Rest auf Knopfdruck (die Summen darüber rechnen immer mit allen).
 - Ankreuzfelder schrumpfen neben langem Text nicht mehr (`.field.check input`).

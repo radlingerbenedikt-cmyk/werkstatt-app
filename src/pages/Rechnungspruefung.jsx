@@ -30,8 +30,8 @@ import { useLoad } from '../ui'
 function useLoadDaten(w) {
   return useLoad(async()=>{
     if (!w.lieferant_id) return {bestellungen:[],duplikate:[]}
-    const bestellungen = await q(supabase.from('bestellung').select('id,nr,status,bestellposition(artikel_id,bezeichnung,menge,ek_netto)').eq('lieferant_id',w.lieferant_id).in('status',['bestellt','geliefert']).order('erstellt_am',{ascending:false}).limit(100))
-    const duplikate = w.rechnung_lieferant_nr ? await q(supabase.from('wareneingang').select('id').eq('lieferant_id',w.lieferant_id).eq('rechnung_lieferant_nr',w.rechnung_lieferant_nr).neq('id',w.id).limit(10)) : []
+    const [bestellungen,duplikate] = await Promise.all([q(supabase.from('bestellung').select('id,nr,status,bestellposition(artikel_id,bezeichnung,menge,ek_netto)').eq('lieferant_id',w.lieferant_id).in('status',['bestellt','geliefert']).order('erstellt_am',{ascending:false}).limit(100)),
+      w.rechnung_lieferant_nr ? q(supabase.from('wareneingang').select('id').eq('lieferant_id',w.lieferant_id).eq('rechnung_lieferant_nr',w.rechnung_lieferant_nr).neq('id',w.id).limit(10)) : []])
     return {bestellungen,duplikate}
   },[w.id,w.lieferant_id,w.rechnung_lieferant_nr])
 }

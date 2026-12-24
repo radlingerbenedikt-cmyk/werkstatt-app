@@ -14,7 +14,6 @@
 - Zurückholen: Claude sagen „geh zurück auf stand-486“. Das wird als neuer Schritt obendrauf gelegt, die neuere Fassung bleibt erhalten.
 
 ## Offen
-- [ ] Alle übrigen Seiten auf Abfragen prüfen, die nacheinander statt gleichzeitig laufen
 - [ ] Übersicht am Handy (7.700 px): prüfen, was man morgens wirklich braucht
 
 ## Für den Morgen (braucht dein Ja)
@@ -43,3 +42,4 @@
 | `stand-500` | Plan für den Skin „Cupertino“ geschrieben, nichts gebaut |
 | `stand-501` | Einstellungen am Handy in Bereichen zum Aufklappen |
 | `stand-502` | Nachkalkulation und Steuerberater am Handy kompakt |
+| `stand-503` | Check-in, Leihwagen und Cockpit laden schneller |
