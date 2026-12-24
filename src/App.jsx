@@ -38,6 +38,7 @@ import { useNeues, zahlFuer, zahlText } from './lib/neues'
 
 const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))
+const Fahrzeughistorie = lazy(() => import('./pages/Fahrzeughistorie'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
 const Tickets = lazy(() => import('./pages/Tickets'))
@@ -371,6 +372,7 @@ function Shell({ session, demo }) {
               <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/kunden" element={<Kunden />} />
               <Route path="/kunden/:id" element={<KundeDetail />} />
+              <Route path="/fahrzeug/:id" element={<Fahrzeughistorie />} />
               <Route path="/artikel" element={<Artikel />} />
               <Route path="/lieferanten" element={<Lieferanten />} />
               <Route path="/wareneingang" element={<Wareneingaenge />} />

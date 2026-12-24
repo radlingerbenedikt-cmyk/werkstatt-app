@@ -1,3 +1,4 @@
+import TeilNr from '../TeilNr'
 import HofPlan from '../HofPlan'
 import { summen } from '../lib/steuer'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
@@ -180,7 +181,7 @@ export function HalleAuftrag() {
   const state = useLoad(() => mitCache(`halle-auftrag-${id}`, async () => {
     const [a, pos, re] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
-      q(supabase.from('auftragsposition').select('*').eq('auftrag_id', id).order('pos')),
+      q(supabase.from('auftragsposition').select('*, artikel(artikelnr, herstellernr), bestellposition(artikelnr)').eq('auftrag_id', id).order('pos')),
       q(supabase.from('rechnung').select('id, rechnungsnr, summe_brutto, status').eq('auftrag_id', id).eq('typ', 'rechnung').eq('status', 'festgeschrieben').limit(1)).catch(() => []),
     ])
     // Für den Abholbereit-Text: Kunde bekommt Rechnung + Bezahlen über das Kundenportal
@@ -326,7 +327,7 @@ export function HalleAuftrag() {
         {paket && <PaketWahl auftragId={id} onClose={() => setPaket(false)} onDone={state.reload} />}
         {!pos.length && <p className="muted">Noch keine Positionen – am PC unter „Büro“ eintragen.</p>}
         {pos.map((p) => (
-          <div key={p.id} className="pos-zeile"><span>{num(p.menge)} {p.einheit} {p.bezeichnung}</span><span>{eur(p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100))}</span></div>
+          <div key={p.id} className="pos-zeile"><span>{num(p.menge)} {p.einheit} {p.bezeichnung}<TeilNr p={p} /></span><span>{eur(p.menge * p.einzelpreis_netto * (1 - (p.rabatt_prozent || 0) / 100))}</span></div>
         ))}
         <p className="muted" style={{ marginBottom: 0, fontSize: '.8rem' }}>Beträge netto, Summe brutto</p>
       </div>

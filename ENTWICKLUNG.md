@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 530 – Fahrzeughistorie mit Artikelnummern
+- **Neue Seite `/fahrzeug/:id`** (`src/pages/Fahrzeughistorie.jsx`, Logik in `src/lib/fahrzeughistorie.js`): alle Besuche eines Autos, der neueste zuerst, mit Datum, km-Stand, gefahrenen Kilometern seitdem, Arbeiten und Teilen samt Artikel-, Hersteller- und Bestellnummer. Suche nach Teil, Nummer oder Arbeit, Schalter „nur Teile“. Erreichbar über „Historie“ in der Kundenakte und im Auftrag.
+- Stornierte Aufträge und aufgehobene Rechnungen fehlen. Rechnungen ohne Auftrag erscheinen nur mit dem Recht „Rechnungen“. Keine Preise auf der Seite.
+- **Nummern unter der Bezeichnung** (`src/TeilNr.jsx`) auch in den Positionen von Auftrag und Rechnung und in der Halle. Reine Anzeige am Bildschirm, gedruckte Rechnungen sind unverändert.
+- Der PostgREST-Nachbau versteht jetzt Einbettungen in Einbettungen.
+
 ## Stand 529 – Monats- und Jahreswechsel
 - **Gemessen:** Rechnungen genau auf den Grenzen (31.12., 01.01., 29.02., Zeitumstellung, Storno erst im neuen Jahr). Übersicht, Monatsvergleich, Umsatzanalyse und Steuerberater-Zeitraum ergeben je Monat dieselbe Summe, auch wenn der Server in einer anderen Uhrzone läuft (`tests/monatswechsel.test.js`).
 - **Behoben:** Der letzte Tag des Monats hing an der Uhrzone des Geräts. Östlich von Deutschland (Griechenland, Türkei) endete der Dezember am 30., die Rechnungen vom 31. fehlten in DATEV-Export, Rechnungsliste und Kooperation. Jetzt rechnet `src/lib/monat.js` nur mit Text. Auch Vormonat, nächste HU, Jahr im CSV-Export und die Umsatzfrage an den Assistenten.

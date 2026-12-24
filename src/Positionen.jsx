@@ -1,3 +1,4 @@
+import TeilNr from './TeilNr'
 import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
 import Icon from './Icon'
 import { useState } from 'react'
@@ -144,9 +145,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben" aria-label="Position nach oben">▲</button>
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
-        { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span> : (
+        { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <><span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span><TeilNr p={p} /></> : (<>
           <input aria-label="Bezeichnung" defaultValue={p.bezeichnung} key={`${p.id}-b-${p.bezeichnung}`} className="pos-name"
-            onBlur={(e) => e.target.value.trim() && e.target.value !== p.bezeichnung && aendern(p, 'bezeichnung', e.target.value.trim())} />) },
+            onBlur={(e) => e.target.value.trim() && e.target.value !== p.bezeichnung && aendern(p, 'bezeichnung', e.target.value.trim())} /><TeilNr p={p} /></>) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
           <select aria-label="Einheit" value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>

@@ -22,6 +22,7 @@
 - Migrationen 097 bis 099 in Supabase einspielen, danach neue Version bei Netlify
 - Plan für den Skin „Cupertino“ freigeben: siehe CUPERTINO-PLAN.md, am Ende stehen drei Fragen
 - Speisekarte mit echtem Handscanner erproben
+- Fahrzeughistorie nach einem Halterwechsel: Heute sieht man beim neuen Kunden nur, was seit dem Wechsel gemacht wurde. Soll dort auch die Technik von vorher stehen (ohne Namen des Vorbesitzers)?
 - Aktionstag: 40 Minuten Arbeit bei Terminen alle 30 Minuten zählt heute als „Autos direkt hintereinander“ (18 am Tag). Kommen die Kunden pünktlich zum Termin und warten, passen nur 12. Was soll die App zeigen?
 
 ## Erledigt
@@ -72,3 +73,4 @@
 | `stand-527` | GitHub prüft gleichzeitig statt nacheinander |
 | `stand-528` | Drucken: nichts abgeschnitten, keine „?“ in Namen, Listen ohne Menü |
 | `stand-529` | Monats- und Jahreswechsel: letzter Tag des Monats fehlt nicht mehr bei fremder Uhrzone, zwei Auswertungen gehen über 1.000 Rechnungen |
+| `stand-530` | Fahrzeughistorie je Auto mit Artikelnummern, Nummern auch im Auftrag und in der Halle |

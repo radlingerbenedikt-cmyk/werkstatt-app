@@ -1131,3 +1131,25 @@ test('E17 Monatsende: Rechnung vom 31. fehlt nicht, auch mit griechischer Uhr am
     await s.db.exec(`set session_replication_role = replica; delete from rechnung where rechnungsnr like 'ALT-%'; set session_replication_role = origin`)
   }
 })
+
+test('E18 Fahrzeughistorie: Teile mit Artikelnummern je Auto, Nummer auch im Auftrag', async ({ browser }) => {
+  const [{ id: K }] = await s.sql("insert into kunde (nachname) values ('Historie') returning id")
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, km_stand) values ('${K}', 'RO-HI 1', 'VW', 'Golf', 92400) returning id`)
+  const [{ id: T }] = await s.sql("insert into artikel (artikelnr, herstellernr, hersteller, bezeichnung) values ('BS-HIST', '1K0 615 301', 'ATE', 'Bremsscheibe Golf') returning id")
+  const [{ id: A }] = await s.sql(`insert into auftrag (kunde_id, fahrzeug_id, km_stand, kundenwunsch) values ('${K}', '${F}', 80000, 'Bremsen machen') returning id`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, artikel_id, bezeichnung, menge, einheit, einzelpreis_netto) values ('${A}', 1, '${T}', 'Bremsscheibe Golf', 2, 'Stk', 60), ('${A}', 2, null, 'Einbau', 1, 'Std', 80)`)
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(p, `/kunden/${K}`); await knopf(p, 'Historie').click()
+  await expect(p.getByRole('heading', { name: 'Historie RO-HI 1' })).toBeVisible()
+  await expect(p.getByText('seitdem 12.400 km gefahren')).toBeVisible()
+  await p.getByLabel('In der Historie suchen').fill('1k0615301')
+  await expect(p.getByText('BS-HIST')).toBeVisible(); await expect(p.getByText('Einbau')).toHaveCount(0)
+  await p.locator('.historie a').first().click()
+  await expect(p.locator('#positionen .teil-nr')).toHaveText('BS-HIST · 1K0 615 301')
+  await gehe(p, `/halle/${A}`); await expect(p.locator('.teil-nr').first()).toHaveText('BS-HIST · 1K0 615 301')
+  await gehe(p, `/fahrzeug/${F}`); await p.setViewportSize({ width: 360, height: 780 })
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  expect(g.f).toEqual([])
+  await g.k.close()
+})

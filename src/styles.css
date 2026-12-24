@@ -1530,6 +1530,18 @@ input[aria-invalid=true] { border-color: var(--err-text); }
    Drucken (Strg+P): nur der Inhalt, immer hell, nichts verdeckt
    ===================================================================== */
 @page { margin: 12mm; }
+/* Fahrzeughistorie */
+.teil-nr { display: block; font-size: .8rem; overflow-wrap: anywhere; }
+.historie-schalter input { flex: none; width: auto; min-width: 0; }
+.historie-schalter { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: var(--touch); white-space: nowrap; }
+.historie-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.historie-wunsch { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.historie-teile { list-style: none; margin: 10px 0 0; padding: 0; }
+.historie-teile li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.historie-teile .menge { text-align: right; white-space: nowrap; }
+.historie-teile .text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.historie-teile small { overflow-wrap: anywhere; }
+
 @media print {
   :root { color-scheme: light !important; --bg: #fff !important; --surface: #fff !important; --surface-2: #fff !important; --surface-3: #f0f0f0 !important; --input-bg: #fff !important; --text: #111 !important; --muted: #444 !important; --line: #ccc !important; --line-strong: #999 !important; --accent-text: #111 !important; --shadow: none !important; --shadow-l: none !important; --shadow-s: none !important;
     --faint: #666e79 !important; --accent-soft: #fff0e5 !important; --ok: #26793a !important; --ok-soft: #e7f6eb !important; --ok-text: #22703a !important; --ok-line: #b2e2bd !important; --err: #d6363b !important; --err-soft: #fdeced !important; --err-text: #b02a2f !important; --err-line: #f3c0c2 !important; --warn: #e8a10a !important; --warn-soft: #fff6db !important; --warn-text: #845800 !important; --warn-line: #f5de9a !important; --info: #1c7ed6 !important; --info-soft: #e8f3fd !important; --info-text: #17609f !important; --info-line: #b5d8f6 !important; }

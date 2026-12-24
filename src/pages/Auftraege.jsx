@@ -169,7 +169,7 @@ export function AuftragDetail() {
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
-      q(supabase.from('auftragsposition').select('*').eq('auftrag_id', id).order('pos')),
+      q(supabase.from('auftragsposition').select('*, artikel(artikelnr, herstellernr), bestellposition(artikelnr)').eq('auftrag_id', id).order('pos')),
       q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, summe_brutto, rechnungsdatum, storno_von_id').eq('auftrag_id', id).order('erstellt_am')),
     ])
     // Offener Betrag nur für die Anzeige. Bei einer Störung bleibt er unbekannt und gilt nicht als bezahlt
@@ -275,7 +275,7 @@ export function AuftragDetail() {
       </div>
       <div className="auftrag-teile" data-reiter={reiter}>
       <div className="grid2 ab-auto">
-        <Card title="Kunde & Fahrzeug">
+        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <Btn className="small" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn>}>
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
             <dt>Telefon</dt><dd>{a.kunde.mobil || a.kunde.telefon || '–'}</dd>

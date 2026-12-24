@@ -102,25 +102,21 @@ function where(alias, params, sp) {
   return teile.length ? `where ${teile.join(' and ')}` : ''
 }
 
-function spalten(alias, liste) {
-  return liste.map((c) => (c === '*' ? `${alias}.*` : `${alias}.${id(c)}`)).join(', ')
-}
-
 /** select-Parameter inkl. Einbettung (kunde(*), positionen(menge, preis)) */
-function selectListe(meta, tabelle, alias, select) {
+function selectListe(meta, tabelle, alias, select, tiefe = 0) {
   const teile = splitTop(select || '*')
   const out = []
   for (const t of teile) {
     const m = t.match(/^([a-z_][a-z0-9_]*)\((.*)\)$/)
     if (!m) { out.push(t === '*' ? `${alias}.*` : `${alias}.${id(t)}`); continue }
     const [, ziel, innen] = m
-    const cols = spalten('e0', splitTop(innen || '*'))
+    const e = `e${tiefe}`, cols = selectListe(meta, ziel, e, innen, tiefe + 1)   // auch Einbettung in der Einbettung
     const zuEins = meta.fks.find((f) => f.von === tabelle && f.nach === ziel)
     const zuViele = meta.fks.find((f) => f.von === ziel && f.nach === tabelle)
     if (zuEins) {
-      out.push(`(select row_to_json(e) from (select ${cols} from ${id(ziel)} e0 where e0.id = ${alias}.${id(zuEins.spalte)}) e) as ${id(ziel)}`)
+      out.push(`(select row_to_json(e) from (select ${cols} from ${id(ziel)} ${e} where ${e}.id = ${alias}.${id(zuEins.spalte)}) e) as ${id(ziel)}`)
     } else if (zuViele) {
-      out.push(`(select coalesce(json_agg(e), '[]'::json) from (select ${cols} from ${id(ziel)} e0 where e0.${id(zuViele.spalte)} = ${alias}.id) e) as ${id(ziel)}`)
+      out.push(`(select coalesce(json_agg(e), '[]'::json) from (select ${cols} from ${id(ziel)} ${e} where ${e}.${id(zuViele.spalte)} = ${alias}.id) e) as ${id(ziel)}`)
     } else {
       throw new Error(`Keine Beziehung ${tabelle} → ${ziel}`)
     }
