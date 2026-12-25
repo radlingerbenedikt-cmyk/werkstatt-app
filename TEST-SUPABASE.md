@@ -6,7 +6,7 @@ Dauer: etwa 30–45 Minuten.
 ## 0. Vorher: sicher testen
 
 - **Am besten zuerst in einem zweiten, leeren Supabase-Projekt testen** (der kostenlose Tarif erlaubt zwei Projekte).
-  Dort alle Migrationen `001` bis `100` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
+  Dort alle Migrationen `001` bis `102` der Reihe nach einspielen und eine eigene `.env` mit der Test-Adresse benutzen.
   Erst wenn dort alles läuft, das echte Projekt aktualisieren.
 - Wenn du direkt das echte Projekt aktualisierst: vorher **Einstellungen → Datensicherung → Sicherung herunterladen**
   und in Supabase unter **Database → Backups** prüfen, dass es ein aktuelles Backup gibt.
@@ -70,6 +70,8 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `098_stempeluhr.sql` | Zwei Mechaniker am selben Auto haben je eine Uhr; Ausstempeln betrifft nur die eigene; Namen der Kollegen sieht nur ein Chef |
 | `099_speisekarte.sql` | Nummer und Lagerteil per Scan buchen; doppelt gesendet zählt einmal; gleiche Arbeit erhöht die Menge; Zurücknehmen; fremde Konten und abgeschlossene Aufträge gesperrt |
 | `100_etikettvorlagen.sql` | Vorlage anlegen, Name nur einmal, nicht löschbar, Änderungen im Protokoll; fremde Konten und ohne Anmeldung gesperrt |
+| `101_fahrzeugschein.sql` | Angaben aus dem Fahrzeugschein speichern; nicht löschbar, Änderungen im Protokoll; Anonymisieren entfernt sie; fremde Konten und ohne Anmeldung gesperrt |
+| `102_push_ausloeser.sql` | Neue Meldung ruft push-senden mit eigenem Schlüssel; ohne Vault, ohne Adresse oder bei Netzfehler bleibt die Meldung erhalten; Schlüssel für Mitarbeiter unlesbar |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

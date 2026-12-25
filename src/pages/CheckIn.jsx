@@ -6,7 +6,9 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
-import { SCHEIN_NAMEN, pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
+import { pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
+import { scheinDaten } from '../lib/scheinfelder'
+import { ScheinMaske } from '../ScheinMaske'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { TANK, zustandErfasst } from '../lib/annahme-werte'
@@ -43,6 +45,7 @@ export default function CheckIn() {
   const weg = kurz ? [0, 3, 4] : [0, 1, 2, 3, 4]
   const [schein, setSchein] = useState(null)
   const [scheinGross, setScheinGross] = useState(false)
+  const [scheinMehr, setScheinMehr] = useState(null)   // gelesene Zusatzangaben für ein Bestandsauto: { id, daten }
   const [anfragen, setAnfragen] = useState(false)
   const [suche, setSuche] = useState('')
   const [scan, setScan] = useState(false)
@@ -81,9 +84,9 @@ export default function CheckIn() {
   }, [])
   useEffect(() => {
     if (fertig || !(fz || neu) || (!schritt && !neu)) return
-    const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten }).catch(() => {}), 600)
+    const t = setTimeout(() => entwurfSpeichern(ids.current.auftrag, { ids: ids.current, schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, scheinMehr }).catch(() => {}), 600)
     return () => clearTimeout(t)
-  }, [schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, fertig])
+  }, [schritt, kurz, fz, neu, termin, z, auf, sigName, punkte, bilder, extras, antworten, scheinMehr, fertig])
   const weitermachen = ({ daten: d }) => run(async () => {
     // Bis zu 24 Stunden alt: Fahrzeug oder Halter können sich inzwischen geändert haben
     let neuerHalter = null
@@ -98,7 +101,7 @@ export default function CheckIn() {
     ids.current = d.ids
     if (!neuerHalter) { setFz(d.fz); setSigName(d.sigName) }
     setNeu(d.neu); setTermin(d.termin); setZ(d.z); setAuf(d.auf)
-    setPunkte(d.punkte); setBilder(d.bilder); setExtras(d.extras); setAntworten(d.antworten)
+    setPunkte(d.punkte); setBilder(d.bilder); setExtras(d.extras); setAntworten(d.antworten); setScheinMehr(d.scheinMehr || null)
     setKurz(!!d.kurz); setSchritt(Math.min(d.schritt, SCHRITTE.length - 1)); setAngefangen([])
     if (neuerHalter) throw new Error(`Der Halter hat inzwischen gewechselt: jetzt ${neuerHalter.kunde.anzeigename}. Bitte Angaben und Zusagen prüfen.`)
   })
@@ -257,7 +260,7 @@ export default function CheckIn() {
     const ohne = z.schaeden.map((x, i) => (x.bild ? null : `${i + 1}. ${x.notiz || 'markiert'}`)).filter(Boolean)
     const durchsicht = { punkte, angebote: angeboteFertig(angebote, antworten, satz) }
     const payload = {
-      ids: ids.current,
+      ids: ids.current, schein: fz && scheinMehr?.id === fz.id ? scheinMehr : null,
       neu: neu && { ...neu, vorher }, kunde: fz?.kunde && { id: fz.kunde.id || fz.kunde_id, ...fz.kunde }, fahrzeug: fz && { id: fz.id, km_stand: fz.km_stand, kennzeichen: fz.kennzeichen, marke: fz.marke, modell: fz.modell, fin: fz.fin }, terminId: termin?.id || null,
       felder: {
         km_stand: kmZahl, kundenwunsch: auf.wunsch.trim(), tank: z.tank, warnleuchten: z.warn, schluessel_fach: z.fach || null,
@@ -375,12 +378,8 @@ export default function CheckIn() {
               {schein.warnungen.map(w => <div key={w} className="hw gelb">{w}</div>)}
               {schein.bild && <button type="button" className={`schein-foto ${scheinGross ? 'gross' : ''}`} onClick={() => setScheinGross(!scheinGross)} aria-label={scheinGross ? 'Foto verkleinern' : 'Foto vergrößern'}><img src={schein.bild} alt="Fahrzeugschein" /></button>}
               <p className="muted">Namen und Umlaute immer kurz gegenlesen.{schein.unsicher.length > 0 && ' Gelbe Felder waren schwer zu lesen.'}</p>
-              {Object.entries(schein.felder).map(([k, v]) => {
-                const aendern = (e) => setSchein((s) => { const felder = { ...s.felder, [k]: e.target.value }; return { ...s, felder, unsicher: s.unsicher.filter((x) => x !== k), treffer: scheinTreffer(felder, alle.data || []) } })
-                const p = { value: v, onChange: aendern, className: schein.unsicher.includes(k) ? 'unsicher' : undefined }
-                return <Field key={k} label={SCHEIN_NAMEN[k]} hint={schein.unsicher.includes(k) ? 'bitte prüfen' : ''}>{k === 'erstzulassung' || k === 'naechste_hu' ? <DatumEin monat={k === 'naechste_hu'} {...p} /> : <input {...p} />}</Field>
-              })}
-              {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { await waehlen(f.id); setSchein(null) })}>Bestandsfahrzeug: {[f.kennzeichen, f.fin, f.kunde?.anzeigename].filter(Boolean).join(' · ')}</Btn>)}
+              <ScheinMaske werte={schein.felder} unsicher={schein.unsicher} setze={(k, v) => setSchein((s) => { const felder = { ...s.felder, [k]: v }; return { ...s, felder, unsicher: s.unsicher.filter((x) => x !== k), treffer: scheinTreffer(felder, alle.data || []) } })} />
+              {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { const daten = scheinDaten(schein.felder); await waehlen(f.id); setScheinMehr({ id: f.id, daten }); setSchein(null) })}>Bestandsfahrzeug: {[f.kennzeichen, f.fin, f.kunde?.anzeigename].filter(Boolean).join(' · ')}</Btn>)}
               {!termin && <Btn onClick={() => { setFz(null); setNeu({...schein.felder}); setSchein(null) }}>{schein.treffer.length ? 'Neuer Halter: als neuen Kunden aufnehmen' : 'Als neuen Entwurf übernehmen'}</Btn>}
               <Btn onClick={() => setSchein(null)}>Verwerfen</Btn>
             </div>}

@@ -377,6 +377,15 @@ begin
   hinweis := case when ok then '' else '100_etikettvorlagen.sql (erneut) ausführen' end;
   return next;
 
+  -- 101
+  nr := 50; pruefung := '101 Fahrzeugschein';
+  ok := to_regclass('public.fahrzeugschein') is not null
+        and not has_table_privilege('authenticated', to_regclass('public.fahrzeugschein'), 'DELETE') and not has_table_privilege('anon', to_regclass('public.fahrzeugschein'), 'SELECT');
+  ok := coalesce(ok, false);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '101_fahrzeugschein.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

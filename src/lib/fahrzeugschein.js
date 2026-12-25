@@ -1,3 +1,4 @@
+import { NUR_SCHEIN, scheinDaten } from './scheinfelder.js'
 const text = v => typeof v === 'string' ? v.trim() : ''
 const kz = v => text(v).toUpperCase().replace(/[\s-]/g, '')
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v
@@ -20,5 +21,6 @@ export function pruefeSchein(raw, liste = [], unsicher = []) {
   const halter = text(felder.firmenname || felder.nachname).toLowerCase()
   if (halter && treffer.length && treffer.every(f => f.kunde && !text(f.kunde.anzeigename).toLowerCase().includes(halter))) warnungen.push('Im Schein steht ein anderer Halter als beim hinterlegten Kunden. Wurde das Auto verkauft?')
   if (!felder.fin && !felder.kennzeichen) warnungen.push('Keine eindeutige Fahrzeugkennung erkannt.')
-  return {felder,warnungen,treffer,unsicher:unsicher.map(k => ZIEL[k]).filter(k => felder[k])}
+  Object.assign(felder, scheinDaten(r))   // P.1, F.1, 15.1 … heißen überall gleich
+  return {felder,warnungen,treffer,unsicher:unsicher.map(k => NUR_SCHEIN.includes(k) ? k : ZIEL[k]).filter(k => felder[k])}
 }

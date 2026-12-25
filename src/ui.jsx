@@ -369,7 +369,7 @@ export function Stueckweise({ liste, erste = 20, als: Als = Fragment, children }
 
 /* ---------- Tabelle ---------- */
 const ERSTE_ZEILEN = 30
-/** kurz={15}: erst 15 Zeilen, der Rest auf Knopfdruck. handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
+/** kurz={15}: erst 15 Zeilen, der Rest auf Knopfdruck. handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'unten' über die ganze Breite, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
 export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art, kurz: erste }) {
   const [zeigen, setZeigen] = useState(erste || ERSTE_ZEILEN)
   // Nur Übersichten, aus denen man eine Zeile öffnet, werden gekürzt. Positionen und Listen zum Ausfüllen stehen immer ganz da

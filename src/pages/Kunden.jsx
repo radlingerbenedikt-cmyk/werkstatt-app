@@ -25,6 +25,7 @@ import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
 import { AUFTRAG_STATUS, sucheFahrzeuge, sucheKunden } from '../lib/daten'
 import { darf } from '../lib/rechte'
 import { useAendern } from '../useAendern'
+import { ScheinFenster } from '../ScheinMaske'
 
 const KUNDE_FELDER = ['typ', 'anrede', 'vorname', 'nachname', 'firmenname', 'strasse', 'plz', 'ort', 'land', 'telefon',
   'mobil', 'email', 'ust_id', 'leitweg_id', 'ist_kooperationspartner', 'aufschlag_prozent', 'zahlungsziel_tage', 'notiz', 'aktiv', 'alt_nr']
@@ -183,6 +184,7 @@ export function KundeDetail() {
   const [run, busy] = useAction()
   const [max, setMax] = useState(30)
   const [reiter, setReiter] = useState('akte')   // nur am Handy, am PC steht alles untereinander
+  const [schein, setSchein] = useState(null)
   const [fz, setFz] = useState(null) // null | 'neu' | fahrzeug
   const state = useLoad(async () => {
     const [kunde, fahrzeuge, auftraege, rechnungen, reifen] = await Promise.all([
@@ -230,7 +232,7 @@ export function KundeDetail() {
             { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
             { key: 'km_stand', handy: 'l3', label: 'km', align: 'r', render: (x) => x.km_stand == null ? '–' : <>{num(x.km_stand)}<span className="nur-handy"> km</span></> },
             { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: huVorbei(x.naechste_hu) ? 'var(--rot)' : '' }}>{monatText(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
-            { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn>{x.aktiv && k.aktiv && <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn>}</span> },
+            { key: 'a', handy: 'unten', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={(e) => { e.stopPropagation(); setSchein(x) }}>Schein</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn>{x.aktiv && k.aktiv && <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn>}</span> },
           ]} />
         </Card>
       </div>
@@ -279,6 +281,7 @@ export function KundeDetail() {
       </div>
       {edit && <KundeForm kunde={k} onClose={() => setEdit(false)} onSaved={state.reload} />}
       {qr && <Modal title="Interner Fahrzeugcode" onClose={()=>setQr(null)}>{qr==='fehler'? <p>QR-Code konnte nicht erstellt werden.</p>:<><img src={qr} alt="Interner Fahrzeugcode" style={{maxWidth:'100%'}}/><p>Nur für die interne Nutzung. Kein öffentlicher Zugriff.</p></>}</Modal>}
+      {schein && <ScheinFenster fahrzeug={schein} kunde={k} onClose={() => setSchein(null)} onSaved={state.reload} />}
       {fz && <FahrzeugForm fahrzeug={fz === 'neu' ? null : fz} kundeId={k.id} onClose={() => setFz(null)} onSaved={state.reload} />}
     </Page>
   )

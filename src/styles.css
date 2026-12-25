@@ -1145,6 +1145,7 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .beschriftet tr.klick:hover td { background: none; box-shadow: none; }
   .beschriftet tr.klick:active { background: var(--surface-2); }
   .karten .h-r12 { grid-row: 1 / span 3; }
+  .karten .h-unten { grid-row: 5; grid-column: 1 / -1; padding-top: 8px; text-align: left; }
   .karten .h-r23 { grid-row: 2 / span 2; align-self: center; }
   .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .karten .h-l3.r, .karten .h-l4.r { text-align: left; }
@@ -1641,3 +1642,16 @@ input.unsicher { background: var(--warn-soft); color: var(--warn-text); }
 .preis-zeile > span { min-width: 0; overflow-wrap: anywhere; } .preis-zeile small { display: block; }
 .preis-feld input { width: 104px; text-align: right; }
 .umzug-liste { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+
+/* ---------- Fahrzeugschein zum Ausfüllen: drei Blätter wie aufgeklappt ---------- */
+.zb { display: grid; grid-template-columns: .85fr 1.1fr 1.1fr; border: 1px solid var(--line-strong); border-radius: 6px; margin: 10px 0; }
+.zb > section { min-width: 0; padding: 12px; } .zb > section + section { border-left: 1px dashed var(--line-strong); }
+.zb h3 { margin: 0; font-size: 1.1rem; } .zb h3 + p { margin: 0 0 12px; color: var(--muted); font-size: .82rem; }
+.zb-felder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.zb-feld { display: block; min-width: 0; } .zb-feld > span { display: block; font-size: .76rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; } .zb-feld > span b { color: var(--text); }
+.zb-feld input, .zb-feld textarea { width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; } .zb-feld small { display: block; font-size: .76rem; color: var(--warn-text); }
+.zb-feld.gross input { font-size: 1.35rem; font-weight: 700; } textarea.unsicher { background: var(--warn-soft); color: var(--warn-text); }
+.zb-feld.b1 { grid-column: span 1; } .zb-feld.b2 { grid-column: span 2; } .zb-feld.b3 { grid-column: span 3; } .zb-feld.b4 { grid-column: span 4; } .zb-feld.b5 { grid-column: span 5; } .zb-feld.b6 { grid-column: span 6; }
+.halle .zb { grid-template-columns: 1fr; } .halle .zb > section + section { border-left: 0; border-top: 1px dashed var(--line-strong); }
+@media (max-width: 1000px) { .zb { grid-template-columns: 1fr; } .zb > section + section { border-left: 0; border-top: 1px dashed var(--line-strong); } }
+@media (max-width: 420px) { .zb-feld.b1 { grid-column: span 2; } .zb-feld.b5 { grid-column: span 4; } .zb-feld.b2 { grid-column: span 3; } }

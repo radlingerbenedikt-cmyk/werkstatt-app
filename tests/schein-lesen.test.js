@@ -19,16 +19,28 @@ const MUSTER = [
   [1050, 67, 'B', 1], [1100, 60, '01.03.2018'], [1400, 67, '2.1', 1], [1450, 60, '0005'], [1560, 67, '2.2', 1], [1620, 60, 'CJE000391'],
   [1100, 120, 'M1'], [1100, 180, FIN], [1700, 187, '3', 1], [1740, 180, finPruefziffer(FIN)], [1050, 247, 'D.1', 1], [1100, 240, 'BMW'], [1050, 307, 'D.2', 1], [1100, 300, 'M390'], [1100, 350, '1J91'],
   [1050, 417, 'D.3', 1], [1100, 410, 'M2 COUPE'], [1100, 470, 'BMW M GMBH'], [1100, 530, 'FZ.Z.PERS.BEF.B. 8 SPL.'], [1100, 700, 'SUPER PLUS'], [1500, 700, '0001'], [2000, 60, '2'],
+  [1420, 707, '10', 1], [1050, 777, 'P.1', 1], [1100, 770, '2979'], [1050, 847, '22', 1], [1100, 840, 'ZU 15.1:AUCH'], [1100, 890, '225/45R17'],
+  [1950, 67, 'L', 1], [1950, 127, 'P.2/P.4', 1], [2080, 120, '272/06500'], [2300, 127, 'T', 1], [2340, 120, '25O'], [1950, 187, 'F.1', 1], [2000, 180, '1995'], [1950, 247, '15.1', 1], [2020, 240, '245/35ZR19'], [1950, 307, 'G', 1], [2000, 300, 'QUATSCH'],
 ]
-const SOLL = { kennzeichen: 'RO-AB 123E', halter_nachname: 'MÜLLER', halter_vorname: 'ANNA MARIA', strasse: 'AM HANG 4 A', plz: '83093', ort: 'BAD ENDORF', naechste_hu: '2027-11-30', erstzulassung: '2018-03-01', hsn: '0005', tsn: 'CJE', fin: FIN, marke: 'BMW', modell: 'M2 COUPE', kraftstoff: 'SUPER PLUS' }
+const SOLL = { kennzeichen: 'RO-AB 123E', halter_nachname: 'MÜLLER', halter_vorname: 'ANNA MARIA', strasse: 'AM HANG 4 A', plz: '83093', ort: 'BAD ENDORF', naechste_hu: '2027-11-30', erstzulassung: '2018-03-01', hsn: '0005', tsn: 'CJE', fin: FIN, marke: 'BMW', modell: 'M2 COUPE', kraftstoff: 'SUPER PLUS',
+  '2.2+': '000391', 3: '9', 'D.2': 'M390 1J91', I: '2019-03-01', 10: '0001', 'P.1': '2979', 22: 'ZU 15.1:AUCH 225/45R17', L: '2', 'P.2/P.4': '272/06500', T: '250', 'F.1': '1995', '15.1': '245/35ZR19' }   // G „QUATSCH“ passt nicht zum Feld
 
 test('Fahrzeugschein: alle Felder, gerade und schief fotografiert', () => {
   for (const schief of [0, 0.03, -0.03]) {
     const r = scheinAusWoertern(woerter(MUSTER, schief))
+    assert.equal(finPruefziffer(FIN), '9')
     assert.deepEqual({ ...r.roh }, SOLL, `schief ${schief}`)
     assert.deepEqual(r.unsicher, [])
     assert.equal(r.finZeile, null)
   }
+})
+test('Feldname unlesbar: Leistung, Farbe und Genehmigung an der Form erkannt, immer gelb', () => {
+  const ohne = [...MUSTER.filter((z) => z[2] !== 'P.2/P.4'), [2000, 360, 'BLAU'], [2000, 420, 'E1*2007/46*0627*15']]
+  const r = scheinAusWoertern(woerter(ohne))
+  assert.equal(r.roh['P.2/P.4'], '272/06500'); assert.equal(r.roh.R, 'BLAU'); assert.equal(r.roh.K, 'E1*2007/46*0627*15')
+  assert.deepEqual([...r.unsicher].sort(), ['K', 'P.2/P.4', 'R'])
+  // Zwei verschiedene Farben: lieber leer als geraten
+  assert.equal(scheinAusWoertern(woerter([...ohne, [2000, 480, 'ROT']])).roh.R, undefined)
 })
 test('Falsche oder fehlende Prüfziffer: FIN bleibt gelb und wird nochmal gelesen', () => {
   const ohne = MUSTER.filter(([x, y]) => !(x === 1740 && y === 180))

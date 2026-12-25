@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 550 – Fahrzeugschein als Maske
+
+- **`src/ScheinMaske.jsx`**: alle Felder der Zulassungsbescheinigung Teil I mit Feldnummer in drei Blättern wie auf dem Papier, dazu die nächste HU. Im Check-in nach dem Foto und beim Kunden je Fahrzeug über „Schein“, dort auch „Vom Foto füllen“. Die Felder stehen in `src/lib/scheinfelder.js`.
+- **Karten am Handy:** `handy: 'unten'` legt eine Spalte über die ganze Breite unter die Karte, z. B. für mehrere Knöpfe.
+- **Speichern:** Was es am Fahrzeug schon gab (Kennzeichen, FIN, HU …), bleibt in `fahrzeug`. Die übrigen Felder kommen in die neue Tabelle `fahrzeugschein` (**Migration 101**, eigene Tabelle, damit sich der Rechnungsstand nicht ändert). Ohne 101 arbeitet die App weiter, nur diese Felder werden nicht gespeichert.
+- **Lesen:** zuerst nach Feldnummer und Form. Ist die Feldnummer unlesbar, zählen Leistung, Farbe und Genehmigungsnummer nach ihrer Form und bleiben gelb. Zwei verschiedene Treffer: lieber leer.
+- **Datenschutz:** Auskunft und Löschen des Kunden schließen die neue Tabelle ein. 101 ergänzt die Funktionen nur, weil 071, 077 und 085 sie seit 067 erweitert haben.
+- **Push-Auslöser (Migration 102, am 25.12.2026 ins echte Supabase eingespielt):** Eine neue Meldung ruft `push-senden` selbst auf, mit eigenem Zufallsschlüssel aus dem Vault (`dienst_key`) statt des Hauptschlüssels. Der Webhook aus dem Dashboard schickt den Schlüssel als `apikey`, den prüft unsere Funktion nicht.
+
 ## Stand 549 – Werkstatt-Speisekarte 1–200, Preise änderbar
 
 - `src/lib/karte200.js`: 168 Arbeiten in 20 Kapiteln aus dem Dokument „Werkstatt-Speisekarte 1–200“, ohne Preise. Verweise („Nr. 3 plus …“) sind ausgeschrieben, weil die Beschreibung auf der Rechnung steht.

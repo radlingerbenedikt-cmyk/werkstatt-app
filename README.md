@@ -101,7 +101,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `100_etikettvorlagen.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `102_push_ausloeser.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -310,11 +310,11 @@ Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter 
 **KI-Assistent einrichten:** braucht nur den Claude-Schlüssel, der für das Lieferschein-Auslesen ohnehin gesetzt ist (`ANTHROPIC_API_KEY`). Dann `supabase functions deploy assistent` – fertig.
 
 **Push-Nachrichten einrichten:**
-1. Schlüssel erzeugen: `npx web-push generate-vapid-keys`
-2. `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:info@deine-firma.de`
-3. Den **öffentlichen** Schlüssel in `.env.local` eintragen: `VITE_VAPID_PUBLIC_KEY=…` und die App neu bauen/hochladen.
-4. `supabase functions deploy push-senden`
-5. Supabase → Database → Webhooks → neuer Webhook: Tabelle `meldung`, Ereignis INSERT, Typ „Supabase Edge Function“ → `push-senden`, dabei **„Add auth header with service key“** wählen (sonst wird der Aufruf abgewiesen).
+1. `node scripts/push-schluessel.mjs https://adresse-der-app`: erzeugt das Schlüsselpaar, trägt den öffentlichen in `.env.local` ein und legt drei Zeilen in die Zwischenablage.
+2. Supabase → Edge Functions → Secrets: ins Feld „Name“ klicken, cmd+V, Save. Der private Schlüssel steht nirgends sonst.
+3. App neu bauen und hochladen.
+4. `supabase functions deploy push-senden --no-verify-jwt` (die Funktion prüft selbst; mit den neuen Schlüsselarten von Supabase würde die Vorprüfung auch die App abweisen).
+5. Migration 102 einspielen und einmal die Adresse hinterlegen: `select vault.create_secret('https://<projekt>.supabase.co/functions/v1', 'dienst_url');` **Keinen Webhook im Dashboard anlegen**, sonst käme jede Nachricht doppelt.
 6. Am Handy: App installieren (iPhone: Teilen → „Zum Home-Bildschirm“, ab iOS 16.4), dann Einstellungen → „Auf diesem Gerät aktivieren“ → „Test-Nachricht“.
 
 **Scanner am Handy:** Android/Chrome scannt live mit der Kamera. Auf dem iPhone läuft es auch, notfalls über „📷 Foto statt Kamera“. Ein USB- oder Bluetooth-Handscanner funktioniert überall, wo ein Suchfeld oder das Code-Feld ist.

@@ -11,6 +11,13 @@ const CORS = {
 export async function nurAngemeldet(req: Request, { service = false, grenze = '' }: { service?: boolean; grenze?: '' | 'mail' | 'ki' | 'push' | 'postfach' } = {}): Promise<Response | null> {
   const url = Deno.env.get('SUPABASE_URL')!
   const anon = Deno.env.get('SUPABASE_ANON_KEY')!
+  // Aufruf aus der eigenen Datenbank (Migration 102): eigener Schlüssel aus dem Vault statt des Hauptschlüssels
+  const dienst = service ? req.headers.get('x-dienst-key') : null
+  if (dienst) {
+    const { data, error } = await createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } }).rpc('dienst_key_ok', { p_key: dienst })
+    if (!error && data === true) return null
+    return new Response(JSON.stringify({ error: 'Nicht erlaubt.' }), { status: 401, headers: { ...CORS, 'content-type': 'application/json' } })
+  }
   const z = await pruefeZugriff(req.headers.get('authorization'), {
     service,
     serviceKeys: [Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), Deno.env.get('SUPABASE_SECRET_KEY')],

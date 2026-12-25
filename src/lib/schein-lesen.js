@@ -5,6 +5,7 @@
  * woerter: [{ text, conf, x0, y0, x1, y1 }] → Rohwerte für pruefeSchein() und die Liste `unsicher`.
  */
 import { finPruefziffer } from './eingabe.js'
+import { ALLE, NUR_SCHEIN } from './scheinfelder.js'
 
 const MARKEN = ['Abarth', 'Aiways', 'Alfa Romeo', 'Alpine', 'Aston Martin', 'Audi', 'Bentley', 'BMW', 'BYD', 'Cadillac', 'Chevrolet', 'Chrysler', 'Citroën', 'Cupra', 'Dacia', 'Daewoo', 'Daihatsu', 'Dodge', 'DS', 'Ferrari', 'Fiat', 'Ford', 'Genesis', 'GWM', 'Honda', 'Hyundai', 'Ineos', 'Infiniti', 'Isuzu', 'Iveco', 'Jaguar', 'Jeep', 'Kia', 'KTM', 'Lada', 'Lamborghini', 'Lancia', 'Land Rover', 'Lexus', 'Lotus', 'Lynk & Co', 'MAN', 'Maserati', 'Mazda', 'Mercedes-Benz', 'MG', 'Mini', 'Mitsubishi', 'Nio', 'Nissan', 'Opel', 'Peugeot', 'Piaggio', 'Polestar', 'Porsche', 'Renault', 'Rolls-Royce', 'Rover', 'Saab', 'Seat', 'Skoda', 'Smart', 'SsangYong', 'Subaru', 'Suzuki', 'Tesla', 'Toyota', 'Triumph', 'Vauxhall', 'Volkswagen', 'Volvo', 'VW', 'Xpeng', 'Yamaha']
 const STOFFE = ['BENZIN', 'SUPER', 'SUPER PLUS', 'DIESEL', 'ELEKTRO', 'LPG', 'CNG', 'ERDGAS', 'NG', 'WASSERSTOFF', 'ETHANOL', 'FLÜSSIGGAS', 'BENZIN/ELEKTRO', 'DIESEL/ELEKTRO', 'BENZIN/E', 'DIESEL/E', 'HYBR.BENZIN/E', 'HYBR.DIESEL/E', 'OFFENB.EXT.AUFL.HYBR.', 'BENZIN/LPG', 'BENZIN/CNG', 'BIFUEL', 'VIELSTOFF']
@@ -99,6 +100,51 @@ function kennzeichenAus(t) {
   return m && m[3][0] !== '0' ? `${m[1]}-${m[2]} ${m[3]}${m[4]}` : null
 }
 
+const CODES = new Map(ALLE.filter((x) => x.code && !x.halter && !['A', 'HU', '2.2+'].includes(x.code)).map((x) => [x.code.replace(/[./]/g, ''), x]))
+/** Kleiner Feldname → Feld. „21“ und „22“ gibt es mit und ohne Punkt; ohne lesbaren Punkt entscheidet die Lage zur FIN */
+function codeAus(t, unterFin) {
+  const s = t.toUpperCase().replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ''), k = s.replace(/[^A-Z0-9]/g, '')
+  if (k === '21' || k === '22') return unterFin ? ALLE.find((x) => x.code === k) : ALLE.find((x) => x.code === `2.${k[1]}`)
+  return CODES.get(k) || CODES.get(k.replace(/^[O0](?=[12]$)/, 'O').replace(/^V[JT]$/, 'V7')) || null
+}
+const FARBEN = ['WEISS', 'GELB', 'ORANGE', 'ROT', 'VIOLETT', 'BLAU', 'GRÜN', 'GRAU', 'BRAUN', 'SCHWARZ', 'SILBER']
+const FARBE = new RegExp(`^(${FARBEN.join('|')})([/-](${FARBEN.join('|')}))?$`)
+const NACH_FORM = [
+  ['P.2/P.4', (t) => (/^\d{2,3}\/\d{4,5}$/.test(t) ? t : null)],
+  ['R', (t) => (FARBE.test(t) ? t : null)],
+  ['K', (t) => (/^E\d{1,2}\*\d{2,4}\/\d{2,4}\*\d{4}\*\d{2}$/.test(t) ? t : null)],
+]
+/** Alle übrigen Felder: Wert steht rechts neben dem kleinen Feldnamen und muss zur Form des Feldes passen */
+function weitereFelder(w, f, h, breite, setze) {
+  const rechts = w.filter((x) => x.x1 > f.x - breite * 0.2)
+  const namen = rechts.filter((x) => x.h < h * 0.8 && x.text.length <= 8).map((x) => ({ ...x, feld: codeAus(x.text, x.y > f.y + h) })).filter((x) => x.feld)
+  const werte = rechts.filter((x) => x.h > h * 0.62 && kern(x.text) && !namen.includes(x) && !namen.some((n) => n.x0 === x.x0 && n.y0 === x.y0))
+  const nimm = new Set()
+  for (const n of namen.sort((a, b) => b.conf - a.conf)) {
+    const { k, form, zeilen: mehrere, datum: alsDatum } = n.feld
+    if (!NUR_SCHEIN.includes(k) || nimm.has(k)) continue
+    const naechster = Math.min(n.x1 + breite * 1.25, ...namen.filter((x) => x.x0 > n.x1 && Math.abs(x.y - n.y) < h * 0.8).map((x) => x.x0), ...(n.x1 < f.x + breite * 0.2 ? [f.x + breite * 1.78] : []))
+    let v = werte.filter((x) => x.x0 >= n.x1 - 2 && x.x1 <= naechster + h * 0.3 && Math.abs(x.y - n.y) < h * 0.7).sort((a, b) => a.x0 - b.x0)
+    if (!v.length || v[0].x0 - n.x1 > breite * 0.45) continue
+    if (mehrere) {
+      // Folgezeilen stehen bündig darunter, bis der nächste Feldname kommt
+      const ende = Math.min(...namen.filter((x) => x.y > n.y + h * 0.8 && Math.abs(x.x0 - n.x0) < breite * 0.12).map((x) => x.y - h * 0.5), n.y + h * 2.2 * mehrere)
+      v = [...v, ...werte.filter((x) => x.y > n.y + h * 0.7 && x.y < ende && x.x0 >= v[0].x0 - h * 1.5 && x.x1 <= naechster + h * 0.3).sort((a, b) => (Math.abs(a.y - b.y) < h * 0.6 ? a.x0 - b.x0 : a.y - b.y))]
+    }
+    let t = wertText(v)
+    if (form && !form.test(t)) { const z = zuZiffern(t.replace(/\s/g, '')); if (!n.feld.zahl || !form.test(z)) { if (!form.test(t.replace(/\s/g, ''))) continue; t = t.replace(/\s/g, '') } else t = z }
+    if (alsDatum) { t = datumAus(t); if (!t) continue }
+    nimm.add(k); setze(k, t, n.conf > 50 && sicherheit(v) > 60)
+  }
+  // Feldname nicht lesbar, Wert aber unverwechselbar: rechtes Blatt, immer zum Gegenlesen markiert
+  const blatt = zeilen(werte.filter((x) => x.x0 > f.x + breite * 1.7), h)
+  for (const [k, finde] of NACH_FORM) {
+    if (nimm.has(k)) continue
+    const treffer = [...new Set(blatt.flatMap((r) => r.w.map((x) => finde(x.text.toUpperCase().replace(RAND, ''))).filter(Boolean)))]
+    if (treffer.length === 1) setze(k, treffer[0], false)
+  }
+}
+
 export function scheinAusWoertern(woerter) {
   const { w, hoch } = geradeRichten(woerter || [])
   const roh = {}, unsicher = new Set()
@@ -126,7 +172,7 @@ export function scheinAusWoertern(woerter) {
     if (hi >= 0) setze('hsn', zuZiffern(rest[hi].k), /^\d{4}$/.test(rest[hi].k) && rest[hi].conf > 60)
     const t = rest.slice(hi + 1).find((x) => x.k.length >= 8 && x.k.length <= 10 && /^\d{5,7}$/.test(zuZiffern(x.k.slice(3))))
     // Neuere TSN sind drei Buchstaben, ältere drei Ziffern
-    if (t) { const k = t.k.slice(0, 3); setze('tsn', k, t.conf > 60 && (/^[A-Z]{3}$/.test(k) || /^\d{3}$/.test(k))) }
+    if (t) { setze('2.2+', zuZiffern(t.k.slice(3)), t.conf > 60); const k = t.k.slice(0, 3); setze('tsn', k, t.conf > 60 && (/^[A-Z]{3}$/.test(k) || /^\d{3}$/.test(k))) }
     break
   }
 
@@ -189,6 +235,11 @@ export function scheinAusWoertern(woerter) {
     setze('naechste_hu', new Date(Date.UTC(j, mon, 0)).toISOString().slice(0, 10), mon === +m[1] && m[0].includes('/') && sicherheit(r.w) > 60)
     break
   }
+  weitereFelder(w, f, h, breite, setze)
+  if (f.passt) setze('3', finPruefziffer(f.fin))
+  // I: Datum dieser Zulassung, unter der HU auf dem linken Blatt
+  for (const r of l.slice(pi + 1)) { const d = datumAus(r.t); if (d) { setze('I', d, sicherheit(r.w) > 60); break } }
+
   // Wo die FIN mit Feld 3 steht: dort liest scheinFoto() bei fehlender Prüfziffer ein zweites Mal
   const zeile = { x0: f.x - h, x1: f.xe + breite * 0.75, y0: Math.min(...f.teile.map((x) => x.y0)) - h * 0.7, y1: Math.max(...f.teile.map((x) => x.y1)) + h * 0.7 }
   return { roh, unsicher: [...unsicher], gefunden: true, finZeile: f.passt ? null : zeile }

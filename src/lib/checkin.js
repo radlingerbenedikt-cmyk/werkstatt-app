@@ -1,6 +1,8 @@
 import { supabase, q, rpc } from '../supabase'
 import { isoDatum } from './format'
 import { finKern } from './eingabe'
+import { scheinDaten } from './scheinfelder'
+import { scheinSichern } from './scheinspeicher'
 
 const gibt = async (tabelle, id) => (await q(supabase.from(tabelle).select('*').eq('id', id).limit(1)))[0] || null
 
@@ -33,6 +35,8 @@ export async function speichereCheckin(p) {
       erstzulassung: p.neu.erstzulassung || null, naechste_hu: p.neu.naechste_hu || null,
     })
   }
+  const mehr = p.neu ? scheinDaten(p.neu) : p.schein?.id === FZ.id ? p.schein.daten : {}
+  if (!a?.unterschrieben_am) await scheinSichern(supabase, FZ.id, mehr)
   const felder = { ...p.felder, kunde_id: K.id, fahrzeug_id: FZ.id }
   if (a?.unterschrieben_am) return { auftrag: a, K, FZ }          // schon komplett gespeichert
   if (!a) a = await q(supabase.from('auftrag').insert({ ...felder, id: auftragId, annahme_am: p.zeit }).select().single())
