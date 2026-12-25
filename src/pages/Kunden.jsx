@@ -6,12 +6,14 @@ import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
-import { AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
+import { Field, AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
 import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
 import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
+import { datumPflicht, finHinweis, finKern, finPruefziffer, huVorbei, monatText } from '../lib/eingabe'
+import DatumEin from '../DatumEin'
 import { portalLinkFuer } from '../lib/portallink'
 import ChatThread from '../ChatThread'
 import KundeDatenschutz from '../KundeDatenschutz'
@@ -138,8 +140,11 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   const speichern = () => run(async () => {
     const d = clean(pick(f, FAHRZEUG_FELDER), ['km_stand'])
     if (d.kennzeichen) d.kennzeichen = d.kennzeichen.toUpperCase()
-    if (d.fin) d.fin = d.fin.toUpperCase().replace(/\s/g, '')
+    if (d.fin) d.fin = finKern(d.fin)
     if (d.fin && d.fin.length !== 17) throw new Error('FIN muss 17 Zeichen haben')
+    if (d.fin && d.fin !== fahrzeug?.fin && !finPruefziffer(d.fin)) throw new Error(finHinweis(d.fin))
+    for (const [k, n] of [['erstzulassung', 'Erstzulassung'], ['naechste_hu', 'Nächste HU'], ['km_datum', 'km-Stand vom']]) d[k] = datumPflicht(d[k], n)
+    if (d.km_stand != null && d.km_stand !== (fahrzeug?.km_stand ?? null) && (d.km_datum || null) === (fahrzeug?.km_datum || null)) d.km_datum = isoDatum()
     const r = fahrzeug
       ? await aendern('fahrzeug', d)
       : await q(supabase.from('fahrzeug').insert(d).select().single())
@@ -154,15 +159,15 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
         <In f={f} set={set} k="kennzeichen" label="Kennzeichen" autoFocus />
         <In f={f} set={set} k="marke" label="Marke" />
         <In f={f} set={set} k="modell" label="Modell" />
-        <In f={f} set={set} k="fin" label="FIN" maxLength={17} />
+        <In f={f} set={set} k="fin" label="FIN" maxLength={25} autoCapitalize="characters" hint={finHinweis(f.fin)} />
         <In f={f} set={set} k="hsn" label="HSN (2.1)" maxLength={4} />
         <In f={f} set={set} k="tsn" label="TSN (2.2)" maxLength={3} />
         <In f={f} set={set} k="motorcode" label="Motorcode" />
         <In f={f} set={set} k="kraftstoff" label="Kraftstoff" />
-        <In f={f} set={set} k="erstzulassung" label="Erstzulassung" type="date" />
-        <In f={f} set={set} k="naechste_hu" label="Nächste HU" type="date" />
+        <Field label="Erstzulassung"><DatumEin value={f.erstzulassung} onChange={set('erstzulassung')} /></Field>
+        <Field label="Nächste HU"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field>
         <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" />
-        <In f={f} set={set} k="km_datum" label="km-Stand vom" type="date" />
+        <Field label="km-Stand vom" hint="Bei neuem km-Stand von selbst heute"><DatumEin value={f.km_datum} onChange={set('km_datum')} /></Field>
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
         <Txt f={f} set={set} k="notiz" label="Notiz" />
       </div>
@@ -224,7 +229,7 @@ export function KundeDetail() {
             { key: 'kennzeichen', handy: 'l1', label: 'Kennzeichen', render: (x) => <><Kennzeichen kz={x.kennzeichen} />{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
             { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
             { key: 'km_stand', handy: 'l3', label: 'km', align: 'r', render: (x) => x.km_stand == null ? '–' : <>{num(x.km_stand)}<span className="nur-handy"> km</span></> },
-            { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: x.naechste_hu.slice(0, 10) < isoDatum() ? 'var(--rot)' : '' }}>{datum(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
+            { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: huVorbei(x.naechste_hu) ? 'var(--rot)' : '' }}>{monatText(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
             { key: 'a', handy: 'r12', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn>{x.aktiv && k.aktiv && <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn>}</span> },
           ]} />
         </Card>

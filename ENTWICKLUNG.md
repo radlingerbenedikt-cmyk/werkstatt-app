@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 547 – Eingaben einfacher
+
+- **HU nur Monat und Jahr** (`DatumEin monat`): „1126“, „11/26“ oder „11.2026“. Gespeichert wird der letzte Tag des Monats, `huVorbei` rechnet bis Monatsende. Alte Einträge mit genauem Tag bleiben unverändert, bis jemand das Feld ändert.
+- **Datum frei tippen** (`DatumEin`): „010318“, „1.3.18“. Unlesbares bleibt stehen und wird gemeldet, nicht verschluckt.
+- **km-Datum** wird bei neuem km-Stand von selbst auf heute gesetzt.
+- **FIN:** Prüfziffer zum Vergleich mit Feld 3 im Fahrzeugschein (`finPruefziffer`). Sie wird nicht gespeichert.
+- **Bank:** BIC groß, IBAN beim Ändern geprüft und in Vierergruppen angezeigt, gespeichert wie bisher ohne Leerzeichen; auf Rechnung, Mahnung, Mail und im Portal ebenfalls gruppiert. XRechnung und GiroCode entfernen Leerzeichen wie bisher.
+- Test „Übersicht: Listen kurz“ hängt nicht mehr davon ab, wie viele Demo-Rechnungen am Tag überfällig sind.
+
 ## Stand 546 – Fehler aus der Rückmeldung vom 25.12.
 
 - **Portal-Link:** `portalLinkFuer(kundeId)` liest den Link unmittelbar vor dem Verschicken frisch und legt bei Bedarf einen an. Vorher kam er aus der geladenen Seite: Der Chat erzeugte bei jeder E-Mail einen neuen Link und machte den vorigen ungültig. Detailseiten und Chats werden je Kunde/Auftrag neu aufgebaut (`key`), damit weder Link noch angefangener Text vom vorigen Kunden stehen bleiben.

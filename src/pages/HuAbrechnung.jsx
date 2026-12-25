@@ -1,3 +1,5 @@
+import { datumPflicht } from '../lib/eingabe'
+import DatumEin from '../DatumEin'
 import { dateiLesen } from '../lib/dateilesen'
 import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
 import { ausleseFehler } from '../lib/auslesen'
@@ -115,7 +117,7 @@ export default function HuAbrechnung() {
           netto: kopf.netto ? Number(kopf.netto) : null, ust: kopf.ust ? Number(kopf.ust) : null, brutto: kopf.brutto ? Number(kopf.brutto) : null },
         p_zeilen: zeilen.map((z) => ({
           an: !!z.an, ziel: z.ziel, datum: z.datum, kennzeichen: z.kennzeichen || null, fin: z.fin || null, pruefart: z.pruefart, bericht_nr: z.bericht_nr || null, ek: z.ek, vk: z.vk,
-          naechste_hu: z.naechste_hu || null, fahrzeug_id: z.fahrzeug?.id || null, auftrag_id: z.ziel === 'auftrag' ? z.auftrag.id : null,
+          naechste_hu: datumPflicht(z.naechste_hu, 'Nächste HU'), fahrzeug_id: z.fahrzeug?.id || null, auftrag_id: z.ziel === 'auftrag' ? z.auftrag.id : null,
           wunsch: `${z.pruefart} am ${datum(z.datum)}`, bemerkung: `${z.pruefart} ${z.kennzeichen || ''} ${datum(z.datum)}`,
           bezeichnung: `${TEXT[z.pruefart]} – ${kopf.pruefstelle || 'Prüforganisation'}, ${datum(z.datum)}${z.bericht_nr ? `, Prüfbericht ${z.bericht_nr}` : ''}`,
         })),
@@ -179,7 +181,7 @@ export default function HuAbrechnung() {
                 {!z.fahrzeug && <option value="zuordnen">– Fahrzeug fehlt –</option>}
                 <option value="nicht">nicht berechnen</option>
               </select>) },
-            { key: 'hu', label: 'Nächste HU', render: (z) => <input type="date" value={z.naechste_hu} onChange={(e) => upd(z.i, { naechste_hu: e.target.value })} style={{ width: 140 }} disabled={!z.fahrzeug} /> },
+            { key: 'hu', label: 'Nächste HU', render: (z) => <DatumEin monat aria-label={`Nächste HU ${z.i + 1}`} value={z.naechste_hu} onChange={(e) => upd(z.i, { naechste_hu: e.target.value })} style={{ width: 140 }} disabled={!z.fahrzeug} /> },
           ]} />
           <label className="field check" style={{ padding: '12px 0 0' }}>
             <input type="checkbox" checked={mitWE} onChange={() => setMitWE(!mitWE)} />

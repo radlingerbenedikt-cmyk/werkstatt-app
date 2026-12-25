@@ -1,3 +1,4 @@
+import { ibanText } from './lib/eingabe'
 import { useState } from 'react'
 import Icon from './Icon'
 import { supabase, q, demoMode } from './supabase'
@@ -32,7 +33,7 @@ function anrede(K) {
 export function vorlage(art, d, firma, { offen, mitXml } = {}) {
   const K = d.K
   const fz = d.FZ?.kennzeichen ? ` für Ihr Fahrzeug ${d.FZ.kennzeichen}` : ''
-  const bank = firma?.iban ? `Bankverbindung: ${firma.iban}${firma.bank ? ` (${firma.bank})` : ''}\nVerwendungszweck: ${d.nr}` : ''
+  const bank = firma?.iban ? `Bankverbindung: ${ibanText(firma.iban)}${firma.bank ? ` (${firma.bank})` : ''}\nVerwendungszweck: ${d.nr}` : ''
   const xmlHinweis = mitXml ? '\n\nDie Rechnung liegt zusätzlich als E-Rechnung im Format XRechnung bei (XML-Datei). Das PDF dient der Ansicht.' : ''
   if (art === 'storno') {
     return {

@@ -1,5 +1,6 @@
 import { supabase, q, rpc } from '../supabase'
 import { isoDatum } from './format'
+import { finKern } from './eingabe'
 
 const gibt = async (tabelle, id) => (await q(supabase.from(tabelle).select('*').eq('id', id).limit(1)))[0] || null
 
@@ -26,7 +27,7 @@ export async function speichereCheckin(p) {
     // Halterwechsel: Eintrag beim Vorbesitzer stilllegen, er behält seine Historie
     if (p.neu.vorher?.length && !a?.unterschrieben_am) await q(supabase.from('fahrzeug').update({ aktiv: false }).in('id', p.neu.vorher).neq('id', p.ids.fahrzeug))
     FZ = await anlegen('fahrzeug', p.ids.fahrzeug, {
-      kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: p.neu.fin?.length === 17 ? p.neu.fin.toUpperCase() : null,
+      kunde_id: K.id, kennzeichen: p.neu.kennzeichen?.toUpperCase() || null, fin: finKern(p.neu.fin).length === 17 ? finKern(p.neu.fin) : null,
       hsn: p.neu.hsn?.length === 4 ? p.neu.hsn : null, tsn: p.neu.tsn?.slice(0, 3).length === 3 ? p.neu.tsn.slice(0, 3) : null,
       marke: p.neu.marke || null, modell: p.neu.modell || null, kraftstoff: p.neu.kraftstoff || null,
       erstzulassung: p.neu.erstzulassung || null, naechste_hu: p.neu.naechste_hu || null,

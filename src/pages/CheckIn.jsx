@@ -23,6 +23,8 @@ import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, 
 import { signatur } from '../MailVersand'
 import PdfViewer from '../PdfViewer'
 import { kern, passt } from '../lib/suchtext'
+import { datumPflicht, finHinweis, finPruefziffer, huVorbei, monatText } from '../lib/eingabe'
+import DatumEin from '../DatumEin'
 import { nurAktive, sucheKunden } from '../lib/daten'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
@@ -223,6 +225,9 @@ export default function CheckIn() {
       if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
       if (!fz && !neu) return run(async () => { throw new Error('Fahrzeug suchen oder neuen Kunden anlegen') })
       if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
+      if (neu) {
+        try { datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
+      }
       if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
       if (neu && !sigName) setSigName(name)
     }
@@ -398,7 +403,7 @@ export default function CheckIn() {
                 {!termin && <button className="link" onClick={() => { setFz(null); setSuche('') }}>ändern</button>}
               </div>
               <div className="hinweise">
-                {huBald && <div className="hw rot">HU fällig {datum(fz.naechste_hu)} – gleich anbieten</div>}
+                {huBald && <div className="hw rot">HU {huVorbei(fz.naechste_hu) ? 'abgelaufen' : 'fällig'} {monatText(fz.naechste_hu)} – gleich anbieten</div>}
                 {H.reifen.map((r) => <div key={r.einlagerungsnr} className="hw blau">{r.saison === 'winter' ? 'Winter' : r.saison === 'sommer' ? 'Sommer' : ''}reifen eingelagert · Platz {r.lagerplatz}{r.dimension ? ` · ${r.dimension}` : ''}</div>)}
                 {H.reifenAlt.map((r) => <div key={r.einlagerungsnr} className="hw rot"><Icon name="reifen" /> Eingelagerte Reifen: {r.grund} – neue Reifen anbieten</div>)}
                 {H.op.length > 0 && <div className="hw gelb">Offene Rechnung: {eur(H.op.reduce((s, o) => s + Number(o.offen), 0))} ({H.op.map((o) => o.rechnungsnr).join(', ')})</div>}
@@ -419,8 +424,9 @@ export default function CheckIn() {
               <div className="form">
                 {[['vorname', 'Vorname'], ['nachname', 'Nachname'], ['firmenname', 'Firma (falls Gewerbe)'], ['mobil', 'Handy', 'tel'], ['email', 'E-Mail', 'email'],
                   ['strasse', 'Straße'], ['plz', 'PLZ', 'numeric'], ['ort', 'Ort'], ['kennzeichen', 'Kennzeichen'], ['marke', 'Marke'], ['modell', 'Modell'], ['fin', 'FIN'],
-                  ['hsn', 'HSN'], ['tsn', 'TSN'], ['kraftstoff', 'Kraftstoff'], ['erstzulassung', 'Erstzulassung', 'date'], ['naechste_hu', 'Nächste HU', 'date']].map(([k, l, t]) => (
-                  <Field key={k} label={l}><input value={neu[k] || ''} type={t === 'date' || t === 'email' || t === 'tel' ? t : 'text'} inputMode={t === 'numeric' ? 'numeric' : undefined}
+                  ['hsn', 'HSN'], ['tsn', 'TSN'], ['kraftstoff', 'Kraftstoff'], ['erstzulassung', 'Erstzulassung', 'date'], ['naechste_hu', 'Nächste HU', 'monat']].map(([k, l, t]) => (t === 'date' || t === 'monat')
+                  ? <Field key={k} label={l}><DatumEin monat={t === 'monat'} value={neu[k] || ''} onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field> : (
+                  <Field key={k} label={l} hint={k === 'fin' ? finHinweis(neu.fin) : ''}><input value={neu[k] || ''} type={t === 'email' || t === 'tel' ? t : 'text'} inputMode={t === 'numeric' ? 'numeric' : undefined}
                     onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field>
                 ))}
               </div>

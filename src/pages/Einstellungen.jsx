@@ -1,3 +1,6 @@
+import { bicGueltig, bicText } from '../lib/eingabe'
+import IbanEin from '../IbanEin'
+import { ibanGueltig } from '../lib/portalzahlung'
 import SkinWahl from '../SkinWahl'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { useRechte } from '../Rechte'
@@ -8,7 +11,7 @@ import { useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Btn, Card, In, Page, Table, useAction, useLoad, Loading, Badge, MehrZeigen } from '../ui'
+import { Field, Btn, Card, In, Page, Table, useAction, useLoad, Loading, Badge, MehrZeigen } from '../ui'
 import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
@@ -41,6 +44,8 @@ export default function Einstellungen() {
 
   const speichern = () => run(async () => {
     if (!f.name) throw new Error('Firmenname fehlt')
+    if (f.iban && f.iban !== firma?.iban && !ibanGueltig(f.iban)) throw new Error('Die IBAN stimmt nicht. Bitte noch einmal vergleichen.')
+    if (f.bic && f.bic !== firma?.bic && !bicGueltig(f.bic)) throw new Error('Der BIC hat 8 oder 11 Zeichen, z. B. COBADEFFXXX.')
     for (const k of ['ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag']) {
       if (f[k] != null && f[k] !== '' && (!Number.isFinite(zahlOder(f[k], NaN)) || zahlOder(f[k], NaN) <= 0 || (k === 'ziel_stunden_tag' && zahlOder(f[k], NaN) > 24))) throw new Error('Bitte gültige positive Ziele eingeben (Arbeitsstunden höchstens 24).')
     }
@@ -94,8 +99,8 @@ export default function Einstellungen() {
           <In f={f} set={set} k="steuernummer" label="Steuernummer" />
           <In f={f} set={set} k="ust_id" label="USt-IdNr." />
           <In f={f} set={set} k="handelsregister" label="Handelsregister" hint="z. B. AG Traunstein HRB 12345" />
-          <In f={f} set={set} k="iban" label="IBAN" />
-          <In f={f} set={set} k="bic" label="BIC" />
+          <Field label="IBAN" hint={f.iban && !ibanGueltig(f.iban) ? 'Diese IBAN stimmt nicht, bitte prüfen' : ''}><IbanEin value={f.iban} onChange={set('iban')} /></Field>
+          <In f={f} set={set} k="bic" label="BIC" autoCapitalize="characters" style={{ textTransform: 'uppercase' }} onBlur={() => set('bic')(bicText(f.bic))} />
           <In f={f} set={set} k="bank" label="Bank" />
         </div>
       </Card>

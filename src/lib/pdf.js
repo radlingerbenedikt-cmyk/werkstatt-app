@@ -1,3 +1,4 @@
+import { ibanText } from './eingabe.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { girocodeFuerRechnung, qrMatrix } from './girocode.js'
 import { steuerZeilen, UST_ARTEN, ustHinweise } from './steuer.js'
@@ -56,7 +57,7 @@ export async function rechnungPdf(d) {
       [F.name, F.strasse, [F.plz, F.ort].filter(Boolean).join(' ')],
       [F.telefon && `Tel. ${F.telefon}`, F.email, F.web],
       [F.geschaeftsfuehrer && `GF: ${F.geschaeftsfuehrer}`, F.handelsregister, F.steuernummer && `St.-Nr. ${F.steuernummer}`, F.ust_id && `USt-IdNr. ${F.ust_id}`],
-      [F.bank, F.iban && `IBAN ${F.iban}`, F.bic && `BIC ${F.bic}`],
+      [F.bank, F.iban && `IBAN ${ibanText(F.iban)}`, F.bic && `BIC ${F.bic}`],
     ]
     const sb = (R - L) / 4
     // Pflichtangaben nie kürzen: erst kleiner, dann umbrechen
@@ -199,7 +200,7 @@ export async function rechnungPdf(d) {
   else if (d.typ === 'storno') hinweise.push('Der Betrag wird Ihnen gutgeschrieben bzw. mit offenen Forderungen verrechnet.')
   else if (d.brutto > 0) {
     hinweise.push(d.zahlungsziel
-      ? `Bitte überweisen Sie den Rechnungsbetrag bis zum ${dat(d.zahlungsziel)}${F.iban ? ` auf das Konto IBAN ${F.iban}${F.bic ? `, BIC ${F.bic}` : ''}` : ''} unter Angabe der Rechnungsnummer.`
+      ? `Bitte überweisen Sie den Rechnungsbetrag bis zum ${dat(d.zahlungsziel)}${F.iban ? ` auf das Konto IBAN ${ibanText(F.iban)}${F.bic ? `, BIC ${F.bic}` : ''}` : ''} unter Angabe der Rechnungsnummer.`
       : 'Zahlbar ohne Abzug.')
   }
   if (d.fusstext) hinweise.push(d.fusstext)

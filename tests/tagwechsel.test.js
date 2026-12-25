@@ -25,9 +25,9 @@ test('Monatsende, Schaltjahr und Kalenderwochen am Jahreswechsel', () => {
   for (const [t, kw] of [['2026-12-31', 53], ['2027-01-01', 53], ['2027-01-04', 1], ['2024-12-30', 1]]) assert.equal(kalenderwoche(new Date(`${t}T12:00:00Z`)), kw, t)
   assert.equal(iso(montag(new Date('2027-01-01T12:00:00Z'))), '2026-12-28')
 })
-test('HU: am Tag selbst fällig, erst am nächsten Tag „war fällig“', () => {
+test('HU: gilt bis zum Monatsende, erst im neuen Monat „war fällig“', () => {
   const grund = (jetzt) => anlaesse({ fz: { naechste_hu: '2026-11-30' }, jetzt: new Date(jetzt) }).find((x) => x.key === 'hu').grund
-  assert.match(grund('2026-11-30T17:00:00Z'), /^HU fällig am/); assert.match(grund('2026-11-30T23:30:00Z'), /^HU war am/)
+  assert.match(grund('2026-11-30T17:00:00Z'), /^HU fällig 11\/2026/); assert.match(grund('2026-11-30T23:30:00Z'), /^HU war 11\/2026 fällig/)
 })
 test('Neuer Tag: nur Übersichten in Ruhe werden neu aufgebaut', () => {
   const ok = { alt: '2026-10-24', neu: '2026-10-25', pfad: '/plan', getippt: false, ruhe: 60000, fenster: false }

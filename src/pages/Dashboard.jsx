@@ -1,3 +1,4 @@
+import { monatText } from '../lib/eingabe'
 import AuftragsTafel from '../AuftragsTafel'
 import { WerArbeitet } from '../Stempel'
 import { einwilligungen } from '../lib/werbung'
@@ -53,7 +54,7 @@ export default function Dashboard({ userId }) {
       q(supabase.from('v_kooperation_monat').select('verdienst').eq('monat', monat)),
       q(supabase.from('v_kooperation_laufend').select('umsatz_netto, wareneinsatz')),
       q(supabase.from('auftrag').select('*, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit', 'fertig']).order('annahme_am')),
-      q(supabase.from('fahrzeug').select('*, kunde(anzeigename, telefon, mobil, aktiv)').eq('aktiv', true).gte('naechste_hu', isoDatum()).lte('naechste_hu', in30).order('naechste_hu')).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
+      q(supabase.from('fahrzeug').select('*, kunde(anzeigename, telefon, mobil, aktiv)').eq('aktiv', true).gte('naechste_hu', isoDatum().slice(0, 7) + '-01').lte('naechste_hu', in30).order('naechste_hu')).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
       rpc('pruefe_hashkette').catch(() => null),
       holen(q(supabase.from('bankumsatz').select('id, betrag').eq('status', 'offen')), [], 'Bankumsätze'),
       holen(q(supabase.from('v_mahnwesen').select('rechnung_id, naechste_stufe')), [], 'Mahnungen'),
@@ -220,7 +221,7 @@ lager: () => (<Card title="Nachbestellen">
         </Card>),
 hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
           <Table kurz={4} rows={d.hu} empty="Keine" onRow={(f) => nav(`/kunden/${f.kunde_id}`)} cols={[
-            { key: 'hu', handy: 'r1', label: 'HU', render: (f) => datum(f.naechste_hu) },
+            { key: 'hu', handy: 'r1', label: 'HU', render: (f) => monatText(f.naechste_hu) },
             { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (f) => fahrzeugText(f) },
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (f) => f.kunde?.anzeigename },
             { key: 'tel', handy: 'r2', label: 'Telefon', render: (f) => f.kunde?.mobil || f.kunde?.telefon },

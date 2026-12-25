@@ -1,3 +1,4 @@
+import { ibanText } from './eingabe.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { isoDatum } from './format.js'
 import { round2 } from './steuer.js'
@@ -39,7 +40,7 @@ export function mahnText(stufe, v, c, firma) {
     c.pauschale > 0 && `Verzugspauschale nach § 288 Abs. 5 BGB ${eurF(c.pauschale)}`,
     c.zinsen > 0 && `Verzugszinsen ${eurF(c.zinsen)} (${String(c.zinssatz).replace('.', ',')} % p. a. für ${c.verzugTage} Tage)`,
   ].filter(Boolean)
-  const bank = firma?.iban ? `\n\nBitte überweisen Sie auf: ${firma.iban}${firma.bank ? ` (${firma.bank})` : ''}, Verwendungszweck: ${v.rechnungsnr}` : ''
+  const bank = firma?.iban ? `\n\nBitte überweisen Sie auf: ${ibanText(firma.iban)}${firma.bank ? ` (${firma.bank})` : ''}, Verwendungszweck: ${v.rechnungsnr}` : ''
   if (stufe === 1) {
     return `sicher ist es Ihrer Aufmerksamkeit entgangen: Unsere Rechnung ${v.rechnungsnr} vom ${dat(v.rechnungsdatum)} war am ${dat(v.zahlungsziel)} fällig. Der offene Betrag von ${eurF(v.offen)} ist bei uns noch nicht eingegangen.\n\nBitte überweisen Sie den Betrag bis zum ${dat(c.frist_bis)}.${bank}\n\nSollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.`
   }
@@ -68,7 +69,7 @@ export async function mahnungPdf({ m, v, K, F, text, anrede }) {
   doc.setAuthor(san(F?.name || ''))
   doc.setProducer('Werkstatt-App')
   let page
-  const fuss = [F?.name, F?.iban && `IBAN ${F.iban}`, F?.bic && `BIC ${F.bic}`, F?.bank, F?.steuernummer && `St.-Nr. ${F.steuernummer}`, F?.handelsregister, F?.geschaeftsfuehrer && `GF ${F.geschaeftsfuehrer}`].filter(Boolean).join(' · ')
+  const fuss = [F?.name, F?.iban && `IBAN ${ibanText(F.iban)}`, F?.bic && `BIC ${F.bic}`, F?.bank, F?.steuernummer && `St.-Nr. ${F.steuernummer}`, F?.handelsregister, F?.geschaeftsfuehrer && `GF ${F.geschaeftsfuehrer}`].filter(Boolean).join(' · ')
   const neueSeite = () => {
     page = doc.addPage([W, H])
     page.drawLine({ start: { x: L, y: 18 * MM }, end: { x: R, y: 18 * MM }, thickness: 0.5, color: linie })

@@ -1,3 +1,5 @@
+import { datumPflicht, monatText } from '../lib/eingabe'
+import DatumEin from '../DatumEin'
 import { kmLesen } from '../lib/zahl'
 import { useState } from 'react'
 import Icon from '../Icon'
@@ -51,7 +53,7 @@ export default function Leihwagen() {
         {reiter === 'flotte' && <Card><Table rows={d.flotte} onRow={setWagen} empty="Noch kein Leihwagen angelegt" cols={[
           { key: 'k', label: 'Wagen', render: (w) => <><b>{w.kennzeichen}</b> {w.marke} {w.modell}{!w.aktiv && <> <Badge>inaktiv</Badge></>}</> },
           { key: 'km', label: 'km', align: 'r', render: (w) => num(w.km_stand) },
-          { key: 'hu', label: 'HU bis', render: (w) => datum(w.naechste_hu) },
+          { key: 'hu', label: 'HU bis', render: (w) => monatText(w.naechste_hu) || '–' },
           { key: 't', label: 'Miete/Tag', align: 'r', render: (w) => Number(w.tagessatz_brutto) ? eur(w.tagessatz_brutto) : 'kostenlos' },
           { key: 's', label: 'Schäden', render: (w) => w.schaeden || '–' },
         ]} /></Card>}
@@ -80,7 +82,7 @@ function Uebersicht({ d, onVertrag, onNeu, onWagen }) {
           <span className="teil-kopf"><b>{w.kennzeichen}</b><Badge color={ZUSTAND[z.art][0]}>{ZUSTAND[z.art][1]}</Badge></span>
           <span className="muted">{w.marke} {w.modell} · {num(w.km_stand)} km</span>
           <span>{z.art === 'frei' ? (z.vertrag ? `nächste Reservierung ${datumZeit(z.vertrag.von)}` : 'antippen zum Ausgeben') : `${z.vertrag.kunde?.anzeigename} · bis ${datumZeit(ende(z.vertrag))}`}</span>
-          {huBald && <Badge color="gelb">HU {datum(w.naechste_hu)}</Badge>}
+          {huBald && <Badge color="gelb">HU {monatText(w.naechste_hu)}</Badge>}
         </button>
       })}
     </div>
@@ -125,6 +127,7 @@ function WagenForm({ wagen, onClose, onSaved }) {
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     if (!f.kennzeichen.trim()) throw new Error('Kennzeichen fehlt')
+    datumPflicht(f.naechste_hu, 'HU bis')
     const { id, erstellt_am: _e, ...rest } = f
     const z = clean({ ...rest, kennzeichen: f.kennzeichen.trim().toUpperCase(), fin: (f.fin || '').trim().toUpperCase() }, ['km_stand', 'tagessatz_brutto', 'km_frei_tag', 'mehrkm_brutto', 'kaution', 'selbstbeteiligung'])
     for (const k of ['km_stand', 'tagessatz_brutto', 'mehrkm_brutto', 'kaution']) z[k] = z[k] || 0
@@ -135,7 +138,7 @@ function WagenForm({ wagen, onClose, onSaved }) {
   return <Modal title={wagen.id ? `Leihwagen ${wagen.kennzeichen}` : 'Neuer Leihwagen'} onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
     <div className="form">
       <In {...p} k="kennzeichen" label="Kennzeichen *" /><In {...p} k="marke" label="Marke" /><In {...p} k="modell" label="Modell" /><In {...p} k="fin" label="Fahrgestellnummer" maxLength={17} />
-      <In {...p} k="kraftstoff" label="Kraftstoff" /><In {...p} k="km_stand" label="km-Stand" inputMode="numeric" /><In {...p} k="naechste_hu" label="HU bis" type="date" /><In {...p} k="versicherung" label="Versicherung / Vertragsnr." />
+      <In {...p} k="kraftstoff" label="Kraftstoff" /><In {...p} k="km_stand" label="km-Stand" inputMode="numeric" /><Field label="HU bis"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field><In {...p} k="versicherung" label="Versicherung / Vertragsnr." />
       <In {...p} k="tagessatz_brutto" label="Miete je Tag (brutto)" inputMode="decimal" hint="0 = kostenlos" /><In {...p} k="km_frei_tag" label="Freikilometer je Tag" inputMode="numeric" hint="leer = unbegrenzt" /><In {...p} k="mehrkm_brutto" label="Mehrkilometer (brutto)" inputMode="decimal" />
       <In {...p} k="kaution" label="Kaution" inputMode="decimal" /><In {...p} k="selbstbeteiligung" label="Selbstbeteiligung" inputMode="decimal" />
       <In {...p} k="vermietfahrzeug" type="checkbox" label="Als Selbstfahrervermietfahrzeug zugelassen und versichert" wide />

@@ -1,3 +1,4 @@
+import { ibanText } from '../lib/eingabe'
 import { RechtLinks } from './Rechtliches'
 import Icon from '../Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -215,7 +216,7 @@ export default function Portal({ token }) {
         </div>}
         <p>Bitte Betrag und Empfänger vor der Überweisung prüfen. Der Betrag kann sich zwischenzeitlich ändern.</p>
         <dl className="kv">
-          {[['Empfänger', zahlen.daten.name], ['IBAN', zahlen.daten.iban], ['Betrag', eur(zahlen.r.offen)], ['Verwendungszweck', zahlen.daten.zweck]].map(([k, v]) => (
+          {[['Empfänger', zahlen.daten.name], ['IBAN', ibanText(zahlen.daten.iban)], ['Betrag', eur(zahlen.r.offen)], ['Verwendungszweck', zahlen.daten.zweck]].map(([k, v]) => (
             <Fragment key={k}><dt>{k}</dt><dd>{v} <button className="link" onClick={() => run(async () => { if (!navigator.clipboard) throw new Error("Kopieren nicht verfügbar"); await navigator.clipboard.writeText(k === 'Betrag' ? Number(zahlen.r.offen).toFixed(2).replace('.', ',') : String(v || '')) }, 'Kopiert')}>kopieren</button></dd></Fragment>
           ))}
         </dl>

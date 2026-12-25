@@ -1,3 +1,4 @@
+import { monatText } from './eingabe.js'
 import { rpc } from '../supabase'
 import { isoDatum, monatsName } from './format'
 
@@ -34,7 +35,7 @@ async function festeAntwort(frage) {
   if (/\bhu\b|tüv|hauptuntersuchung/.test(f)) {
     const r = await abfrage('hu')
     if (!r.length) return { antwort: 'In den nächsten 60 Tagen ist keine HU fällig.' }
-    return { antwort: `${r.length} fällige HU bis in 60 Tagen (max. 200):\n` + r.map((x) => `• ${x.kennzeichen} (${x.fz}) – ${x.anzeigename}, fällig ${dat(x.naechste_hu)}`).join('\n'), aktionen: [{ art: 'oeffnen', beschriftung: 'Erinnerungen verschicken', link: '#/kundenbindung' }] }
+    return { antwort: `${r.length} fällige HU bis in 60 Tagen (max. 200):\n` + r.map((x) => `• ${x.kennzeichen} (${x.fz}) – ${x.anzeigename}, fällig ${monatText(x.naechste_hu)}`).join('\n'), aktionen: [{ art: 'oeffnen', beschriftung: 'Erinnerungen verschicken', link: '#/kundenbindung' }] }
   }
   const bestand = f.match(/(?:wie ?viel|bestand|lager|da von|haben wir)\s+(?:noch\s+)?(?:an\s+|von\s+)?([a-zäöüß0-9 \-/]{2,})\??$/i)
   if (/bestand|wie ?viel|auf lager|noch da/.test(f)) {

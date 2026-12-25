@@ -20,9 +20,9 @@
 Erledigt in 546: Portal-Link des falschen Kunden, Suche im Check-in, einziges Auto gleich gewählt, Annahmeprotokoll auffindbar, Stempelzeiten je Tag.
 
 Als Nächstes (547, Eingaben):
-- [ ] HU nur Monat und Jahr, Datumsfelder am Fahrzeug frei eintippbar, km-Datum von selbst
-- [ ] Prüfziffer der FIN (Feld 3 im Fahrzeugschein)
-- [ ] BIC groß, IBAN in Vierergruppen und geprüft
+- [x] HU nur Monat und Jahr, Datumsfelder am Fahrzeug frei eintippbar, km-Datum von selbst
+- [x] Prüfziffer der FIN (Feld 3 im Fahrzeugschein)
+- [x] BIC groß, IBAN in Vierergruppen und geprüft
 
 Danach (548, Check-in, Freigabe, Kontakt):
 - [ ] Profil unter 2,5 mm rot; nur Mängel antippen, der Rest gilt als in Ordnung
@@ -127,3 +127,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-544` | Selbst speichernde Felder: Fehler bleibt sichtbar, Zurück-Taste verliert nichts |
 | `stand-545` | Design „Altes Programm“ aus der Demo, neuer Standard, Kundenseiten bleiben schlicht |
 | `stand-546` | Portal-Link immer vom richtigen Kunden, Check-in-Suche, Annahmeprotokoll auffindbar, Stempelzeiten je Tag |
+| `stand-547` | HU als Monat, Datum frei getippt, FIN-Prüfziffer, IBAN und BIC |
