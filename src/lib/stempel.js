@@ -36,3 +36,14 @@ export function feierabend(z, eingabe, { ausLokal, lokalInput }, jetzt = Date.no
   if (t > jetzt) throw new Error('Das liegt in der Zukunft')
   return t.toISOString()
 }
+
+/** Zeiten eines Auftrags je Tag zusammengefasst, neuester Tag zuerst. tagVon: Zeitpunkt → „2026-12-25“ */
+export function jeTag(zeiten, jetzt, tagVon) {
+  const m = new Map()
+  for (const z of zeiten) {
+    const k = tagVon(z.start), t = m.get(k) || { tag: k, minuten: 0, laeuft: false, zeiten: [] }
+    t.minuten += minuten(z, jetzt); t.laeuft ||= !z.ende; t.zeiten.push(z)
+    m.set(k, t)
+  }
+  return [...m.values()].sort((a, b) => b.tag.localeCompare(a.tag))
+}

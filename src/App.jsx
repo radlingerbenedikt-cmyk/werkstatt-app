@@ -387,20 +387,20 @@ function Shell({ session, demo }) {
             <SeitenLaden key={tagRunde}><Routes>
               <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/kunden" element={<Kunden />} />
-              <Route path="/kunden/:id" element={<KundeDetail />} />
-              <Route path="/fahrzeug/:id" element={<Fahrzeughistorie />} />
+              <Route path="/kunden/:id" element={<KundeDetail key={loc.pathname} />} />
+              <Route path="/fahrzeug/:id" element={<Fahrzeughistorie key={loc.pathname} />} />
               <Route path="/artikel" element={<Artikel />} />
               <Route path="/lieferanten" element={<Lieferanten />} />
               <Route path="/wareneingang" element={<Wareneingaenge />} />
-              <Route path="/wareneingang/:id" element={<WareneingangDetail />} />
+              <Route path="/wareneingang/:id" element={<WareneingangDetail key={loc.pathname} />} />
               <Route path="/leihwagen" element={<Leihwagen />} />
               <Route path="/datenschutz" element={<Datenschutz />} />
               <Route path="/dokumente" element={<Dokumente />} />
               <Route path="/teile-zuordnen" element={<TeileZuordnen />} />
               <Route path="/auftraege" element={<Auftraege />} />
-              <Route path="/auftraege/:id" element={<AuftragDetail />} />
+              <Route path="/auftraege/:id" element={<AuftragDetail key={loc.pathname} />} />
               <Route path="/rechnungen" element={<Rechnungen />} />
-              <Route path="/rechnungen/:id" element={<RechnungDetail />} />
+              <Route path="/rechnungen/:id" element={<RechnungDetail key={loc.pathname} />} />
               <Route path="/bank" element={<Bank />} />
               <Route path="/reifenhotel" element={<Reifenhotel />} />
               <Route path="/kooperation" element={<Kooperation />} />
@@ -418,13 +418,13 @@ function Shell({ session, demo }) {
               <Route path="/plan" element={<Plan />} />
               <Route path="/bestellungen" element={<Bestellungen />} />
               <Route path="/retouren" element={<Retouren />} />
-              <Route path="/bestellungen/:id" element={<BestellungDetail />} />
+              <Route path="/bestellungen/:id" element={<BestellungDetail key={loc.pathname} />} />
               <Route path="/kundenbindung" element={<Kundenbindung />} />
               <Route path="/pakete" element={<Pakete />} />
               <Route path="/inventur" element={<Inventuren />} />
-              <Route path="/inventur/:id" element={<InventurDetail />} />
+              <Route path="/inventur/:id" element={<InventurDetail key={loc.pathname} />} />
               <Route path="/posteingang" element={<Posteingang />} />
-              <Route path="/halle/:id" element={<HalleAuftrag />} />
+              <Route path="/halle/:id" element={<HalleAuftrag key={loc.pathname} />} />
               <Route path="/checkin" element={<CheckIn key={loc.key} />} />
               <Route path="/steuerberater" element={<Steuerberater />} />
               <Route path="/datenuebernahme" element={<Datenuebernahme key={loc.key} />} />

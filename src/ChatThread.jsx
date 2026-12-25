@@ -7,8 +7,8 @@ import { versuche } from './lib/offline'
 import './lib/offline-jobs'
 import { registriere } from './lib/offline'
 import { mailSenden, signatur } from './MailVersand'
-import { anrede, portalLink } from './lib/kundentexte'
-import { portalAktiv } from './lib/kundenlink'
+import { anrede } from './lib/kundentexte'
+import { portalLinkFuer } from './lib/portallink'
 import { neuesAktualisieren } from './lib/neues'
 import { Diktat } from './Annahme'
 
@@ -24,7 +24,10 @@ const zeit = (d) => (isoDatum(new Date(d)) === isoDatum() ? uhr(d) : zeitText(d,
 const MAX = 300   // die neuesten; ältere bleiben gespeichert
 
 /** Ein Gesprächsverlauf: Kunden-Chat (kanal 'kunde') oder Team-Chat (kanal 'team', optional zu einem Auftrag) */
-export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360, onGesendet }) {
+export default function ChatThread(p) {
+  return <Verlauf key={`${p.kanal}|${p.kunde?.id || ''}|${p.auftragId || ''}`} {...p} />   // anderer Empfänger: nie den angefangenen Text des vorigen mitnehmen
+}
+function Verlauf({ kanal, kunde, auftragId = null, hoehe = 360, onGesendet }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [liste, setListe] = useState(null)
@@ -60,10 +63,9 @@ export default function ChatThread({ kanal, kunde, auftragId = null, hoehe = 360
     if (r.offline) setWartend((w) => [...w, { ...n, erstellt_am: new Date().toISOString(), wartet: true }])
     else await laden()
     if (kanal === 'kunde' && mail && kunde.email && !r.offline) {
-      let token = kunde.portal_token
-      if (!portalAktiv(kunde)) { token = crypto.randomUUID(); await q(supabase.from('kunde').update({ portal_token: token }).eq('id', kunde.id)) }
+      const link = await portalLinkFuer(kunde.id)
       const betreff = `Nachricht von ${firma?.name || 'Ihrer Werkstatt'}`
-      const body = `${anrede(kunde)}\n\n${t}\n\nAntworten können Sie hier: ${portalLink(token)}\n\n${signatur(firma)}`
+      const body = `${anrede(kunde)}\n\n${t}\n\nAntworten können Sie hier: ${link}\n\n${signatur(firma)}`
       if (!demoMode) {
         await mailSenden({ an: kunde.email, betreff, text: body, antwortAn: firma?.email, anhaenge: [] })
         await q(supabase.from('rechnung_versand').insert({ art: 'chat', empfaenger: kunde.email, betreff, text: body, status: 'gesendet' }))

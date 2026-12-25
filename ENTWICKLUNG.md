@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 546 – Fehler aus der Rückmeldung vom 25.12.
+
+- **Portal-Link:** `portalLinkFuer(kundeId)` liest den Link unmittelbar vor dem Verschicken frisch und legt bei Bedarf einen an. Vorher kam er aus der geladenen Seite: Der Chat erzeugte bei jeder E-Mail einen neuen Link und machte den vorigen ungültig. Detailseiten und Chats werden je Kunde/Auftrag neu aufgebaut (`key`), damit weder Link noch angefangener Text vom vorigen Kunden stehen bleiben.
+- **Check-in-Suche:** zeigt auch nach einer Wahl wieder Treffer, findet Kunden ohne Auto, sagt „nichts gefunden“ und meldet Ladefehler. Eine langsam ladende Wahl überschreibt keine neuere Eingabe.
+- **Annahmeprotokoll:** `ProtokollKnopf` oben am Auftrag, in der Fahrzeugannahme und in der Halle.
+- **Stempelzeiten:** je Tag eine Zeile mit Summe, einzelne Zeiten zum Aufklappen (`jeTag`).
+- Neuer Auftrag: Hat der Kunde genau ein Auto, ist es gewählt.
+
 ## Stand 545 – Design „Altes Programm“
 
 - Neues Design aus der Demo im Chat „Werkstatt-App Frontend“, nur das Aussehen, keine Funktionen: `src/altes-programm.css` (alles unter `[data-skin='terminal']`), Farben gerechnet in `src/lib/rohrfarbe.js`, Vorgabe in `skins.css`.

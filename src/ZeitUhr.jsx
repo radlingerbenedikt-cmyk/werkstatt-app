@@ -1,5 +1,5 @@
 import { zahlOder } from './lib/zahl'
-import { uhr as uhrzeit, zeitText } from './lib/format'
+import { isoDatum, uhr as uhrzeit, zeitText } from './lib/format'
 import Icon from './Icon'
 import { useEffect, useState } from 'react'
 import { supabase, q } from './supabase'
@@ -7,7 +7,7 @@ import { Btn, useAction, useDialog, useLoad } from './ui'
 import { versuche, mitCache } from './lib/offline'
 import './lib/offline-jobs'
 import useStempel from './useStempel'
-import { laufende, werIstDran } from './lib/stempel'
+import { jeTag, laufende, werIstDran } from './lib/stempel'
 import { autorName } from './ChatThread'
 
 export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`)
@@ -61,6 +61,13 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
     state.reload(); onChange?.()
   }, 'Zeit nachgetragen')
 
+  const zeile = (z) => (
+    <li key={z.id}>
+      <span>{tag(z.start)} · {uhrzeit(z.start)}–{z.ende ? uhrzeit(z.ende) : 'läuft'}{z.notiz ? ` · ${z.notiz}` : ''}</span>
+      <span>{dauer(minuten(z, jetzt))}{!gesperrt && z.id !== 'lokal' && !gross && <button className="link" style={{ marginLeft: 8 }} onClick={() => loeschen(z)} aria-label="Zeit löschen">✕</button>}</span>
+    </li>
+  )
+
   return (
     <div className={gross ? 'halle-karte' : 'card'}>
       <div className="zeituhr">
@@ -79,16 +86,12 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
           </div>
         )}
       </div>
-      {zeiten.length > 0 && (
-        <ul className="zeitliste">
-          {zeiten.map((z) => (
-            <li key={z.id}>
-              <span>{tag(z.start)} · {uhrzeit(z.start)}–{z.ende ? uhrzeit(z.ende) : 'läuft'}{z.notiz ? ` · ${z.notiz}` : ''}</span>
-              <span>{dauer(minuten(z, jetzt))}{!gesperrt && z.id !== 'lokal' && !gross && <button className="link" style={{ marginLeft: 8 }} onClick={() => loeschen(z)} aria-label="Zeit löschen">✕</button>}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {jeTag(zeiten, jetzt, (d) => isoDatum(new Date(d))).map((t) => (t.zeiten.length === 1
+        ? <ul key={t.tag} className="zeitliste">{t.zeiten.map(zeile)}</ul>
+        : <details key={t.tag} className="zeit-tag">
+          <summary><span>{tag(t.zeiten[0].start)} · {t.zeiten.length} Zeiten{t.laeuft ? ' · läuft' : ''}</span><b>{dauer(t.minuten)}</b></summary>
+          <ul className="zeitliste">{t.zeiten.map(zeile)}</ul>
+        </details>))}
     </div>
   )
 }

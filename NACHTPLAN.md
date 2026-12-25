@@ -16,6 +16,41 @@
 ## Offen
 - [ ] Mehrfachauswahl in Listen (Wunsch 24.12., gemeint war wohl der Kontaktweg, nachfragen): z. B. mehrere Aufträge oder Artikel markieren und gemeinsam ändern
 
+### Rückmeldung vom 25.12. (Liste des Nutzers, vollständig)
+Erledigt in 546: Portal-Link des falschen Kunden, Suche im Check-in, einziges Auto gleich gewählt, Annahmeprotokoll auffindbar, Stempelzeiten je Tag.
+
+Als Nächstes (547, Eingaben):
+- [ ] HU nur Monat und Jahr, Datumsfelder am Fahrzeug frei eintippbar, km-Datum von selbst
+- [ ] Prüfziffer der FIN (Feld 3 im Fahrzeugschein)
+- [ ] BIC groß, IBAN in Vierergruppen und geprüft
+
+Danach (548, Check-in, Freigabe, Kontakt):
+- [ ] Profil unter 2,5 mm rot; nur Mängel antippen, der Rest gilt als in Ordnung
+- [ ] Kein Endpreis, solange bei einer Zusatzarbeit der Preis fehlt
+- [ ] Textbausteine in der Freigabe; Anfrage erneut stellen; mehrere Anfragen auf einmal schicken, auch direkt nach dem Check-in
+- [ ] Alle Kontaktwege überall: WhatsApp, Telegram, Signal, SMS, E-Mail, auch im Browser am Computer
+
+Ohne Datenbank machbar:
+- [ ] Kundenportal direkt am Auftrag zeigen und schicken
+- [ ] Hinweis im Browser des Kunden bei neuer Nachricht, solange der Tab offen ist
+- [ ] Einfügen von Bildern und Dateien: Ziehen geht seit 486 auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
+- [ ] Zusatzarbeiten allgemein stärker anbieten
+- [ ] Ausgewählten Kunden und Auftrag deutlicher zeigen
+- [ ] Bremsflüssigkeit: Fälligkeit am Fahrzeug, im Check-in und bei den Erinnerungen
+- [ ] Zu bestellen: Übersicht, was fehlt, und Teilebeschaffung in einem Ablauf
+- [ ] Kurzbefehle im Auftrag, Tastaturbedienung an- und abschaltbar
+- [ ] Übersicht überall anpassbar; Betrieb auf breiten und mehreren Bildschirmen
+- [ ] Halle, Hof und geparkte Autos als Bild; Werkstatt und Bühnen einstellbar
+
+Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
+- [ ] km-Stände mit Datum als eigene Historie am Auto
+- [ ] Chats löschen (Aufbewahrung klären)
+- [ ] Aufträge zusammenführen
+- [ ] Mechaniker und Berater am Auftrag hinterlegen
+- [ ] Rechte noch feiner je Person
+- [ ] Einwilligung Datenschutz im Kundenportal (Text klären)
+- [ ] Anmelden mit Benutzername statt E-Mail (Anmeldeverfahren, Sicherheit klären)
+
 ## Für den Morgen (braucht dein Ja)
 - Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
 - Checks: Passen die Punkte je Check? Eigene Prüflisten des Betriebs bräuchten eine Datenbank-Änderung
@@ -91,3 +126,4 @@
 | `stand-543` | Vertippte Zahlen löschen nichts mehr, DATEV und Online-Buchung behalten Angefangenes |
 | `stand-544` | Selbst speichernde Felder: Fehler bleibt sichtbar, Zurück-Taste verliert nichts |
 | `stand-545` | Design „Altes Programm“ aus der Demo, neuer Standard, Kundenseiten bleiben schlicht |
+| `stand-546` | Portal-Link immer vom richtigen Kunden, Check-in-Suche, Annahmeprotokoll auffindbar, Stempelzeiten je Tag |

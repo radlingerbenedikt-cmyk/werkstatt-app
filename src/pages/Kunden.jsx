@@ -12,6 +12,7 @@ import { NachrichtModal } from '../Annahme'
 import { signatur } from '../MailVersand'
 import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
+import { portalLinkFuer } from '../lib/portallink'
 import ChatThread from '../ChatThread'
 import KundeDatenschutz from '../KundeDatenschutz'
 import Fahrzeugtechnik from './Fahrzeugtechnik'
@@ -295,12 +296,13 @@ function KundePortal({ k, onChange }) {
     if (neu && !(await dialog.confirm('Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr.', { ok: 'Neuer Link' }))) return false
     run(async () => { await q(supabase.from('kunde').update({ portal_token: crypto.randomUUID() }).eq('id', k.id)); onChange() }, 'Portal-Link erstellt')
   }
-  const kopieren = async () => { try { await navigator.clipboard.writeText(link); toast.ok('Link kopiert') } catch { toast.err('Kopieren nicht möglich: ' + link) } }
+  const kopieren = async () => { try { await navigator.clipboard.writeText(link); toast.ok(`Link für ${k.anzeigename} kopiert`) } catch { toast.err('Nicht kopiert, in der Zwischenablage liegt noch etwas Altes. Der Link: ' + link) } }
+  const senden = () => run(async () => { const l = await portalLinkFuer(k.id); setMail(l); if (l !== link) onChange() })
   return (
     <div className="grid2">
       <Card title="Kundenportal" actions={link
-        ? <><Btn className="small" onClick={kopieren}>Link kopieren</Btn><Btn className="small" onClick={() => setMail(true)}>Per E-Mail</Btn><Btn className="small" onClick={() => { window.location.hash = `#/portal/${k.portal_token}` }}>Ansehen</Btn></>
-        : <Btn className="small" variant="primary" onClick={() => erzeugen(false)}>Portal-Link erstellen</Btn>}>
+        ? <><Btn className="small" onClick={kopieren}>Link kopieren</Btn><Btn className="small" onClick={senden}>Per E-Mail</Btn><Btn className="small" onClick={() => { window.location.hash = `#/portal/${k.portal_token}` }}>Ansehen</Btn></>
+        : <><Btn className="small" onClick={() => erzeugen(false)}>Portal-Link erstellen</Btn><Btn className="small" variant="primary" onClick={senden}>Erstellen und senden</Btn></>}>
         {link
           ? <><p style={{ marginTop: 0 }}>Der Kunde sieht über seinen persönlichen Link: Auto in der Werkstatt (Status), offene Freigaben, Fahrzeuge mit HU-Termin, eingelagerte Reifen und seine Rechnungen als PDF.</p>
             <div className="mono" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>{link}</div>
@@ -320,9 +322,9 @@ function KundePortal({ k, onChange }) {
           { key: 'status', label: '', render: (n) => n.status === 'fehler' ? <Badge color="rot">Fehler</Badge> : '' },
         ]} />
       </Card>
-      {mail && <NachrichtModal titel="Portal-Link senden" art="portal" an={k.email || ''} onClose={() => setMail(false)}
+      {mail && <NachrichtModal titel={`Portal-Link an ${k.anzeigename} senden`} art="portal" an={k.email || ''} onClose={() => setMail(false)}
         betreff={`Ihr Kundenbereich bei ${firma?.name || 'uns'}`}
-        text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${link}\n\nDer Link ist persönlich und gilt 12 Monate – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
+        text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${mail}\n\nDer Link ist persönlich und gilt 12 Monate – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
     </div>
   )
 }

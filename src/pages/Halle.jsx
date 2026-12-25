@@ -33,6 +33,8 @@ import { DurchsichtKarte } from '../Durchsicht'
 import Icon, { ThemeSchalter } from '../Icon'
 import { portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
+import { portalLinkFuer } from '../lib/portallink'
+import { ProtokollKnopf } from '../Annahmeprotokoll'
 
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 const zeit = (d) => (d ? zeitText(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
@@ -192,8 +194,7 @@ export function HalleAuftrag() {
     ])
     // Für den Abholbereit-Text: Kunde bekommt Rechnung + Bezahlen über das Kundenportal
     if (re[0] && !portalAktiv(a.kunde)) {
-      const token = crypto.randomUUID()
-      await q(supabase.from('kunde').update({ portal_token: token }).eq('id', a.kunde_id)).then(() => { a.kunde.portal_token = token; delete a.kunde.portal_bis }).catch(() => {})
+      await portalLinkFuer(a.kunde_id).then((l) => { a.kunde.portal_token = l.split('/').pop(); delete a.kunde.portal_bis }).catch(() => { a.kunde.portal_token = null })
     }
     return { a, pos, rechnung: re[0] || null }
   }), [id])
@@ -250,6 +251,7 @@ export function HalleAuftrag() {
         <div>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}{a.km_stand ? ` · ${num(a.km_stand)} km` : ''}</div>
         <div style={{ marginTop: 6 }}><b>{K.anzeigename}</b>{a.kontakt_weg && <span className="muted"> · möchte {kontaktText(a.kontakt_weg) || a.kontakt_weg}</span>}</div>
         <KontaktKnoepfe K={K} wunsch={a.kontakt_weg} auftragId={id} betreff={`Auftrag ${a.auftragsnr}`} gross />
+        <ProtokollKnopf auftrag={a} className="gross voll" />
       </div>
 
       {!a.unterschrieben_am && offen && (

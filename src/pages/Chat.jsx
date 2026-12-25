@@ -116,8 +116,8 @@ function KundenChats({ aktiv, waehlen }) {
           </button>
         ))}
       </Card>
-      {aktiv && !kunde.data && <Card title="Gespräch"><Loading state={kunde} /></Card>}
-      {aktiv && kunde.data && (
+      {aktiv && kunde.data?.id !== aktiv && <Card title="Gespräch"><Loading state={kunde} /></Card>}
+      {aktiv && kunde.data?.id === aktiv && (
         <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
           {!portalAktiv(kunde.data) && <div className="hinweis">Der Kunde hat keinen gültigen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
           <ChatThread kanal="kunde" kunde={kunde.data} onGesendet={() => setTick((x) => x + 1)} />

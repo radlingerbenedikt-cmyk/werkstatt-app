@@ -113,7 +113,16 @@ test('Übersicht: Listen kurz, aber jede sagt, wie viel noch kommt', async ({ pa
   await page.goto('/')
   const heute = page.locator('.heute-karte'), rechnungen = page.locator('.card', { has: page.getByRole('heading', { name: 'Überfällige Rechnungen' }) })
   await expect(heute.locator('li').first()).toBeVisible({ timeout: 120000 })
-  for (const [karte, zeilen, kurz] of [[heute, 'li', 6], [rechnungen, 'tbody tr', 4]]) {
+  // Wie viele Rechnungen überfällig sind, hängt vom Tag ab: Bei höchstens vier darf kein Knopf stehen. Den Knopf prüft dann die HU-Liste.
+  const hu = page.locator('.card', { has: page.getByRole('heading', { name: /^HU fällig in 30 Tagen/ }) })
+  await expect(rechnungen.locator('tbody tr').first()).toBeVisible(); await expect(hu.locator('tbody tr').first()).toBeVisible()
+  const mitKnopf = [[heute, 'li', 6]]
+  for (const karte of [rechnungen, hu]) {
+    const n = await karte.locator('tbody tr').count(); expect(n).toBeLessThanOrEqual(4)
+    if (n === 4 && await karte.getByRole('button', { name: /zeigen$/ }).count()) mitKnopf.push([karte, 'tbody tr', 4])
+  }
+  expect(mitKnopf.length).toBeGreaterThan(1)
+  for (const [karte, zeilen, kurz] of mitKnopf) {
     await expect(karte.locator(zeilen)).toHaveCount(kurz)
     const knopf = karte.getByRole('button', { name: /^(Noch|Restliche) \d+ zeigen$/ }), rest = Number((await knopf.innerText()).match(/\d+/)[0])
     await knopf.click()

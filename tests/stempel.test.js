@@ -35,3 +35,10 @@ test('Baustein „Wer arbeitet gerade“ nur für Chefs', () => {
   rechteMerken(['rechnungen'], true); assert.equal(darf('chef'), true)
   rechteMerken(null)
 })
+
+test('Zeiten je Tag zusammengefasst, neuester zuerst', async () => {
+  const { jeTag } = await import('../src/lib/stempel.js')
+  const l = jeTag([{ id: 1, start: '2026-12-23T08:00:00Z', ende: '2026-12-23T08:30:00Z' }, { id: 2, start: '2026-12-23T09:00:00Z', ende: '2026-12-23T09:15:00Z' }, { id: 3, start: '2026-12-24T09:00:00Z', ende: null }],
+    new Date('2026-12-24T09:10:00Z'), (d) => d.slice(0, 10))
+  assert.deepEqual(l.map((t) => [t.tag, t.minuten, t.zeiten.length, t.laeuft]), [['2026-12-24', 10, 1, true], ['2026-12-23', 45, 2, false]])
+})

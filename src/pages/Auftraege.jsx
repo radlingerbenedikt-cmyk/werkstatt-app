@@ -7,7 +7,7 @@ import Uebergabe from '../Uebergabe'
 import Unfallakte from '../Unfallakte'
 import TeileKarte from '../TeileKarte'
 import { LeihwagenKarte } from './Leihwagen'
-import { DurchsichtKarte, satzVon } from "../Durchsicht"
+import { DurchsichtKarte } from "../Durchsicht"
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -16,7 +16,7 @@ import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } fro
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
 import ChatThread from '../ChatThread'
-import PdfViewer from '../PdfViewer'
+import { ProtokollKnopf } from '../Annahmeprotokoll'
 import { useFirma } from '../App'
 import { FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { darf } from '../lib/rechte'
@@ -32,7 +32,6 @@ import { ja, TANK, zustandErfasst } from '../lib/annahme-werte'
 import { kontaktText } from '../lib/kontakt'
 import Etiketten from '../Etiketten'
 import KontaktKnoepfe from '../KontaktKnoepfe'
-import { download } from '../lib/format'
 import { signatur } from '../MailVersand'
 import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
@@ -109,7 +108,9 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
   const fahrzeuge = useLoad(async () => {
     if (kundeId && !kunde) setKunde(await q(supabase.from('kunde').select('*').eq('id', kundeId).single()))
     const id = kunde?.id || kundeId
-    return id ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', id).eq('aktiv', true)) : []
+    const l = id ? await q(supabase.from('fahrzeug').select('*').eq('kunde_id', id).eq('aktiv', true)) : []
+    if (l.length === 1) setF((x) => (x.fahrzeug_id ? x : { ...x, fahrzeug_id: l[0].id }))   // nur ein Auto: gleich gewählt
+    return l
   }, [kunde?.id])
 
   const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
@@ -163,7 +164,6 @@ export function AuftragDetail() {
   const dialog = useDialog()
   const { firma } = useFirma()
   const [run, busy] = useAction()
-  const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false), [etikett, setEtikett] = useState(false)
   const [uhrKey, setUhrKey] = useState(0)
   const aendern = useAendern()
@@ -244,12 +244,6 @@ export function AuftragDetail() {
     entwurf: () => <Btn variant="primary" onClick={() => nav(`/rechnungen/${entwurf.id}`)}>Zum Rechnungsentwurf</Btn>,
     rechnung: () => <Btn variant="primary" onClick={() => nav(`/rechnungen/${gueltigeRechnung(rechnungen).id}`)}>{offen > 0 ? 'Zahlung erfassen' : 'Rechnung öffnen'}</Btn>,
   }[weg?.aktion]?.()
-  const protokoll = () => run(async () => {
-    const fotos = await q(supabase.from('auftrag_foto').select('art, bild, notiz').eq('auftrag_id', id).in('art', ['annahme', 'schaden', 'tacho']).lte('erstellt_am', a.unterschrieben_am).order('erstellt_am'))
-    const [check] = await q(supabase.from('fahrzeugcheck').select('punkte, angebote').eq('auftrag_id', id).eq('art', 'annahme'))
-    const { annahmePdf } = await import('../lib/annahme-pdf')
-    setPdf(await annahmePdf({ F: firma, a, K: a.kunde, FZ: a.fahrzeug, fotos, check, satz: satzVon(firma) }))
-  })
 
   return (
     <Page title={`Auftrag ${a.auftragsnr}`} back="/auftraege"
@@ -275,6 +269,7 @@ export function AuftragDetail() {
         <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a></div>
         <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
+        <ProtokollKnopf auftrag={a} />
       </div>
       <div className="auftrag-reiter" role="group" aria-label="Bereich">
         {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} onClick={() => setReiter(k)}>{l}</button>)}
@@ -305,7 +300,7 @@ export function AuftragDetail() {
       </div>
       {a.angebot && <div id="angebot" className="ab-arbeit"><AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert')} /></div>}
       <Card className="ab-auto" title="Fahrzeugannahme" actions={unterschrieben
-        ? <Btn onClick={protokoll} disabled={busy}><Icon name="rechnung" /> Annahmeprotokoll</Btn>
+        ? <ProtokollKnopf auftrag={a} />
         : !gesperrt && a.status !== 'angenommen' && <Btn onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>}>
         {unterschrieben ? (
           <dl className="kv">
@@ -339,7 +334,6 @@ export function AuftragDetail() {
         <FotoKarte auftragId={id} />
       </div>
       </div>
-      {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
       {mail && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={a.kunde.email || ''}
         betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`}
         text={`${anredeKurz(a.kunde)}\n\nIhr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist fertig und kann abgeholt werden.\n\n${signatur(firma)}`}

@@ -1,4 +1,3 @@
-import { nurAktive } from '../lib/daten'
 import { zahlLesen, zahlOder } from '../lib/zahl'
 import Icon from '../Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -24,6 +23,7 @@ import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, 
 import { signatur } from '../MailVersand'
 import PdfViewer from '../PdfViewer'
 import { kern, passt } from '../lib/suchtext'
+import { nurAktive, sucheKunden } from '../lib/daten'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
@@ -122,14 +122,25 @@ export default function CheckIn() {
 
   const treffer = useMemo(() => {
     if (kern(suche).length < 2) return []
-    return (alle.data || []).filter((f) => passt(suche, [f.kennzeichen, f.fin, f.kunde?.anzeigename, f.kunde?.mobil, f.kunde?.telefon])).slice(0, 8)
+    return (alle.data || []).filter((f) => passt(suche, [f.kennzeichen, f.fin, f.marke, f.modell, f.kunde?.anzeigename, f.kunde?.mobil, f.kunde?.telefon])).slice(0, 8)
   }, [suche, alle.data])
+  // Kunden ohne (aktives) Auto stehen nicht in der Fahrzeugliste, sollen aber auch gefunden werden
+  const [ohneAuto, setOhneAuto] = useState([])
+  useEffect(() => {
+    if (fz || neu || kern(suche).length < 2 || !alle.data) { setOhneAuto([]); return }
+    let gilt = true
+    const t = setTimeout(() => sucheKunden(suche).then((l) => gilt && setOhneAuto(l.filter((k) => !alle.data.some((f) => f.kunde_id === k.id)).slice(0, 5))).catch(() => gilt && setOhneAuto([])), 250)
+    return () => { gilt = false; clearTimeout(t) }
+  }, [suche, alle.data, fz, neu])
 
-  /** Fahrzeug wählen und Hinweise laden */
+  /** Fahrzeug wählen und Hinweise laden. Wurde inzwischen weitergetippt, gilt die alte Wahl nicht mehr */
+  const wahl = useRef(0)
   const waehlen = async (id) => {
+    const nr = ++wahl.current
     let f
     try { f = await q(supabase.from('fahrzeug').select('*, kunde(*)').eq('id', id).single()) } catch (e) {
       if (!istOfflineFehler(e)) throw e
+      if (nr !== wahl.current) return
       f = (alle.data || []).find((x) => x.id === id)     // offline: Daten aus dem Zwischenspeicher, ohne Hinweise
       setFz({ ...f, hinweise: { reifen: [], op: [], offen: [], reifenAlt: [], offline: true } })
       setNeu(null)
@@ -145,6 +156,7 @@ export default function CheckIn() {
       q(supabase.from('fahrzeugcheck').select('erstellt_am, angebote').eq('fahrzeug_id', f.id).order('erstellt_am', { ascending: false }).limit(1)).catch(() => []),
     ])
     const op = rechnungen.length ? await q(supabase.from('v_offene_posten').select('rechnungsnr, offen, tage_ueberfaellig').in('id', rechnungen.map((r) => r.id))) : []
+    if (nr !== wahl.current) return
     setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt, anlaesse: auftraege ? anlaesse({ fz: f, reifen, auftraege, letzte: checks[0] }) : [] } })
     setPunkte({}); setBilder({}); setExtras([]); setAntworten({})
     setNeu(null)
@@ -158,7 +170,12 @@ export default function CheckIn() {
     if (f.aktiv === false) throw new Error('Dieses Auto ist stillgelegt. Bitte über das Kennzeichen suchen oder neu aufnehmen.')
     setSuche(f.kennzeichen || ''); await waehlen(f.id)
   })
-  const suchen = (t) => { if (!fahrzeugBereich(t.trim().replace(/ß/g, '-'))) return setSuche(t); setSuche(''); gescannt(t) }
+  const suchen = (t) => {
+    wahl.current++
+    if (fz && !termin) setFz(null)   // neu tippen heißt: ein anderes Auto
+    if (!fahrzeugBereich(t.trim().replace(/ß/g, '-'))) return setSuche(t)
+    setSuche(''); gescannt(t)
+  }
 
   const kennzeichenFoto = (bild) => run(async () => {
     const r = await kiLesen('kennzeichen', bild)
@@ -350,6 +367,13 @@ export default function CheckIn() {
               <Btn onClick={() => setSchein(null)}>Verwerfen</Btn>
             </div>}
 
+            {!fz && !neu && kern(suche).length >= 2 && !treffer.length && (alle.error
+              ? <div className="hw rot">Die Fahrzeugliste konnte nicht geladen werden. <button type="button" className="link" onClick={alle.reload}>Nochmal versuchen</button></div>
+              : alle.data ? !ohneAuto.length && <p className="muted" role="status">Nichts gefunden zu „{suche}“. Anders schreiben oder unten neu anlegen.</p>
+              : <p className="muted" role="status">Autos werden geladen …</p>)}
+            {ohneAuto.length > 0 && !fz && !neu && <div className="trefferliste">{ohneAuto.map((k) => (
+              <button key={k.id} onClick={() => nav(`/kunden/${k.id}`)}>
+                <b>{k.anzeigename}</b> <span className="muted">noch ohne Auto, beim Kunden anlegen →</span></button>))}</div>}
             {treffer.length > 0 && !fz && (
               <div className="trefferliste">
                 {treffer.map((f) => (
