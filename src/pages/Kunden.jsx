@@ -327,7 +327,7 @@ function KundePortal({ k, onChange }) {
           { key: 'status', label: '', render: (n) => n.status === 'fehler' ? <Badge color="rot">Fehler</Badge> : '' },
         ]} />
       </Card>
-      {mail && <NachrichtModal titel={`Portal-Link an ${k.anzeigename} senden`} art="portal" an={k.email || ''} onClose={() => setMail(false)}
+      {mail && <NachrichtModal titel={`Portal-Link an ${k.anzeigename} senden`} kunde={k} art="portal" an={k.email || ''} onClose={() => setMail(false)}
         betreff={`Ihr Kundenbereich bei ${firma?.name || 'uns'}`}
         text={`${anrede(k)}\n\nab sofort sehen Sie online, wann Ihr Auto fertig ist, wann die nächste HU ansteht, welche Reifen bei uns lagern – und können Ihre Rechnungen jederzeit herunterladen:\n\n${mail}\n\nDer Link ist persönlich und gilt 12 Monate – bitte nicht weitergeben.\n\n${signatur(firma)}`} />}
     </div>

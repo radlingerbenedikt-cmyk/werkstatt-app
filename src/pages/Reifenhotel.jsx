@@ -1,3 +1,4 @@
+import { PROFIL_ROT } from '../lib/durchsicht'
 import { ReifenEtiketten } from '../Etiketten'
 import { zahlOder } from '../lib/zahl'
 import { useState } from 'react'
@@ -53,7 +54,7 @@ export default function Reifenhotel() {
           { key: 'fz', handy: 'r2', label: 'Fahrzeug', render: (e) => e.fahrzeug?.kennzeichen },
           { key: 'saison', handy: 'r1', label: 'Saison', render: (e) => e.saison && <Badge color={e.saison === 'winter' ? 'blau' : e.saison === 'sommer' ? 'orange' : 'grau'}>{e.saison}</Badge> },
           { key: 'reifen', handy: 'l3', label: 'Reifen', render: (e) => [e.dimension, e.hersteller, e.profil].filter(Boolean).join(' · ') },
-          { key: 'profil', handy: 'r3', label: 'Profil min.', align: 'r', render: (e) => { const m = minProfil(e); return Number.isFinite(m) ? <span style={{ color: m < (e.saison === 'winter' ? 4 : 3) ? 'var(--rot)' : '' }}>{num(m)} mm</span> : '–' } },
+          { key: 'profil', handy: 'r3', label: 'Profil min.', align: 'r', render: (e) => { const m = minProfil(e); return Number.isFinite(m) ? <span style={{ color: m < PROFIL_ROT ? 'var(--rot)' : m < (e.saison === 'winter' ? 4 : 3) ? 'var(--gelb)' : '' }}>{num(m)} mm</span> : '–' } },
           { key: 'felge', handy: 'weg', label: 'Felge', render: (e) => e.mit_felge ? '✔' : '' },
           { key: 'seit', handy: 'l4', label: 'Seit', render: (e) => e.status === 'eingelagert' ? <><span className="nur-handy">seit </span>{datum(e.eingelagert_am)}</> : <Badge>ausgelagert {datum(e.ausgelagert_am)}</Badge> },
         ]} />

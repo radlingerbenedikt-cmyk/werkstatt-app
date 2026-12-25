@@ -127,7 +127,7 @@ function MahnungModal({ v, onClose, onDone }) {
       </div>
       <Field label="Text (änderbar)" wide><textarea rows={12} value={txt} onChange={(e) => setText(e.target.value)} disabled={!!fertig} /></Field>
       {pdf && <PdfViewer bytes={pdf} titel={`${STUFE[stufe]} ${v.rechnungsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, dateiname, 'application/pdf')} />}
-      {mail && <NachrichtModal titel={`${STUFE[stufe]} senden`} art="mahnung" rechnungId={v.rechnung_id} an={v.email || r.kunde?.email || ''} onClose={() => setMail(false)}
+      {mail && <NachrichtModal titel={`${STUFE[stufe]} senden`} kunde={r.kunde} art="mahnung" rechnungId={v.rechnung_id} an={v.email || r.kunde?.email || ''} onClose={() => setMail(false)}
         betreff={`${STUFE[stufe]}: Rechnung ${v.rechnungsnr}`}
         text={`${anredeBrief(K)}\n\nanbei erhalten Sie unsere ${STUFE[stufe].toLowerCase()} zur Rechnung ${v.rechnungsnr}. Die Rechnung hängen wir noch einmal an.\n\nZu zahlen: ${eur(c.gesamt)} bis ${datum(c.frist_bis)}.\n\n${signatur(firma)}`}
         anhaenge={async () => [

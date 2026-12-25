@@ -1,5 +1,5 @@
 // Wie ein Kunde erreicht werden will (mehrere Wege möglich) und die passenden Links.
-export const KONTAKT = [['telefon', 'Anruf'], ['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['email', 'E-Mail']]
+export const KONTAKT = [['telefon', 'Anruf'], ['whatsapp', 'WhatsApp'], ['sms', 'SMS'], ['telegram', 'Telegram'], ['signal', 'Signal'], ['email', 'E-Mail']]
 const ALLE = KONTAKT.map(([k]) => k)
 
 /** auftrag.kontakt_weg: „telefon“ oder „whatsapp,sms“. Unbekanntes fällt weg. */
@@ -16,5 +16,8 @@ const nr = (t) => { const s = String(t || '').replace(/[^\d+]/g, ''); return /\d
 export const telNr = (K) => nr(K?.mobil) || nr(K?.telefon)
 export function kontaktLinks(K, text = '') {
   const n = telNr(K), t = encodeURIComponent(text)
-  return n ? { telefon: `tel:${n}`, whatsapp: `https://wa.me/${waNr(n)}${text ? `?text=${t}` : ''}`, sms: `sms:${n}${text ? `?&body=${t}` : ''}` } : {}
+  // Telegram und Signal brauchen die Nummer mit Landesvorwahl; der Text wird zusätzlich kopiert, weil Signal keinen mitnimmt
+  return n ? { telegram: `https://t.me/+${waNr(n)}${text ? `?text=${t}` : ''}`, signal: `https://signal.me/#p/+${waNr(n)}`, telefon: `tel:${n}`, whatsapp: `https://wa.me/${waNr(n)}${text ? `?text=${t}` : ''}`, sms: `sms:${n}${text ? `?&body=${t}` : ''}` } : {}
 }
+/** Diese Wege öffnen eine Seite, die auch am Computer im Browser geht */
+export const IM_BROWSER = ['whatsapp', 'telegram', 'signal']

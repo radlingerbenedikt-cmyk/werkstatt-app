@@ -17,7 +17,7 @@ import { KONTAKT, kontaktListe, kontaktWechseln } from '../lib/kontakt'
 import { versuche, mitCache, istOfflineFehler } from '../lib/offline'
 import '../lib/offline-jobs'
 import { entwuerfe, entwurfLoeschen, entwurfSpeichern } from '../lib/entwurf'
-import { Chips, Diktat, FotoKnopf, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
+import { Chips, Diktat, FotoKnopf, FreigabeSenden, NachrichtModal, Skizze, Unterschrift, WARNLEUCHTEN, WARN_ICONS, anredeKurz, freigabeLink } from '../Annahme'
 import { AngebotsListe, DurchsichtFelder, PiktoWahl, befundFotos, ladePreise, satzVon } from '../Durchsicht'
 import { ANGEBOTE, EXTRAS, anlaesse, angeboteFertig, angebotsliste, befundText, bruttoAus, nachStufe, nettoAus } from '../lib/durchsicht'
 import { signatur } from '../MailVersand'
@@ -42,6 +42,7 @@ export default function CheckIn() {
   const [kurz, setKurz] = useState(kurzGemerkt)   // kurzer Weg: ohne Zustand und Durchsicht
   const weg = kurz ? [0, 3, 4] : [0, 1, 2, 3, 4]
   const [schein, setSchein] = useState(null)
+  const [anfragen, setAnfragen] = useState(false)
   const [suche, setSuche] = useState('')
   const [scan, setScan] = useState(false)
   const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
@@ -298,7 +299,8 @@ export default function CheckIn() {
           <div style={{ fontSize: '2.4rem' }}>✔</div>
           <h2 style={{ margin: '4px 0' }}>{FZ.kennzeichen} angenommen</h2>
           <div className="muted">Auftrag {a.auftragsnr} · {K.anzeigename}{a.schluessel_fach ? ` · Schlüssel Fach ${a.schluessel_fach}` : ''}</div>
-          {freigaben.length > 0 && <div style={{ marginTop: 8 }}><b>{freigaben.length === 1 ? 'Eine Empfehlung wartet' : `${freigaben.length} Empfehlungen warten`} noch auf Antwort.</b> Die Links stehen in der E-Mail mit dem Protokoll.</div>}
+          {freigaben.length > 0 && <div style={{ marginTop: 8 }}><b>{freigaben.length === 1 ? 'Eine Empfehlung wartet' : `${freigaben.length} Empfehlungen warten`} noch auf Antwort.</b> Die Links stehen auch in der E-Mail mit dem Protokoll.</div>}
+          {freigaben.length > 0 && <Btn className="gross voll" variant="primary" onClick={() => setAnfragen(true)}>{freigaben.length === 1 ? 'Anfrage jetzt senden' : `Alle ${freigaben.length} Anfragen senden`}</Btn>}
         </div>
         <div className="halle-knoepfe">
           <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}><Icon name="rechnung" /> Annahmeprotokoll ansehen</Btn>
@@ -307,7 +309,8 @@ export default function CheckIn() {
           <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn>
         </div>
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
-        {mail && <NachrichtModal titel="Annahmeprotokoll senden" art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
+        {anfragen && <FreigabeSenden auftrag={{ ...a, kunde: K, fahrzeug: FZ }} liste={freigaben} onClose={() => setAnfragen(false)} />}
+        {mail && <NachrichtModal titel="Annahmeprotokoll senden" kunde={K} art="annahme" auftragId={a.id} an={K.email || neu?.email || ''} onClose={() => setMail(false)}
           betreff={`Auftragsbestätigung ${a.auftragsnr} – ${FZ.kennzeichen || ''}`}
           text={`${anredeKurz(K)}\n\nvielen Dank für Ihren Auftrag. Anbei die Auftragsbestätigung mit dem Zustand Ihres Fahrzeugs bei der Annahme.\n\nAuftrag: ${a.kundenwunsch}\n${a.abholung ? `Voraussichtlich fertig: ${zeitText(a.abholung, { dateStyle: 'medium', timeStyle: 'short' })}\n` : ''}${empfehlungen}\nWir melden uns, sobald Ihr Fahrzeug abholbereit ist.\n\n${signatur(firma)}`}
           anhaenge={async () => [{ dateiname: `Annahme_${a.auftragsnr}.pdf`, base64: b64(await pdfBytes()), typ: 'application/pdf' }]} />}
@@ -555,7 +558,7 @@ export default function CheckIn() {
               <dt>Durchsicht</dt><dd>{Object.keys(punkte).length ? befunde.map((k) => `${befundText(k, punkte[k])} (${punkte[k].s === 'jetzt' ? 'jetzt nötig' : 'bald'})`).join(' · ') || 'nichts aufgefallen' : 'nicht gemacht'}</dd>
               <dt>Fotos</dt><dd>{Object.keys(z.fotos).length + (z.tacho ? 1 : 0) + z.schaeden.filter((s) => s.bild).length + befunde.filter((k) => bilder[punkte[k].foto]).length}</dd>
               <dt>Auftrag</dt><dd>{auf.wunsch}{auf.pakete.length > 0 && <div className="muted">Pakete: {auf.pakete.map((id) => pakete.find((p) => p.id === id)?.name).join(', ')}</div>}</dd>
-              {zugesagt.length > 0 && <><dt>Zusätzlich beauftragt</dt><dd>{zugesagt.map((a) => <div key={a.key}>{antworten[a.key].text || a.arbeit} · <b>{eur(bruttoAus(nettoAus(antworten[a.key].brutto, satz) || 0, satz))}</b></div>)}</dd></>}
+              {zugesagt.length > 0 && <><dt>Zusätzlich beauftragt</dt><dd>{zugesagt.map((a) => <div key={a.key}>{antworten[a.key].text || a.arbeit} · <b>{nettoAus(antworten[a.key].brutto, satz) > 0 ? eur(bruttoAus(nettoAus(antworten[a.key].brutto, satz), satz)) : 'Preis fehlt noch'}</b></div>)}</dd></>}
               <dt>Kostengrenze</dt><dd>{auf.grenze ? (zahlOder(auf.grenze) == null ? <b className="fehler">bitte prüfen: {auf.grenze}</b> : `${eur(zahlOder(auf.grenze))} netto`) : 'Rücksprache bei Mehrkosten'}</dd>
             </dl>
             {kurz && <Btn onClick={() => { setKurz(false); setSchritt(1); window.scrollTo(0, 0) }}>Doch Zustand und Durchsicht aufnehmen</Btn>}

@@ -39,7 +39,7 @@ export default function AngebotKarte({ auftrag: a, positionen, gesperrt, onChang
         {a.angebot === 'offen' && !positionen.length && <span className="muted"> Unten Arbeit und Teile eintragen, daraus wird der Kostenvoranschlag.</span>}
         {a.angebot === 'zugesagt' && !a.termin && !a.da_seit && !a.unterschrieben_am && <span className="muted"> Jetzt oben einen Termin eintragen.</span>}</p>
       {pdf && <PdfViewer bytes={pdf} titel={`Kostenvoranschlag ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, name, 'application/pdf')} />}
-      {mail && <NachrichtModal titel="Angebot verschicken" art="angebot" auftragId={a.id} an={a.kunde.email || ''}
+      {mail && <NachrichtModal titel="Angebot verschicken" kunde={a.kunde} art="angebot" auftragId={a.id} an={a.kunde.email || ''}
         betreff={`Kostenvoranschlag${a.fahrzeug?.kennzeichen ? ` für ${a.fahrzeug.kennzeichen}` : ''}`}
         text={`${anredeKurz(a.kunde)}\n\nanbei der Kostenvoranschlag für Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''}. Wenn alles passt, geben Sie uns kurz Bescheid, dann machen wir einen Termin aus.\n\n${signatur(firma)}`}
         anhaenge={async () => [{ dateiname: name, typ: 'application/pdf', base64: b64(await bytes()) }]}

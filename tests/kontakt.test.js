@@ -12,7 +12,7 @@ test('Mehrere Kontaktwege: an- und abwählen, alte Einträge mit einem Weg bleib
 })
 test('WhatsApp und SMS gehen mit jeder Nummer, auch Festnetz; ohne Nummer keine toten Knöpfe', () => {
   assert.equal(telNr({ mobil: '', telefon: '08051 / 12 34' }), '080511234')
-  assert.deepEqual(kontaktLinks({ telefon: '08051 1234' }, 'Hallo & Grüß Gott'), { telefon: 'tel:080511234', whatsapp: 'https://wa.me/4980511234?text=Hallo%20%26%20Gr%C3%BC%C3%9F%20Gott', sms: 'sms:080511234?&body=Hallo%20%26%20Gr%C3%BC%C3%9F%20Gott' })
+  assert.deepEqual(kontaktLinks({ telefon: '08051 1234' }, 'Hallo & Grüß Gott'), { telefon: 'tel:080511234', whatsapp: 'https://wa.me/4980511234?text=Hallo%20%26%20Gr%C3%BC%C3%9F%20Gott', sms: 'sms:080511234?&body=Hallo%20%26%20Gr%C3%BC%C3%9F%20Gott', telegram: 'https://t.me/+4980511234?text=Hallo%20%26%20Gr%C3%BC%C3%9F%20Gott', signal: 'https://signal.me/#p/+4980511234' })
   assert.equal(kontaktLinks({ mobil: '+43 660 123' }).whatsapp, 'https://wa.me/43660123')
   assert.deepEqual(kontaktLinks({ mobil: '-' }), {}); assert.deepEqual(kontaktLinks(null), {})
 })

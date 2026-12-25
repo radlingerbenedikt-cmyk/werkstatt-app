@@ -10,6 +10,8 @@ import { Badge, Btn, Card, Field, Modal, useAction, useDialog, useLoad, useToast
 import { datum, datumZeit, eur, isoDatum } from './lib/format'
 import { verkleinern } from './lib/bild'
 import { mailSenden, signatur } from './MailVersand'
+import { IM_BROWSER, KONTAKT, kontaktLinks } from './lib/kontakt'
+import { ANGEBOTE } from './lib/durchsicht'
 import { OHNE_VERMERK, mitVermerk } from './lib/versand'
 import { abonnieren, mitCache, versuche } from './lib/offline'
 import './lib/offline-jobs'
@@ -133,7 +135,7 @@ export function Chips({ werte, aktiv, onToggle }) {
 }
 
 /* ---------- Nachricht an den Kunden (E-Mail) ---------- */
-export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart = '', betreff: bStart, text: tStart, anhaenge, onClose, onSent }) {
+export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart = '', betreff: bStart, text: tStart, anhaenge, kunde, onClose, onSent }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const toast = useToast()
@@ -141,6 +143,8 @@ export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart 
   const [betreff, setBetreff] = useState(bStart)
   const [text, setText] = useState(tStart)
   const [vorschau, setVorschau] = useState(null)
+  const links = kontaktLinks(kunde, text)
+  const merken = () => navigator.clipboard?.writeText(text)
   const senden = () => run(async () => {
     const empf = nachrichtPruefen({ an, betreff, text })
     const anh = anhaenge ? await anhaenge() : []
@@ -170,6 +174,12 @@ export function NachrichtModal({ titel, art, auftragId, rechnungId, an: anStart 
         <Field label="Betreff" wide><input value={betreff} onChange={(e) => setBetreff(e.target.value)} /></Field>
         <Field label="Nachricht" wide><textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} /></Field>
       </div>
+      <div className="label" style={{ marginTop: 12 }}>Oder auf anderem Weg{anhaenge && ' (ohne Anhang)'}</div>
+      <div className="kontakt-knoepfe">
+        {KONTAKT.filter(([k]) => links[k] && k !== 'telefon').map(([k, l]) => <a key={k} className="btn" href={links[k]} onClick={() => { merken()?.catch(() => {}) }} {...(IM_BROWSER.includes(k) ? { target: '_blank', rel: 'noreferrer' } : {})}>{l}</a>)}
+        <Btn onClick={async () => { try { await merken(); toast.ok('Text kopiert') } catch { toast.err('Kopieren nicht möglich. Bitte den Text markieren.') } }}>Text kopieren</Btn>
+      </div>
+      {links.signal && <p className="muted" style={{ marginBottom: 0 }}>Signal übernimmt keinen Text. Er ist dann schon kopiert und lässt sich dort einfügen.</p>}
     </Modal>
   )
 }
@@ -247,9 +257,10 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
   const toast = useToast()
   const [run] = useAction()
   const [neu, setNeu] = useState(false)
-  const [senden, setSenden] = useState(null)
+  const [senden, setSenden] = useState(null)   // Liste der Anfragen, die zusammen verschickt werden
   const liste = useLoad(() => mitCache(`freigaben-${auftrag.id}`, async () => ({ l: await q(supabase.from('freigabe').select('*').eq('auftrag_id', auftrag.id).order('erstellt_am', { ascending: false })) })).then((x) => x.l), [auftrag.id])
   const gesperrt = ['abgerechnet', 'storniert'].includes(auftrag.status)
+  const wartend = (liste.data || []).filter((x) => x.status === 'offen')
   const ids = (liste.data || []).filter((x) => x.status === 'freigegeben').map((x) => x.id)
   const vertraege = useLoad(async () => {
     if (!ids.length) return {}
@@ -266,7 +277,7 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
   })
 
   return (
-    <Card title="Zusatzarbeiten / Freigaben" actions={!gesperrt && <Btn variant="primary" className={gross ? 'gross' : ''} onClick={() => setNeu(true)}>+ Freigabe anfragen</Btn>}>
+    <Card title="Zusatzarbeiten / Freigaben" actions={!gesperrt && <>{wartend.length > 1 && <Btn className={gross ? 'gross' : ''} onClick={() => setSenden(wartend)}>Alle {wartend.length} zusammen senden</Btn>}<Btn variant="primary" className={gross ? 'gross' : ''} onClick={() => setNeu({})}>+ Freigabe anfragen</Btn></>}>
       {!liste.data?.length && <p className="muted" style={{ margin: 0 }}>Bei der Reparatur etwas gefunden? Foto und Preis eintragen – der Kunde gibt per Link frei, ohne dass du anrufen musst.</p>}
       {(liste.data || []).map((fr) => {
         const [lab, col] = FR_STATUS[fr.status]
@@ -284,24 +295,36 @@ export function FreigabeKarte({ auftrag, onChange, gross }) {
             {fr.status === 'offen' && (
               <div className="actions">
                 <Btn className="small" onClick={() => kopieren(fr)}>Link kopieren</Btn>
-                <Btn className="small" onClick={() => setSenden(fr)}>Per E-Mail</Btn>
+                <Btn className="small" onClick={() => setSenden([fr])}>Senden</Btn>
                 {demoMode && <Btn className="small" onClick={() => { window.location.hash = `#/freigabe/${fr.token}` }}>Als Kunde öffnen</Btn>}
                 <Btn className="small" onClick={() => zurueck(fr)}>Zurückziehen</Btn>
               </div>
             )}
+            {['abgelehnt', 'zurueckgezogen'].includes(fr.status) && !gesperrt && <div className="actions"><Btn className="small" onClick={() => setNeu(fr)}>Neu anfragen</Btn></div>}
           </div>
         )
       })}
-      {neu && <FreigabeNeu auftrag={auftrag} onClose={() => setNeu(false)} onSaved={(fr) => { setNeu(false); liste.reload(); onChange?.(); setSenden(fr) }} />}
-      {senden && <FreigabeSenden auftrag={auftrag} fr={senden} onClose={() => setSenden(null)} />}
+      {neu && <FreigabeNeu auftrag={auftrag} vorlage={neu} onClose={() => setNeu(false)} onSaved={(fr) => { setNeu(false); liste.reload(); onChange?.(); setSenden([fr]) }} />}
+      {senden && <FreigabeSenden auftrag={auftrag} liste={senden} onClose={() => setSenden(null)} />}
     </Card>
   )
 }
 
-function FreigabeNeu({ auftrag, onClose, onSaved }) {
+/** vorlage: frühere Anfrage, die noch einmal gestellt wird. Die alte bleibt mit ihrer Antwort stehen. */
+function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
   const [run, busy] = useAction()
-  const [text, setText] = useState('')
-  const [betrag, setBetrag] = useState('')
+  const { firma } = useFirma()
+  const satz = firma?.kleinunternehmer ? 0 : Number(firma?.standard_ust ?? 19)
+  const [text, setText] = useState(vorlage.text || '')
+  const [betrag, setBetrag] = useState(vorlage.betrag_netto ? String(vorlage.betrag_netto).replace('.', ',') : '')
+  const preise = useLoad(async () => Object.fromEntries((await q(supabase.from('zusatzangebot').select('punkt, netto'))).map((p) => [p.punkt, Number(p.netto)])), [])
+  const baustein = (k) => {
+    if (!k) return
+    const a = ANGEBOTE[k], n = preise.data?.[k]
+    setText((t) => (t.trim() ? `${t.trim()}\n` : '') + `${a.arbeit}. ${a.warum || ''}`.trim())
+    // Ein Preis kommt nur dazu, wenn das Feld leer war. Mehrere Arbeiten zählt der Mensch zusammen.
+    if (n && !betrag && !text.trim()) setBetrag(String(n).replace('.', ','))
+  }
   const [foto, setFoto] = useState(null)
   const [fotoDa, setFotoDa] = useState(null)
   const netto = zahlOder(betrag, 0)
@@ -310,15 +333,16 @@ function FreigabeNeu({ auftrag, onClose, onSaved }) {
     if (!zahlLesen(betrag)) throw new Error('Preis fehlt')
     let fotoId = fotoDa?.bild === foto ? fotoDa.id : null   // zweiter Versuch nach einem Abbruch: Foto nicht doppelt anlegen
     if (foto && !fotoId) { fotoId = (await q(supabase.from('auftrag_foto').insert({ auftrag_id: auftrag.id, art: 'freigabe', bild: foto, notiz: text.trim() }).select('id').single())).id; setFotoDa({ bild: foto, id: fotoId }) }
-    const fr = await q(supabase.from('freigabe').insert({ auftrag_id: auftrag.id, text: text.trim(), betrag_netto: netto, foto_id: fotoId }).select().single())
+    const fr = await q(supabase.from('freigabe').insert({ auftrag_id: auftrag.id, text: text.trim(), betrag_netto: netto, foto_id: fotoId || (foto ? null : vorlage.foto_id) || null }).select().single())
     onSaved(fr)
   })
   return (
     <Modal title="Freigabe beim Kunden anfragen" onClose={onClose}
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Anfrage erstellen</Btn></>}>
       <div className="form">
+        <Field label="Textbaustein" wide><select value="" onChange={(e) => baustein(e.target.value)}><option value="">Auswählen und einfügen …</option>{Object.entries(ANGEBOTE).filter(([, a]) => a.arbeit).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></Field>
         <Field label="Was ist zu tun?" wide><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Bremsscheiben und -beläge hinten erneuern, Verschleißgrenze erreicht" /></Field>
-        <Field label="Preis netto (€)" hint={netto ? `= ${eur(netto * 1.19)} inkl. MwSt.` : ''}><input inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Field>
+        <Field label="Preis netto (€)" hint={netto ? `= ${eur(bruttoAus(netto, satz))} ${satz ? 'inkl. MwSt.' : 'ohne MwSt.'}` : ''}><input inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Field>
         <Field label="Foto">
           {foto ? <div><img src={foto} alt="" style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 6 }} /><button className="link" onClick={() => setFoto(null)}>entfernen</button></div>
             : <FotoKnopf onFoto={async (b) => setFoto(b)}><Icon name="kamera" /> Foto aufnehmen</FotoKnopf>}
@@ -329,13 +353,14 @@ function FreigabeNeu({ auftrag, onClose, onSaved }) {
   )
 }
 
-function FreigabeSenden({ auftrag, fr, onClose }) {
+/** Eine oder mehrere Anfragen in einer Nachricht. Jede hat ihren eigenen Link, der Kunde entscheidet einzeln. */
+export function FreigabeSenden({ auftrag, liste, onClose }) {
   const { firma } = useFirma()
-  const K = auftrag.kunde
-  const brutto = eur(bruttoAus(fr.betrag_netto, fr.ust_satz))
+  const K = auftrag.kunde, mehrere = liste.length > 1
+  const punkte = liste.map((fr) => `${fr.text}\nKosten: ${eur(bruttoAus(fr.betrag_netto, fr.ust_satz))}${Number(fr.ust_satz) ? ' inkl. MwSt.' : ''}\n${freigabeLink(fr.token)}`).join('\n\n')
   return (
-    <NachrichtModal titel="Freigabe-Anfrage an den Kunden" art="freigabe" auftragId={auftrag.id} an={K.email || ''} onClose={onClose}
+    <NachrichtModal titel={mehrere ? `${liste.length} Freigabe-Anfragen an den Kunden` : 'Freigabe-Anfrage an den Kunden'} art="freigabe" auftragId={auftrag.id} an={K.email || ''} kunde={K} onClose={onClose}
       betreff={`Ihre Freigabe: ${auftrag.fahrzeug?.kennzeichen || `Auftrag ${auftrag.auftragsnr}`}`}
-      text={`${anredeKurz(K)}\n\nbei der Arbeit an Ihrem Fahrzeug ${auftrag.fahrzeug?.kennzeichen || ''} ist uns etwas aufgefallen:\n\n${fr.text}\nKosten: ${brutto} inkl. MwSt.\n\nBitte geben Sie die Arbeit hier kurz frei oder lehnen Sie sie ab (mit Foto):\n${freigabeLink(fr.token)}\n\nBei Fragen rufen Sie gerne an${firma?.telefon ? `: ${firma.telefon}` : '.'}\n\n${signatur(firma)}`} />
+      text={`${anredeKurz(K)}\n\nan Ihrem Fahrzeug ${auftrag.fahrzeug?.kennzeichen || ''} ist uns etwas aufgefallen. Bitte geben Sie ${mehrere ? 'jede Arbeit einzeln' : 'die Arbeit'} über den Link frei oder lehnen Sie ab:\n\n${punkte}\n\nBei Fragen rufen Sie gerne an${firma?.telefon ? `: ${firma.telefon}` : '.'}\n\n${signatur(firma)}`} />
   )
 }

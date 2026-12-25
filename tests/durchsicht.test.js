@@ -15,8 +15,8 @@ test('Jeder Prüfpunkt steht genau einmal im Rundgang und hat ein Piktogramm', (
   for (const [k, a] of Object.entries(ANGEBOTE)) { assert.ok(a.name && a.arbeit && a.warum, k); assert.match(k, /^[a-z_]{2,40}$/) }
 })
 
-test('Profiltiefe: verboten unter 1,6 mm, im Winter strenger', () => {
-  assert.deepEqual(['1,5', '1,6', '2,9', '3', '3,9', '4', '', 'x', '99'].map((m) => profilStufe(m, 7)), ['jetzt', 'bald', 'bald', 'ok', 'ok', 'ok', null, null, null])
+test('Profiltiefe: rot unter 2,5 mm, im Winter strenger', () => {
+  assert.deepEqual(['1,5', '2,4', '2,5', '2,9', '3', '3,9', '4', '', 'x', '99'].map((m) => profilStufe(m, 7)), ['jetzt', 'jetzt', 'bald', 'bald', 'ok', 'ok', 'ok', null, null, null])
   assert.deepEqual(['3,9', '4'].map((m) => profilStufe(m, 12)), ['bald', 'ok'])
 })
 

@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 548 – Check-in, Freigabe, Kontaktwege
+
+- **Profil unter 2,5 mm** gilt als „jetzt nötig“ (rot), in der Durchsicht und im Reifenhotel (`PROFIL_ROT`).
+- **Durchsicht:** nur Mängel antippen, dann „Angesehen: übrige … in Ordnung“. Punkte für die Bühne zählen nur mit, wenn das Auto dort steht. Ohne diesen Druck gilt weiter nichts als geprüft: Prüfbericht und Unterschrift sollen nichts behaupten, was niemand angesehen hat.
+- **Fehlt ein Preis**, steht statt der Summe „Ein Preis fehlt noch“.
+- **Freigabe:** Textbausteine mit hinterlegtem Preis, „Neu anfragen“ nach Ablehnung oder Rückzug (die alte Anfrage bleibt stehen), mehrere Anfragen in einer Nachricht (`FreigabeSenden liste`), auch direkt nach dem Check-in. Jede Arbeit behält ihren eigenen Link. Am Handy steht die Karte jetzt unter „Arbeit“ statt „Fotos & Chat“.
+- **Kontakt:** Jedes Nachrichtenfenster bietet neben E-Mail auch WhatsApp, SMS, Telegram, Signal und „Text kopieren“. Diese Wege öffnen nur die App mit dem Text; ob gesendet wurde, weiß die Werkstatt-App nicht und vermerkt es deshalb nicht.
+
 ## Stand 547 – Eingaben einfacher
 
 - **HU nur Monat und Jahr** (`DatumEin monat`): „1126“, „11/26“ oder „11.2026“. Gespeichert wird der letzte Tag des Monats, `huVorbei` rechnet bis Monatsende. Alte Einträge mit genauem Tag bleiben unverändert, bis jemand das Feld ändert.

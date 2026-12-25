@@ -25,10 +25,10 @@ Als Nächstes (547, Eingaben):
 - [x] BIC groß, IBAN in Vierergruppen und geprüft
 
 Danach (548, Check-in, Freigabe, Kontakt):
-- [ ] Profil unter 2,5 mm rot; nur Mängel antippen, der Rest gilt als in Ordnung
-- [ ] Kein Endpreis, solange bei einer Zusatzarbeit der Preis fehlt
-- [ ] Textbausteine in der Freigabe; Anfrage erneut stellen; mehrere Anfragen auf einmal schicken, auch direkt nach dem Check-in
-- [ ] Alle Kontaktwege überall: WhatsApp, Telegram, Signal, SMS, E-Mail, auch im Browser am Computer
+- [x] Profil unter 2,5 mm rot; nur Mängel antippen, der Rest gilt als in Ordnung
+- [x] Kein Endpreis, solange bei einer Zusatzarbeit der Preis fehlt
+- [x] Textbausteine in der Freigabe; Anfrage erneut stellen; mehrere Anfragen auf einmal schicken, auch direkt nach dem Check-in
+- [x] Alle Kontaktwege überall: WhatsApp, Telegram, Signal, SMS, E-Mail, auch im Browser am Computer
 
 Ohne Datenbank machbar:
 - [ ] Kundenportal direkt am Auftrag zeigen und schicken
@@ -128,3 +128,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-545` | Design „Altes Programm“ aus der Demo, neuer Standard, Kundenseiten bleiben schlicht |
 | `stand-546` | Portal-Link immer vom richtigen Kunden, Check-in-Suche, Annahmeprotokoll auffindbar, Stempelzeiten je Tag |
 | `stand-547` | HU als Monat, Datum frei getippt, FIN-Prüfziffer, IBAN und BIC |
+| `stand-548` | Durchsicht schneller, Freigaben mit Bausteinen und zusammen senden, alle Kontaktwege |

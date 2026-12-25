@@ -77,3 +77,57 @@ test('Einstellungen: IBAN in Vierergruppen und geprüft, BIC groß', async ({ pa
   await iban.fill('de89370400440532013000'); await bic.click(); await expect(iban).toHaveValue('DE89 3704 0044 0532 0130 00')
   await expect(page.getByText(/Diese IBAN stimmt nicht/)).toHaveCount(0)
 })
+
+test('Freigabe: Textbaustein, mehrere zusammen, alle Wege, erneut anfragen', async ({ page }) => {
+  await start(page); await page.setViewportSize({ width: 360, height: 780 })
+  await zu(page, '#/auftraege'); await page.locator('tr.klick', { hasText: /in Arbeit/i }).filter({ hasText: /RO-[A-Z]{1,2} \d/ }).first().click()
+  const d = page.getByRole('dialog'), text = `Test ${Date.now()}`
+  for (const n of [1, 2]) {
+    await page.getByRole('button', { name: '+ Freigabe anfragen' }).click()
+    if (n === 1) { await d.getByLabel('Textbaustein').selectOption('oel'); await expect(d.getByLabel('Was ist zu tun?')).not.toHaveValue('') }
+    await d.getByLabel('Was ist zu tun?').fill(`${text} ${n}`); await d.getByLabel('Preis netto (€)').fill('100')
+    await d.getByRole('button', { name: 'Anfrage erstellen' }).click()
+    await expect(d.locator('textarea')).toHaveValue(new RegExp(`${text} ${n}[\\s\\S]*#/freigabe/`))
+    await d.getByRole('button', { name: 'Abbrechen' }).click()
+  }
+  await page.getByRole('button', { name: /^Alle \d+ zusammen senden$/ }).click()
+  const t = await d.locator('textarea').inputValue(); expect(t).toContain(`${text} 1`); expect(t).toContain(`${text} 2`)
+  await expect(d.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/49\d+\?text=/)
+  await expect(d.getByRole('link', { name: 'Telegram' })).toHaveAttribute('href', /^https:\/\/t\.me\/\+49\d+\?text=/)
+  await expect(d.getByRole('link', { name: 'Signal' })).toHaveAttribute('href', /^https:\/\/signal\.me\/#p\/\+49\d+$/)
+  await expect(d.getByRole('button', { name: 'Text kopieren' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await d.getByRole('button', { name: 'Abbrechen' }).click()
+  const zeile = page.locator('.freigabe-zeile', { hasText: `${text} 1` })
+  await zeile.getByRole('button', { name: 'Zurückziehen' }).click()
+  await zeile.getByRole('button', { name: 'Neu anfragen' }).click()
+  await expect(d.getByLabel('Was ist zu tun?')).toHaveValue(`${text} 1`); await expect(d.getByLabel('Preis netto (€)')).toHaveValue('100')
+  await d.getByRole('button', { name: 'Anfrage erstellen' }).click(); await d.getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(zeile).toHaveCount(2)   // die alte bleibt mit ihrem Stand stehen
+})
+
+test('Check-in: nur Mängel antippen, Profil unter 2,5 rot, ohne Preis keine Summe, Anfrage gleich senden', async ({ page }) => {
+  await start(page); await page.setViewportSize({ width: 360, height: 780 })
+  await zu(page, '#/checkin'); await page.getByRole('button', { name: 'Ausführlich', exact: true }).click()
+  await page.getByLabel('Kennzeichen oder Name').fill('RO-AB 456'); await page.locator('.trefferliste button').first().click()
+  await expect(page.getByRole('button', { name: 'ändern' })).toBeVisible()
+  const weiter = () => page.getByRole('button', { name: 'Weiter →' }).click()
+  await weiter(); await page.getByLabel(/^km-Stand/).fill('999222'); await weiter()
+  const mm = page.getByLabel(/^Profil .* in mm$/).first()
+  if (!await mm.isVisible()) await page.locator('.pruef-titel', { hasText: /Reifen/ }).click()
+  await mm.fill('2,4'); await expect(page.locator('.pruef-kachel.jetzt')).toHaveCount(1)
+  await page.getByRole('button', { name: /^✓ Angesehen: übrige \d+ in Ordnung$/ }).click()
+  await expect(page.getByRole('button', { name: /^✓ Angesehen/ })).toHaveCount(0)
+  await expect(page.getByText('Aufgefallen (1)')).toBeVisible()   // der Mangel bleibt
+  await weiter(); await page.getByLabel('Kundenwunsch').fill('Dezember E2E')
+  const angebot = page.locator('.angebot-zeile').filter({ hasText: 'jetzt nötig' }).first(), preis = angebot.getByLabel(/^Preis/)
+  await preis.fill(''); await angebot.getByRole('button', { name: /Ja, machen/ }).click()
+  await expect(page.locator('.angebot-summe')).toContainText('Ein Preis fehlt noch'); await expect(page.locator('.angebot-summe')).not.toContainText('€')
+  await preis.fill('300'); await expect(page.locator('.angebot-summe')).toContainText('300,00')
+  await angebot.getByRole('button', { name: 'Überlegt noch' }).click(); await weiter()
+  const c = page.locator('canvas.unterschrift'); await c.scrollIntoViewIfNeeded(); const r = await c.boundingBox()
+  await page.mouse.move(r.x + 40, r.y + 60); await page.mouse.down(); await page.mouse.move(r.x + 160, r.y + 100); await page.mouse.move(r.x + 220, r.y + 40); await page.mouse.up()
+  await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Annehmen/ }).click()
+  await page.getByRole('button', { name: 'Anfrage jetzt senden' }).click()
+  await expect(page.getByRole('dialog').locator('textarea')).toHaveValue(/#\/freigabe\//)
+})

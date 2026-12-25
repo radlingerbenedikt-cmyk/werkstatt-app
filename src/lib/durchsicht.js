@@ -83,14 +83,15 @@ export const ANGEBOTE = {
   ...EXTRAS,
 }
 
+export const PROFIL_ROT = 2.5
 export const STUFEN = { ok: 'in Ordnung', bald: 'bald', jetzt: 'jetzt' }
 export const zahl = (v) => zahlOder(v)
 
-/** Profiltiefe → Stufe. Unter 1,6 mm ist verboten; empfohlen sind im Sommer 3 mm, im Winter 4 mm. */
+/** Profiltiefe → Stufe. Unter 1,6 mm ist verboten, unter 2,5 mm gilt bei uns als jetzt nötig (rot); empfohlen sind im Sommer 3 mm, im Winter 4 mm. */
 export function profilStufe(mm, monat = new Date().getMonth() + 1) {
   const n = zahl(mm)
   if (n == null || n < 0 || n > 20) return null
-  return n < 1.6 ? 'jetzt' : n < (monat >= 10 || monat <= 3 ? 4 : 3) ? 'bald' : 'ok'
+  return n < PROFIL_ROT ? 'jetzt' : n < (monat >= 10 || monat <= 3 ? 4 : 3) ? 'bald' : 'ok'
 }
 
 const SCHWERE = { ok: 0, bald: 1, jetzt: 2 }

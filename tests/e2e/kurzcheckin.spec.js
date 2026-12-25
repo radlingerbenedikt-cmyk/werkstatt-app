@@ -37,7 +37,7 @@ test('Kurzer Check-in und Kontaktwege', async ({ page }) => {
   await page.getByRole('button', { name: 'Zum Auftrag' }).click()
   await expect(page.getByText('möchte WhatsApp, SMS')).toBeVisible()
   const knoepfe = page.locator('.kontakt-knoepfe').first().locator('.btn')
-  await expect(knoepfe).toHaveText([/WhatsApp/, /SMS/, /Anrufen/, /E-Mail/])
+  await expect(knoepfe).toHaveText([/WhatsApp/, /SMS/, /Anrufen/, /Telegram/, /Signal/, /E-Mail/])
   await expect(page.locator('.kontakt-knoepfe .gewuenscht').first()).toHaveAttribute('href', /^https:\/\/wa\.me\/49/)
   await breit()
   await page.locator('.kontakt-knoepfe').first().getByRole('button', { name: 'E-Mail' }).click()

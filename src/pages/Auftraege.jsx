@@ -325,16 +325,14 @@ export function AuftragDetail() {
       {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} /></div>}
       <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
       <div className="grid2 ab-arbeit">
+        <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />
         <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
         {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}
       </div>
       <Card className="ab-fotos nachher" title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
-      <div className="grid2 ab-fotos">
-        <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />
-        <FotoKarte auftragId={id} />
+      <div className="ab-fotos"><FotoKarte auftragId={id} /></div>
       </div>
-      </div>
-      {mail && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={a.kunde.email || ''}
+      {mail && <NachrichtModal titel="Kunde informieren: abholbereit" kunde={a.kunde} art="abholbereit" auftragId={id} an={a.kunde.email || ''}
         betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`}
         text={`${anredeKurz(a.kunde)}\n\nIhr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist fertig und kann abgeholt werden.\n\n${signatur(firma)}`}
         onClose={() => setMail(false)} onSent={() => q(supabase.from('auftrag').update({ benachrichtigt_am: new Date().toISOString() }).eq('id', id)).then(state.reload)} />}

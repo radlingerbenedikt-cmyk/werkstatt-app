@@ -31,7 +31,7 @@ export function PiktoWahl({ werte, aktiv, onToggle }) {
 }
 
 /** Prüfpunkte zum Ankreuzen. bilder: { fotoId: Bild } für noch nicht gespeicherte Fotos */
-export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne = false }) {
+export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne = false, onRestOk }) {
   const setze = (k, w) => setPunkte((alt) => {
     const neu = { ...alt, [k]: { ...alt[k], ...w } }
     if (!neu[k].s && !neu[k].mm) delete neu[k]
@@ -53,6 +53,12 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
     setPunkte((alt) => ({ ...alt, ...Object.fromEntries(offen.map((k) => [k, { ...alt[k], s: 'ok' }])) }))
     const danach = liste.slice(liste.indexOf(b) + 1).find((x) => rest(x).length)
     setAuf((x) => [...x.filter((k) => k !== b.key), ...(danach ? [danach.key] : [])])
+  }
+  // Nur Mängel antippen, dann ein Druck für alles andere. Was auf der Bühne geprüft wird, zählt ohne Bühne nie mit.
+  const uebrig = liste.flatMap((b) => rest(b))
+  const alleGut = () => {
+    setPunkte((alt) => ({ ...alt, ...Object.fromEntries(uebrig.map((k) => [k, { ...alt[k], s: 'ok' }])) }))
+    setAuf([]); onRestOk?.()
   }
   const bereich = (b, immer) => {
     const offen = rest(b), zeigen = immer === true || auf.includes(b.key), mangel = b.punkte.filter((k) => ['bald', 'jetzt'].includes(punkte[k]?.s)).length
@@ -90,8 +96,10 @@ export function DurchsichtFelder({ punkte, setPunkte, bilder, setBilder, buehne 
         <Chips werte={[['', 'Alles'], ...checksSortiert().map((c) => [c.key, c.name])]} aktiv={(k) => k === check} onToggle={waehlen} />
         {check && <p className="muted pruef-stand" role="status">{fertig === punkteHier.length ? '✓ Check vollständig' : `${fertig} von ${punkteHier.length} Punkten geprüft`}{!buehne && fertig < punkteHier.length && alle.some((b) => b.buehne) && ', ein Teil davon auf der Bühne'}</p>}
         <div className="pruef-legende"><span className="ok">✓ in Ordnung</span><span className="bald">! bald</span><span className="jetzt">✕ jetzt nötig</span></div>
+        <p className="muted pruef-stand">Nur antippen, was auffällt. Der Rest geht unten mit einem Druck.</p>
         {liste.map((b) => bereich(b))}
         {!buehne && alle.filter((b) => b.buehne).map((b) => <details key={b.key} className="pruef-buehne"><summary>Auto steht auf der Bühne? Unterseite mitprüfen</summary>{bereich(b, true)}</details>)}
+        {uebrig.length > 0 && <Btn variant="primary" className="gross voll" onClick={alleGut}>✓ Angesehen: übrige {uebrig.length} in Ordnung</Btn>}
       </div>
       {befunde.length > 0 && (
         <div className="halle-karte">
@@ -121,6 +129,7 @@ export function AngebotsListe({ liste, antworten, setAntworten, preise, setPreis
   const setze = (k, w) => setAntworten((alt) => ({ ...alt, [k]: { ...alt[k], id: alt[k]?.id || crypto.randomUUID(), ...w } }))
   const wert = (a) => antworten[a.key]?.brutto ?? (preise[a.key] ? String(bruttoAus(preise[a.key], satz).toFixed(2)).replace('.', ',') : '')
   const zugesagt = liste.filter((a) => antworten[a.key]?.antwort === 'ja')
+  const ohnePreis = zugesagt.filter((a) => !(nettoAus(wert(a), satz) > 0)).length
   const summe = zugesagt.reduce((s, a) => s + (nettoAus(wert(a), satz) == null ? 0 : bruttoAus(nettoAus(wert(a), satz), satz)), 0)
   return (
     <>
@@ -143,7 +152,7 @@ export function AngebotsListe({ liste, antworten, setAntworten, preise, setPreis
           </div>
         )
       })}
-      {liste.length > 0 && <div className="angebot-summe"><span>{zugesagt.length} von {liste.length} zugesagt</span><b>{eur(summe)} {satz ? 'inkl. MwSt.' : ''}</b></div>}
+      {liste.length > 0 && <div className="angebot-summe"><span>{zugesagt.length} von {liste.length} zugesagt</span><b>{ohnePreis ? `${ohnePreis === 1 ? 'Ein Preis fehlt' : `${ohnePreis} Preise fehlen`} noch` : `${eur(summe)}${satz ? ' inkl. MwSt.' : ''}`}</b></div>}
     </>
   )
 }

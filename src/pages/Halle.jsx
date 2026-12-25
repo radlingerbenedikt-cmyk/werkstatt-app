@@ -341,8 +341,8 @@ export function HalleAuftrag() {
         <Btn onClick={() => setMail('eingang')}><Icon name="mail" /> Eingangsbestätigung vorbereiten</Btn>
         <Btn onClick={() => setMail('rueckfrage')}><Icon name="mail" /> Rücksprache vorbereiten</Btn>
       </div>}
-      {typeof mail === 'string' && <NachrichtModal titel="Kundenkontakt vorbereiten" art="assistent" auftragId={id} an={K.email || ''} betreff={mail === 'eingang' ? 'Ihr Fahrzeug ist eingetroffen' : 'Rücksprache zu Ihrem Fahrzeug'} text={kontaktEntwurf(mail, { kennzeichen: a.fahrzeug?.kennzeichen, firma: firma?.name })} onClose={() => setMail(false)} />}
-      {mail === true && <NachrichtModal titel="Kunde informieren: abholbereit" art="abholbereit" auftragId={id} an={K.email || ''}
+      {typeof mail === 'string' && <NachrichtModal titel="Kundenkontakt vorbereiten" kunde={K} art="assistent" auftragId={id} an={K.email || ''} betreff={mail === 'eingang' ? 'Ihr Fahrzeug ist eingetroffen' : 'Rücksprache zu Ihrem Fahrzeug'} text={kontaktEntwurf(mail, { kennzeichen: a.fahrzeug?.kennzeichen, firma: firma?.name })} onClose={() => setMail(false)} />}
+      {mail === true && <NachrichtModal titel="Kunde informieren: abholbereit" kunde={K} art="abholbereit" auftragId={id} an={K.email || ''}
         betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`} text={abholText}
         onClose={() => setMail(false)} onSent={informiert} />}
     </div>
