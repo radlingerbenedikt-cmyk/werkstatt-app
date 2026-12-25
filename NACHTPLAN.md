@@ -130,4 +130,5 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-547` | HU als Monat, Datum frei getippt, FIN-Prüfziffer, IBAN und BIC |
 | `stand-548` | Durchsicht schneller, Freigaben mit Bausteinen und zusammen senden, alle Kontaktwege |
 | `stand-549` | Werkstatt-Speisekarte 1–200, Preise änderbar, Karte für Kunden; Fahrzeugschein-Scanner ohne KI-Dienst |
-| `stand-550` | Fahrzeugschein als Maske mit allen Feldern und HU (Migration 101, noch nicht im echten Supabase); Push-Auslöser (Migration 102, eingespielt) |
+| `stand-550` | Fahrzeugschein als Maske mit allen Feldern und HU (Migration 101, eingespielt am 25.12.2026); Push-Auslöser (Migration 102, eingespielt) |
+| `stand-551` | Fahrzeugschein-Scanner richtet schiefe Fotos gerade, zoomt heran und liest zweimal |

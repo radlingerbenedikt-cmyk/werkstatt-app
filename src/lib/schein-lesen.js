@@ -93,7 +93,7 @@ const datumAus = (t) => {
   return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[1] ? `${m[3]}-${m[2]}-${m[1]}` : null
 }
 const KZ = /^([A-ZÄÖÜ]{1,3})[-–—.\s]+([A-Z]{1,2})\s*(\d{1,4})\s*([EH]?)$/
-function kennzeichenAus(t) {
+export function kennzeichenAus(t) {
   const s = t.toUpperCase().replace(/\s+/g, ' ').replace(RAND, '').replace(/O0|0O/g, 'O').replace(/^([A-ZÄÖÜ]{1,3}-[A-Z]{1,2} \d{1,4}[EH]?) .{1,3}$/, '$1')
   const m = KZ.exec(s) || KZ.exec(s.replace(/^([A-ZÄÖÜ]{1,3}[-–—.\s]+)([A-Z0])([A-Z0]?)(\s)/, (_, a, b, c, d) => a + (b + c).replace(/0/g, 'O') + d))
     || KZ.exec(s.replace(/([\dOIL]{1,4})([EH]?)$/, (_, z, e) => zuZiffern(z) + e))
@@ -145,6 +145,8 @@ function weitereFelder(w, f, h, breite, setze) {
   }
 }
 
+const SCHNIPSEL = /^(?:(?![A-ZÄÖÜ]{2}|[A-ZÄÖÜ]\s|\d+\.?\s)\S{1,4}\s+)+(?=[A-ZÄÖÜ]{2})/       // „Ci HUBER“; ein einzelner Großbuchstabe oder „1. MAI“ bleibt
+const KZ_REST = /^(?:[A-ZÄÖÜ]{1,3}[\s_:.-]+)?[A-Z]{1,2}\s*\d{1,4}\s?[EH]?$|^[A-ZÄÖÜ]{1,3}\s?[_:.-]\s?[A-Z]{1,2}$/
 export function scheinAusWoertern(woerter) {
   const { w, hoch } = geradeRichten(woerter || [])
   const roh = {}, unsicher = new Set()
@@ -217,7 +219,8 @@ export function scheinAusWoertern(woerter) {
   let ki = oben.findIndex((r) => kennzeichenAus(r.t))
   if (ki >= 0) setze('kennzeichen', kennzeichenAus(oben[ki].t), KZ.test(oben[ki].t) && sicherheit(oben[ki].w) > 50)
   if (pi >= 0) {
-    const namen = oben.slice(ki + 1).filter((r) => /[A-ZÄÖÜ]{2}/.test(r.t)).slice(-5)
+    // Vom Foto übrig: Schnipsel in Kleinbuchstaben vor dem Namen („ci HUBER“) und ein nur halb gelesenes Kennzeichen („AB 500“)
+    const namen = oben.slice(ki + 1).map((r) => ({ ...r, t: r.t.replace(SCHNIPSEL, '') })).filter((r) => /[A-ZÄÖÜ]{2}/.test(r.t) && !KZ_REST.test(r.t) && !(roh.kennzeichen && kern(r.t).length < 4 && kern(roh.kennzeichen).includes(kern(r.t)))).slice(-5)
     const strasse = namen.pop()
     if (strasse) setze('strasse', strasse.t.replace(/STR (?=\d)/, 'STR. '), sicherheit(strasse.w) > 50 && /\d/.test(strasse.t))
     const alles = namen.map((r) => r.t).join(' ')
@@ -242,7 +245,37 @@ export function scheinAusWoertern(woerter) {
 
   // Wo die FIN mit Feld 3 steht: dort liest scheinFoto() bei fehlender Prüfziffer ein zweites Mal
   const zeile = { x0: f.x - h, x1: f.xe + breite * 0.75, y0: Math.min(...f.teile.map((x) => x.y0)) - h * 0.7, y1: Math.max(...f.teile.map((x) => x.y1)) + h * 0.7 }
-  return { roh, unsicher: [...unsicher], gefunden: true, finZeile: f.passt ? null : zeile }
+  // Feld A steht links oben neben der FIN: dort liest scheinFoto() gezielt nach, wenn das Kennzeichen fehlt
+  const kzStelle = { x0: f.x - breite * 2.4, x1: f.x - breite * 0.12, y0: f.y - breite * 0.12, y1: f.y + breite * 0.32 }
+  return { roh, unsicher: [...unsicher], gefunden: true, finZeile: f.passt ? null : zeile, kzStelle, mass: { x: f.x, y: (f.teile[0].y0 + f.teile[0].y1) / 2, breite, h } }
+}
+
+/** Werte ohne lesbaren Feldnamen („950“, aber kein „7.1“): die Stellen links davon, zum Vergrößern und Nachlesen */
+export function ohneFeldnamen(woerter, { x, y, breite, h: hoch }) {
+  const w = woerter.map((a) => ({ ...a, h: a.y1 - a.y0, m: (a.y0 + a.y1) / 2 }))
+  // Nur der Schein, nicht der Tisch daneben: mittleres und rechtes Blatt, gemessen an der FIN
+  const da = w.filter((a) => a.conf > 40 && a.h > hoch * 0.55 && a.h < hoch * 1.7 && kern(a.text) && a.x0 > x - breite * 0.15 && a.x0 < x + breite * 3.6 && a.m > y - breite * 0.5 && a.m < y + breite * 3.2)
+  const h = median(da.map((a) => a.h)) || hoch, werte = da
+  const namen = w.filter((a) => a.h < h * 0.8 && a.text.length <= 8 && codeAus(a.text, true))
+  return werte.map((v) => {
+    const davor = werte.filter((a) => a !== v && a.x1 <= v.x0 + 2 && Math.abs(a.m - v.m) < h * 0.8).map((a) => a.x1)
+    const x0 = Math.max(v.x0 - breite * 0.34, ...davor.map((a) => a + h * 0.2))
+    return { x0, x1: v.x0 - h * 0.15, y0: v.m - h * 0.75, y1: v.m + h * 0.95 }
+  }).filter((s) => s.x1 - s.x0 > breite * 0.12 && !namen.some((n) => n.x1 > s.x0 && n.x0 < s.x1 && n.m > s.y0 && n.m < s.y1)).slice(0, 40)
+}
+
+/** Zwei Lesungen desselben Fotos: Lücken füllen; bei Widerspruch gilt die sichere, sonst die erste. Ohne „bitte prüfen“ bleibt nur, was beide gleich gelesen haben (oder eine FIN mit richtiger Prüfziffer) */
+export function vereinen(a, b) {
+  const kz = kern(a.roh.kennzeichen || b.roh.kennzeichen || '')
+  for (const r of [a, b]) { const n = kern(r.roh.halter_nachname || ''); if (n.length < 4 && kz.includes(n)) for (const k of ['halter_nachname', 'halter_vorname']) delete r.roh[k] }   // Rest vom Kennzeichen, kein Name
+  const roh = {}, unsicher = []
+  for (const k of new Set([...Object.keys(a.roh), ...Object.keys(b.roh)])) {
+    const x = a.roh[k], y = b.roh[k], ux = a.unsicher.includes(k), uy = b.unsicher.includes(k)
+    if (x === undefined || y === undefined) { roh[k] = x ?? y; if (k !== 'fin' || (x === undefined ? uy : ux)) unsicher.push(k) }
+    else if (x === y) { roh[k] = x; if (ux && uy) unsicher.push(k) }
+    else { roh[k] = ux && !uy ? y : x; if (k !== 'fin' || (ux && uy)) unsicher.push(k) }
+  }
+  return { ...a, roh, unsicher, finZeile: a.finZeile && b.finZeile ? a.finZeile : null }
 }
 
 /** Zweites Lesen der FIN-Zeile: gilt nur, wenn die Prüfziffer dahinter steht */

@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 551 – Fahrzeugschein-Scanner verträgt schiefe Fotos
+
+- **Ursache:** Schon 3° Schräglage kostete mehr als die Hälfte der Angaben, ab etwa 10° kam „nicht lesbar“.
+- **Gerade richten:** `schraeglage()` in `schein-bild.js` misst die Neigung (±15°, quer und hochkant), danach wird gelesen.
+- **Zweimal lesen:** Die zweite Lesung zoomt auf den Schein und ist etwas größer. `vereinen()` füllt Lücken. Ohne „bitte prüfen“ bleibt nur, was beide gleich lesen, oder eine FIN mit richtiger Prüfziffer.
+- **Feldnamen nachlesen:** Die winzigen Namen („7.1“, „F.2“) fehlten oft, dann blieb das Feld leer. `ohneFeldnamen()` sucht Werte ohne Namen, diese Stellen werden dreifach vergrößert und nachgelesen.
+- **Schärfer:** Das Foto bleibt bis 4000 Punkte groß (vorher 3000).
+- Der Scanner wird jetzt auch mit Safari-Technik geprüft.
+
 ## Stand 550 – Fahrzeugschein als Maske
 
 - **`src/ScheinMaske.jsx`**: alle Felder der Zulassungsbescheinigung Teil I mit Feldnummer in drei Blättern wie auf dem Papier, dazu die nächste HU. Im Check-in nach dem Foto und beim Kunden je Fahrzeug über „Schein“, dort auch „Vom Foto füllen“. Die Felder stehen in `src/lib/scheinfelder.js`.

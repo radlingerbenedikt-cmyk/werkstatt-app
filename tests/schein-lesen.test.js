@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { finPruefziffer } from '../src/lib/eingabe.js'
-import { abstand, finBestaetigt, scheinAusWoertern } from '../src/lib/schein-lesen.js'
+import { abstand, finBestaetigt, ohneFeldnamen, scheinAusWoertern, vereinen } from '../src/lib/schein-lesen.js'
 import { pruefeSchein } from '../src/lib/fahrzeugschein.js'
-import { schriftHervorheben } from '../src/lib/schein-bild.js'
+import { randFrei, schraeglage, schriftHervorheben } from '../src/lib/schein-bild.js'
 
 const FIN = 'WBS1H9100JV123456'
 /** Zeilen [x, y, Text, klein?] → Wörter wie aus der Texterkennung; schief kippt das Foto */
@@ -73,4 +73,43 @@ test('Bild: Schatten weg, Schrift bleibt', () => {
   const p = (x, y) => d[(y * b + x) * 4]
   assert.ok(p(10, 50) > 240 && p(390, 50) > 240); assert.ok(p(21, 100) < 40 && p(381, 100) < 40)
   assert.equal(abstand('DIESEL', 'D1ESEL'), 1)
+})
+
+test('Schräglage: aus der Hand fotografiert, quer und hochkant', () => {
+  const B = 900, H = 700
+  const bild = (grad) => {
+    const d = new Uint8ClampedArray(B * H * 4).fill(255), c = Math.cos(grad * Math.PI / 180), s = Math.sin(grad * Math.PI / 180)
+    for (let zeile = -6; zeile <= 6; zeile++) for (let u = -260; u < 260; u += 0.5) for (let v = 0; v < 9; v++) {
+      if (Math.floor(u / 7) % 3 === 0) continue                       // Lücken zwischen den Buchstaben
+      const a = Math.round(B / 2 + u * c - (zeile * 38 + v) * s), b = Math.round(H / 2 + u * s + (zeile * 38 + v) * c)
+      const i = (b * B + a) * 4; d[i] = d[i + 1] = d[i + 2] = 0
+    }
+    return d
+  }
+  for (const g of [0, 3, -4, 6, 10, -12]) assert.ok(Math.abs(schraeglage(bild(g), B, H) - g) <= 0.5, `${g}° → ${schraeglage(bild(g), B, H)}`)
+  assert.ok(Math.abs(schraeglage(bild(94), B, H) - 4) <= 0.5)
+  assert.equal(schraeglage(new Uint8ClampedArray(B * H * 4).fill(255), B, H), 0)
+})
+test('Zwei Lesungen: Lücken füllen, Widerspruch immer gelb, geprüfte FIN gewinnt', () => {
+  const r = vereinen({ roh: { fin: 'A', ort: 'PRIEN', plz: '83209', T: '250' }, unsicher: ['fin', 'plz'], finZeile: {} }, { roh: { fin: 'B', ort: 'PRlEN', plz: '83209', R: 'BLAU' }, unsicher: ['R'], finZeile: null })
+  assert.deepEqual(r.roh, { fin: 'B', ort: 'PRIEN', plz: '83209', T: '250', R: 'BLAU' })
+  assert.deepEqual(r.unsicher.sort(), ['R', 'T', 'ort']); assert.equal(r.finZeile, null)
+})
+test('Halb gelesenes Kennzeichen und Schnipsel werden kein Name', () => {
+  const r = scheinAusWoertern(woerter(MUSTER.map((z) => (z[2] === 'RO-AB 123E' ? [z[0], z[1], 'AB 500'] : z[2] === 'MÜLLER' ? [z[0] - 60, z[1], 'ci MÜLLER'] : z))))
+  assert.equal(r.roh.halter_nachname, 'MÜLLER'); assert.equal(r.roh.halter_vorname, 'ANNA MARIA')
+  for (const s of ['Ci', '7”', 'cı2']) assert.equal(scheinAusWoertern(woerter(MUSTER.map((z) => (z[2] === 'MÜLLER' ? [z[0] - 60, z[1], `${s} MÜLLER`] : z)))).roh.halter_nachname, 'MÜLLER', s)
+})
+
+test('Feldname nicht gelesen: genau diese Stellen werden nachgelesen, der Tisch nebenan nicht', () => {
+  const alle = woerter(MUSTER), ohne = woerter([...MUSTER.filter((z) => z[2] !== 'F.1'), [4000, 300, 'BRETT']])
+  const stellen = (w) => ohneFeldnamen(w, scheinAusWoertern(w).mass), da = (s) => s.x0 < 1975 && s.x1 > 1975 && s.y0 < 194 && s.y1 > 194
+  assert.equal(stellen(alle).some(da), false); assert.equal(stellen(ohne).filter(da).length, 1)
+  assert.ok(stellen(ohne).every((s) => s.x1 < 3000))
+})
+test('Falzlinie verschwindet, frei stehende Schrift bleibt', () => {
+  const d = new Uint8ClampedArray(20 * 10 * 4).fill(255), setz = (x, y) => { d[(y * 20 + x) * 4] = 0 }
+  for (let y = 0; y < 10; y++) setz(3, y)
+  setz(12, 5); setz(13, 5); randFrei(d, 20, 10)
+  assert.equal(d[(5 * 20 + 3) * 4], 255); assert.equal(d[(5 * 20 + 12) * 4], 0)
 })

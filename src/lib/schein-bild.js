@@ -32,3 +32,43 @@ export function schriftHervorheben(rgba, breite, hoehe) {
   }
   return rgba
 }
+
+/**
+ * Um wie viel Grad steht die Schrift schief? (−15…15, positiv = im Uhrzeigersinn gekippt; auch bei Fotos im Hochformat)
+ * rgba kommt aus schriftHervorheben(). Steht der Text gerade, fallen dunkle Punkte auf wenige Zeilen, sonst verschmieren sie.
+ */
+export function schraeglage(rgba, breite, hoehe) {
+  const px = [], py = []
+  for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) if (rgba[(y * breite + x) * 4] < 110) { px.push(x - breite / 2); py.push(y - hoehe / 2) }
+  if (px.length < 200) return 0
+  const schritt = Math.max(1, Math.floor(px.length / 60000)), mitte = Math.ceil(Math.hypot(breite, hoehe) / 2) + 2
+  const zahl = new Float64Array(mitte * 2)
+  const schaerfe = (grad, quer) => {
+    const c = Math.cos(grad * Math.PI / 180), s = Math.sin(grad * Math.PI / 180)
+    zahl.fill(0)
+    for (let i = 0; i < px.length; i += schritt) zahl[Math.round(quer ? px[i] * c + py[i] * s : py[i] * c - px[i] * s) + mitte]++
+    let n = 0
+    for (let i = 1; i < zahl.length; i++) n += (zahl[i] - zahl[i - 1]) ** 2
+    return n
+  }
+  const suche = (quer) => {
+    let g = 0, wert = 0, summe = 0, k = 0
+    for (let a = -15; a <= 15; a += 0.5) { const v = schaerfe(a, quer); summe += v; k++; if (v > wert) { wert = v; g = a } }
+    for (let a = g - 0.4, e = g + 0.45; a < e; a += 0.1) { const v = schaerfe(a, quer); if (v > wert) { wert = v; g = a } }
+    return { g, deutlich: wert / (summe / k) }
+  }
+  const a = suche(false), b = suche(true), best = a.deutlich >= b.deutlich ? a : b
+  return best.deutlich < 1.15 ? 0 : Math.round(best.g * 10) / 10
+}
+
+/** Dunkles, das den oberen oder unteren Rand berührt (Falzlinie, angeschnittene Nachbarzeile), weiß machen; frei stehende Schrift bleibt */
+export function randFrei(rgba, breite, hoehe) {
+  const offen = []
+  const nimm = (x, y) => { const i = (y * breite + x) * 4; if (rgba[i] < 215) { rgba[i] = rgba[i + 1] = rgba[i + 2] = 255; offen.push([x, y]) } }
+  for (let x = 0; x < breite; x++) { nimm(x, 0); nimm(x, hoehe - 1) }
+  while (offen.length) {
+    const [x, y] = offen.pop()
+    for (let b = Math.max(0, y - 1); b <= Math.min(hoehe - 1, y + 1); b++) for (let a = Math.max(0, x - 1); a <= Math.min(breite - 1, x + 1); a++) nimm(a, b)
+  }
+  return rgba
+}

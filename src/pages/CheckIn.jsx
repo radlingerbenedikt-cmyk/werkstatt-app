@@ -368,7 +368,7 @@ export default function CheckIn() {
             </Field>
             <div className="halle-knoepfe zwei">
               <FotoKnopf onFoto={kennzeichenFoto} className="gross"><Icon name="kamera" /> Kennzeichen</FotoKnopf>
-              <FotoKnopf onFoto={scheinFoto} max={3000} qualitaet={0.9} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
+              <FotoKnopf onFoto={scheinFoto} max={4000} qualitaet={0.9} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
               {!termin && <Btn className="gross breit" onClick={() => setScan(true)}>QR-Aufkleber scannen</Btn>}
             </div>
             <p className="muted">Den Fahrzeugschein liest dieses Gerät selbst, das Foto wird nicht verschickt. Fotos von Kennzeichen und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>

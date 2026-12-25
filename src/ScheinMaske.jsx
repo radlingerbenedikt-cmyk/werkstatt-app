@@ -63,7 +63,7 @@ export function ScheinFenster({ fahrzeug, kunde, onClose, onSaved }) {
     onClose()
   }, 'Fahrzeugschein gespeichert')
   return <Modal title={`Fahrzeugschein ${fahrzeug.kennzeichen || ''}`} wide eingaben={geaendert.length > 0} onClose={onClose}
-    footer={<><FotoKnopf onFoto={foto} max={3000} qualitaet={0.9}><Icon name="kamera" /> Vom Foto füllen</FotoKnopf><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy || !geaendert.length}>Speichern</Btn></>}>
+    footer={<><FotoKnopf onFoto={foto} max={4000} qualitaet={0.9}><Icon name="kamera" /> Vom Foto füllen</FotoKnopf><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy || !geaendert.length}>Speichern</Btn></>}>
     <Loading state={state} />
     {state.data && !state.data.da && <div className="hinweis">Kennzeichen, FIN, HU und die anderen Hauptdaten kannst du speichern. Für die übrigen Felder fehlt in der Datenbank noch 101_fahrzeugschein.sql.</div>}
     {busy && <div className="laden">Einen Moment …</div>}

@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4179', locale: 'de-DE', timezoneId: 'Europe/Berlin', actionTimeout: 20000, trace: 'retain-on-failure' },
   projects: [
     { name: 'pc', testIgnore: /geraete/ },
-    { name: 'iphone', testMatch: /geraete/, use: { ...devices['iPhone 15'] } },   // Safari-Technik (WebKit), wie auf jedem iPhone und iPad
+    { name: 'iphone', testMatch: /geraete|fahrzeugschein/, use: { ...devices['iPhone 15'] } },   // Safari-Technik (WebKit), wie auf jedem iPhone und iPad
   ],
   webServer: {
     // Eigener Server statt vite preview, damit die Sicherheits-Header (_headers, CSP) mitgetestet werden
