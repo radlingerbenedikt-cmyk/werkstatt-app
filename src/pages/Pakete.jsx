@@ -1,6 +1,8 @@
 import { bruttoAus } from '../lib/durchsicht'
 import { zahlLesen } from '../lib/zahl'
-import { GRUPPEN, fehlende, freieNummer } from '../lib/speisekarte'
+import { GRUPPEN, fehlende, freieNummer, grosseKarte, karteUebernehmen, preisOffen } from '../lib/speisekarte-liste'
+import { KarteUebernehmen, KartenPreise } from '../Kartenpreise'
+import { passt } from '../lib/suchtext'
 import { KarteDrucken } from './Scannen'
 import { useState } from 'react'
 import { supabase, q, rpc } from '../supabase'
@@ -13,23 +15,28 @@ import { ZusatzpreiseKarte } from '../Durchsicht'
 import ZusatzErtrag from '../ZusatzErtrag'
 
 export default function Pakete() {
-  const [form, setForm] = useState(null), [vorschlag, setVorschlag] = useState(false), [drucken, setDrucken] = useState(false)
+  const [form, setForm] = useState(null), [vorschlag, setVorschlag] = useState(false), [drucken, setDrucken] = useState(false), [karte200, setKarte200] = useState(false), [preise, setPreise] = useState(false), [suche, setSuche] = useState('')
   const state = useLoad(async () => {
     const pakete = await q(supabase.from('paket').select('*, paket_position(*)').order('nr', { nullsFirst: false }).order('sort').order('name'))
     const ids = [...new Set(pakete.flatMap((p) => p.paket_position.map((x) => x.artikel_id)).filter(Boolean))]
     const ek = new Map((ids.length ? await q(supabase.from('artikel').select('id, ek_netto').in('id', ids)) : []).map((a) => [a.id, Number(a.ek_netto)]))
     return pakete.map((p) => ({ ...p, paket_position: p.paket_position.map((x) => ({ ...x, ek: ek.get(x.artikel_id) || 0 })) }))
   }, [])
+  const gross = grosseKarte(state.data), zeilen = suche.trim() ? state.data?.filter((p) => String(p.nr) === suche.trim() || passt(suche, [p.name, p.beschreibung])) : state.data
+  const offen = (state.data || []).filter((p) => p.aktiv && preisOffen(p)).length
   return (
     <Page title="Speisekarte & Pakete" sub="Feste Arbeiten und Kleinigkeiten mit Nummer: scannen, eintippen oder anklicken"
-      actions={<><Btn onClick={() => setDrucken(true)}>Drucken</Btn>{state.data && fehlende(state.data).length > 0 && <Btn onClick={() => setVorschlag(true)}>Vorschläge</Btn>}<Btn variant="primary" onClick={() => setForm('neu')}>+ Neues Paket</Btn></>}>
+      actions={<><Btn onClick={() => setDrucken(true)}>Drucken</Btn>{state.data?.length > 0 && <Btn onClick={() => setPreise(true)}>Preise ändern</Btn>}{state.data && !gross && fehlende(state.data).length > 0 && <Btn onClick={() => setVorschlag(true)}>Vorschläge</Btn>}<Btn variant="primary" onClick={() => setForm('neu')}>+ Neues Paket</Btn></>}>
+      {state.data && karteUebernehmen(state.data).neu.some((x) => x.gruppe === 'arbeit') && !gross && <div className="hinweis zeile-zwischen"><span><b>Deine Werkstatt-Speisekarte 1–200</b> ist bereit. Vorhandene Arbeiten und Preise bleiben.</span><Btn variant="primary" onClick={() => setKarte200(true)}>Übernehmen</Btn></div>}
+      {gross && offen > 0 && <div className="hinweis zeile-zwischen"><span>Bei {offen} Arbeiten fehlt noch der Preis.</span><Btn variant="primary" onClick={() => setPreise(true)}>Preise eintragen</Btn></div>}
       <Card>
         <Loading state={state} />
-        <Table rows={state.data} empty="Noch keine Pakete – lege z. B. „Ölwechsel-Paket“ an." onRow={setForm} cols={[
+        {state.data?.length > 30 && <input type="search" aria-label="Auf der Karte suchen" placeholder="Nummer oder Arbeit suchen" value={suche} onChange={(e) => setSuche(e.target.value)} style={{ marginBottom: 10 }} />}
+        <Table rows={zeilen} empty="Noch keine Pakete – lege z. B. „Ölwechsel-Paket“ an." onRow={setForm} cols={[
           { key: 'nr', handy: 'weg', label: 'Nr.', render: (p) => p.nr ? <b className="karten-nr">{p.nr}</b> : <span className="muted">–</span> },
           { key: 'name', handy: 'l1', label: 'Paket', render: (p) => <>{p.nr && <span className="nur-handy"><b className="karten-nr">{p.nr}</b> </span>}<b>{p.name}</b>{!p.aktiv && <> <Badge>inaktiv</Badge></>}{p.gruppe !== 'arbeit' && <div className="muted" style={{ fontSize: '.85rem' }}>{GRUPPEN.find((g) => g[0] === p.gruppe)?.[1]}</div>}{p.beschreibung && <div className="muted" style={{ fontSize: '.85rem' }}>{p.beschreibung}</div>}</> },
           { key: 'inhalt', handy: 'l2', label: 'Inhalt', render: (p) => <span className="muted">{[...p.paket_position].sort((a, b) => a.pos - b.pos).map((x) => `${num(x.menge)} ${x.einheit} ${x.bezeichnung}`).join(' · ')}</span> },
-          { key: 'preis', handy: 'r1', label: 'Preis', align: 'r', render: (p) => p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto</div></> : <span className="muted">Einzelpreise</span> },
+          { key: 'preis', handy: 'r1', label: 'Preis', align: 'r', render: (p) => preisOffen(p) ? <Badge color="gelb">Preis offen</Badge> : p.festpreis_netto != null ? <><b>{eur(p.festpreis_netto)}</b> netto<div className="muted" style={{ fontSize: '.8rem' }}>{eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto</div></> : <span className="muted">Einzelpreise</span> },
           { key: 'ek', handy: 'r2', label: 'Wareneinsatz', align: 'r', render: (p) => <><span className="nur-handy">EK </span>{eur(p.paket_position.reduce((s, x) => s + Number(x.menge) * x.ek, 0))}</> },
         ]} />
       </Card>
@@ -37,6 +44,8 @@ export default function Pakete() {
       {state.data && <ZusatzErtrag pakete={state.data} />}
       <ZusatzpreiseKarte />
       {drucken && <KarteDrucken onClose={() => setDrucken(false)} />}
+      {karte200 && <KarteUebernehmen pakete={state.data} onClose={() => setKarte200(false)} onSaved={() => { setKarte200(false); state.reload() }} />}
+      {preise && <KartenPreise pakete={state.data} onClose={() => setPreise(false)} onSaved={() => { setPreise(false); state.reload() }} />}
       {vorschlag && <Vorschlaege pakete={state.data} onClose={() => setVorschlag(false)} onSaved={() => { setVorschlag(false); state.reload() }} />}
       {form && <PaketForm alle={state.data || []} paket={form === 'neu' ? null : form} onClose={() => setForm(null)} onSaved={() => { setForm(null); state.reload() }} />}
     </Page>
@@ -135,32 +144,6 @@ function PaketForm({ paket, alle, onClose, onSaved }) {
         </div>
         <Btn onClick={() => setPos((p) => [...p, { artikel_id: null, bezeichnung: 'Arbeitszeit', menge: 0.5, einheit: 'Std', einzelpreis_netto: '' }])}>+ Arbeitszeit</Btn>
         <Btn onClick={() => setPos((p) => [...p, { artikel_id: null, bezeichnung: '', menge: 1, einheit: 'Stk', einzelpreis_netto: '' }])}>+ Freie Position</Btn>
-      </div>
-    </Modal>
-  )
-}
-
-/** Auswahl eines Pakets → in den Auftrag übernehmen */
-export function PaketWahl({ auftragId, onClose, onDone }) {
-  const [run, busy] = useAction()
-  const state = useLoad(() => q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')), [])
-  const nehmen = (p) => run(async () => {
-    await rpc('paket_einfuegen', { p_auftrag: auftragId, p_paket: p.id })
-    onDone()
-    onClose()
-  }, `${p.name} übernommen`)
-  return (
-    <Modal title="Paket hinzufügen" onClose={onClose}>
-      <Loading state={state} />
-      {state.data && !state.data.length && <p className="muted">Noch keine Pakete – unter „Speisekarte & Pakete“ anlegen.</p>}
-      <div className="paket-wahl">
-        {(state.data || []).map((p) => (
-          <button key={p.id} disabled={busy} onClick={() => nehmen(p)}>
-            <b>{p.nr && `${p.nr} · `}{p.name}</b>
-            <span>{p.festpreis_netto != null ? `${eur(bruttoAus(p.festpreis_netto, p.ust_satz))} brutto` : 'Einzelpreise'}</span>
-            {p.beschreibung && <small className="muted">{p.beschreibung}</small>}
-          </button>
-        ))}
       </div>
     </Modal>
   )

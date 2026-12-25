@@ -80,6 +80,7 @@ export function sicherheitsheader({ supabaseUrl }) {
     apply: 'build',
     configResolved(c) { outDir = path.resolve(c.root, c.build.outDir) },
     closeBundle() {
+      if (!fs.existsSync(path.join(outDir, 'index.html'))) return   // Bau schon vorher gescheitert: dessen Meldung nicht verdecken
       const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
       fs.writeFileSync(path.join(outDir, 'index.html'), mitCsp(html, { supabaseUrl }))
       fs.writeFileSync(path.join(outDir, '_headers'), headersDatei({ supabaseUrl, html }))

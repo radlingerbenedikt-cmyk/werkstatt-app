@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname) || url.search || e.request.headers.has('authorization')) return
   const path = url.pathname.slice(scope.pathname.length)
-  const asset = /^assets\/[a-zA-Z0-9_.-]+$/.test(path)
+  const asset = /^(assets|ocr\/v\d+)\/[a-zA-Z0-9_.-]+$/.test(path)
   const shell = ['', 'index.html'].includes(path) && e.request.mode === 'navigate'
   const staticFile = ['manifest.webmanifest', 'icon-192.png', 'icon-180.png', 'icon-512.png'].includes(path)
   if (!asset && !shell && !staticFile) return

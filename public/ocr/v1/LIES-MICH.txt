@@ -1,0 +1,4 @@
+Texterkennung für den Fahrzeugschein. Läuft auf dem Gerät, nichts wird verschickt.
+tesseract.js 7.0.0 (worker.min.js, src/vendor/tesseract.esm.min.js), tesseract.js-core (tesseract-core-simd-lstm.wasm.js),
+@tesseract.js-data/deu 4.0.0_best_int (deu.traineddata.gz). Alle Apache-2.0, unverändert bis auf entfernte sourceMappingURL-Zeilen.
+worker.js ist eigener Code. Bei neuen Dateien einen neuen Ordner (v2) anlegen: Der Service Worker behält v1 dauerhaft im Speicher.

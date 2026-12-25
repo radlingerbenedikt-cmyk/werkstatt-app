@@ -33,7 +33,7 @@ Danach (548, Check-in, Freigabe, Kontakt):
 Ohne Datenbank machbar:
 - [ ] Kundenportal direkt am Auftrag zeigen und schicken
 - [ ] Hinweis im Browser des Kunden bei neuer Nachricht, solange der Tab offen ist
-- [ ] Einfügen von Bildern und Dateien: Ziehen geht seit 486 auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
+- [ ] Einfügen von Bildern und Dateien: Ziehen geht schon auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
 - [ ] Zusatzarbeiten allgemein stärker anbieten
 - [ ] Ausgewählten Kunden und Auftrag deutlicher zeigen
 - [ ] Bremsflüssigkeit: Fälligkeit am Fahrzeug, im Check-in und bei den Erinnerungen
@@ -129,3 +129,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-546` | Portal-Link immer vom richtigen Kunden, Check-in-Suche, Annahmeprotokoll auffindbar, Stempelzeiten je Tag |
 | `stand-547` | HU als Monat, Datum frei getippt, FIN-Prüfziffer, IBAN und BIC |
 | `stand-548` | Durchsicht schneller, Freigaben mit Bausteinen und zusammen senden, alle Kontaktwege |
+| `stand-549` | Werkstatt-Speisekarte 1–200, Preise änderbar, Karte für Kunden; Fahrzeugschein-Scanner ohne KI-Dienst |

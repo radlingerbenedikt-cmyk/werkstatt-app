@@ -1,32 +1,13 @@
 import { fahrzeugBereich } from './etiketten.js'
-// Speisekarte: feste Arbeiten mit Nummer. Reine Logik, testbar.
+// Speisekarte: Codes lesen und Auto finden. Reine Logik, testbar. Die Arbeiten selbst stehen in speisekarte-liste.js, damit sie nicht im Startpaket landen.
 // Codes auf Karte und Aufklebern: S-12 = Nummer 12, B-1a2b3c4d = Bühne, AU-2026-00839 = Auftrag, X-WEG / X-ENDE / X-PROBE-YZ = Befehle
-export const GRUPPEN = [['arbeit', 'Arbeiten', 1], ['erschwernis', 'Erschwerter Aufwand', 40], ['kleinigkeit', 'Kleinigkeiten', 70]]
-
-/** Vorschläge zum Übernehmen: [Nummer, Gruppe, Bezeichnung, Stunden] */
-export const VORLAGE = [
-  [1, 'arbeit', 'Ölwechsel', 0.5], [2, 'arbeit', 'Klimaservice', 1], [3, 'arbeit', 'Räder wechseln', 0.5], [4, 'arbeit', 'Reifen montieren und wuchten', 1],
-  [5, 'arbeit', 'Bremse reinigen und gangbar machen', 0.5], [6, 'arbeit', 'Bremsflüssigkeit wechseln', 0.5], [7, 'arbeit', 'Batterie wechseln', 0.25],
-  [8, 'arbeit', 'Fehlerspeicher auslesen', 0.25], [9, 'arbeit', 'Innenraumfilter wechseln', 0.25], [10, 'arbeit', 'Leuchtmittel wechseln', 0.25], [11, 'arbeit', 'Durchsicht zur Hauptuntersuchung', 0.5],
-  [40, 'erschwernis', 'Erschwerter Ausbau', 0.5], [41, 'erschwernis', 'Radschraube fest, gelöst', 0.25], [42, 'erschwernis', 'Felgenschloss ohne Nuss geöffnet', 0.5],
-  [43, 'erschwernis', 'Abgerissene Schraube ausgebohrt', 0.5], [44, 'erschwernis', 'Gewinde nachgeschnitten', 0.25], [45, 'erschwernis', 'Rad auf Nabe festgerostet, gelöst', 0.25], [46, 'erschwernis', 'Stecker oder Kabel instand gesetzt', 0.25],
-  [70, 'kleinigkeit', 'Wasserablauf gereinigt', 0.25], [71, 'kleinigkeit', 'Reifendruck eingestellt, Sensoren angelernt', 0.25], [72, 'kleinigkeit', 'Flüssigkeiten geprüft und aufgefüllt', 0.15],
-  [73, 'kleinigkeit', 'Schlösser und Scharniere geschmiert', 0.15], [74, 'kleinigkeit', 'Service-Anzeige zurückgesetzt', 0.15], [75, 'kleinigkeit', 'Probefahrt', 0.25], [76, 'kleinigkeit', 'Batterie geladen', 0.25],
-]
-/** Was von den Vorschlägen noch fehlt: weder Nummer noch Name schon vergeben */
-export const fehlende = (pakete) => VORLAGE.filter(([nr, , name]) => !pakete.some((p) => p.nr === nr || p.name.trim().toLowerCase() === name.toLowerCase()))
 /** Gibt es Kleinigkeiten auf der Karte, steht aber keine davon im Auftrag? */
 export function ohneZusatz(pakete, positionen) {
   const namen = pakete.filter((p) => p.gruppe !== 'arbeit').map((p) => p.name.trim().toLowerCase())
   return namen.length > 0 && !(positionen || []).some((p) => namen.includes((p.bezeichnung || '').trim().toLowerCase()))
 }
-export function freieNummer(pakete, gruppe) {
-  const belegt = new Set(pakete.map((p) => p.nr))
-  let n = GRUPPEN.find((g) => g[0] === gruppe)?.[2] || 1
-  while (belegt.has(n)) n++
-  return n > 999 ? null : n
-}
-
+/** Festpreis 0 heißt: steht auf der Karte, aber der Preis fehlt noch */
+export const preisOffen = (p) => p.festpreis_netto != null && Number(p.festpreis_netto) === 0
 export const buehnenCode = (b) => `B-${b.id.slice(0, 8).toUpperCase()}`
 const kzNorm = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '')
 

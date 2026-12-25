@@ -6,7 +6,7 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
-import { pruefeSchein } from '../lib/fahrzeugschein'
+import { SCHEIN_NAMEN, pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { TANK, zustandErfasst } from '../lib/annahme-werte'
@@ -42,6 +42,7 @@ export default function CheckIn() {
   const [kurz, setKurz] = useState(kurzGemerkt)   // kurzer Weg: ohne Zustand und Durchsicht
   const weg = kurz ? [0, 3, 4] : [0, 1, 2, 3, 4]
   const [schein, setSchein] = useState(null)
+  const [scheinGross, setScheinGross] = useState(false)
   const [anfragen, setAnfragen] = useState(false)
   const [suche, setSuche] = useState('')
   const [scan, setScan] = useState(false)
@@ -49,6 +50,7 @@ export default function CheckIn() {
   const [neu, setNeu] = useState(null)            // Formular für Neukunde
   const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
   const [z, setZ] = useState({ km: '', tank: null, warn: [], fotos: {}, tacho: null, schaeden: [], fach: '', felgenschloss: null, serviceheft: null, wertsachen: '' })
+  const [paketSuche, setPaketSuche] = useState('')
   const [auf, setAuf] = useState({ wunsch: '', grenze: '', abholung: '', kontakt: 'telefon', pakete: [] })
   const [sig, setSig] = useState(null)
   const [sigName, setSigName] = useState('')
@@ -190,8 +192,9 @@ export default function CheckIn() {
   })
 
   const scheinFoto = (bild) => run(async () => {
-    const r = await kiLesen('fahrzeugschein', bild)
-    setSchein(pruefeSchein(r, alle.data || []))
+    const { scheinLesen } = await import('../lib/schein-foto')   // liest auf dem Gerät, ohne KI-Dienst
+    const { roh, unsicher } = await scheinLesen(bild)
+    setSchein({ ...pruefeSchein(roh, alle.data || [], unsicher), bild })
   }, 'Fahrzeugschein ausgelesen – bitte prüfen')
 
   const tachoFoto = (bild) => {
@@ -217,7 +220,8 @@ export default function CheckIn() {
   const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
   // Mehraufwand und Kleinigkeiten fallen erst bei der Arbeit an, die bucht die Werkstatt über „Scannen“
   const annahmePakete = pakete.filter((p) => (p.gruppe || 'arbeit') === 'arbeit' || auf.pakete.includes(p.id))
-  const zeigePakete = mehrPakete || annahmePakete.length <= 8 ? annahmePakete : annahmePakete.filter((p, i) => i < 6 || auf.pakete.includes(p.id))
+  const vielePakete = annahmePakete.length > 30
+  const zeigePakete = paketSuche.trim() ? annahmePakete.filter((p) => auf.pakete.includes(p.id) || String(p.nr) === paketSuche.trim() || passt(paketSuche, [p.name, p.beschreibung])).slice(0, 30) : (mehrPakete && !vielePakete) || annahmePakete.length <= 8 ? annahmePakete : annahmePakete.filter((p, i) => i < 6 || auf.pakete.includes(p.id))
   const erfasst = zustandErfasst({ tank: z.tank, warnleuchten: z.warn, felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen }) || z.schaeden.length > 0 || Object.keys(z.fotos).length > 0
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
@@ -361,15 +365,21 @@ export default function CheckIn() {
             </Field>
             <div className="halle-knoepfe zwei">
               <FotoKnopf onFoto={kennzeichenFoto} className="gross"><Icon name="kamera" /> Kennzeichen</FotoKnopf>
-              <FotoKnopf onFoto={scheinFoto} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
+              <FotoKnopf onFoto={scheinFoto} max={3000} qualitaet={0.9} className="gross"><Icon name="rechnung" /> Fahrzeugschein</FotoKnopf>
               {!termin && <Btn className="gross breit" onClick={() => setScan(true)}>QR-Aufkleber scannen</Btn>}
             </div>
-            <p className="muted">Fotos von Kennzeichen, Fahrzeugschein und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>
+            <p className="muted">Den Fahrzeugschein liest dieses Gerät selbst, das Foto wird nicht verschickt. Fotos von Kennzeichen und Tacho gehen zum Auslesen an einen externen KI-Dienst, wenn er eingerichtet ist. Eintippen geht immer.</p>
             {busy && <div className="laden">Lese Foto …</div>}
             {schein && <div className="halle-karte">
               <b>Erkannte Daten – vor Übernahme prüfen</b>
               {schein.warnungen.map(w => <div key={w} className="hw gelb">{w}</div>)}
-              {Object.entries(schein.felder).map(([k,v]) => <Field key={k} label={k}><input value={v} readOnly/></Field>)}
+              {schein.bild && <button type="button" className={`schein-foto ${scheinGross ? 'gross' : ''}`} onClick={() => setScheinGross(!scheinGross)} aria-label={scheinGross ? 'Foto verkleinern' : 'Foto vergrößern'}><img src={schein.bild} alt="Fahrzeugschein" /></button>}
+              <p className="muted">Namen und Umlaute immer kurz gegenlesen.{schein.unsicher.length > 0 && ' Gelbe Felder waren schwer zu lesen.'}</p>
+              {Object.entries(schein.felder).map(([k, v]) => {
+                const aendern = (e) => setSchein((s) => { const felder = { ...s.felder, [k]: e.target.value }; return { ...s, felder, unsicher: s.unsicher.filter((x) => x !== k), treffer: scheinTreffer(felder, alle.data || []) } })
+                const p = { value: v, onChange: aendern, className: schein.unsicher.includes(k) ? 'unsicher' : undefined }
+                return <Field key={k} label={SCHEIN_NAMEN[k]} hint={schein.unsicher.includes(k) ? 'bitte prüfen' : ''}>{k === 'erstzulassung' || k === 'naechste_hu' ? <DatumEin monat={k === 'naechste_hu'} {...p} /> : <input {...p} />}</Field>
+              })}
               {schein.treffer.map(f => <Btn key={f.id} onClick={() => run(async () => { await waehlen(f.id); setSchein(null) })}>Bestandsfahrzeug: {[f.kennzeichen, f.fin, f.kunde?.anzeigename].filter(Boolean).join(' · ')}</Btn>)}
               {!termin && <Btn onClick={() => { setFz(null); setNeu({...schein.felder}); setSchein(null) }}>{schein.treffer.length ? 'Neuer Halter: als neuen Kunden aufnehmen' : 'Als neuen Entwurf übernehmen'}</Btn>}
               <Btn onClick={() => setSchein(null)}>Verwerfen</Btn>
@@ -529,7 +539,8 @@ export default function CheckIn() {
           </div>
           {annahmePakete.length > 0 && <>
             <div className="label">Pakete (kommen gleich in den Auftrag)</div>
-            <Chips werte={zeigePakete.map((p) => [p.id, `${p.name}${p.festpreis_netto != null ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
+            {vielePakete && <input aria-label="Arbeit auf der Speisekarte suchen" placeholder="Nummer oder Arbeit suchen, z. B. 21" value={paketSuche} onChange={(e) => setPaketSuche(e.target.value)} style={{ marginBottom: 8 }} />}
+            <Chips werte={zeigePakete.map((p) => [p.id, `${vielePakete && p.nr ? `${p.nr} ` : ''}${p.name}${p.festpreis_netto > 0 ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
               onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
             {zeigePakete.length < annahmePakete.length && <Btn onClick={() => setMehrPakete(true)}>+ {annahmePakete.length - zeigePakete.length} weitere Pakete</Btn>}
           </>}

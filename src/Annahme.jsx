@@ -20,7 +20,7 @@ export const WARN_ICONS = { Motorkontrolle: 'motor', ABS: 'abs', Airbag: 'airbag
 export const WARNLEUCHTEN = ['Motorkontrolle', 'ABS', 'Airbag', 'Öldruck', 'Batterie', 'Bremse', 'Reifendruck', 'ESP', 'Kühlmittel', 'Service']
 
 /* ---------- Foto aufnehmen (Handy öffnet direkt die Kamera) ---------- */
-export function FotoKnopf({ onFoto, children = <><Icon name="kamera" /> Foto</>, className = '', multiple = false, ...p }) {
+export function FotoKnopf({ onFoto, children = <><Icon name="kamera" /> Foto</>, className = '', multiple = false, max, qualitaet, ...p }) {
   const ref = useRef()
   const [run, busy] = useAction()
   return (
@@ -30,7 +30,7 @@ export function FotoKnopf({ onFoto, children = <><Icon name="kamera" /> Foto</>,
         onChange={(e) => {
           const dateien = [...e.target.files]
           e.target.value = ''
-          if (dateien.length) run(async () => { for (const d of dateien) await onFoto(await verkleinern(d)) })
+          if (dateien.length) run(async () => { for (const d of dateien) await onFoto(await verkleinern(d, max, qualitaet)) })
         }} />
     </>
   )

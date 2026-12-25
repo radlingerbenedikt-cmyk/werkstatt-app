@@ -1624,3 +1624,20 @@ body:has(.stempel-leiste, .offline-leiste) .ungespeichert { top: 62px; }
 textarea[aria-invalid=true] { border-color: var(--err-text); }
 .nicht-gespeichert { display: block; color: var(--err-text); font-size: .84rem; font-weight: 600; }
 .nicht-gespeichert .link { min-height: 44px; }
+
+/* Fahrzeugschein: Foto neben den gelesenen Werten, Tippen vergrößert */
+.schein-foto { display: block; width: 100%; padding: 0; border: 0; background: none; overflow: auto; cursor: zoom-in; }
+.schein-foto img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.schein-foto.gross { max-height: 60vh; cursor: zoom-out; }
+.schein-foto.gross img { width: 300%; max-width: none; }
+input.unsicher { background: var(--warn-soft); color: var(--warn-text); }
+
+/* ---------- Preise der Speisekarte ---------- */
+.preis-werkzeug { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 8px 0; }
+.preis-werkzeug input[type='search'] { flex: 1 1 200px; min-width: 0; }
+.preis-prozent > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-text); }
+.preis-kapitel > h3 { font-size: 1rem; margin: 18px 0 4px; }
+.preis-zeile { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.preis-zeile > span { min-width: 0; overflow-wrap: anywhere; } .preis-zeile small { display: block; }
+.preis-feld input { width: 104px; text-align: right; }
+.umzug-liste { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }

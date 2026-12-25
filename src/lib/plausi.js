@@ -40,6 +40,7 @@ export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinute
     if (n === 0 && menge > 0 && ['teil', 'oel', 'reifen'].includes(kat(p))) {
       add('warn', `Pos. ${p.pos} „${txt(p)}“ kostet 0 € – vergessen oder bewusst geschenkt?`, p.pos)
     }
+    if (Number(p.einzelpreis_netto) === 0 && menge > 0 && p.einheit === 'pausch.') add('warn', `Pos. ${p.pos} „${txt(p)}“: Preis fehlt noch.`, p.pos)
     if (Number(p.rabatt_prozent) > 25) add('info', `Pos. ${p.pos}: ${p.rabatt_prozent} % Rabatt – so gewollt?`, p.pos)
     if (menge > 0 && ['teil', 'oel', 'reifen'].includes(kat(p)) && ek == null) {
       add('info', `Pos. ${p.pos} „${txt(p)}“ hat keinen Einkaufspreis – die Nachkalkulation wird ungenau.`, p.pos)

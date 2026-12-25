@@ -266,6 +266,18 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 549 – Werkstatt-Speisekarte 1–200, Preise änderbar
+
+- `src/lib/karte200.js`: 168 Arbeiten in 20 Kapiteln aus dem Dokument „Werkstatt-Speisekarte 1–200“, ohne Preise. Verweise („Nr. 3 plus …“) sind ausgeschrieben, weil die Beschreibung auf der Rechnung steht.
+- **Übernehmen** (`karteUebernehmen`, `umzugsfolge`): Gleicher Name behält Preis und Inhalt und bekommt die neue Nummer. Andere eigene Arbeiten rücken ab 301, Mehraufwand ab 201, Kleinigkeiten ab 231. Gelöscht wird nichts. Keine Datenbank-Änderung.
+- **Preis offen** = Festpreis 0. So landet die Arbeit beim Buchen im Auftrag; ohne Preis und ohne Position würde `paket_einfuegen` gar nichts eintragen. Der Plausi-Wächter warnt vor der Rechnung.
+- **Preise ändern** (`KartenPreise`): alle Preise inkl. MwSt. in einer Liste, auf Wunsch prozentual. Hat inzwischen ein anderes Gerät denselben Preis geändert, wird er nicht überschrieben.
+- **Karte für Kunden** als PDF (`kundenkartePdf`) mit Beschreibung und Preis, ohne Preis „auf Anfrage“.
+- Suche in der Karte, bei „Paket hinzufügen“ und im Check-in, weil die Listen jetzt lang sind.
+- **Fahrzeugschein ohne KI-Dienst:** Der Knopf im Check-in liest den Schein auf dem Gerät (`src/lib/schein-foto.js`, `schein-bild.js`, `schein-lesen.js`; Texterkennung Tesseract 7.0.0 in `public/ocr/v1`, `src/vendor`, Herkunft und Lizenz in `LIES-MICH`). Das Bild verlässt das Gerät nicht. Die FIN gilt nur mit passender Prüfziffer als sicher, unsichere Felder sind gelb. Beispielbild und FIN im Test sind erfunden.
+- **Startpaket** 1682 kB statt 1722 (Grenze 1700): `PaketWahl` steht in eigener Datei, sonst hing die ganze Speisekarte am Start. Karten-Logik in `speisekarte-liste.js`, nur aus nachgeladenen Seiten einbinden. `sicherheitsheader` verdeckt die Meldung eines gescheiterten Baus nicht mehr.
+- **Push-Schlüssel:** `node scripts/push-schluessel.mjs <Adresse der App>` erzeugt das Paar, trägt den öffentlichen in `.env.local` ein und legt den privaten nur in die Zwischenablage.
+
 ## Stand 548 – Check-in, Freigabe, Kontaktwege
 
 - **Profil unter 2,5 mm** gilt als „jetzt nötig“ (rot), in der Durchsicht und im Reifenhotel (`PROFIL_ROT`).

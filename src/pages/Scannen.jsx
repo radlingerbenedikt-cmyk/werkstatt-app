@@ -4,7 +4,7 @@ import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
 import { Btn, Card, Kennzeichen, Loading, Modal, Page, useAction, useLoad } from '../ui'
 import { download, uhr } from '../lib/format'
-import { GRUPPEN } from '../lib/speisekarte'
+import { kapitelListe } from '../lib/speisekarte-liste'
 import { autoName, useScan } from '../ScanAnbieter'
 import { karteLaden } from '../ZusatzKarte'
 import { useRechte } from '../Rechte'
@@ -49,9 +49,9 @@ export default function Scannen() {
       </div>
       <Loading state={karte} />
       {karte.data && !karte.data.length && <p className="hinweis">Die Speisekarte ist noch leer. {darf('preise') && <Btn onClick={() => nav('/pakete')}>Arbeiten anlegen</Btn>}</p>}
-      {GRUPPEN.map(([g, titel]) => { const l = (karte.data || []).filter((p) => p.gruppe === g); return l.length > 0 && (
-        <Card key={g} title={titel}><div className="speisekarte">{l.map((p) => <button key={p.id} type="button" onClick={() => s.scan(`S-${p.nr}`)}><b>{p.nr}</b><span>{p.name}</span></button>)}</div></Card>
-      ) })}
+      {kapitelListe(karte.data || []).map(({ titel, liste: l }) => (
+        <Card key={titel} title={titel}><div className="speisekarte">{l.map((p) => <button key={p.id} type="button" onClick={() => s.scan(`S-${p.nr}`)}><b>{p.nr}</b><span>{p.name}</span></button>)}</div></Card>
+      ))}
       <Card title="Zuletzt gescannt">
         {(verlauf.data || []).length ? <ul className="scan-verlauf">{verlauf.data.map((v) => (
           <li key={v.id} className={v.zurueck ? 'weg' : ''}><span className="muted mono">{uhr(v.erstellt_am)}</span><span><b>{v.text}</b><small>{kzVon(v.auftrag_id)}{v.zurueck && ' · zurückgenommen'}</small></span>
@@ -67,21 +67,26 @@ export default function Scannen() {
 export function KarteDrucken({ onClose }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
-  const [w, setW] = useState({ karte: true, buehnen: true, teile: false }), [pdf, setPdf] = useState(null)
+  const [w, setW] = useState({ karte: true, buehnen: true, teile: false, kunden: false }), [pdf, setPdf] = useState(null)
   const erstellen = () => run(async () => {
-    const [pakete, buehnen, artikel, { speisekartePdf }] = await Promise.all([
+    const [pakete, buehnen, artikel, { speisekartePdf, kundenkartePdf }] = await Promise.all([
       w.karte ? karteLaden() : [], w.buehnen ? q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')) : [],
       w.teile ? q(supabase.from('artikel').select('artikelnr, bezeichnung, ean').eq('aktiv', true).eq('bestandsgefuehrt', true).order('bezeichnung')) : [], import('../lib/speisekarte-pdf')])
+    if (w.kunden) {
+      const l = await q(supabase.from('paket').select('nr, name, beschreibung, gruppe, festpreis_netto, ust_satz').eq('aktiv', true).eq('gruppe', 'arbeit').not('nr', 'is', null).order('nr'))
+      return setPdf(await kundenkartePdf({ pakete: l, firma }))
+    }
     setPdf(await speisekartePdf({ pakete, buehnen, artikel: artikel.filter((a) => !a.ean), firma }))
   })
   if (pdf) return <PdfViewer bytes={pdf} titel="Speisekarte" onClose={onClose} onSave={() => download(pdf, 'Speisekarte.pdf', 'application/pdf')} />
   const haken = (k, l) => <label className="field check"><input type="checkbox" checked={w[k]} onChange={(e) => setW({ ...w, [k]: e.target.checked })} /><span>{l}</span></label>
   return (
     <Modal title="Speisekarte drucken" onClose={onClose} footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={erstellen} disabled={busy || !Object.values(w).some(Boolean)}>PDF erstellen</Btn></>}>
-      {haken('karte', 'Arbeiten und Kleinigkeiten mit Nummer')}
+      {haken('kunden', 'Karte für Kunden: mit Beschreibung und Preisen, ohne Strichcodes')}
+      {!w.kunden && <>{haken('karte', 'Arbeiten und Kleinigkeiten mit Nummer')}
       {haken('buehnen', 'Aufkleber für die Bühnen und Scanner-Prüfcode')}
-      {haken('teile', 'Lagerteile, auf deren Packung kein Strichcode ist')}
-      <p className="muted">Karte einschweißen und neben den Scanner hängen. Den Aufkleber gut sichtbar an die Bühne.</p>
+      {haken('teile', 'Lagerteile, auf deren Packung kein Strichcode ist')}</>}
+      <p className="muted">{w.kunden ? 'Preise inkl. MwSt. Ohne eingetragenen Preis steht „auf Anfrage“.' : 'Karte einschweißen und neben den Scanner hängen. Den Aufkleber gut sichtbar an die Bühne.'}</p>
     </Modal>
   )
 }

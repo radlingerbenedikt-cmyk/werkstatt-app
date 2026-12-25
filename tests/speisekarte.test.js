@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { VORLAGE, aktuellesAuto, autoFinden, buehnenCode, codeLesen, fehlende, freieNummer, ohneZusatz, scannerErkennung } from '../src/lib/speisekarte.js'
+import { aktuellesAuto, autoFinden, buehnenCode, codeLesen, ohneZusatz, scannerErkennung } from '../src/lib/speisekarte.js'
+import { grosseKarte, kapitelListe, karteUebernehmen, umzugsfolge, VORLAGE, fehlende, freieNummer } from '../src/lib/speisekarte-liste.js'
 import { code128 } from '../src/lib/code128.js'
-import { speisekartePdf } from '../src/lib/speisekarte-pdf.js'
+import { kundenkartePdf, speisekartePdf } from '../src/lib/speisekarte-pdf.js'
 const { BitArray, Code128Reader } = createRequire(import.meta.url)('@zxing/library')
 
 test('Strichcodes sind mit einem echten Leser lesbar', () => {
@@ -59,4 +60,39 @@ test('Erinnerung nur, wenn keine Kleinigkeit im Auftrag steht', () => {
   assert.equal(ohneZusatz(karte, [{ bezeichnung: 'Ölwechsel' }]), true)
   assert.equal(ohneZusatz(karte, [{ bezeichnung: ' wasserablauf gereinigt' }]), false)
   assert.equal(ohneZusatz([karte[0]], []), false); assert.equal(ohneZusatz(karte, null), true)
+})
+
+test('Karte 1–200: nichts geht verloren, Nummern bleiben eindeutig, zweimal übernehmen ändert nichts', async () => {
+  const alt = VORLAGE.map(([nr, gruppe, name]) => ({ id: `v${nr}`, nr, gruppe, name, beschreibung: null, festpreis_netto: null }))
+  alt.push({ id: 'klima', nr: 12, gruppe: 'arbeit', name: 'klimaservice ', beschreibung: 'meins', festpreis_netto: 99 }, { id: 'ohne', nr: null, gruppe: 'arbeit', name: 'Eigenes', festpreis_netto: 5 })
+  alt.splice(alt.findIndex((p) => p.name === 'Klimaservice'), 1)
+  const anwenden = (liste) => {
+    const { aendern, neu } = karteUebernehmen(liste), m = liste.map((p) => ({ ...p }))
+    for (const { id, ...w } of umzugsfolge(liste, aendern)) {
+      if (w.nr) assert.ok(!m.some((p) => p.nr === w.nr && p.id !== id), `Nummer ${w.nr} war noch belegt`)   // sonst lehnt die Datenbank ab
+      Object.assign(m.find((p) => p.id === id), w)
+    }
+    return [...m, ...neu.map((x) => ({ ...x, id: `n${x.nr}`, festpreis_netto: x.std ? null : 0 }))]
+  }
+  const l = anwenden(alt), nrn = l.map((p) => p.nr).filter(Boolean)
+  assert.equal(new Set(nrn).size, nrn.length); for (const p of alt) assert.ok(l.find((x) => x.id === p.id))
+  const k = l.find((p) => p.id === 'klima'); assert.deepEqual([k.nr, k.festpreis_netto, k.beschreibung], [76, 99, 'meins'])
+  assert.equal(l.find((p) => p.name === 'Radschraube fest, gelöst').nr, 202); assert.equal(l.find((p) => p.name === 'Wasserablauf gereinigt').nr, 231)
+  assert.equal(l.find((p) => p.name === 'Ölwechsel').nr, 301); assert.equal(l.find((p) => p.id === 'ohne').nr, null)
+  assert.ok(grosseKarte(l)); assert.equal(kapitelListe(l).flatMap((x) => x.liste).length, l.length)
+  const nochmal = karteUebernehmen(l); assert.deepEqual(nochmal, { aendern: [], neu: [] })
+  assert.equal(freieNummer(l, 'arbeit'), 9); assert.equal(freieNummer(l, 'erschwernis'), 208)
+  assert.equal(karteUebernehmen([]).neu.length, 168 + VORLAGE.filter((v) => v[1] !== 'arbeit').length)
+  // Ringtausch
+  assert.deepEqual(umzugsfolge([{ id: 'a', nr: 1 }, { id: 'b', nr: 2 }], [{ id: 'a', nr: 2 }, { id: 'b', nr: 1 }]), [{ id: 'a', nr: null }, { id: 'b', nr: 1 }, { id: 'a', nr: 2 }])
+  const pdf = await kundenkartePdf({ pakete: l.filter((p) => p.nr && p.gruppe === 'arbeit').map((p, i) => ({ ust_satz: 19, ...p, festpreis_netto: i % 3 ? 1041.18 + i : p.festpreis_netto })), firma: { name: 'Musterwerkstatt', telefon: '08031 1' } })
+  if (process.env.PDF_ZEIGEN) (await import('node:fs')).writeFileSync(process.env.PDF_ZEIGEN, pdf)
+  assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-')
+})
+
+test('Preis offen: Warnung vor der Rechnung', async () => {
+  const { pruefeRechnung } = await import('../src/lib/plausi.js')
+  const p = { pos: 1, bezeichnung: 'Ölleck suchen', menge: 1, einheit: 'pausch.', einzelpreis_netto: 0 }
+  assert.ok(pruefeRechnung({ pos: [p] }).some((h) => h.stufe === 'warn' && /Preis fehlt noch/.test(h.text)))
+  assert.ok(!pruefeRechnung({ pos: [{ ...p, einzelpreis_netto: 50 }] }).some((h) => /Preis fehlt noch/.test(h.text)))
 })
