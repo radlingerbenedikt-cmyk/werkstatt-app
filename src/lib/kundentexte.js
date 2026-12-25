@@ -5,10 +5,14 @@ export const TYPEN = {
   hu: { label: 'HU fällig', icon: '🔍' },
   reifen_winter: { label: 'Wechsel auf Winterreifen', icon: '❄️' },
   reifen_sommer: { label: 'Wechsel auf Sommerreifen', icon: '☀️' },
+  bremse: { label: 'Bremsflüssigkeit fällig', icon: '🛑' },
   inspektion: { label: 'Inspektion / lange nicht da', icon: '🔧' },
   bewertung: { label: 'Bewertung', icon: '⭐' },
   aktion: { label: 'Aktion', icon: '📣' },
 }
+
+/** Die Datenbank kennt „bremse“ nicht als eigenen Anlass: im Verlauf steht sie unter Inspektion, der Betreff sagt es genau */
+export const verlaufTyp = (typ) => (typ === 'bremse' ? 'inspektion' : typ)
 
 export const VORLAGEN = {
   hu: {
@@ -26,6 +30,10 @@ export const VORLAGEN = {
   inspektion: {
     betreff: 'Ihr {fahrzeug}: Zeit für den Service?',
     text: '{anrede}\n\nIhr {fahrzeug} ({kennzeichen}) war vor gut einem Jahr zuletzt bei uns ({info}). Damit Garantie und Wert erhalten bleiben, empfehlen wir einen Service mit Ölwechsel und Sicherheitscheck.\n\nAntworten Sie einfach auf diese Mail oder rufen Sie an ({firma_telefon}).\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
+  },
+  bremse: {
+    betreff: 'Bremsflüssigkeit fällig: {kennzeichen}',
+    text: '{anrede}\n\nbei Ihrem {fahrzeug} ({kennzeichen}) ist {hu_monat} der Wechsel der Bremsflüssigkeit fällig. Sie nimmt mit der Zeit Wasser auf, dann lässt die Bremse nach.\n\nAntworten Sie kurz mit einem Wunschtermin oder rufen Sie an ({firma_telefon}).\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
   },
   bewertung: {
     betreff: 'Danke für Ihren Besuch bei {firma}',

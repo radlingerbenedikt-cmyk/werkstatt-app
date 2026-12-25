@@ -78,8 +78,8 @@ export function ImpressumEinstellungen() {
     if (f.widerruf_online && !url) throw new Error('Für den Widerruf wird die Adresse der App gebraucht.')
     const werte = Object.fromEntries(KEYS.map((k) => [k, String(f[k] ?? '').trim() || null]))
     if (!(await aendern('firma', { ...werte, widerruf_online: f.widerruf_online }))) return false
+    await reloadFirma()   // erst die neuen Werte, dann „gespeichert“: Sonst zeigt schnelles Zurückkommen die alten
     merk.gespeichert(f)
-    await reloadFirma()
   }, 'Gespeichert')
   return (
     <Card title="Impressum und Widerruf" actions={<Btn variant="primary" className="small" disabled={busy || (einschalten && !geprueft)} onClick={speichern}>Speichern</Btn>}>

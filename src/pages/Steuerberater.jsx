@@ -219,8 +219,8 @@ function DatevEinstellungen({ firma, reloadFirma }) {
       datev_debitoren: f.datev_debitoren,
       datev_konten: abweichend,
     }))) return false
+    await reloadFirma()   // erst die neuen Werte, dann „gespeichert“: Sonst zeigt schnelles Zurückkommen die alten
     merk.gespeichert(f)
-    await reloadFirma()
   }, 'DATEV-Einstellungen gespeichert')
 
   const beispielDebitor = (() => { try { return debitor({ kundennr: 'K00001' }, { ...firma, ...f }) } catch { return '–' } })()

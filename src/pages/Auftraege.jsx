@@ -1,3 +1,5 @@
+import Gewaehlt from '../Gewaehlt'
+import PortalKnopf from '../PortalKnopf'
 import { flushSync } from 'react-dom'
 import { positionNetto } from '../lib/steuer'
 import Icon from '../Icon'
@@ -11,7 +13,7 @@ import { DurchsichtKarte } from "../Durchsicht"
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { FahrzeugZelle, Kennzeichen, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -127,6 +129,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
   return (
     <Modal title="Neuer Auftrag" onClose={onClose} wide
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Auftrag anlegen</Btn></>}>
+      <Gewaehlt kunde={kunde} fahrzeug={fz} />
       <div className="form">
         <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} autoFocus={!kundeId}
           onSelect={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })) }} />
@@ -262,11 +265,10 @@ export function AuftragDetail() {
             <Btn variant="danger" onClick={async () => { const n = await nichtGeliefert().then((l) => l.length, () => null); return (await dialog.confirm(n === null ? 'Auftrag stornieren? Ob noch bestellte Teile unterwegs sind, konnte gerade nicht geprüft werden.' : n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         </WeitereAktionen>
       </>}>
+      <Gewaehlt fest kunde={a.kunde} fahrzeug={a.fahrzeug} link={`#/kunden/${a.kunde.id}`}><PortalKnopf className="small" kunde={a.kunde} auftrag={a} /></Gewaehlt>
       <AblaufLeiste weg={weg} />
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
       <div className="auftrag-kurz">
-        <div><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz="Ohne Fahrzeug" /> <span>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}</span></div>
-        <div className="zeile-zwischen"><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a></div>
         <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
         <ProtokollKnopf auftrag={a} />
@@ -276,7 +278,7 @@ export function AuftragDetail() {
       </div>
       <div className="auftrag-teile" data-reiter={reiter}>
       <div className="grid2 ab-auto">
-        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
+        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" data-taste="e" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" data-taste="h" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
           {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>

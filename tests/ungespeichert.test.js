@@ -20,3 +20,8 @@ test('Ungespeichert: hat inzwischen jemand anders dasselbe Feld geändert, wird 
   assert.deepEqual(f, { telefon: 'meins', ort: 'X' })
   assert.deepEqual(konflikte(alt, { telefon: 'meins' }, { telefon: 'neu von anna', ort: 'X' }).map((k) => k.feld), ['telefon'])
 })
+
+test('Was inzwischen gespeichert ist, gilt beim Zurückkommen nicht mehr als angefangen', () => {
+  const r = auflegen({ tage: 45, ort: 'A' }, { tage: { neu: '45', alt: 28 }, ort: { neu: 'B', alt: 'A' } })
+  assert.deepEqual(unterschiede(r.f, r.alt), { ort: { neu: 'B', alt: 'A' } })
+})

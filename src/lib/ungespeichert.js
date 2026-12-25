@@ -20,6 +20,9 @@ export const alleVergessen = () => lager.clear()
  *  alt behält bei diesen Feldern den Wert von damals: Hat ihn inzwischen jemand geändert, fragt das Speichern nach. */
 export function auflegen(datensatz, u) {
   const f = { ...datensatz }, alt = { ...datensatz }
-  for (const [k, v] of Object.entries(u)) { f[k] = v.neu; alt[k] = v.alt }
+  for (const [k, v] of Object.entries(u)) {
+    if (text(v.neu) === text(datensatz[k])) continue   // inzwischen gespeichert
+    f[k] = v.neu; alt[k] = v.alt
+  }
   return { f, alt }
 }

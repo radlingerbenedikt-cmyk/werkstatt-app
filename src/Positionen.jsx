@@ -127,7 +127,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     <Card title={titel} actions={<Btn className="small" aria-pressed={ek} onClick={ekUmschalten}>{ek ? 'EK ausblenden' : 'EK anzeigen'}</Btn>}>
       {!locked && (
         <div className="form" style={{ marginBottom: 12 }} key={key}>
-          <SearchSelect label="Artikel / Teil hinzufügen" placeholder="Suchen: Name, Nr., EAN, Dimension …"
+          <SearchSelect kuerzel="t" label="Artikel / Teil hinzufügen" placeholder="Suchen: Name, Nr., EAN, Dimension …"
             search={sucheArtikel} render={(a) => artikelText(a) + (ek && Number(a.ek_netto) ? ` · EK ${eur(a.ek_netto)}` : '')} onSelect={artikelHinzu} />
           <div className="field"><span>&nbsp;</span>
             <div className="actions">

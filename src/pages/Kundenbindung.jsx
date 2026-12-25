@@ -10,19 +10,32 @@ import { datum, datumZeit, isoDatum } from '../lib/format'
 import { mailSenden } from '../MailVersand'
 import { mitVermerk } from '../lib/versand'
 import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen } from '../lib/werbung'
-import { TYPEN, VORLAGEN, fuellen, kurzFuerWhatsApp, waNr } from '../lib/kundentexte'
+import { bremseErinnerungen } from '../lib/bremse'
+import { TYPEN, VORLAGEN, fuellen, kurzFuerWhatsApp, verlaufTyp, waNr } from '../lib/kundentexte'
 
 import { KAMPAGNEN, kampagnenVorlage, kampagnenEmpfaenger } from '../lib/servicekampagnen'
 
 const REITER = [['erinnerungen', 'Erinnerungen'], ['bewertung', 'Bewertungen'], ['aktion', 'Aktion / Rundmail'], ['verlauf', 'Verlauf'], ['bonus', 'Bonus']]
 const einwLaden = () => q(supabase.from('einwilligung').select('kunde_id, zweck, widerrufen_am').is('widerrufen_am', null)).catch(() => []).then(einwilligungen)
+/** HU, Reifen und Service rechnet die Datenbank aus, die Bremsflüssigkeit kommt aus den eingetragenen Wartungen dazu */
+const erinnerungenLaden = async () => {
+  const [basis, wartung] = await Promise.all([q(supabase.from('v_erinnerungen').select('*')).then(nurAktive), q(supabase.from('wartungsintervall').select('fahrzeug_id, arbeit, faellig_am, erstellt_am').ilike('arbeit', 'bremsfl%')).catch(() => [])])
+  if (!wartung.length) return basis
+  const ids = [...new Set(wartung.map((w) => w.fahrzeug_id))]
+  const [fahrzeuge, auftraege, gesendet] = await Promise.all([
+    q(supabase.from('fahrzeug').select('id, aktiv, kennzeichen, marke, modell, kunde(*)').in('id', ids)),
+    q(supabase.from('auftrag').select('fahrzeug_id, annahme_am, status, auftragsposition(bezeichnung)').in('fahrzeug_id', ids)),
+    q(supabase.from('kunde_nachricht').select('bezug').like('bezug', 'bremse:%').eq('status', 'gesendet')),
+  ])
+  return [...basis, ...bremseErinnerungen({ wartung, fahrzeuge, auftraege, gesendet: gesendet.map((g) => g.bezug), heute: isoDatum() })]
+}
 const protokoll = (zeilen) => q(supabase.from('kunde_nachricht').insert(zeilen))
 
 export default function Kundenbindung() {
   const [reiter, setReiter] = useState('erinnerungen')
   const [tick, setTick] = useState(0)
   const zahlen = useLoad(async () => {
-    const [e, b, einw] = await Promise.all([q(supabase.from('v_erinnerungen').select('typ, kunde_id, fahrzeug_id')).then(nurAktive), q(supabase.from('v_bewertung_offen').select('kunde_id')), einwLaden()])
+    const [e, b, einw] = await Promise.all([erinnerungenLaden(), q(supabase.from('v_bewertung_offen').select('kunde_id')), einwLaden()])
     return { e, b: b.filter((x) => einw.mail.has(x.kunde_id)) }
   }, [tick])
   const neu = () => setTick((t) => t + 1)
@@ -32,6 +45,7 @@ export default function Kundenbindung() {
         <div className="stats">
           <Stat label="HU-Erinnerungen" value={zahlen.data.e.filter((x) => x.typ === 'hu').length} />
           <Stat label="Reifenwechsel" value={zahlen.data.e.filter((x) => x.typ.startsWith('reifen')).length} />
+          <Stat label="Bremsflüssigkeit" value={zahlen.data.e.filter((x) => x.typ === 'bremse').length} />
           <Stat label="Lange nicht da" value={zahlen.data.e.filter((x) => x.typ === 'inspektion').length} />
           <Stat label="Bewertung anfragen" value={zahlen.data.b.length} />
         </div>
@@ -58,7 +72,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
   const einw = useLoad(einwLaden, [tick])
   const darf = (z, weg) => !!einw.data?.[weg].has(z.kunde_id)
   const gesperrt = (z, weg) => NUR_MIT_EINWILLIGUNG.includes(z.typ) && !darf(z, weg)
-  const state = useLoad(() => q(supabase.from(quelle).select('*')).then((l) => (festTyp ? l : nurAktive(l))), [tick])
+  const state = useLoad(() => (festTyp ? q(supabase.from(quelle).select('*')) : erinnerungenLaden()), [tick])
   const rows = (state.data || []).map((z, i) => ({ ...z, typ: festTyp || z.typ, schluessel: `${z.bezug || z.rechnung_id}-${i}`, bezug: z.bezug || (festTyp === 'bewertung' ? `bew:${z.rechnung_id}` : null) }))
     // Das Dringendste zuerst: Die Liste zeigt anfangs nur einen Teil
     .sort((x, y) => (festTyp === 'bewertung' ? (darf(y, 'mail') || darf(y, 'telefon')) - (darf(x, 'mail') || darf(x, 'telefon')) : (x.datum || '').localeCompare(y.datum || '') || (x.kunde || '').localeCompare(y.kunde || '')))
@@ -66,7 +80,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
 
   const erledigt = (z, kanal) => run(async () => {
     const v = VORLAGEN[z.typ]
-    await protokoll([{ kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ: z.typ, bezug: z.bezug, kanal, empfaenger: kanal === 'telefon' ? z.telefon : z.telefon, betreff: fuellen(v.betreff, z, firma), text: kanal === 'telefon' ? 'angerufen' : kurzFuerWhatsApp(fuellen(v.text, z, firma)) }])
+    await protokoll([{ kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ: verlaufTyp(z.typ), bezug: z.bezug, kanal, empfaenger: kanal === 'telefon' ? z.telefon : z.telefon, betreff: fuellen(v.betreff, z, firma), text: kanal === 'telefon' ? 'angerufen' : kurzFuerWhatsApp(fuellen(v.text, z, firma)) }])
     onChange()
   }, kanal === 'telefon' ? 'Als angerufen vermerkt' : 'Als per WhatsApp erinnert vermerkt')
   const abmelden = async (z) => {
@@ -140,7 +154,7 @@ export function SammelVersand({ typ, rows, bezug, vorlage, onClose, onDone }) {
       setStand({ i: i + 1, n: jetzt.length })
       const b = fuellen(betreff, z, firma)
       const t = fuellen(text, z, firma)
-      const log = { kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ, bezug: z.bezug || bezug || null, kanal: 'email', empfaenger: z.email, betreff: b, text: t }
+      const log = { kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ: verlaufTyp(typ), bezug: z.bezug || bezug || null, kanal: 'email', empfaenger: z.email, betreff: b, text: t }
       try {
         const { vermerkt } = await mitVermerk(async () => demoMode ? null : mailSenden({ an: z.email, betreff: b, text: t, antwortAn: firma?.email, anhaenge: [] }),
           ({ status, fehler }) => protokoll([{ ...log, status, ...(fehler ? { fehler } : {}) }]))

@@ -278,6 +278,16 @@ export function vereinen(a, b) {
   return { ...a, roh, unsicher, finZeile: a.finZeile && b.finZeile ? a.finZeile : null }
 }
 
+/** Steht auf jedem Schein. Fehlt etwas davon, lohnt eine weitere Lesung */
+const IMMER = ['kennzeichen', 'fin', 'hsn', 'tsn', 'erstzulassung', 'naechste_hu', 'marke', 'halter_nachname', 'plz', 'F.1', 'P.1', 'P.2/P.4']
+export const fehltWas = (r, felder = IMMER) => felder.some((k) => !r.roh[k])
+/** Nur Lücken füllen, alles Gelesene bleibt. Ergänztes steht unter „bitte prüfen“ */
+export function luecken(a, b) {
+  const roh = { ...a.roh }, unsicher = [...a.unsicher]
+  for (const [k, v] of Object.entries(b.roh)) if (!roh[k] && v) { roh[k] = v; if (!unsicher.includes(k)) unsicher.push(k) }
+  return { ...a, roh, unsicher }
+}
+
 /** Zweites Lesen der FIN-Zeile: gilt nur, wenn die Prüfziffer dahinter steht */
 export function finBestaetigt(t) {
   const s = String(t || '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/[OQ]/g, '0').replace(/I/g, '1').trim()

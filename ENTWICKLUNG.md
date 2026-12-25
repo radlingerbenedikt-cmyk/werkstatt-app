@@ -266,6 +266,24 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 552 – Kundenportal am Auftrag, Bremsflüssigkeit, Teile für alle Aufträge
+
+- **Kundenportal am Auftrag:** Knopf „Kundenportal“ (`PortalKnopf.jsx`): ansehen, Link kopieren oder auf jedem Kontaktweg schicken.
+- **Hinweis beim Kunden:** Kommt eine neue Nachricht der Werkstatt, zeigt es der offene Tab (Titel, Knopf, auf Wunsch Browser-Hinweis).
+  Der Hinweis nennt nie den Text (`lib/portalhinweis.js`).
+- **Einfügen mit Strg+V:** Bilder und Dateien landen im zuletzt angeklickten Bereich (`DateiAblage.jsx`). Bei mehreren Feldern wird nicht geraten.
+- **Ausgewählt:** Kennzeichen, Auto und Kunde stehen im Auftrag, bei „Neuer Auftrag“ und im Check-in in einer Leiste (`Gewaehlt.jsx`).
+- **Bremsflüssigkeit:** Termin am Fahrzeug eintragbar, erscheint im Check-in und unter „Kunden binden“ (`lib/bremse.js`). Er liegt in
+  `wartungsintervall` wie beim Etikett, ohne Migration. Ein späterer Auftrag mit Wechsel macht ihn ungültig, „geprüft“ nicht.
+  Im Verlauf steht die Erinnerung als „Inspektion“, weil die Datenbank keinen eigenen Anlass kennt.
+- **Bestellungen → Für Aufträge:** alle Teile offener Aufträge mit Stand, ankreuzen und bestellen (`TeileBedarf.jsx`, `lib/teilebedarf.js`).
+  Lagerteile bekommt der ältere Auftrag. Es entstehen Entwürfe, verschickt wird weiter von Hand.
+- **Fahrzeugschein-Scanner:** Fehlt ein Feld, das auf jedem Schein steht, liest er noch einmal etwas anders gedreht und größer. Ergänztes ist „bitte prüfen“.
+  Anlass: Auf dem Linux-Server fiel das Kennzeichen durch, auf dem Mac nicht.
+- **Behoben:** Nach dem Speichern der Einstellungen konnte schnelles Zurückkommen kurz die alten Werte zeigen. „Gespeichert“ erscheint jetzt
+  erst, wenn die neuen Werte geladen sind.
+- **Tasten im Auftrag:** T, P, E, H (`data-taste`). Sie öffnen oder springen nur. Abschalten wie bisher unter „Optik“.
+
 ## Stand 551 – Fahrzeugschein-Scanner verträgt schiefe Fotos
 
 - **Ursache:** Schon 3° Schräglage kostete mehr als die Hälfte der Angaben, ab etwa 10° kam „nicht lesbar“.

@@ -31,14 +31,14 @@ Danach (548, Check-in, Freigabe, Kontakt):
 - [x] Alle Kontaktwege überall: WhatsApp, Telegram, Signal, SMS, E-Mail, auch im Browser am Computer
 
 Ohne Datenbank machbar:
-- [ ] Kundenportal direkt am Auftrag zeigen und schicken
-- [ ] Hinweis im Browser des Kunden bei neuer Nachricht, solange der Tab offen ist
-- [ ] Einfügen von Bildern und Dateien: Ziehen geht schon auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
+- [x] Kundenportal direkt am Auftrag zeigen und schicken
+- [x] Hinweis im Browser des Kunden bei neuer Nachricht, solange der Tab offen ist
+- [x] Einfügen von Bildern und Dateien: Ziehen geht schon auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
 - [ ] Zusatzarbeiten allgemein stärker anbieten
-- [ ] Ausgewählten Kunden und Auftrag deutlicher zeigen
-- [ ] Bremsflüssigkeit: Fälligkeit am Fahrzeug, im Check-in und bei den Erinnerungen
-- [ ] Zu bestellen: Übersicht, was fehlt, und Teilebeschaffung in einem Ablauf
-- [ ] Kurzbefehle im Auftrag, Tastaturbedienung an- und abschaltbar
+- [x] Ausgewählten Kunden und Auftrag deutlicher zeigen
+- [x] Bremsflüssigkeit: Fälligkeit am Fahrzeug, im Check-in und bei den Erinnerungen
+- [x] Zu bestellen: Übersicht, was fehlt, und Teilebeschaffung in einem Ablauf
+- [x] Kurzbefehle im Auftrag, Tastaturbedienung an- und abschaltbar
 - [ ] Übersicht überall anpassbar; Betrieb auf breiten und mehreren Bildschirmen
 - [ ] Halle, Hof und geparkte Autos als Bild; Werkstatt und Bühnen einstellbar
 
@@ -132,3 +132,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-549` | Werkstatt-Speisekarte 1–200, Preise änderbar, Karte für Kunden; Fahrzeugschein-Scanner ohne KI-Dienst |
 | `stand-550` | Fahrzeugschein als Maske mit allen Feldern und HU (Migration 101, eingespielt am 25.12.2026); Push-Auslöser (Migration 102, eingespielt) |
 | `stand-551` | Fahrzeugschein-Scanner richtet schiefe Fotos gerade, zoomt heran und liest zweimal |
+| `stand-552` | Kundenportal am Auftrag, Hinweis beim Kunden, Einfügen mit Strg+V, Bremsflüssigkeit, Teile für alle Aufträge, Tasten im Auftrag |

@@ -1655,3 +1655,14 @@ input.unsicher { background: var(--warn-soft); color: var(--warn-text); }
 .halle .zb { grid-template-columns: 1fr; } .halle .zb > section + section { border-left: 0; border-top: 1px dashed var(--line-strong); }
 @media (max-width: 1000px) { .zb { grid-template-columns: 1fr; } .zb > section + section { border-left: 0; border-top: 1px dashed var(--line-strong); } }
 @media (max-width: 420px) { .zb-feld.b1 { grid-column: span 2; } .zb-feld.b5 { grid-column: span 4; } .zb-feld.b2 { grid-column: span 3; } }
+
+/* Wer und welches Auto ist gerade gewählt? Bleibt am Computer beim Blättern oben stehen */
+.gewaehlt-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--accent); border-left-width: 5px; border-radius: var(--radius); background: var(--surface); }
+.gewaehlt-wer { flex: 1 1 160px; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 10px; overflow-wrap: anywhere; }
+@media (min-width: 801px) { .gewaehlt-leiste.fest { position: sticky; top: 8px; z-index: 5; box-shadow: var(--shadow-s); } }
+.portal-link { font-size: .8rem; word-break: break-all; }
+.portal-neu { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; max-width: calc(100vw - 32px); }
+
+.teile-weg { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.teile-weg li { flex: 1 1 150px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.teile-weg b { font-size: 1.3rem; margin-right: 6px; }

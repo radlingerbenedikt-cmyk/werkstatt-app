@@ -1,3 +1,4 @@
+import { bremseBald, bremseGewechselt, bremseTermin, bremseWechsel } from './bremse.js'
 import { round2 } from './steuer.js'
 import { zahlLesen, zahlOder } from './zahl.js'
 import { isoDatum, zeitText } from './format.js'
@@ -122,7 +123,7 @@ const JAHR = 365.25 * 86400000
  * Gründe aus den eigenen Daten, warum etwas passen könnte. Behauptet nur, was dort steht.
  * auftraege: [{ annahme_am, status, auftragsposition: [{ bezeichnung }] }], letzte: frühere Durchsicht { erstellt_am, angebote }
  */
-export function anlaesse({ fz, reifen = [], auftraege = [], letzte = null, jetzt = new Date() }) {
+export function anlaesse({ fz, reifen = [], auftraege = [], letzte = null, wartung = [], jetzt = new Date() }) {
   const liste = []
   const dazu = (key, grund) => { if (ANGEBOTE[key] && !liste.some((x) => x.key === key)) liste.push({ key, grund }) }
   const tag = (d) => zeitText(d, { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -132,13 +133,15 @@ export function anlaesse({ fz, reifen = [], auftraege = [], letzte = null, jetzt
     if (a.antwort === 'ja' || !ANGEBOTE[a.punkt] || a.stufe === 'extra' || gemacht((t) => t.startsWith(a.text), new Date(letzte.erstellt_am))) continue
     dazu(a.punkt, `Am ${tag(letzte.erstellt_am)} empfohlen, bei uns noch nicht gemacht`)
   }
+  const bremse = bremseTermin(wartung, bremseWechsel(auftraege))
+  if (bremseBald(bremse, isoDatum(jetzt))) dazu('bremsfluessigkeit', `Bremsflüssigkeit fällig ${bremse.slice(5, 7)}/${bremse.slice(0, 4)}`)
   const m = jetzt.getMonth() + 1
   const saison = m >= 9 && m <= 12 ? 'winter' : m >= 3 && m <= 5 ? 'sommer' : null
   if (saison && reifen.some((r) => r.saison === saison)) dazu('raeder', `${saison === 'winter' ? 'Winter' : 'Sommer'}räder liegen bei uns`)
   if (fz?.erstzulassung && jetzt - new Date(fz.erstzulassung) > 3 * JAHR) {
     const seit = new Date(jetzt - 2 * JAHR)
     if (!gemacht((t) => /klima/i.test(t), seit)) dazu('klima', 'In den letzten 2 Jahren nicht bei uns gemacht')
-    if (!gemacht((t) => /bremsfl(ü|ue)ssigkeit/i.test(t), seit)) dazu('bremsfluessigkeit', 'In den letzten 2 Jahren nicht bei uns gewechselt')
+    if (!bremse && !gemacht(bremseGewechselt, seit)) dazu('bremsfluessigkeit', 'In den letzten 2 Jahren nicht bei uns gewechselt')
   }
   return liste
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { finPruefziffer } from '../src/lib/eingabe.js'
-import { abstand, finBestaetigt, ohneFeldnamen, scheinAusWoertern, vereinen } from '../src/lib/schein-lesen.js'
+import { abstand, fehltWas, finBestaetigt, luecken, ohneFeldnamen, scheinAusWoertern, vereinen } from '../src/lib/schein-lesen.js'
 import { pruefeSchein } from '../src/lib/fahrzeugschein.js'
 import { randFrei, schraeglage, schriftHervorheben } from '../src/lib/schein-bild.js'
 
@@ -112,4 +112,11 @@ test('Falzlinie verschwindet, frei stehende Schrift bleibt', () => {
   for (let y = 0; y < 10; y++) setz(3, y)
   setz(12, 5); setz(13, 5); randFrei(d, 20, 10)
   assert.equal(d[(5 * 20 + 3) * 4], 255); assert.equal(d[(5 * 20 + 12) * 4], 0)
+})
+
+test('Weitere Lesung füllt nur Lücken und markiert sie zum Prüfen', () => {
+  const a = { roh: { kennzeichen: 'TS-AB 500', fin: 'X' }, unsicher: [], finZeile: 1 }
+  const r = luecken(a, { roh: { kennzeichen: 'S-AB 500', 'F.1': '1780', plz: '' }, unsicher: [] })
+  assert.deepEqual(r.roh, { kennzeichen: 'TS-AB 500', fin: 'X', 'F.1': '1780' }); assert.deepEqual(r.unsicher, ['F.1']); assert.equal(r.finZeile, 1)
+  assert.equal(fehltWas(a), true)
 })

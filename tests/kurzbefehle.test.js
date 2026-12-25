@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KURZBEFEHLE, RUHE, ziffernWaechter } from '../src/lib/kurzbefehle.js'
+import { IM_AUFTRAG, KURZBEFEHLE, RUHE, TASTEN, ziffernWaechter } from '../src/lib/kurzbefehle.js'
 
 /** Spielt Tasten mit Uhrzeit ab und liefert, welche Ziffern ausgelöst haben */
 function spiele(tasten) {
@@ -35,4 +35,13 @@ test('Kurzbefehle: direkt nach Esc zählt die Ziffer, Enter direkt danach hebt s
 test('Kurzbefehle: im Eingabefeld, und null oder Buchstaben, passiert nichts', () => {
   assert.equal(spiele([['3', 1000, false]]), '')
   assert.equal(spiele([['0', 1000], ['x', 2000]]), '')
+})
+test('Kurzbefehle: Buchstaben im Auftrag nur einzeln, nie beim Scannen einer Teilenummer', () => {
+  const lauf = (tasten) => { const aus = []; let plan = null, jetzt = 0
+    const w = ziffernWaechter((k) => aus.push(k), { tasten: TASTEN, warten: (f, ms) => (plan = { f, um: jetzt + ms }), vergessen: () => { plan = null } })
+    const bis = (t) => { if (plan && plan.um <= t) { const p = plan; p.f(); plan = null } jetzt = t }
+    for (const [k, t] of tasten) { bis(t); w.taste(k, t) } bis(1e9); return aus.join('') }
+  assert.equal(lauf([['t', 1000]]), 't')
+  assert.equal(lauf([...'tep-1987302'].map((c, i) => [c, 1000 + i * 20])), '')
+  assert.equal(new Set(IM_AUFTRAG.map(([k]) => k)).size, IM_AUFTRAG.length)
 })

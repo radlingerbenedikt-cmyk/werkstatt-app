@@ -8,6 +8,7 @@ import { AeltereLaden, Badge, Btn, Card, Loading, Page, Table, useAction, useDia
 import { datum, datumZeit, download, eur, num } from '../lib/format'
 import { csvExport } from '../lib/csv'
 import { mailSenden } from '../MailVersand'
+import TeileBedarf from '../TeileBedarf'
 
 const STATUS = { entwurf: ['Entwurf', 'grau'], bestellt: ['bestellt', 'blau'], geliefert: ['geliefert', 'gruen'], storniert: ['storniert', 'rot'] }
 const menge = (m) => num(Number(m))
@@ -18,9 +19,9 @@ export default function Bestellungen() {
   return (
     <Page title="Bestellungen" sub="Was muss nachbestellt werden – und was ist unterwegs?">
       <div className="reiter">
-        {[['vorschlag', 'Bestellvorschlag'], ['liste', 'Bestellungen']].map(([k, l]) => <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setParams(k === 'vorschlag' ? {} : { r: k })}>{l}</button>)}
+        {[['vorschlag', 'Bestellvorschlag'], ['auftraege', 'Für Aufträge'], ['liste', 'Bestellungen']].map(([k, l]) => <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setParams(k === 'vorschlag' ? {} : { r: k })}>{l}</button>)}
       </div>
-      {reiter === 'vorschlag' ? <Vorschlag /> : <Liste />}
+      {reiter === 'vorschlag' ? <Vorschlag /> : reiter === 'auftraege' ? <TeileBedarf /> : <Liste />}
     </Page>
   )
 }

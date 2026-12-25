@@ -1,5 +1,5 @@
 import { randFrei, schraeglage, schriftHervorheben } from './schein-bild'
-import { finBestaetigt, kennzeichenAus, ohneFeldnamen, scheinAusWoertern, vereinen } from './schein-lesen'
+import { fehltWas, finBestaetigt, kennzeichenAus, luecken, ohneFeldnamen, scheinAusWoertern, vereinen } from './schein-lesen'
 
 /** Fahrzeugschein auf dem Gerät lesen: kein KI-Dienst, kein Netz nötig (Dateien in public/ocr, einmal geladen). */
 const BREITE = 3000
@@ -123,6 +123,12 @@ export async function scheinLesen(dataUrl) {
       e = await feldnamenNachlesen(w, img, grad, e)
       const zwei = await lesen(w, gedreht(img, grad + 0.3, flaeche || undefined, BREITE * 1.2))
       if (zwei.r.gefunden) { const [a, b] = gut(zwei) > gut(e) ? [zwei, e] : [e, zwei]; e = { ...a, r: vereinen(a.r, b.r) } }
+      // Je nach Gerät fällt mal dieses, mal jenes Feld durch: Fehlt etwas, das auf jedem Schein steht, noch einmal etwas anders gedreht und größer lesen
+      for (const [dreh, groesse, felder] of [[-0.3, 1.1], [0.15, 1.35, ['kennzeichen', 'fin']]]) {
+        if (!fehltWas(e.r, felder)) continue
+        const mehr = await lesen(w, gedreht(img, grad + dreh, flaeche || undefined, BREITE * groesse))
+        if (mehr.r.gefunden) e = { ...e, r: luecken(e.r, mehr.r) }
+      }
       const { c, r } = e
       if (r.finZeile) {
         // Prüfziffer (einzelnes Zeichen) übersehen: nur diese Zeile nochmal lesen

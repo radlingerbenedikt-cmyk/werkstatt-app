@@ -594,8 +594,8 @@ function BuchungEinrichten() {
     const vorlauf = ganzeZahl(f.termin_vorlauf_std, 'Vorlauf in Stunden', 0, 2160), tage = ganzeZahl(f.termin_tage, 'Tage im Voraus', 1, 730)
     if (vorlauf === null || tage === null) throw new Error('Bitte Vorlauf und Tage im Voraus eintragen')
     if (!(await firmaAendern('firma', { ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: vorlauf, termin_tage: tage, termin_hinweis: f.termin_hinweis || null }))) return false
+    await reload()   // erst die neuen Werte, dann „gespeichert“
     merk.gespeichert(f)
-    reload()
   }, 'Gespeichert')
   const zeit = (tag, i, v) => setF((x) => { const z = { ...x.termin_zeiten }; z[tag] = [...(z[tag] || ['07:30', '17:00'])]; z[tag][i] = v; return { ...x, termin_zeiten: z } })
   const offen = (tag, an) => setF((x) => { const z = { ...x.termin_zeiten }; if (an) z[tag] = ['07:30', tag === '6' ? '12:00' : '17:00']; else delete z[tag]; return { ...x, termin_zeiten: z } })

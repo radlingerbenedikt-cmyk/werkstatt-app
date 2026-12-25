@@ -62,8 +62,8 @@ export default function Einstellungen() {
     const stand = { geaendert_am: new Date().toISOString() }
     if (firma) { if (!(await aendern('firma', daten, stand))) return false }
     else await q(supabase.from('firma').insert({ ...daten, ...stand, id: 1 }))
+    await reloadFirma()   // erst die neuen Werte, dann „gespeichert“: Sonst zeigt schnelles Zurückkommen die alten
     merk.gespeichert(f)
-    await reloadFirma()
   }, 'Firmendaten gespeichert')
 
   const darstellung = (

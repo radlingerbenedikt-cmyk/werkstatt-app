@@ -5,7 +5,8 @@ import { qrDataUrl } from '../lib/girocode'
 import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { supabase, q } from '../supabase'
+import { supabase, q, rpc } from '../supabase'
+import { BREMSE, bremseTermin } from '../lib/bremse'
 import { Field, AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
 import { NachrichtModal } from '../Annahme'
@@ -138,7 +139,13 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   const aendern = useAendern(fahrzeug)
   const [f, set] = useForm(fahrzeug || { kunde_id: kundeId, aktiv: true })
   const [run, busy] = useAction()
+  const toast = useToast()
+  const wartung = useLoad(() => fahrzeug ? q(supabase.from('wartungsintervall').select('arbeit, faellig_am, erstellt_am').eq('fahrzeug_id', fahrzeug.id)).catch(() => []) : Promise.resolve([]), [fahrzeug?.id])
+  const [bremse, setBremse] = useState(null)      // null: nicht angefasst
+  const bremseAlt = bremseTermin(wartung.data || []) || ''
   const speichern = () => run(async () => {
+    const bremseNeu = bremse == null || bremse === bremseAlt ? null : datumPflicht(bremse, 'Bremsflüssigkeit fällig')
+    if (bremse === '' && bremseAlt) throw new Error('Der Termin für die Bremsflüssigkeit lässt sich ändern, aber nicht leeren.')
     const d = clean(pick(f, FAHRZEUG_FELDER), ['km_stand'])
     if (d.kennzeichen) d.kennzeichen = d.kennzeichen.toUpperCase()
     if (d.fin) d.fin = finKern(d.fin)
@@ -150,6 +157,8 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
       ? await aendern('fahrzeug', d)
       : await q(supabase.from('fahrzeug').insert(d).select().single())
     if (!r) return false
+    // Das Auto ist schon gespeichert: Geht nur der Termin schief, darf ein zweiter Klick es nicht doppelt anlegen
+    if (bremseNeu) await rpc('wartung_erfassen', { p_fahrzeug: r.id, p_arbeit: BREMSE, p_quelle: 'Am Fahrzeug eingetragen', p_faellig_am: bremseNeu, p_faellig_km: null }).catch((e) => toast.err(`Der Termin für die Bremsflüssigkeit wurde nicht gespeichert: ${e.message}`))
     onSaved?.(r)
     onClose()
   }, 'Fahrzeug gespeichert')
@@ -167,6 +176,7 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
         <In f={f} set={set} k="kraftstoff" label="Kraftstoff" />
         <Field label="Erstzulassung"><DatumEin value={f.erstzulassung} onChange={set('erstzulassung')} /></Field>
         <Field label="Nächste HU"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field>
+        <Field label="Bremsflüssigkeit fällig"><DatumEin monat value={bremse ?? bremseAlt} onChange={(e) => setBremse(e.target.value)} /></Field>
         <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" />
         <Field label="km-Stand vom" hint="Bei neuem km-Stand von selbst heute"><DatumEin value={f.km_datum} onChange={set('km_datum')} /></Field>
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />

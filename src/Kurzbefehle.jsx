@@ -5,7 +5,7 @@ import { aufOptik, optik } from './lib/optik'
 import { navAktiv } from './lib/design'
 import { useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
-import { KURZBEFEHLE, ziffernWaechter } from './lib/kurzbefehle'
+import { IM_AUFTRAG, KURZBEFEHLE, TASTEN, ziffernWaechter } from './lib/kurzbefehle'
 
 const FELD = 'input, textarea, select, [contenteditable="true"]'
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -26,12 +26,16 @@ export default function Kurzbefehle({ suchen }) {
   const liste = KURZBEFEHLE.filter((b) => b.suche || darf(seitenRecht(b.ziel)))
   const leiste = useRef(), jetzt = useRef(); jetzt.current = (k) => {
     setGedrueckt(null)
+    if (!/\d/.test(k)) {
+      const ziel = !belegt() && [...document.querySelectorAll(`[data-taste="${k}"]`)].find((x) => x.getClientRects().length && !x.disabled)
+      return ziel?.matches(FELD) ? (ziel.scrollIntoView({ block: 'center' }), ziel.focus()) : ziel?.click()
+    }
     const b = liste.find((x) => x.taste === k)
     if (b && !belegt()) b.suche ? suchen() : nav(b.ziel)
   }
   useEffect(() => {
     if (!an) return
-    const w = ziffernWaechter((k) => jetzt.current(k))
+    const w = ziffernWaechter((k) => jetzt.current(k), { tasten: TASTEN })
     const taste = (e) => {
       const frei = !e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.(FELD) && !belegt()
         && leiste.current?.getClientRects().length > 0   // Leiste ausgeblendet (Handy, Check-in, Auto in der Halle): keine Ziffer führt heraus
@@ -45,6 +49,7 @@ export default function Kurzbefehle({ suchen }) {
     return () => { weg(); window.removeEventListener('keydown', taste); window.removeEventListener('pointerdown', weg) }
   }, [an])
   if (!an) return null
+  const imAuftrag = /^\/auftraege\/./.test(loc.pathname)
   const aktiv = (b) => !b.suche && !b.ziel.includes('?') && navAktiv(loc.pathname, b.ziel)
   return (<>
     <nav ref={leiste} className="tasten" aria-label="Kurzbefehle">
@@ -59,9 +64,10 @@ export default function Kurzbefehle({ suchen }) {
     {hilfe && <Modal title="Kurzbefehle" onClose={() => setHilfe(false)}>
       <dl className="tasten-liste">
         {liste.map((b) => <div key={b.taste}><dt><kbd>{b.taste}</kbd></dt><dd>{b.name}</dd></div>)}
+        {imAuftrag && IM_AUFTRAG.map(([k, name]) => <div key={k}><dt><kbd>{k.toUpperCase()}</kbd></dt><dd>{name}</dd></div>)}
         {WEITERE.map(([k, text]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{text}</dd></div>)}
       </dl>
-      <p className="muted">Die Ziffern wirken nur, wenn du gerade nicht in ein Feld schreibst. Mit Esc kommst du aus dem Feld heraus. Sie öffnen nur Seiten und ändern nichts. Abschalten kannst du sie unter „Optik“.</p>
+      <p className="muted">Die Tasten wirken nur, wenn du gerade nicht in ein Feld schreibst. Mit Esc kommst du aus dem Feld heraus. Sie öffnen nur Seiten und ändern nichts. Abschalten kannst du sie unter „Optik“.</p>
     </Modal>}
   </>)
 }

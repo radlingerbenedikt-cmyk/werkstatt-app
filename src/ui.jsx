@@ -445,7 +445,7 @@ export function Modal({ title, onClose, children, footer, wide, eingaben }) {
 }
 
 /* ---------- Suchfeld mit Vorschlägen ---------- */
-export function SearchSelect({ label, placeholder = 'Suchen …', search, render, onSelect, value, autoFocus }) {
+export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', search, render, onSelect, value, autoFocus }) {
   const [term, setTerm] = useState('')
   const [list, setList] = useState([])
   const [offen, setOffen] = useState(false)
@@ -488,7 +488,7 @@ export function SearchSelect({ label, placeholder = 'Suchen …', search, render
           ref={inputRef}
           aria-label={label}
           value={offen ? term : value ? render(value) : term}
-          placeholder={placeholder}
+          data-taste={kuerzel} placeholder={placeholder}
           autoFocus={autoFocus}
           onFocus={() => { clearTimeout(zu.current); setOffen(true); setTerm('') }}
           onBlur={() => { zu.current = setTimeout(() => setOffen(false), 150) }}

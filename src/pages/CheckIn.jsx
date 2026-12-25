@@ -8,6 +8,7 @@ import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
 import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
 import { pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
 import { scheinDaten } from '../lib/scheinfelder'
+import Gewaehlt from '../Gewaehlt'
 import { ScheinMaske } from '../ScheinMaske'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
@@ -155,17 +156,18 @@ export default function CheckIn() {
       setSigName([f.kunde?.vorname, f.kunde?.nachname].filter(Boolean).join(' ') || f.kunde?.anzeigename || '')
       return
     }
-    const [reifen, rechnungen, offen, reifenAlt, auftraege, checks] = await Promise.all([
+    const [reifen, rechnungen, offen, reifenAlt, auftraege, checks, wartung] = await Promise.all([
       q(supabase.from('reifeneinlagerung').select('einlagerungsnr, lagerplatz, saison, dimension').eq('kunde_id', f.kunde_id).eq('status', 'eingelagert')),
       q(supabase.from('rechnung').select('id').eq('kunde_id', f.kunde_id).eq('status', 'festgeschrieben')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, unterschrieben_am, kundenwunsch').eq('fahrzeug_id', f.id).in('status', ['angenommen', 'in_arbeit', 'fertig'])),
       q(supabase.from('v_reifen_angebot').select('einlagerungsnr, grund, kunde_id, fahrzeug_id').eq('kunde_id', f.kunde_id)).then(nurAktive).catch(() => []),
       q(supabase.from('auftrag').select('annahme_am, status, auftragsposition(bezeichnung)').eq('fahrzeug_id', f.id).order('annahme_am', { ascending: false }).limit(50)).catch(() => null),
       q(supabase.from('fahrzeugcheck').select('erstellt_am, angebote').eq('fahrzeug_id', f.id).order('erstellt_am', { ascending: false }).limit(1)).catch(() => []),
+      q(supabase.from('wartungsintervall').select('arbeit, faellig_am, erstellt_am').eq('fahrzeug_id', f.id)).catch(() => []),
     ])
     const op = rechnungen.length ? await q(supabase.from('v_offene_posten').select('rechnungsnr, offen, tage_ueberfaellig').in('id', rechnungen.map((r) => r.id))) : []
     if (nr !== wahl.current) return
-    setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt, anlaesse: auftraege ? anlaesse({ fz: f, reifen, auftraege, letzte: checks[0] }) : [] } })
+    setFz({ ...f, hinweise: { reifen, op, offen, reifenAlt, anlaesse: auftraege ? anlaesse({ fz: f, reifen, auftraege, letzte: checks[0], wartung }) : [] } })
     setPunkte({}); setBilder({}); setExtras([]); setAntworten({})
     setNeu(null)
     setSigName([f.kunde.vorname, f.kunde.nachname].filter(Boolean).join(' ') || f.kunde.anzeigename)
@@ -345,6 +347,7 @@ export default function CheckIn() {
         <b>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</b>
         <span className="muted">{weg.indexOf(schritt) + 1}/{weg.length}</span>
       </div>
+      {schritt > 0 && <Gewaehlt kunde={neu || fz?.kunde} fahrzeug={neu || fz} />}
       <div className="schritte">{weg.map((i) => <span key={i} className={i === schritt ? 'an' : i < schritt ? 'fertig' : ''}>{SCHRITTE[i]}</span>)}</div>
 
       {scan && <Scanner titel="QR-Aufkleber scannen" hinweis="Aufkleber im Auto in den Rahmen halten" onCode={gescannt} onClose={() => setScan(false)} />}
@@ -416,6 +419,7 @@ export default function CheckIn() {
               </div>
               <div className="hinweise">
                 {huBald && <div className="hw rot">HU {huVorbei(fz.naechste_hu) ? 'abgelaufen' : 'fällig'} {monatText(fz.naechste_hu)} – gleich anbieten</div>}
+                {H.anlaesse?.filter((x) => x.key === 'bremsfluessigkeit' && /fällig/.test(x.grund)).map((x) => <div key={x.key} className="hw rot">{x.grund} – gleich anbieten</div>)}
                 {H.reifen.map((r) => <div key={r.einlagerungsnr} className="hw blau">{r.saison === 'winter' ? 'Winter' : r.saison === 'sommer' ? 'Sommer' : ''}reifen eingelagert · Platz {r.lagerplatz}{r.dimension ? ` · ${r.dimension}` : ''}</div>)}
                 {H.reifenAlt.map((r) => <div key={r.einlagerungsnr} className="hw rot"><Icon name="reifen" /> Eingelagerte Reifen: {r.grund} – neue Reifen anbieten</div>)}
                 {H.op.length > 0 && <div className="hw gelb">Offene Rechnung: {eur(H.op.reduce((s, o) => s + Number(o.offen), 0))} ({H.op.map((o) => o.rechnungsnr).join(', ')})</div>}

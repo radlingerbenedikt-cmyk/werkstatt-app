@@ -13,6 +13,8 @@ import { zahlungsdaten, offeneSumme } from '../lib/portalzahlung'
 import { portalFotos, fotoArt } from "../lib/portalfotos"
 import { freigabeStatus } from '../lib/portalfreigaben'
 import { reifenProfil } from "../lib/portalreifen"
+import { geraeteHinweis } from '../Meldungen'
+import { hinweisStand, neueVonWerkstatt } from '../lib/portalhinweis'
 import PortalTermine from "./PortalTermine"
 import { portalHistorie } from '../lib/portalhistorie'
 import { portalGarage } from '../lib/portalgarage'
@@ -231,8 +233,27 @@ function PortalChat({ token, firma }) {
   const [run, busy] = useAction()
   const [liste, setListe] = useState([])
   const [text, setText] = useState('')
-  const box = useRef()
-  const laden = () => rpc('portal_nachrichten', { p_token: token }).then((l) => setListe(l || [])).catch(() => {})
+  const box = useRef(), ort = useRef()
+  const bekannt = useRef(null)
+  const [ungesehen, setUngesehen] = useState(0)
+  const [darf, setDarf] = useState(hinweisStand)
+  const wer = firma || 'Ihre Werkstatt'
+  const laden = () => rpc('portal_nachrichten', { p_token: token }).then((l) => {
+    const neu = neueVonWerkstatt(l || [], bekannt.current)
+    bekannt.current = new Set((l || []).map((n) => n.id))
+    setListe(l || [])
+    if (!neu.length) return
+    setUngesehen((n) => n + neu.length)
+    // Ohne den Text: Der Hinweis steht auch auf einem gesperrten Bildschirm
+    if (document.hidden) geraeteHinweis(`Neue Nachricht von ${wer}`, 'Zum Lesen antippen', `#/portal/${token}`)
+  }).catch(() => {})
+  const gelesen = () => setUngesehen(0)
+  useEffect(() => {
+    if (!ungesehen) return
+    const alt = document.title
+    document.title = `(${ungesehen}) Neue Nachricht`
+    return () => { document.title = alt }
+  }, [ungesehen])
   useEffect(() => { laden(); const t = setInterval(laden, 15000); return () => clearInterval(t) }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [liste.length])
   const senden = () => run(async () => {
@@ -242,7 +263,8 @@ function PortalChat({ token, firma }) {
     await laden()
   })
   return (
-    <section className="portal-karte">
+    <section className="portal-karte" ref={ort} onPointerDown={gelesen} onFocus={gelesen}>
+      {ungesehen > 0 && <button type="button" className="btn primary portal-neu" onClick={() => { ort.current?.scrollIntoView({ block: 'center' }); gelesen() }}>{ungesehen === 1 ? 'Neue Nachricht' : `${ungesehen} neue Nachrichten`} von {wer}</button>}
       <h2><Icon name="chat" /> Nachricht an {firma || 'die Werkstatt'}</h2>
       {liste.length > 0 && (
         <div className="chat-verlauf" ref={box} style={{ maxHeight: 300 }}>
@@ -255,6 +277,8 @@ function PortalChat({ token, firma }) {
           ))}
         </div>
       )}
+      {darf === 'fragen' && <p className="muted" style={{ margin: 0 }}><button type="button" className="link" onClick={async () => { await Notification.requestPermission(); setDarf(hinweisStand()) }}>Bei neuer Nachricht Bescheid geben</button>, solange diese Seite offen ist.</p>}
+      {darf === 'geht' && <p className="muted" style={{ margin: 0 }}>Bei neuer Nachricht erscheint ein Hinweis, solange diese Seite offen ist.</p>}
       <form className="chat-eingabe" onSubmit={(e) => { e.preventDefault(); senden() }}>
         <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ihre Frage oder Nachricht …" aria-label="Ihre Nachricht" />
         <div className="chat-knoepfe"><button type="submit" className="btn primary" disabled={busy || !text.trim()}>Senden</button></div>
