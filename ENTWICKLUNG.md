@@ -266,6 +266,32 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 557 – Vorgänge: Angebote, Aufträge und Rechnungen unter einem Dach
+
+- Menüpunkt „Vorgänge“ (`pages/Vorgaenge.jsx`, Regeln in `lib/vorgaenge.js`) ersetzt „Aufträge“ und „Rechnungen“ im Menü. Die bisherigen Seiten sind
+  unverändert da und tragen dieselbe Reiterleiste (`VorgangsReiter.jsx`): Alle, Angebote, Aufträge, Rechnungen. Je Vorgang eine Zeile mit den Belegen
+  nebeneinander. Ohne Recht auf Rechnungen fehlen Reiter, Spalte und Knopf, die Daten werden dann auch nicht geladen.
+- Positionen (`lib/positionsart.js`): Farbe und Schild je Art (Teil, Arbeit, Paket, Sonstiges), Summe je Art, Plausibilität gleich an der Zeile.
+  Die Farben sind eigene Werte (`--art-…`), weil im Aussehen „Altes Programm“ sonst alles grün wäre. „Paket“ heißt: Einheit „pausch.“ oder eine
+  „inkl.“-Zeile. Pakete ohne Festpreis zerfallen wie bisher in Teile und Arbeit.
+- Ziehen: Mit der Maus an jeder freien Stelle der Zeile, mit dem Finger am Griff. Ein Festpreis-Paket nimmt seine „inkl.“-Zeilen mit.
+- Plausi-Wächter: „inkl.“-Teile eines Festpreises melden nicht mehr „kostet 0 €“.
+
+## Stand 557 – Dritter Bildschirm für Eingaben
+
+- „3. Bildschirm: Eingabe“ in der Seitenleiste (`Fenster.jsx`, `lib/fenster.js`): eigenes Fenster neben dem zweiten, beginnt beim Check-in.
+  Aufträge und Kunden öffnen dort selbst, nicht im Hauptfenster. Gespeichertes erscheint in den anderen Fenstern von allein,
+  offene Eingaben werden nie überschrieben. Ein zweiter Klick holt das vorhandene Fenster nach vorn, statt ein weiteres zu öffnen.
+
+## Stand 557 – Werkstatt frei einrichten
+
+- **Einstellungen → Werkstatt einrichten** (`WerkstattEinrichten.jsx`, `lib/werkstatt.js`, Migration 108): Bühnen und Arbeitsplätze mit einem Tipp anlegen,
+  frei benennen, ordnen, mit Bezeichnung und Hinweis versehen, ausblenden. Gelöscht wird kein Platz, alte Aufträge verweisen darauf.
+  Dieselbe Liste steht weiter unter Terminplan → Buchung einrichten. Die Art (`hebebuehne.art`) bleibt für die Online-Buchung.
+- **Mitarbeiter** (`werkstatt_mitarbeiter`): Name, frei wählbare Aufgabe, fester Platz, wahlweise mit Konto verknüpft. Das ist nur eine Namensliste,
+  Rechte hängen allein am Konto. Namen stehen am Auftrag zur Auswahl und am Platz in der Halle. Löschen geht, weil es Personendaten sind.
+- Vor dem Einspielen von 108 bleiben Name und Art der Plätze änderbar, die Mitarbeiterliste zeigt einen Hinweis.
+
 ## Stand 556 – Stempeluhr zeigt sich nicht mehr mehrfach
 
 - Auf der Auto-Seite der Halle und im Auftrag hatten „Freigaben“ und „Arbeitszeit“ denselben React-`key` (0). Bei jedem Takt der laufenden Uhr kam eine

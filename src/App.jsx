@@ -47,6 +47,7 @@ const Artikel = lazy(() => import('./pages/Artikel'))
 const Fahrzeughistorie = lazy(() => import('./pages/Fahrzeughistorie'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
+const Vorgaenge = lazy(() => import('./pages/Vorgaenge'))
 const Tickets = lazy(() => import('./pages/Tickets'))
 const Scannen = lazy(() => import('./pages/Scannen'))
 const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
@@ -219,7 +220,7 @@ function Angemeldet({ session, demo }) {
 
 /** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
 const NAV = [
-  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/scannen', 'barcode', 'Scannen'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/auftraege', 'auftrag', 'Aufträge'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/rechnungen', 'rechnung', 'Rechnungen'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
+  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/scannen', 'barcode', 'Scannen'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/vorgaenge', 'rechnung', 'Vorgänge', 'Angebote Aufträge Rechnungen'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
   { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Speisekarte & Pakete']] },
@@ -368,7 +369,7 @@ function Shell({ session, demo }) {
             <Fragment key={g.gruppe || 'start'}>
               {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
               {g.links.map(([to, icon, text]) => (
-                <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} /></NavLink>
+                <NavLink key={to} to={to} end={to === '/'} className={navAktiv(loc.pathname, to) ? 'active' : ''}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} /></NavLink>
               ))}
             </Fragment>
           ))}
@@ -406,6 +407,7 @@ function Shell({ session, demo }) {
               <Route path="/datenschutz" element={<Datenschutz />} />
               <Route path="/dokumente" element={<Dokumente />} />
               <Route path="/teile-zuordnen" element={<TeileZuordnen />} />
+              <Route path="/vorgaenge" element={<Vorgaenge />} />
               <Route path="/auftraege" element={<Auftraege />} />
               <Route path="/auftraege/:id" element={<AuftragDetail key={loc.pathname} />} />
               <Route path="/rechnungen" element={<Rechnungen />} />

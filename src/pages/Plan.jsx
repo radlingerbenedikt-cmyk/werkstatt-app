@@ -1,7 +1,7 @@
 import { useLive } from '../Fenster'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useRechte } from '../Rechte'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -23,6 +23,8 @@ import AktionKalkulation from './AktionKalkulation'
 import { waNr } from '../lib/kontakt'
 import { freieTermine } from '../lib/terminoptimierung'
 import { SammelVersand } from './Kundenbindung'
+
+const Plaetze = lazy(() => import('../WerkstattEinrichten').then((m) => ({ default: m.Plaetze })))
 
 export const terminLink = () => `${window.location.origin}${window.location.pathname}#/termin`
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
@@ -670,13 +672,7 @@ function BuchungEinrichten() {
           ]} />
         </Card>
         <div className="grid2">
-          <Card title="Arbeitsplätze" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('hebebuehne', { name: `Platz ${daten.data.buehnen.length + 1}`, art: 'platz', sort: daten.data.buehnen.length + 1, aktiv: true }, ['name', 'art', 'sort', 'aktiv'])}>+ Platz</Btn>}>
-            <Table rows={daten.data.buehnen} cols={[
-              { key: 'name', label: 'Name', render: (b) => <Selbst key={b.id} wert={b.name} speichern={(t) => (t.trim() ? zeileSpeichern('hebebuehne', { ...b, name: t }, ['name']) : false)} aria-label="Name" /> },
-              { key: 'art', label: 'Art', render: (b) => <select value={b.art} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, art: e.target.value }, ['art'])}><option value="buehne">Hebebühne</option><option value="reifenplatz">Reifenplatz</option><option value="platz">Sonstiger Platz</option></select> },
-              { key: 'aktiv', label: 'Aktiv', render: (b) => <label className="kaestchen"><input type="checkbox" checked={b.aktiv} onChange={(e) => zeileSpeichern('hebebuehne', { ...b, aktiv: e.target.checked }, ['aktiv'])} aria-label="aktiv" /></label> },
-            ]} />
-          </Card>
+          <Suspense fallback={<div className="laden">Lädt …</div>}><Plaetze onChange={daten.reload} /></Suspense>
           <Card title="Betriebsruhe" actions={<Btn disabled={busy} className="small" onClick={ruheNeu}>+ Zeitraum</Btn>}>
             <Table rows={daten.data.ruhe} empty="Nichts eingetragen" cols={[
               { key: 'von', label: 'Von', render: (r) => datum(r.von) }, { key: 'bis', label: 'Bis', render: (r) => datum(r.bis) }, { key: 'grund', label: 'Grund' },

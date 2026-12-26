@@ -45,7 +45,7 @@ export function ToastProvider({ children }) {
   const [items, setItems] = useState([])
   const add = useCallback((text, typ, zurueck) => {
     const id = Math.random()
-    setItems((x) => [...(zurueck ? x.filter((i) => !i.zurueck) : x), { id, text, typ, zurueck }])   // Rückgängig gibt es nur für das Letzte
+    setItems((x) => [...x.filter((i) => (zurueck ? !i.zurueck : i.zurueck || i.text !== text)), { id, text, typ, zurueck }])   // Rückgängig nur für das Letzte; gleiche Meldung nur einmal, sonst stapelt sich „Gespeichert“ übers Handy
     setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), typ === 'err' || zurueck ? 8000 : 3000)
   }, [])
   // Rückgängig gehört zur Seite, auf der es passiert ist

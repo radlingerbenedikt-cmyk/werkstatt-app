@@ -21,6 +21,7 @@ import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, 
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
+import VorgangsReiter from '../VorgangsReiter'
 import ChatThread from '../ChatThread'
 import { ProtokollKnopf } from '../Annahmeprotokoll'
 import { useFirma } from '../App'
@@ -71,6 +72,7 @@ export default function Auftraege() {
 
   return (
     <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
+      <VorgangsReiter />
       <div className="toolbar">
         <select aria-label="Aufträge filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 160 }}>
           <option value="offen">Offene</option>
@@ -100,16 +102,16 @@ export default function Auftraege() {
         <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" />
       </Card>}
       {params.get('neu') && (
-        <NeuerAuftrag kundeId={params.get('kunde')} fahrzeugId={params.get('fahrzeug')}
+        <NeuerAuftrag kundeId={params.get('kunde')} fahrzeugId={params.get('fahrzeug')} angebot={!!params.get('angebot')}
           onClose={() => setParams({})} onSaved={(a) => nav(`/auftraege/${a.id}`)} />
       )}
     </Page>
   )
 }
 
-export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe }) {
+export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, vorgabe }) {
   const [kunde, setKunde] = useState(null)
-  const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60 })
+  const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60, angebot: !!angebot })
   const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
   const [run, busy] = useAction()
   const fahrzeuge = useLoad(async () => {
@@ -132,8 +134,8 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, onClose, onSaved, vorgabe })
   })
 
   return (
-    <Modal title="Neuer Auftrag" onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Auftrag anlegen</Btn></>}>
+    <Modal title={angebot ? 'Neues Angebot' : 'Neuer Auftrag'} onClose={onClose} wide
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>{angebot ? 'Angebot anlegen' : 'Auftrag anlegen'}</Btn></>}>
       <Gewaehlt kunde={kunde} fahrzeug={fz} />
       <div className="form">
         <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} autoFocus={!kundeId}
@@ -183,18 +185,19 @@ export function AuftragDetail() {
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
-      q(supabase.from('auftragsposition').select('*, artikel(artikelnr, herstellernr), bestellposition(artikelnr)').eq('auftrag_id', id).order('pos')),
+      q(supabase.from('auftragsposition').select('*, artikel(artikelnr, herstellernr, kategorie), bestellposition(artikelnr)').eq('auftrag_id', id).order('pos')),
       q(supabase.from('rechnung').select('id, rechnungsnr, typ, status, summe_brutto, rechnungsdatum, storno_von_id').eq('auftrag_id', id).order('erstellt_am')),
     ])
+    const zeit = (await q(supabase.from('v_auftrag_zeit').select('minuten').eq('auftrag_id', id)).catch(() => []))[0]?.minuten || 0   // nur für die Hinweise
     // Offener Betrag nur für die Anzeige. Bei einer Störung bleibt er unbekannt und gilt nicht als bezahlt
     const gilt = gueltigeRechnung(rechnungen)
     const offen = gilt?.status === 'festgeschrieben'
       ? await q(supabase.from('v_offene_posten').select('offen').eq('id', gilt.id)).then((l) => Number(l[0]?.offen || 0), () => null) : null
-    return { a, pos, rechnungen, offen }
+    return { a, pos, rechnungen, offen, zeit }
   }, [id])
 
   if (!state.data) return <Page title="Auftrag"><Loading state={state} /></Page>
-  const { a, pos, rechnungen, offen } = state.data
+  const { a, pos, rechnungen, offen, zeit } = state.data
   const gesperrt = ['abgerechnet', 'storniert'].includes(a.status)
   const st = AUFTRAG_STATUS[a.status]
 
@@ -334,7 +337,7 @@ export function AuftragDetail() {
         <LeihwagenKarte key={`leih-${id}`} auftrag={a} />
       </div>
       {a.fahrzeug && <div className="ab-arbeit nachher"><DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /></div>}
-      <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} /></div>
+      <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} pruefen={{ zeitMinuten: Number(zeit) }} onChange={state.reload} /></div>
       {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} positionen={pos} /></div>}
       <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
       <div className="grid2 ab-arbeit">

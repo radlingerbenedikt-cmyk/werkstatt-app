@@ -39,7 +39,7 @@ test('Kurzbefehle: Ziffern, Klick, Felder, Fenster, Scanner, Abschalten', async 
   // Check-in: unten sitzen die großen Knöpfe, keine Ziffer führt mitten in der Annahme heraus
   await druecke('6'); await expect(page).toHaveURL(/#\/checkin/); await expect(leiste).toBeHidden()
   await druecke('Escape'); await druecke('1'); await page.waitForTimeout(500); await expect(page).toHaveURL(/#\/checkin/)
-  await page.locator('.side').getByRole('link', { name: 'Aufträge' }).click(); await expect(leiste).toBeVisible()
+  await page.locator('.side').getByRole('link', { name: 'Vorgänge' }).click(); await expect(leiste).toBeVisible()
 
   // Abschalten gilt für Leiste und Tasten und bleibt gespeichert
   await druecke('9'); await expect(page).toHaveURL(/einstellungen/)

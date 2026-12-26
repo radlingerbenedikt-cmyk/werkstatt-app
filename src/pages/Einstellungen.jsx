@@ -1,6 +1,7 @@
 import { bicGueltig, bicText } from '../lib/eingabe'
 import IbanEin from '../IbanEin'
 import { ibanGueltig } from '../lib/portalzahlung'
+import { Mitarbeiter, Plaetze } from '../WerkstattEinrichten'
 import SkinWahl from '../SkinWahl'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { useRechte } from '../Rechte'
@@ -120,6 +121,10 @@ export default function Einstellungen() {
         </div>
       </Card>
       </Bereich>
+      {firma && <Bereich id="werkstatt" titel="Werkstatt einrichten" text="Bühnen, Arbeitsplätze, Mitarbeiter">
+      <Plaetze />
+      <Mitarbeiter />
+      </Bereich>}
       <Bereich id="planung" titel="Arbeitszeit und Planung" text="Stunden pro Tag, Fixkosten">
       <Card title="Arbeitszeit pro Woche" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <p className="muted">Netto-Anwesenheitszeit ohne Pausen. 0 = frei, leer = nicht festgelegt. Feiertage und Betriebsruhe werden automatisch berücksichtigt.</p>

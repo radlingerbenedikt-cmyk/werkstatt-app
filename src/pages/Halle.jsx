@@ -3,7 +3,7 @@ import TeilNr from '../TeilNr'
 import HofPlan from '../HofPlan'
 import { summen } from '../lib/steuer'
 import { kontaktEntwurf } from '../lib/kundenkommunikation'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useRechte } from '../Rechte'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
@@ -24,7 +24,6 @@ import '../lib/offline-jobs'
 import { demoMode } from '../supabase'
 import { Meldungsliste } from '../Meldungen'
 import ChatThread from '../ChatThread'
-import DiktatPositionen from '../DiktatPositionen'
 import Scanner, { artikelZuCode } from '../Scanner'
 import ZeitUhr from '../ZeitUhr'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
@@ -37,6 +36,7 @@ import { portalAktiv } from '../lib/kundenlink'
 import { portalLinkFuer } from '../lib/portallink'
 import { ProtokollKnopf } from '../Annahmeprotokoll'
 
+const DiktatPositionen = lazy(() => import('../DiktatPositionen'))
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 const zeit = (d) => (d ? zeitText(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const heute = (d) => d && isoDatum(new Date(d)) === isoDatum()
@@ -81,7 +81,7 @@ export default function Halle() {
       q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, abholung, kundenwunsch, schluessel_fach, unterschrieben_am, da_seit, benachrichtigt_am, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)')
         .in('status', OFFEN).not('fahrzeug_id', 'is', null).order('termin', { ascending: true, nullsFirst: false }).limit(1000)),
       q(supabase.from('freigabe').select('auftrag_id, status, entschieden_am').in('status', ['offen', 'freigegeben', 'abgelehnt']).gte('erstellt_am', new Date(Date.now() - 14 * 86400000).toISOString())),
-      q(supabase.from('hebebuehne').select('id, name, art, aktiv').eq('aktiv', true).order('sort')),
+      q(supabase.from('hebebuehne').select('*').eq('aktiv', true).order('sort')),
     ])
     return { auftraege, freigaben, plaetze }
   }), [sim])
@@ -319,7 +319,7 @@ export function HalleAuftrag() {
             <Btn className="gross" onClick={() => setPaket(true)}>+ Paket</Btn>
           </div>
         </div>}
-        {diktat && <DiktatPositionen auftragId={id} kundeId={a.kunde_id} onClose={() => setDiktat(false)} onDone={state.reload} />}
+        {diktat && <Suspense fallback={null}><DiktatPositionen auftragId={id} kundeId={a.kunde_id} onClose={() => setDiktat(false)} onDone={state.reload} /></Suspense>}
         {scanTeil && <Scanner titel="Teil oder Arbeit scannen" hinweis="Packung oder Speisekarte in den Rahmen halten, kommt direkt in den Auftrag." bleibOffen onClose={() => setScanTeil(false)}
           onCode={(c) => run(async () => {
             if (codeLesen(c)?.art === 'karte') { buchen(c, a); return false }

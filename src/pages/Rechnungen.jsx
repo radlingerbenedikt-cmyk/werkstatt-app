@@ -3,7 +3,7 @@ import { kmLesen, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { rechnungsAngabenFehlen } from '../lib/freigabe'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
@@ -23,21 +23,12 @@ import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
 import { passt } from '../lib/suchtext'
 import { monatsende } from '../lib/monat'
-
-function zahlstatus(r, storniert) {
-  if (r.status === 'entwurf') return { label: 'Entwurf', color: 'gelb', key: 'entwurf' }
-  if (r.typ === 'storno') return { label: 'Storno', color: 'rot', key: 'storno' }
-  if (storniert) return { label: 'Storniert', color: 'grau', key: 'storniert' }
-  const bezahlt = (r.zahlung || []).reduce((s, z) => s + Number(z.betrag), 0)
-  const offen = Math.round((Number(r.summe_brutto) - bezahlt) * 100) / 100
-  if (offen <= 0) return { label: 'Bezahlt', color: 'gruen', key: 'bezahlt', offen: 0 }
-  if (r.zahlungsziel && r.zahlungsziel < isoDatum()) return { label: 'Überfällig', color: 'rot', key: 'ueberfaellig', offen }
-  return { label: bezahlt > 0 ? 'Teilbezahlt' : 'Offen', color: 'blau', key: 'offen', offen }
-}
+import { zahlstatus } from '../lib/vorgaenge'
+import VorgangsReiter from '../VorgangsReiter'
 
 export default function Rechnungen() {
   const nav = useNavigate()
-  const [neu, setNeu] = useState(false)
+  const [params, setParams] = useSearchParams(), neu = !!params.get('neu'), setNeu = (an) => setParams(an ? { neu: '1' } : {}, { replace: !an })
   const [filter, setFilter] = useState('alle')
   const [monat, setMonat] = useState('')
   const [term, setTerm] = useState('')
@@ -66,6 +57,7 @@ export default function Rechnungen() {
 
   return (
     <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
+      <VorgangsReiter />
       <div className="toolbar">
         <select aria-label="Rechnungen filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>
           <option value="alle">Alle</option>

@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { supabase, q } from '../supabase'
+import { AeltereLaden, Badge, Btn, Card, FahrzeugZelle, Loading, Page, Table, useLoad } from '../ui'
+import { useLive } from '../Fenster'
+import VorgangsReiter from '../VorgangsReiter'
+import { darf } from '../lib/rechte'
+import { AUFTRAG_STATUS } from '../lib/daten'
+import { datum, eur } from '../lib/format'
+import { positionNetto, round2 } from '../lib/steuer'
+import { passt } from '../lib/suchtext'
+import { ANGEBOT_STATUS, vorgaenge } from '../lib/vorgaenge'
+
+/** Klassische Vorgangsliste: je Zeile Angebot, Auftrag und Rechnung nebeneinander */
+export default function Vorgaenge() {
+  const nav = useNavigate(), [params] = useSearchParams(), angebote = params.get('art') === 'angebote'
+  const [filter, setFilter] = useState('offen'), [term, setTerm] = useState(''), [max, setMax] = useState(300)
+  const mitRechnung = darf('rechnungen')
+  useLive(() => state.reload())
+  const state = useLoad(async () => {
+    const [auftraege, rechnungen] = await Promise.all([
+      q(supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)').order('annahme_am', { ascending: false }).limit(max)),
+      mitRechnung ? q(supabase.from('rechnung').select('id, auftrag_id, rechnungsnr, typ, status, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), zahlung(betrag)').order('erstellt_am', { ascending: false }).limit(max)) : null,
+    ])
+    // Rechnungen zu älteren Aufträgen, die nicht mitgeladen sind, dürfen nicht als „ohne Auftrag“ erscheinen
+    const da = new Set(auftraege.map((a) => a.id))
+    return { liste: vorgaenge(auftraege, rechnungen?.filter((r) => !r.auftrag_id || da.has(r.auftrag_id))), anzahl: Math.max(auftraege.length, rechnungen?.length || 0) }
+  }, [max, mitRechnung])
+
+  const grund = (state.data?.liste || []).filter((v) => !angebote || v.auftrag?.angebot)
+  const offen = (v) => (angebote ? v.auftrag.angebot !== 'zugesagt' && v.auftrag.status === 'angenommen' : v.offen)
+  const rows = grund.filter((v) => filter === 'alle' || offen(v))
+    .filter((v) => passt(term.trim(), [v.auftrag?.auftragsnr, v.rechnung?.rechnungsnr, v.kunde?.anzeigename, v.kunde?.kundennr, v.fahrzeug?.kennzeichen, v.auftrag?.kundenwunsch]))
+  const auf = (e, ziel) => { e.stopPropagation(); nav(ziel) }
+  const beleg = (ziel, nr, st) => <button type="button" className="vorgang-beleg" onClick={(e) => auf(e, ziel)}>{nr && <span className="mono">{nr}</span>}<Badge color={st.color}>{st.label}</Badge></button>
+  const netto = (v) => (v.rechnung ? Number(v.rechnung.summe_netto) : round2((v.auftrag?.auftragsposition || []).reduce((s, p) => s + positionNetto(p), 0)))
+
+  return (
+    <Page title="Vorgänge" actions={<>
+      <Btn variant={angebote ? 'primary' : undefined} onClick={() => nav('/auftraege?neu=1&angebot=1')}>+ Angebot</Btn>
+      <Btn variant={angebote ? undefined : 'primary'} onClick={() => nav('/auftraege?neu=1')}>+ Auftrag</Btn>
+      {mitRechnung && <Btn onClick={() => nav('/rechnungen?neu=1')}>+ Rechnung</Btn>}
+    </>}>
+      <VorgangsReiter />
+      <div className="toolbar">
+        <div className="tabs" role="group" aria-label="Auswahl">{[['offen', 'Offene'], ['alle', 'Alle']].map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} className={filter === k ? 'aktiv' : ''} onClick={() => setFilter(k)}>{l} {state.data && grund.filter((v) => k === 'alle' || offen(v)).length}</button>)}</div>
+        <input aria-label="Vorgänge suchen" placeholder="Nr., Kunde, Kennzeichen, Text …" value={term} onChange={(e) => setTerm(e.target.value)} />
+      </div>
+      <Card>
+        <Loading state={state} />
+        <Table rows={state.data ? rows : null} onRow={(v) => nav(v.ziel)}
+          empty={term.trim() ? 'Kein Vorgang passt zu dieser Suche' : angebote ? 'Gerade ist kein Angebot offen. Neue legst du oben mit „+ Angebot“ an.' : 'Gerade ist nichts offen.'} cols={[
+            { key: 'datum', handy: 'l4', label: 'Datum', render: (v) => datum(v.datum) },
+            { key: 'kunde', handy: 'l2', label: 'Kunde', render: (v) => v.kunde?.anzeigename },
+            { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (v) => <FahrzeugZelle f={v.fahrzeug} /> },
+            { key: 'wunsch', handy: 'l3', label: 'Arbeit', render: (v) => <span className="muted">{v.auftrag ? v.auftrag.kundenwunsch?.slice(0, 40) : 'ohne Auftrag'}</span> },
+            { key: 'angebot', handy: 'r2', label: 'Angebot', render: (v) => v.auftrag?.angebot && beleg(`/auftraege/${v.auftrag.id}`, null, ANGEBOT_STATUS[v.auftrag.angebot] || ANGEBOT_STATUS.offen) },
+            { key: 'auftrag', handy: 'r3', label: 'Auftrag', render: (v) => v.auftrag && beleg(`/auftraege/${v.auftrag.id}`, v.auftrag.auftragsnr, AUFTRAG_STATUS[v.auftrag.status]) },
+            ...(mitRechnung ? [{ key: 'rechnung', handy: 'r4', label: 'Rechnung', render: (v) => v.rechnung && beleg(`/rechnungen/${v.rechnung.id}`, v.rechnung.rechnungsnr, v.zs) }] : []),
+            { key: 'netto', handy: 'r1', label: 'Netto', align: 'r', render: (v) => (v.rechnung || v.auftrag?.auftragsposition?.length ? <span className="betrag">{eur(netto(v))}</span> : <span className="muted" title="Noch keine Positionen">–</span>) },
+          ]} />
+        <AeltereLaden anzahl={state.data?.anzahl} max={max} setMax={setMax} was="Vorgänge" />
+      </Card>
+    </Page>
+  )
+}

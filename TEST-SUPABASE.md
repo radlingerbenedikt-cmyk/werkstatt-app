@@ -77,6 +77,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `105_chat_loeschen.sql` | Löscht beim Einspielen nichts; Chat löschen nur mit Recht und Grund, Einwilligung im Portal nur mit gültigem Link |
 | `106_auftraege_zusammenfuehren.sql` | Nur eine Funktion; Aufträge mit Rechnung, Freigabe, HU, Unfall oder Übergabe werden abgelehnt |
 | `107_inhaber_notzugang.sql` | Niemand wird automatisch Inhaber; „Mein Konto schützen“ antippen, danach fehlt bei anderen Chefs der Knopf „Sperren“ für dieses Konto |
+| `108_werkstatt_einrichten.sql` | Einstellungen → Werkstatt einrichten: Platz und Mitarbeiter anlegen; der Name steht am festen Platz in der Halle und beim Auftrag zur Auswahl. Ohne Recht „Einstellungen“ abgelehnt |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

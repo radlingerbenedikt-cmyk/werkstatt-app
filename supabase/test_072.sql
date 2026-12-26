@@ -10,7 +10,7 @@ delete from sicherheitsereignis; delete from meldung;
 -- Genau diese Tabellen haben in der App einen Löschknopf. Neue Tabellen müssen hier bewusst dazu.
 do $$ declare l text; begin
   select string_agg(relname, ',' order by relname) into l from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and has_table_privilege('authenticated', oid, 'DELETE');
-  if l <> 'auftrag_foto,auftrag_zeit,auftragsposition,bestellposition,betriebsruhe,dokument,inventur_position,paket,paket_position,rechnung,rechnungsposition,wareneingang,wareneingang_position' then raise exception 'TEST: Löschrechte auf %', l; end if;
+  if l <> 'auftrag_foto,auftrag_zeit,auftragsposition,bestellposition,betriebsruhe,dokument,inventur_position,paket,paket_position,rechnung,rechnungsposition,wareneingang,wareneingang_position,werkstatt_mitarbeiter' then raise exception 'TEST: Löschrechte auf %', l; end if;
   if has_table_privilege('authenticated', 'public.zahlung', 'UPDATE') then raise exception 'TEST: Zahlungen änderbar'; end if;
 end $$;
 

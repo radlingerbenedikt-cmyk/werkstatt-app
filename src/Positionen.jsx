@@ -1,7 +1,7 @@
 import TeilNr from './TeilNr'
 import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
 import Icon from './Icon'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Btn, Card, HaltBtn, SearchSelect, Table, useAction } from './ui'
@@ -11,16 +11,17 @@ import { eur, num } from './lib/format'
 import { artikelText, sucheArtikel, vkPreis } from './lib/daten'
 import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen, UST_ARTEN, ustSaetze } from './lib/steuer'
 import { PaketWahl } from './PaketWahl'
-import DiktatPositionen from './DiktatPositionen'
 import ZugSchild from './ZugSchild'
-import { tauschFolge, useZiehen } from './lib/ziehen'
+import { useZiehen } from './lib/ziehen'
+import { ARTEN, artSummen, block, blockTausche, positionsArt, pruefePositionen } from './lib/positionsart'
 import Scanner, { artikelZuCode } from './Scanner'
 
+const DiktatPositionen = lazy(() => import('./DiktatPositionen'))
 /**
  * Positions-Editor für Aufträge und Rechnungsentwürfe.
  * table: 'auftragsposition' | 'rechnungsposition'
  */
-export default function Positionen({ table, fk, parentId, kundeId, rows, locked, onChange, titel = 'Positionen' }) {
+export default function Positionen({ table, fk, parentId, kundeId, rows, locked, onChange, titel = 'Positionen', pruefen }) {
   const { firma } = useFirma()
   const [run, busy] = useAction()
   const [key, setKey] = useState(0) // Suchfeld leeren
@@ -102,9 +103,12 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
 
   // An eine andere Stelle ziehen: lauter Tausche mit dem Nachbarn, jeder für sich vollständig
   const [zug, ziehen] = useZiehen((id, z) => {
-    const folge = tauschFolge(sortiert.map((x) => x.id), id, z.id, z.nach)
-    if (folge.length) run(async () => {
-      try { for (const nachbar of folge) await rpc('pos_tauschen', { p_tabelle: table, p_a: id, p_b: nachbar }) }
+    const { reihe: neu, tausche } = blockTausche(sortiert.map((x) => x.id), block(sortiert, id), z.id, z.nach)
+    if (!tausche.length) return
+    setReihe({ rows, ids: neu })   // gleich zeigen, gespeichert wird dahinter
+    run(async () => {
+      try { for (const [a, b] of tausche) await rpc('pos_tauschen', { p_tabelle: table, p_a: a, p_b: b }) }
+      catch (e) { setReihe(null); throw e }
       finally { onChange() }
     })
   })
@@ -116,7 +120,12 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
         style={{ width: breite, textAlign: 'right' }}
         onBlur={(e) => feldSpeichern(e, p[feld], (t) => aendern(p, feld, t))} />
 
-  const sortiert = [...rows].sort((a, b) => a.pos - b.pos)
+  const [reihe, setReihe] = useState(null)   // gilt nur, bis neue Daten da sind
+  const platz = reihe?.rows === rows ? new Map(reihe.ids.map((id, i) => [id, i])) : null
+  const sortiert = [...rows].sort((a, b) => (platz ? platz.get(a.id) - platz.get(b.id) : a.pos - b.pos))
+  const arten = artSummen(sortiert)
+  const hinweise = pruefen && !locked ? pruefePositionen(sortiert, { ...pruefen, stundensatz: Number(firma?.stundensatz_netto) || null }) : { je: {}, allgemein: [] }
+  const auffaellig = Object.keys(hinweise.je).length
   const { gruppen, netto, ust } = summen(sortiert, { klein, standard: firma?.standard_ust })
   const saetze = ustSaetze(firma)
   const wareneinsatz = round2(sortiert.reduce((s, p) => s + (p.ek_netto ? p.menge * p.ek_netto : 0), 0))
@@ -140,16 +149,26 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </div>
         </div>
       )}
-      <Table art={locked ? 'positionen-liste fest' : 'positionen-liste'} rows={sortiert} empty="Noch keine Positionen" zeile={locked ? undefined : (p) => ({ 'data-ziel': p.id, className: zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : '' })} cols={[
+      {arten.length > 0 && <div className="art-leiste">
+        {arten.map((x) => <span key={x.art} className={`art-marke art-${x.art}`}>{ARTEN[x.art]} <b className="betrag">{eur(x.netto)}</b></span>)}
+        {auffaellig > 0 && <span className="art-marke art-pruefen">⚠ {auffaellig} {auffaellig === 1 ? 'Position' : 'Positionen'} prüfen</span>}
+      </div>}
+      {hinweise.allgemein.length > 0 && <ul className="plausi art-hinweise">{hinweise.allgemein.map((h) => <li key={h.text} className={h.stufe}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text}</li>)}</ul>}
+      <Table art={locked ? 'positionen-liste fest' : 'positionen-liste'} rows={sortiert} empty="Noch keine Positionen" zeile={(p) => ({ className: [`art-${positionsArt(p)}`, hinweise.je[p.id] && 'pruefen', !locked && (zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id && (zug.ziel.nach ? 'einf-nach' : 'einf-vor'))].filter(Boolean).join(' '),
+        // Mit der Maus reicht jede freie Stelle der Zeile, mit dem Finger der Griff
+        ...(locked ? {} : { 'data-ziel': p.id, onPointerDown: (e) => e.pointerType === 'mouse' && !busy && sortiert.length > 1 && ziehen(e, p.id, p.bezeichnung) }) })} cols={[
         { key: 'pos', label: '#', render: (p) => locked ? p.pos : (
           <span className="pos-griffe">
-            {sortiert.length > 1 && <span className="griff" title="Ziehen zum Umsortieren" aria-hidden="true" onPointerDown={(e) => !busy && ziehen(e, p.id, p.bezeichnung)}><Icon name="griff" size={18} /></span>}
+            {sortiert.length > 1 && <span className="griff" title="Ziehen zum Umsortieren" aria-hidden="true" onPointerDown={(e) => { e.stopPropagation(); if (!busy) ziehen(e, p.id, p.bezeichnung) }}><Icon name="griff" size={18} /></span>}
+            <b className="pos-nr">{sortiert.indexOf(p) + 1}</b>
             <button className="link" disabled={busy} onClick={() => verschieben(p, -1)} title="nach oben" aria-label="Position nach oben">▲</button>
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <><span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span><TeilNr p={p} /></> : (<>
           <Selbst aria-label="Bezeichnung" wert={p.bezeichnung || ''} key={`${p.id}-b`} className="pos-name"
-            speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} /><TeilNr p={p} /></>) },
+            speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} /><TeilNr p={p} />
+          <small className={`art-marke art-${positionsArt(p)}`}>{ARTEN[positionsArt(p)]}</small>
+          {(hinweise.je[p.id] || []).map((h) => <small key={h.text} className={`pos-hinweis ${h.stufe}`}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text.replace(/^Pos\. \d+(: | „[^“]*“:? )/, '')}</small>)}</>) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
           <select aria-label="Einheit" value={p.einheit} onChange={(e) => aendern(p, 'einheit', e.target.value)} style={{ width: 80 }}>
@@ -189,7 +208,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
         </div>
       )}
       {paket && <PaketWahl auftragId={parentId} onClose={() => setPaket(false)} onDone={onChange} />}
-      {diktat && <DiktatPositionen auftragId={parentId} kundeId={kundeId} onClose={() => setDiktat(false)} onDone={onChange} />}
+      {diktat && <Suspense fallback={null}><DiktatPositionen auftragId={parentId} kundeId={kundeId} onClose={() => setDiktat(false)} onDone={onChange} /></Suspense>}
       {scan && <Scanner titel="Teil scannen" hinweis="Barcode (EAN) auf der Verpackung scannen – der Artikel kommt direkt in die Positionen." bleibOffen onClose={() => setScan(false)}
         onCode={(c) => run(async () => { const a = await artikelZuCode(supabase, q, c); if (!a) throw new Error(`Kein Artikel mit Code ${c} – unter Artikel & Lager die EAN eintragen.`); await artikelHinzu(a, { zaehlen: true }) }, `${c} hinzugefügt`)} />}
     </Card>

@@ -8,6 +8,8 @@ test('Die App löscht nur in Tabellen, für die es ein Löschrecht gibt', () => 
   const sql = fs.readFileSync('supabase/migrations/072_loeschrechte_kontoalarm.sql', 'utf8')
   const erlaubt = new Set([...sql.match(/relname not in \(([^)]+)\)/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]))
   assert.equal(erlaubt.size, 13)
+  // Später dazugekommen, mit eigenem Recht in der jeweiligen Migration
+  assert.match(fs.readFileSync('supabase/migrations/108_werkstatt_einrichten.sql', 'utf8'), /grant select, insert, update, delete on werkstatt_mitarbeiter to authenticated/); erlaubt.add('werkstatt_mitarbeiter')
   const dateien = fs.readdirSync('src', { recursive: true }).filter((f) => /\.jsx?$/.test(f) && !f.startsWith('demo'))
   let n = 0
   for (const f of dateien) {

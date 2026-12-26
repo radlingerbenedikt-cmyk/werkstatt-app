@@ -338,7 +338,7 @@ test('C1 Neues Konto sieht nichts, bis der Chef es freischaltet', async ({ brows
   await knopf(seite, 'Rechte speichern').click()
   await expect(seite.locator('.toast.ok', { hasText: 'Rechte gespeichert' })).toBeVisible()
   await wert.g.p.reload()
-  await expect(wert.g.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await expect(wert.g.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
 })
 
 test('C2 Mitarbeiter: alle Seiten laufen, Chef-Sachen bleiben zu', async () => {
@@ -380,7 +380,7 @@ test('C4 Heikle Aktion nach 30 Minuten fragt erneut nach dem Passwort', async ({
   const h = await neuesGeraet(browser)
   s.steuerung.anmeldungVor = 45 * 60
   await anmelden(h.p, CHEF)
-  await expect(h.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await expect(h.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
   s.steuerung.anmeldungVor = 0
   await gehe(h.p, '/einstellungen')
   await h.p.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: /^Sperren$/ }).click()
@@ -406,7 +406,7 @@ test('C6 Notsperre: Mitarbeiter und Kundenlinks zu, Chef arbeitet weiter', async
   await dialog(seite).getByRole('button', { name: 'Ändern' }).click()
   await expect(seite.getByText('Notsperre ist an').first()).toBeVisible()
   await wert.g.p.reload()
-  await expect(wert.g.p.getByRole('link', { name: 'Aufträge' })).toHaveCount(0)
+  await expect(wert.g.p.getByRole('link', { name: 'Vorgänge' })).toHaveCount(0)
   const gast = await neuesGeraet(browser)
   await gast.p.goto('/#/termin')
   await expect(gast.p.getByText('Die Terminbuchung ist gerade nicht erreichbar. Bitte rufen Sie uns an.')).toBeVisible()
@@ -435,10 +435,10 @@ test('C7 Zwei-Faktor einrichten und beim nächsten Anmelden abfragen', async ({ 
   const n = await neuesGeraet(browser)
   await anmelden(n.p, MIT)
   await expect(n.p.getByRole('heading', { name: 'Code eingeben' })).toBeVisible()
-  await expect(n.p.getByRole('link', { name: 'Aufträge' })).toHaveCount(0)
+  await expect(n.p.getByRole('link', { name: 'Vorgänge' })).toHaveCount(0)
   await n.p.getByLabel('6-stelliger Code').fill(code2fa(geheim))
   await knopf(n.p, 'Weiter').click()
-  await expect(n.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await expect(n.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
   await n.k.close()
 })
 
@@ -902,6 +902,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await expect(menue.getByRole('link', { name: 'Check-in' })).toBeVisible()
   for (const n of ['Rechnungen', 'Bank', 'Mahnwesen', 'Lieferanten', 'Inventur', 'Datenübernahme']) await expect(menue.getByRole('link', { name: n, exact: true })).toHaveCount(0)
   await expect(g.p.getByText('Tagescockpit')).toHaveCount(0); await expect(g.p.getByText('Überfällige Rechnungen')).toHaveCount(0)
+  await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('button', { name: '+ Auftrag' })).toBeVisible(); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen' })).toHaveCount(0); await expect(g.p.getByRole('button', { name: '+ Rechnung' })).toHaveCount(0)
   for (const h of ['/rechnungen', '/bank', '/wareneingang', '/inventur']) { await gehe(g.p, h); await expect(g.p.getByRole('heading', { name: 'Dafür fehlt dir ein Recht' })).toBeVisible() }
   // Alles Übrige läuft ohne Fehler und ohne eine einzige Ablehnung
   for (const h of ['/', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/chat', '/tickets', '/kunden', `/kunden/${wert.kunde}`, '/reifenhotel', '/kundenbindung', '/artikel', '/retouren', '/datenschutz', '/einstellungen']) {
@@ -1281,7 +1282,7 @@ test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell 
 
   const g = await neuesGeraet(browser); await anmelden(g.p, K); await expect(g.p.getByText('Heute zu tun')).toBeVisible()   // angemeldet wird weiter mit E-Mail
   const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
-  await expect(menue).toContainText('Resi Annahme'); await expect(menue.getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
+  await expect(menue).toContainText('Resi Annahme'); await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
 
   // Zweites Fenster
   await gehe(c.p, '/auftraege')
@@ -1317,7 +1318,7 @@ test('E25 Inhaber-Schutz und Notzugang: anderer Chef kann nicht sperren, verlore
   await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle) values ('${id}', '${INH[0]}', 'chef') on conflict (user_id) do update set rolle = 'chef'`)
   const h = await neuesGeraet(browser)
   await h.k.addInitScript(() => { window.print = () => { window.__druck = document.querySelector('.druck-notfall')?.textContent } })
-  await anmelden(h.p, INH); await expect(h.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await anmelden(h.p, INH); await expect(h.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
   await gehe(h.p, '/einstellungen')
   await expect(h.p.getByText('Deine Notfall-Codes')).toHaveCount(0)            // erst mit Zwei-Faktor sinnvoll
   await knopf(h.p, 'Mein Konto schützen').click(); await dialog(h.p).getByRole('button', { name: 'Mein Konto schützen' }).click()
@@ -1366,4 +1367,23 @@ test('E25 Inhaber-Schutz und Notzugang: anderer Chef kann nicht sperren, verlore
   // Aufräumen, damit andere Fälle ihre Ausgangslage behalten
   await s.sql("begin; select set_config('werkstatt.inhaber_wechsel', 'ja', true); update mitarbeiter_zugang set inhaber = false; commit").catch(() => {})
   for (const g of [h, c, n]) await g.k.close()
+})
+
+test('E26 Dritter Bildschirm: im Eingabefenster geändert, die anderen Fenster zeigen es von selbst', async ({ browser }) => {
+  const A = '00000000-0000-0000-0e26-0000000000a1', c = await neuesGeraet(browser)
+  await s.sql(`insert into fahrzeug (id, kunde_id, kennzeichen, marke) values ('00000000-0000-0000-0e26-0000000000f1', '00000000-0000-0000-00e1-000000000001', 'TS-E 26', 'VW')`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch) values ('${A}', '00000000-0000-0000-00e1-000000000001', '00000000-0000-0000-0e26-0000000000f1', 'E26')`)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/leitstand')
+  const [zwei] = await Promise.all([c.k.waitForEvent('page'), knopf(c.p, 'Zweites Fenster').click()])
+  const [drei] = await Promise.all([c.k.waitForEvent('page'), knopf(c.p, '3. Bildschirm: Eingabe').click()])
+  await expect(drei.locator('.zweit-leiste b')).toHaveText('Eingabe'); await expect(drei).toHaveURL(/#\/checkin/); await expect(drei.locator('.side')).toBeHidden()
+  await expect(zwei.locator('.zweit-leiste b')).toHaveText('Zweites Fenster')
+  // Einzelheiten öffnen hier, nicht im Hauptfenster
+  await drei.locator('.zweit-leiste').getByRole('button', { name: 'Aufträge' }).click(); await drei.getByText('TS-E 26').first().click()
+  await expect(drei).toHaveURL(new RegExp(`/auftraege/${A}`)); await expect(c.p).toHaveURL(/#\/leitstand$/)
+  await zwei.locator('.zweit-leiste').getByRole('button', { name: 'Halle' }).click(); const auto = zwei.locator('.halle-ohne .buehnen-auto', { hasText: 'TS-E 26' })
+  await drei.getByRole('button', { name: /In Arbeit$/ }).first().click(); await expect(auto).toContainText('in Arbeit')
+  // Nochmal klicken holt dasselbe Fenster, statt ein viertes zu öffnen
+  await knopf(c.p, '3. Bildschirm: Eingabe').click(); await c.p.waitForTimeout(500); expect(c.k.pages().length).toBe(3)
+  expect(c.f).toEqual([]); await c.k.close()
 })

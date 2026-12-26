@@ -46,7 +46,7 @@ export default function Leitstand({userId}){
   const [zeiten,{positionen,artikel,bestand},buehnen,freigaben,rechnungen,posten,retouren,{wartung,fahrzeuge}]=await Promise.all([
    ids.length?q(supabase.from('v_auftrag_zeit').select('auftrag_id,minuten,laeuft_seit').in('auftrag_id',ids)):[],
    teile(),
-   q(supabase.from('hebebuehne').select('id,name,art,aktiv').eq('aktiv',true).order('sort')),
+   q(supabase.from('hebebuehne').select('*').eq('aktiv',true).order('sort')),
    jeStapel(ids,b=>supabase.from('freigabe').select('id,auftrag_id,status,gueltig_bis').in('auftrag_id',b).eq('status','offen').order('id')),
    jeStapel(ids,b=>supabase.from('rechnung').select('id,auftrag_id,typ,status,storno_von_id').in('auftrag_id',b).eq('status','festgeschrieben').order('id')),
    q(supabase.from('v_offene_posten').select('id,rechnungsnr,zahlungsziel,offen,tage_ueberfaellig')).catch(()=>null),
