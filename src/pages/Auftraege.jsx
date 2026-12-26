@@ -338,8 +338,8 @@ export function AuftragDetail() {
       {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} positionen={pos} /></div>}
       <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
       <div className="grid2 ab-arbeit">
-        <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />
-        <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
+        <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} />
+        <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
         {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}
       </div>
       <Card className="ab-fotos nachher" title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>

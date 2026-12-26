@@ -266,6 +266,12 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 556 – Stempeluhr zeigt sich nicht mehr mehrfach
+
+- Auf der Auto-Seite der Halle und im Auftrag hatten „Freigaben“ und „Arbeitszeit“ denselben React-`key` (0). Bei jedem Takt der laufenden Uhr kam eine
+  weitere Karte dazu. Betroffen war nur die Anzeige, keine gespeicherte Zeit. Test: `tests/e2e/stempeluhr.spec.js`. Alle Seiten mit der
+  Entwicklerfassung von React abgesucht: keine weiteren doppelten Kennungen.
+
 ## Stand 555 – Inhaber-Schutz und Notzugang
 
 - **Inhaber-Konto** (Migration 107, `Notfall.jsx`): Ein Chef-Konto kann niemand sperren, herabstufen oder löschen, auch nicht in Supabase unter

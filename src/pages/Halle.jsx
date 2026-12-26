@@ -289,7 +289,7 @@ export function HalleAuftrag() {
       )}
       {a.status === 'fertig' && !a.benachrichtigt_am && <Btn disabled={busy || demoMode || !!offlineStand} onClick={async () => { if (await dialog.confirm('Wurde der Kunde tatsächlich informiert?')) run(informiert, 'Kontakt bestätigt') }}>Kontakt als erfolgt bestätigen</Btn>}
       {a.benachrichtigt_am && <div className="muted" style={{ textAlign: 'center' }}>Kunde informiert am {datumZeit(a.benachrichtigt_am)}</div>}
-      {(offen || a.status === 'abgerechnet') && <ZeitUhr key={uhrKey} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
+      {(offen || a.status === 'abgerechnet') && <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
 
       {a.fahrzeug && <Btn className="gross voll" onClick={() => setEtikett(true)}>Etikett drucken (Ölzettel, QR-Code …)</Btn>}
       {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
@@ -297,7 +297,7 @@ export function HalleAuftrag() {
 
       <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
       {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
-      <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} gross />
+      <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} gross />
       <FotoKarte auftragId={id} gross />
 
       <div className="halle-karte">

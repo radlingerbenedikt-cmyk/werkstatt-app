@@ -136,3 +136,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-553` | km-Stände je Auto, breite Bildschirme, Mechaniker und Berater am Auftrag (Migration 103, eingespielt am 26.12.2026) |
 | `stand-554` | Mehrfachauswahl, zweites Fenster, Namen im Team, Rechte je Funktion, Chats löschen, Einwilligung im Portal, Aufträge zusammenführen, Bühnenplan als Bild (Migrationen 104 bis 106, eingespielt am 26.12.2026); enthält auch 553 |
 | `stand-555` | Inhaber-Konto geschützt, Notfall-Codes zum Ausdrucken (Migration 107, noch nicht eingespielt) |
+| `stand-556` | Stempeluhr: Karte „Arbeitszeit“ vervielfachte sich, solange die Uhr lief |
