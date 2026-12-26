@@ -46,7 +46,7 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 - [x] km-Stände mit Datum als eigene Historie am Auto
 - [x] Chats löschen (Aufbewahrung klären)
 - [x] Aufträge zusammenführen
-- [x] Mechaniker und Berater am Auftrag hinterlegen (Migration 103, noch nicht eingespielt)
+- [x] Mechaniker und Berater am Auftrag hinterlegen (Migration 103, eingespielt am 26.12.2026)
 - [x] Rechte noch feiner je Person
 - [x] Einwilligung Datenschutz im Kundenportal (Text klären)
 - [x] Name statt E-Mail anzeigen; angemeldet wird weiter mit E-Mail (Entscheidung des Nutzers vom 25.12.2026)
@@ -135,6 +135,7 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-552` | Kundenportal am Auftrag, Hinweis beim Kunden, Einfügen mit Strg+V, Bremsflüssigkeit, Teile für alle Aufträge, Tasten im Auftrag |
 | `stand-553` | km-Stände je Auto, breite Bildschirme, Mechaniker und Berater am Auftrag (Migration 103, eingespielt am 26.12.2026) |
 | `stand-554` | Mehrfachauswahl, zweites Fenster, Namen im Team, Rechte je Funktion, Chats löschen, Einwilligung im Portal, Aufträge zusammenführen, Bühnenplan als Bild (Migrationen 104 bis 106, eingespielt am 26.12.2026); enthält auch 553 |
-| `stand-555` | Inhaber-Konto geschützt, Notfall-Codes zum Ausdrucken (Migration 107, noch nicht eingespielt) |
+| `stand-555` | Inhaber-Konto geschützt, Notfall-Codes zum Ausdrucken (Migration 107, eingespielt am 26.12.2026) |
 | `stand-556` | Stempeluhr: Karte „Arbeitszeit“ vervielfachte sich, solange die Uhr lief |
-| `stand-557` | Werkstatt frei einrichten (Migration 108, noch nicht eingespielt), dritter Bildschirm für Eingaben, Vorgänge in einem Reiter, Positionen farbig und frei ziehbar |
+| `stand-557` | Werkstatt frei einrichten (Migration 108, eingespielt am 26.12.2026), dritter Bildschirm für Eingaben, Vorgänge in einem Reiter, Positionen farbig und frei ziehbar |
+| `stand-558` | Positionen ziehen: eine Anfrage, alles oder nichts (Migration 109, eingespielt am 26.12.2026); alte offene Vorgänge immer in der Liste |

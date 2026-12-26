@@ -78,6 +78,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `106_auftraege_zusammenfuehren.sql` | Nur eine Funktion; Aufträge mit Rechnung, Freigabe, HU, Unfall oder Übergabe werden abgelehnt |
 | `107_inhaber_notzugang.sql` | Niemand wird automatisch Inhaber; „Mein Konto schützen“ antippen, danach fehlt bei anderen Chefs der Knopf „Sperren“ für dieses Konto |
 | `108_werkstatt_einrichten.sql` | Einstellungen → Werkstatt einrichten: Platz und Mitarbeiter anlegen; der Name steht am festen Platz in der Halle und beim Auftrag zur Auswahl. Ohne Recht „Einstellungen“ abgelehnt |
+| `109_positionen_ordnen.sql` | Auftrag: Position mit der Maus an eine andere Stelle ziehen, Seite neu laden, die Reihenfolge stimmt |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

@@ -415,6 +415,13 @@ begin
   hinweis := case when ok then '' else '108_werkstatt_einrichten.sql (erneut) ausführen, nach 104' end;
   return next;
 
+  -- 109
+  nr := 54; pruefung := '109 Positionen ordnen';
+  ok := to_regprocedure('public.positionen_ordnen(text, uuid, uuid[])') is not null and not coalesce(has_function_privilege('anon', to_regprocedure('public.positionen_ordnen(text, uuid, uuid[])'), 'execute'), true);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '109_positionen_ordnen.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

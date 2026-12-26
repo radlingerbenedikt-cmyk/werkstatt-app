@@ -266,6 +266,13 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 558 – Ziehen in einem Schritt, alte offene Vorgänge vollständig
+
+- Migration 109 `positionen_ordnen`: Die ganze Reihenfolge geht mit einer Anfrage in die Datenbank, alles oder nichts. Vorher war jeder Tausch mit dem
+  Nachbarn eine eigene Anfrage; bei einem Paket in einem langen Auftrag waren das Dutzende, und ein Funkloch ließ die Liste halb sortiert zurück.
+  Hat ein anderes Gerät inzwischen etwas geändert, wird abgelehnt statt überschrieben. Ohne 109 tauscht die App wie bisher.
+- „Vorgänge“ lädt Offenes immer vollständig (Aufträge, Entwürfe, offene Posten), nicht nur aus den neuesten 300.
+
 ## Stand 557 – Vorgänge: Angebote, Aufträge und Rechnungen unter einem Dach
 
 - Menüpunkt „Vorgänge“ (`pages/Vorgaenge.jsx`, Regeln in `lib/vorgaenge.js`) ersetzt „Aufträge“ und „Rechnungen“ im Menü. Die bisherigen Seiten sind

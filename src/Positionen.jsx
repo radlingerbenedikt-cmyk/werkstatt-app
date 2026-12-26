@@ -107,7 +107,12 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     if (!tausche.length) return
     setReihe({ rows, ids: neu })   // gleich zeigen, gespeichert wird dahinter
     run(async () => {
-      try { for (const [a, b] of tausche) await rpc('pos_tauschen', { p_tabelle: table, p_a: a, p_b: b }) }
+      try {
+        await rpc('positionen_ordnen', { p_tabelle: table, p_eltern: parentId, p_ids: neu }).catch(async (e) => {
+          if (!/PGRST202|schema cache|does not exist/i.test(`${e.code} ${e.message}`)) throw e
+          for (const [a, b] of tausche) await rpc('pos_tauschen', { p_tabelle: table, p_a: a, p_b: b })   // Migration 109 fehlt noch
+        })
+      }
       catch (e) { setReihe(null); throw e }
       finally { onChange() }
     })

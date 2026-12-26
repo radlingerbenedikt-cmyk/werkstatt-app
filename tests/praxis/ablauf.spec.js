@@ -1387,3 +1387,35 @@ test('E26 Dritter Bildschirm: im Eingabefenster geändert, die anderen Fenster z
   await knopf(c.p, '3. Bildschirm: Eingabe').click(); await c.p.waitForTimeout(500); expect(c.k.pages().length).toBe(3)
   expect(c.f).toEqual([]); await c.k.close()
 })
+
+test('E27 Vorgänge: alte offene Rechnung bleibt sichtbar; Ziehen speichert die ganze Reihenfolge mit einer Anfrage oder gar nicht', async ({ browser }) => {
+  const K = '00000000-0000-0000-00e1-000000000001', A = '00000000-0000-0000-0e27-0000000000a1', c = await neuesGeraet(browser)
+  await s.sql(`insert into auftrag (kunde_id, status, annahme_am, kundenwunsch) select '${K}', 'storniert', now() + i * interval '1 second', 'E27 Füller' from generate_series(1, 320) i`)
+  await s.sql(`insert into auftrag (id, kunde_id, status, annahme_am, kundenwunsch) values ('${A}', '${K}', 'abgerechnet', '2020-01-02', 'E27 uralt')`)
+  await s.sql(`insert into rechnung (kunde_id, auftrag_id, erstellt_am) values ('${K}', '${A}', '2020-01-03')`)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/vorgaenge')
+  await c.p.getByLabel('Vorgänge suchen').fill('E27 uralt'); await expect(c.p.locator('tbody tr.klick')).toHaveCount(1); await expect(c.p.locator('tbody tr.klick')).toContainText('Entwurf')
+
+  const B = '00000000-0000-0000-0e27-0000000000b1'
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch) values ('${B}', '${K}', 'E27 ziehen')`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, einheit, einzelpreis_netto) values ('${B}', 1, 'Inspektion', 'pausch.', 99), ('${B}', 2, 'inkl. Öl', 'L', 0), ('${B}', 3, 'inkl. Filter', 'Stk', 0), ('${B}', 4, 'Wischer', 'Stk', 20), ('${B}', 5, 'Birne', 'Stk', 5)`)
+  const reihe = async () => (await s.sql(`select string_agg(bezeichnung, '|' order by pos) r from auftragsposition where auftrag_id = '${B}'`))[0].r
+  const anfragen = []; c.p.on('request', (r) => { if (/\/rpc\/pos/.test(r.url()) && r.method() === 'POST') anfragen.push(r.url().split('/').pop()) })
+  await gehe(c.p, '/auftraege/' + B); const zeilen = c.p.locator('#positionen tbody tr'), namen = () => c.p.locator('#positionen').getByLabel('Bezeichnung').evaluateAll((l) => l.map((x) => x.value).join('|'))
+  await expect(zeilen).toHaveCount(5)
+  const ziehen = async (von, nach) => {
+    await zeilen.nth(nach).evaluate((e) => e.scrollIntoView({ block: 'center' })); const h = (await zeilen.nth(nach).boundingBox()).height
+    await zeilen.nth(von).locator('.griff').dragTo(zeilen.nth(nach), { targetPosition: { x: 200, y: h - 4 } })
+  }
+  await ziehen(0, 4); const neu = 'Wischer|Birne|Inspektion|inkl. Öl|inkl. Filter'
+  await expect.poll(reihe).toBe(neu); await expect.poll(namen).toBe(neu); expect(anfragen).toEqual(['positionen_ordnen'])
+
+  // Funkloch: nichts wird halb gespeichert, die Anzeige springt zurück
+  await c.p.route('**/rpc/positionen_ordnen', (r) => r.abort()); await ziehen(0, 1)
+  await expect.poll(namen).toBe(neu); expect(await reihe()).toBe(neu); await c.p.unroute('**/rpc/positionen_ordnen')
+  // Inzwischen kam am anderen Gerät etwas dazu: abgelehnt statt überschrieben
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, einzelpreis_netto) values ('${B}', 9, 'Neu', 1)`)
+  await expect(c.p.locator('#positionen .btn', { hasText: '+ Arbeitszeit' })).toBeEnabled(); await ziehen(0, 1)
+  await expect(c.p.getByText('Die Positionen haben sich geändert').first()).toBeVisible(); expect(await reihe()).toBe(neu + '|Neu'); await expect(zeilen).toHaveCount(6)
+  await c.k.close()
+})

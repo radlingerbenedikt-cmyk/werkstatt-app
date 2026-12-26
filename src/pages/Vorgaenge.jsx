@@ -18,13 +18,22 @@ export default function Vorgaenge() {
   const mitRechnung = darf('rechnungen')
   useLive(() => state.reload())
   const state = useLoad(async () => {
-    const [auftraege, rechnungen] = await Promise.all([
-      q(supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)').order('annahme_am', { ascending: false }).limit(max)),
-      mitRechnung ? q(supabase.from('rechnung').select('id, auftrag_id, rechnungsnr, typ, status, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), zahlung(betrag)').order('erstellt_am', { ascending: false }).limit(max)) : null,
+    const auf = () => supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)')
+    const re = () => supabase.from('rechnung').select('id, auftrag_id, rechnungsnr, typ, status, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), zahlung(betrag)')
+    const stapel = async (ids, frage) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / 50) }, (_, i) => q(frage(ids.slice(i * 50, i * 50 + 50)))))).flat()
+    // Offenes immer ganz, egal wie alt: Gerade die liegen gebliebene Rechnung darf nicht aus der Liste fallen
+    const [neueste, offene, neuesteR, entwuerfe, posten] = await Promise.all([
+      q(auf().order('annahme_am', { ascending: false }).limit(max)),
+      q(auf().in('status', ['angenommen', 'in_arbeit', 'fertig']).order('annahme_am', { ascending: false }).limit(1000)),
+      mitRechnung ? q(re().order('erstellt_am', { ascending: false }).limit(max)) : [],
+      mitRechnung ? q(re().eq('status', 'entwurf').limit(1000)) : [],
+      mitRechnung ? q(supabase.from('v_offene_posten').select('id').limit(1000)) : [],
     ])
-    // Rechnungen zu älteren Aufträgen, die nicht mitgeladen sind, dürfen nicht als „ohne Auftrag“ erscheinen
-    const da = new Set(auftraege.map((a) => a.id))
-    return { liste: vorgaenge(auftraege, rechnungen?.filter((r) => !r.auftrag_id || da.has(r.auftrag_id))), anzahl: Math.max(auftraege.length, rechnungen?.length || 0) }
+    const eins = (...l) => [...new Map(l.flat().map((x) => [x.id, x])).values()]
+    let auftraege = eins(neueste, offene), rechnungen = eins(neuesteR, entwuerfe)
+    const daR = new Set(rechnungen.map((r) => r.id)); rechnungen = eins(rechnungen, await stapel(posten.map((p) => p.id).filter((id) => !daR.has(id)), (ids) => re().in('id', ids)))
+    const da = new Set(auftraege.map((a) => a.id)); auftraege = eins(auftraege, await stapel([...new Set(rechnungen.map((r) => r.auftrag_id).filter((id) => id && !da.has(id)))], (ids) => auf().in('id', ids)))
+    return { liste: vorgaenge(auftraege, mitRechnung ? rechnungen : null), anzahl: Math.max(neueste.length, neuesteR.length) }
   }, [max, mitRechnung])
 
   const grund = (state.data?.liste || []).filter((v) => !angebote || v.auftrag?.angebot)
