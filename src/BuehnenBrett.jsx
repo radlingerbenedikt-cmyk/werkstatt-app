@@ -1,10 +1,11 @@
 import { Kennzeichen } from './ui'
+import AutoOben from './AutoOben'
 
 /** Kleiner Bühnenplan: Welches Auto steht wo? Jede Bühne ist ein Ziel zum Ziehen (data-ziel="buehne:…"). */
-export default function BuehnenBrett({ buehnen, auftraege, zug, ziehen, onOeffnen }) {
+export default function BuehnenBrett({ buehnen, auftraege, zug, ziehen, onOeffnen, bild }) {
   if (!buehnen?.length) return null
   return (
-    <div className="buehnen-brett" role="group" aria-label="Bühnen">
+    <div className={`buehnen-brett ${bild ? 'als-bild' : ''}`} role="group" aria-label="Bühnen">
       {buehnen.map((b) => {
         const l = auftraege.filter((a) => a.buehne_id === b.id), ziel = `buehne:${b.id}`
         return (
@@ -12,7 +13,7 @@ export default function BuehnenBrett({ buehnen, auftraege, zug, ziehen, onOeffne
             <b>{b.name}</b>
             {l.map((a) => (
               <button key={a.id} type="button" className={`buehnen-auto ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, a.fahrzeug?.kennzeichen || a.auftragsnr)} onClick={() => onOeffnen(a)}>
-                <Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : a.status === 'fertig' ? 'fertig' : 'wartet'}</small>
+                {bild && <AutoOben status={a.status} />}<Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : a.status === 'fertig' ? 'fertig' : 'wartet'}</small>
               </button>
             ))}
             {!l.length && <small className="muted">frei</small>}

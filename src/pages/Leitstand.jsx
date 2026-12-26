@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { Btn, Loading, useLoad } from '../ui'
+import { useLive } from '../Fenster'
 import { mitCache } from '../lib/offline'
 import { regelWerte } from '../lib/automatisierung'
 import Automatisierungseditor from '../Automatisierungseditor'
@@ -21,6 +22,7 @@ const MAX_AUFTRAEGE = 1000   // offene Aufträge; alles andere wird vollständig
 const stunden = m => `${Math.floor(m/60)} h ${m%60} min`
 export default function Leitstand({userId}){
  const nav=useNavigate(), [filter,setFilter]=useState('alle')
+ useLive(()=>state.reload())
  const state=useLoad(()=>mitCache('leitstand',async()=>{
   const auftraege=await q(supabase.from('auftrag').select('id,auftragsnr,status,termin,dauer_min,kundenwunsch,abholung,benachrichtigt_am,buehne_id,unterschrieben_am,da_seit,kunde(anzeigename),fahrzeug(kennzeichen,marke,modell)').in('status',['angenommen','in_arbeit','fertig']).order('termin',{ascending:true,nullsFirst:false}).order('id').limit(MAX_AUFTRAEGE))
   const ids=auftraege.map(a=>a.id), stapel=l=>Array.from({length:Math.ceil(l.length/50)},(_,i)=>l.slice(i*50,i*50+50))

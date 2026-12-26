@@ -85,3 +85,14 @@ test('Tasten im Auftrag: T sucht Teile, P öffnet das Kundenportal, im Textfeld 
   await feld.fill(''); await page.keyboard.press('Escape'); await expect(feld).not.toBeFocused()
   await page.keyboard.press('p'); await expect(page.getByRole('dialog', { name: /Kundenportal von/ })).toBeVisible()
 })
+
+test('Mechaniker am Auftrag speichert sich selbst, km-Stände in der Historie', async ({ page }) => {
+  await start(page); await zu(page, '#/auftraege')
+  await page.locator('tr.klick', { hasText: /in Arbeit/i }).filter({ hasText: /RO-MM 123/ }).first().click()
+  const m = page.getByLabel('Mechaniker'); await m.fill('Sepp'); await m.press('Tab'); await page.waitForTimeout(1500)
+  const hash = await page.evaluate(() => location.hash)
+  await page.getByRole('button', { name: 'Historie' }).click(); await expect(page.getByText('km-Stände', { exact: true })).toBeVisible(); await bild(page, 'km')
+  await zu(page, hash); await expect(m).toHaveValue('Sepp')
+  await page.setViewportSize({ width: 2400, height: 1200 }); await zu(page, '#/'); await expect(page.getByText('Heute zu tun')).toBeVisible()
+  expect((await page.locator('.page').boundingBox()).width).toBeGreaterThan(1800); await bild(page, 'breit')
+})

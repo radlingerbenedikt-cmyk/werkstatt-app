@@ -934,7 +934,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await wahl.getByRole('checkbox', { name: /^Bank/ }).check()
   await expect(wahl.getByRole('checkbox', { name: /^Rechnungen/ })).toBeChecked()
   await knopf(c.p, 'Rechte speichern').click()
-  await expect(zeile).toContainText('Rechnungen, Bank')
+  await expect(zeile).toContainText('Buchhaltung')
   await g.p.reload()
   await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toBeVisible()
   await gehe(g.p, '/rechnungen'); await expect(g.p.locator('tbody tr').first()).toBeVisible()
@@ -1255,4 +1255,58 @@ test('E22 Notiz im Auftrag: im Funkloch getippt, inzwischen vom Kollegen geände
   await expect(notiz).toHaveValue('Vom Kollegen'); await expect(rot).toHaveCount(0); expect((await db()).n).toBe('Vom Kollegen')
   await notiz.fill('Beide zusammen'); await notiz.blur(); await expect.poll(async () => (await db()).n).toBe('Beide zusammen')
   await g.k.close()
+})
+
+test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell und öffnet Aufträge im Hauptfenster', async ({ browser }) => {
+  const K = ['r.annahme@test.example', 'Annahme-Testwort-23'], F = '00000000-0000-0000-0e23-0000000000f1', A = '00000000-0000-0000-0e23-0000000000a1'
+  await s.kontoAnlegen(...K)
+  await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) select id, email, 'mitarbeiter', '{}' from auth.users where email = '${K[0]}' on conflict (user_id) do nothing`)
+  await s.sql(`insert into fahrzeug (id, kunde_id, kennzeichen, marke, modell) values ('${F}', '00000000-0000-0000-00e1-000000000001', 'TS-E 23', 'VW', 'Polo')`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, da_seit) values ('${A}', '00000000-0000-0000-00e1-000000000001', '${F}', 'E23', now())`)
+  const c = await neuesGeraet(browser)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(c.p, '/einstellungen')
+  const zeile = c.p.locator('tr', { hasText: K[0] }).first()
+  await c.p.getByRole('button', { name: `Namen von ${K[0]} ändern` }).click()
+  await dialog(c.p).getByLabel('Name').fill('Resi Annahme'); await knopf(dialog(c.p), 'Speichern').click(); await expect(zeile).toContainText('Resi Annahme')
+  // Annahme: schreibt Rechnungen, sieht aber keine Kontostände
+  await c.p.getByRole('button', { name: `Rechte von ${K[0]} ändern` }).click()
+  await c.p.getByRole('group', { name: 'Funktion im Betrieb' }).getByRole('button', { name: 'Annahme' }).click()
+  await expect(c.p.locator('.rechte-wahl')).toContainText('Bleibt verborgen: Kontostände und Kontoumsätze.')
+  await knopf(c.p, 'Rechte speichern').click(); await expect(zeile).toContainText('Annahme')
+  // Am Auftrag steht der Name, gespeichert wird das Konto
+  await gehe(c.p, `/auftraege/${A}`)
+  const berater = c.p.getByLabel('Berater'); await berater.fill('Resi Annahme'); await berater.blur()
+  await expect.poll(async () => (await s.sql(`select berater from auftrag where id = '${A}'`))[0].berater).toBe(K[0]); await expect(berater).toHaveValue('Resi Annahme')
+
+  const g = await neuesGeraet(browser); await anmelden(g.p, K); await expect(g.p.getByText('Heute zu tun')).toBeVisible()   // angemeldet wird weiter mit E-Mail
+  const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
+  await expect(menue).toContainText('Resi Annahme'); await expect(menue.getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
+
+  // Zweites Fenster
+  await gehe(c.p, '/auftraege')
+  const [zwei] = await Promise.all([c.k.waitForEvent('page'), knopf(c.p, 'Zweites Fenster').click()])
+  await expect(zwei.locator('.zweit-leiste')).toBeVisible(); await expect(zwei.locator('.side')).toBeHidden()
+  const karte = zwei.getByText('TS-E 23').first(); await expect(karte).toBeVisible()
+  await gehe(c.p, '/kunden'); await karte.click()
+  await expect(c.p).toHaveURL(new RegExp(`/auftraege/${A}`)); await expect(zwei).toHaveURL(/#\/auftraege$/)
+  await zwei.locator('.zweit-leiste').getByRole('button', { name: 'Halle' }).click(); await expect(zwei.getByText('TS-E 23').first()).toBeVisible()
+  const kartev = zwei.locator('.halle-ohne', { hasText: 'TS-E 23' }); await expect(kartev.locator('.buehnen-auto', { hasText: 'TS-E 23' })).toContainText('wartet')
+  await c.p.getByRole('button', { name: /In Arbeit$/ }).first().click()
+  await expect(kartev.locator('.buehnen-auto', { hasText: 'TS-E 23' })).toContainText('in Arbeit')      // ohne Neuladen von Hand
+  expect([...g.f, ...c.f]).toEqual([])
+  await c.k.close(); await g.k.close()
+})
+
+test('E24 Notiz im langsamen Netz: verlassen und zurück, bevor gespeichert ist → der neue Text erscheint von selbst', async ({ browser }) => {
+  const A = '00000000-0000-0000-0e24-0000000000a1', c = await neuesGeraet(browser)
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch) values ('${A}', '00000000-0000-0000-00e1-000000000001', 'E24')`)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
+  await c.p.route('**/rest/v1/auftrag?*', async (r) => { if (r.request().method() === 'PATCH') await new Promise((f) => setTimeout(f, 2500)); await r.continue() })
+  const notiz = c.p.getByLabel('Interne Notiz (nicht auf Rechnung)')
+  await gehe(c.p, `/auftraege/${A}`); await notiz.fill('Teil ist da'); await notiz.blur()
+  await gehe(c.p, '/kunden'); await expect(notiz).toHaveCount(0)
+  await gehe(c.p, `/auftraege/${A}`); await expect(notiz).toHaveValue('Teil ist da')
+  expect((await s.sql(`select interne_notiz n from auftrag where id = '${A}'`))[0].n).toBe('Teil ist da')
+  expect(c.f).toEqual([]); await c.k.close()
 })

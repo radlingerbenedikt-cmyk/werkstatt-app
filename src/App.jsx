@@ -12,6 +12,10 @@ import { Btn, useAction, useDialog } from './ui'
 import { mitCache, simuliert, setSimuliert, offlineScope, setOfflineScope } from './lib/offline'
 import { geraetAufraeumen } from './lib/aufraeumen'
 import Icon, { ThemeSchalter } from './Icon'
+import BetraegeKnopf from './BetraegeKnopf'
+import { FensterKnopf, FensterVerbindung } from './Fenster'
+import { useTeamLaden } from './Team'
+import { autorName } from './lib/team'
 import { useFokus } from './useFokus'
 import { seiteGeoeffnet } from './lib/optik'
 import { useZurueck } from './useZurueck'
@@ -34,7 +38,7 @@ import Suche, { SucheKnopf, useSucheTaste } from './Suche'
 import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
 import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
-import { useZugang, Gesperrt, NichtFreigeschaltet } from './Zugaenge'
+import { useZugang, Gesperrt, NichtFreigeschaltet } from './ZugangWache'
 import Chat from './pages/Chat'
 import { useNeues, zahlFuer, zahlText } from './lib/neues'
 
@@ -301,6 +305,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
           <section>
             <h2>Darstellung</h2>
             <ThemeSchalter flaeche />
+            <BetraegeKnopf className="btn ghost" />
           </section>
           {abmelden && <button type="button" className="btn ghost" style={{ marginTop: 8 }} onClick={abmelden}><Icon name="abmelden" />Abmelden</button>}
         </div>
@@ -327,6 +332,7 @@ function Shell({ session, demo }) {
   const [suche, setSuche] = useState(false)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
+  const team = useTeamLaden(), mail = session.user?.email
 
   if (firma === undefined && firmaFehler) {
     return (
@@ -355,7 +361,7 @@ function Shell({ session, demo }) {
           <MenuMarke />
           <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
-            <span>{firma?.name || 'Werkstatt'}<small>{session.user?.email || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
+            <span>{firma?.name || 'Werkstatt'}<small>{(mail && (team.namen[mail.toLowerCase()] ? autorName(mail) : mail)) || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
           <SucheKnopf onClick={() => setSuche(true)} />
           {navFuer(darf).map((g) => (
@@ -367,6 +373,8 @@ function Shell({ session, demo }) {
             </Fragment>
           ))}
           <div className="unten">
+            <FensterKnopf />
+            <BetraegeKnopf />
             <ThemeSchalter />
             {!session.dev && <button className="link" onClick={abmelden}><Icon name="abmelden" size={16} />Abmelden</button>}
           </div>
@@ -374,6 +382,7 @@ function Shell({ session, demo }) {
         <MobilNav neues={neues} abmelden={session.dev ? null : abmelden} firma={firma} suchen={() => setSuche(true)} />
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
+          <FensterVerbindung />
           <StempelLeiste />
           <OfflineLeiste />
           <SicherheitsWarnung />

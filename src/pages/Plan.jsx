@@ -1,3 +1,4 @@
+import { useLive } from '../Fenster'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { useEffect, useMemo, useState } from 'react'
@@ -80,6 +81,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const [suchpuffer, setSuchpuffer] = useState(15)
   const { von, bis } = zeitraum(ansicht, tag)
 
+  useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
     const [buehnen, auftraege, ohne, anfragen, leih, abholungen] = await Promise.all([

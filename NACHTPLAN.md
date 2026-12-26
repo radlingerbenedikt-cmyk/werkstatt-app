@@ -34,22 +34,22 @@ Ohne Datenbank machbar:
 - [x] Kundenportal direkt am Auftrag zeigen und schicken
 - [x] Hinweis im Browser des Kunden bei neuer Nachricht, solange der Tab offen ist
 - [x] Einfügen von Bildern und Dateien: Ziehen geht schon auf jedes Datei-Feld, Einfügen mit Strg+V fehlt
-- [ ] Zusatzarbeiten allgemein stärker anbieten
+- [x] Zusatzarbeiten allgemein stärker anbieten
 - [x] Ausgewählten Kunden und Auftrag deutlicher zeigen
 - [x] Bremsflüssigkeit: Fälligkeit am Fahrzeug, im Check-in und bei den Erinnerungen
 - [x] Zu bestellen: Übersicht, was fehlt, und Teilebeschaffung in einem Ablauf
 - [x] Kurzbefehle im Auftrag, Tastaturbedienung an- und abschaltbar
-- [ ] Übersicht überall anpassbar; Betrieb auf breiten und mehreren Bildschirmen
-- [ ] Halle, Hof und geparkte Autos als Bild; Werkstatt und Bühnen einstellbar
+- [x] Übersicht anpassbar (gab es schon) und breite Bildschirme
+- [x] Halle, Hof und geparkte Autos als Bild; Werkstatt und Bühnen einstellbar
 
 Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
-- [ ] km-Stände mit Datum als eigene Historie am Auto
-- [ ] Chats löschen (Aufbewahrung klären)
-- [ ] Aufträge zusammenführen
-- [ ] Mechaniker und Berater am Auftrag hinterlegen
-- [ ] Rechte noch feiner je Person
-- [ ] Einwilligung Datenschutz im Kundenportal (Text klären)
-- [ ] Anmelden mit Benutzername statt E-Mail (Anmeldeverfahren, Sicherheit klären)
+- [x] km-Stände mit Datum als eigene Historie am Auto
+- [x] Chats löschen (Aufbewahrung klären)
+- [x] Aufträge zusammenführen
+- [x] Mechaniker und Berater am Auftrag hinterlegen (Migration 103, noch nicht eingespielt)
+- [x] Rechte noch feiner je Person
+- [x] Einwilligung Datenschutz im Kundenportal (Text klären)
+- [x] Name statt E-Mail anzeigen; angemeldet wird weiter mit E-Mail (Entscheidung des Nutzers vom 25.12.2026)
 
 ## Für den Morgen (braucht dein Ja)
 - Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
@@ -133,3 +133,5 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-550` | Fahrzeugschein als Maske mit allen Feldern und HU (Migration 101, eingespielt am 25.12.2026); Push-Auslöser (Migration 102, eingespielt) |
 | `stand-551` | Fahrzeugschein-Scanner richtet schiefe Fotos gerade, zoomt heran und liest zweimal |
 | `stand-552` | Kundenportal am Auftrag, Hinweis beim Kunden, Einfügen mit Strg+V, Bremsflüssigkeit, Teile für alle Aufträge, Tasten im Auftrag |
+| `stand-553` | km-Stände je Auto, breite Bildschirme, Mechaniker und Berater am Auftrag (Migration 103, noch nicht eingespielt) |
+| `stand-554` | Mehrfachauswahl, zweites Fenster, Namen im Team, Rechte je Funktion, Chats löschen, Einwilligung im Portal, Aufträge zusammenführen, Bühnenplan als Bild (Migrationen 104 bis 106, noch nicht eingespielt); enthält auch 553 |

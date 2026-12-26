@@ -8,6 +8,7 @@ import { kundeText, sucheKunden } from '../lib/daten'
 import { frageAssistent } from '../lib/assistent'
 import { Diktat, NachrichtModal } from '../Annahme'
 import ChatThread, { autorName } from '../ChatThread'
+import ChatLoeschen from '../ChatLoeschen'
 import { portalAktiv } from '../lib/kundenlink'
 
 export default function Chat() {
@@ -86,6 +87,7 @@ function Assistent() {
 
 /* ---------- Kunden-Chats ---------- */
 function KundenChats({ aktiv, waehlen }) {
+  const [geloescht, setGeloescht] = useState(0)
   const [tick, setTick] = useState(0)
   const [neu, setNeu] = useState(false)
   const state = useLoad(async () => {
@@ -118,9 +120,9 @@ function KundenChats({ aktiv, waehlen }) {
       </Card>
       {aktiv && kunde.data?.id !== aktiv && <Card title="Gespräch"><Loading state={kunde} /></Card>}
       {aktiv && kunde.data?.id === aktiv && (
-        <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
+        <Card title={`💬 ${kunde.data.anzeigename}`} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Gespräche</Btn><ChatLoeschen key={aktiv} wahl={{ p_kunde: aktiv }} name={`Chat mit ${kunde.data.anzeigename}`} onFertig={() => { setGeloescht((x) => x + 1); setTick((x) => x + 1) }} /><a className="btn small" href={'#' + neuesTicket({ kunde: kunde.data.id, art: 'anfrage' })}>+ Ticket</a><a className="btn small" href={`#/kunden/${kunde.data.id}`}>Kunde öffnen</a></>}>
           {!portalAktiv(kunde.data) && <div className="hinweis">Der Kunde hat keinen gültigen Portal-Link – schick ihm die Nachricht mit „zusätzlich per E-Mail“, dann bekommt er automatisch einen Link zum Antworten.</div>}
-          <ChatThread kanal="kunde" kunde={kunde.data} onGesendet={() => setTick((x) => x + 1)} />
+          <ChatThread key={geloescht} kanal="kunde" kunde={kunde.data} onGesendet={() => setTick((x) => x + 1)} />
         </Card>
       )}
     </div>
@@ -129,6 +131,7 @@ function KundenChats({ aktiv, waehlen }) {
 
 /* ---------- Team-Chats ---------- */
 function TeamChats({ aktiv, waehlen }) {
+  const [runde, setRunde] = useState(0)
   const state = useLoad(async () => {
     const [n, offen] = await Promise.all([
       q(supabase.from('nachricht').select('auftrag_id, text, autor, erstellt_am').eq('kanal', 'team').order('erstellt_am', { ascending: false }).limit(300)),
@@ -159,8 +162,8 @@ function TeamChats({ aktiv, waehlen }) {
         <p className="muted" style={{ fontSize: '.8rem', marginBottom: 0 }}>Für alle, die in dieser Firma angemeldet sind. Je offenem Auftrag gibt es einen eigenen Kanal.</p>
       </Card>
       {aktiv && (
-        <Card title={t?.titel || '# Allgemein'} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Kanäle</Btn>{aktiv !== 'allgemein' && <a className="btn small" href={`#/auftraege/${aktiv}`}>Auftrag öffnen</a>}</>}>
-          <ChatThread kanal="team" auftragId={aktiv === 'allgemein' ? null : aktiv} />
+        <Card title={t?.titel || '# Allgemein'} actions={<><Btn className="small" onClick={() => waehlen(null)}>← Kanäle</Btn><ChatLoeschen key={aktiv} wahl={aktiv === 'allgemein' ? { p_allgemein: true } : { p_auftrag: aktiv }} name={`Team-Chat ${(t?.titel || '# Allgemein').replace(/^\W+/, '')}`} onFertig={() => { setRunde((x) => x + 1); state.reload() }} />{aktiv !== 'allgemein' && <a className="btn small" href={`#/auftraege/${aktiv}`}>Auftrag öffnen</a>}</>}>
+          <ChatThread key={runde} kanal="team" auftragId={aktiv === 'allgemein' ? null : aktiv} />
         </Card>
       )}
     </div>

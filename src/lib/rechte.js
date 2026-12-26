@@ -5,7 +5,7 @@
  */
 export const RECHTE = [
   ['rechnungen', 'Rechnungen', 'Rechnungen, Zahlungen, Mahnungen und Umsatz sehen und bearbeiten'],
-  ['bank', 'Bank', 'Kontoumsätze sehen und zuordnen (nur zusammen mit Rechnungen)'],
+  ['bank', 'Bank', 'Kontostände und Umsätze sehen und zuordnen (nur zusammen mit Rechnungen)'],
   ['einkauf', 'Einkauf', 'Bestellungen, Wareneingang und Lieferanten bearbeiten'],
   ['lager', 'Lager', 'Bestand von Hand korrigieren und Inventur machen'],
   ['preise', 'Preise', 'Verkaufspreise, Pakete, Aktionen und Kundenaufschläge ändern'],
@@ -14,8 +14,11 @@ export const RECHTE = [
 ]
 const ALLE = RECHTE.map(([k]) => k)
 export const VORLAGEN = [
-  ['Werkstatt', []],
+  ['Werkstatt', []],                                                 // Mechaniker, Azubi: keine Rechnungen, kein Umsatz, keine Konten
   ['Lager', ['einkauf', 'lager']],
+  ['Annahme', ['rechnungen', 'einkauf']],                            // Serviceberater: schreibt Rechnungen, sieht keine Kontostände
+  ['Meister', ['rechnungen', 'einkauf', 'lager', 'preise', 'loeschen']],
+  ['Buchhaltung', ['rechnungen', 'bank']],
   ['Büro', ['rechnungen', 'bank', 'einkauf', 'preise']],
   ['Alles', ALLE],
 ]
@@ -33,6 +36,14 @@ export function rechteText(rechte) {
   const l = ALLE.filter((r) => rechte.includes(r))
   const v = VORLAGEN.find(([, r]) => r.length === l.length && r.every((x) => l.includes(x)))
   return v ? (v[1].length ? v[0] : 'Nur Werkstatt') : l.map(rechtName).join(', ')
+}
+
+/** Was dieses Konto nicht zu sehen bekommt, in Worten für den Chef */
+export function bleibtVerborgen(rechte) {
+  const l = []
+  if (!rechte?.includes('rechnungen')) l.push('Rechnungen, Umsatz und offene Posten')
+  if (!rechte?.includes('bank')) l.push('Kontostände und Kontoumsätze')
+  return l
 }
 
 let stand = null, chef = true   // chef unbekannt: anzeigen, die Datenbank gibt Namen nur an Chefs heraus

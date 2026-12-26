@@ -1,3 +1,4 @@
+import { useLive } from '../Fenster'
 import { kmLesen, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { rechnungsAngabenFehlen } from '../lib/freigabe'
@@ -41,6 +42,7 @@ export default function Rechnungen() {
   const [monat, setMonat] = useState('')
   const [term, setTerm] = useState('')
   const [max, setMax] = useState(500)
+  useLive(() => state.reload())
   const state = useLoad(async () => {
     let s = supabase.from('rechnung')
       .select('id, rechnungsnr, typ, status, rechnungsdatum, erstellt_am, zahlungsziel, summe_brutto, summe_netto, storno_von_id, kunde(anzeigename, kundennr), zahlung(betrag)')

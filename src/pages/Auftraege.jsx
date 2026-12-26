@@ -1,3 +1,7 @@
+import AuftragZusammen from '../AuftragZusammen'
+import { TeamVorschlaege, useTeam } from '../Team'
+import { useLive } from '../Fenster'
+import { teamText, teamWert } from '../lib/team'
 import Gewaehlt from '../Gewaehlt'
 import PortalKnopf from '../PortalKnopf'
 import { flushSync } from 'react-dom'
@@ -51,6 +55,7 @@ export default function Auftraege() {
   const ansicht = (t) => { setTafel(t); try { localStorage.setItem('werkstatt-auftraege', t ? 'tafel' : 'liste') } catch { /* nur Komfort */ } }
   const alsTafel = tafel && filter === 'offen'
   const [max, setMax] = useState(300)
+  useLive(() => state.reload())
   const state = useLoad(async () => {
     let s = supabase.from('auftrag').select('*, kunde(anzeigename, kundennr), fahrzeug(kennzeichen, marke, modell), auftragsposition(menge, einzelpreis_netto, rabatt_prozent)')
       .order('annahme_am', { ascending: false }).limit(max)
@@ -172,6 +177,8 @@ export function AuftragDetail() {
   const aendern = useAendern()
   const [frKey, setFrKey] = useState(0)
   useGebucht(id, () => state.reload())
+  useTeam()
+  useLive(() => state.reload())
   const [reiter, setReiter] = useState('arbeit')   // nur am Handy, am Computer steht alles untereinander
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
@@ -266,6 +273,7 @@ export function AuftragDetail() {
         </WeitereAktionen>
       </>}>
       <Gewaehlt fest kunde={a.kunde} fahrzeug={a.fahrzeug} link={`#/kunden/${a.kunde.id}`}><PortalKnopf className="small" kunde={a.kunde} auftrag={a} /></Gewaehlt>
+      <AuftragZusammen auftrag={a} onFertig={state.reload} />
       <AblaufLeiste weg={weg} />
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
       <div className="auftrag-kurz">
@@ -294,6 +302,9 @@ export function AuftragDetail() {
           <div className="form">
             <Field label="km-Stand"><Selbst key={`k${a.id}`} wert={String(a.km_stand ?? '')} disabled={gesperrt || unterschrieben} inputMode="numeric" speichern={(t, alt) => feld('km_stand', t, alt)} /></Field>
             <Field label="Termin"><Selbst type="datetime-local" key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>
+            {'mechaniker' in a && [['mechaniker', 'Mechaniker'], ['berater', 'Berater']].map(([k, l]) => <Field key={k} label={l}>
+              <Selbst key={`${k}${a.id}`} wert={teamText(a[k])} disabled={gesperrt} list="auftrag-team" maxLength={200} placeholder="Name" speichern={(t, alt) => feld(k, teamWert(t), alt === undefined ? alt : teamWert(alt))} /></Field>)}
+            <TeamVorschlaege id="auftrag-team" />
             <label className="field check"><input type="checkbox" checked={a.vermittelt} disabled={gesperrt} onChange={(e) => feld('vermittelt', e.target.checked)} /><span>vermittelt</span></label>
             <Field label="Kundenwunsch" wide><Selbst als="textarea" rows={2} key={`w${a.id}`} wert={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} speichern={(t, alt) => feld('kundenwunsch', t, alt)} /></Field>
             <Field label="Interne Notiz (nicht auf Rechnung)" wide><Selbst als="textarea" rows={2} key={`n${a.id}`} wert={a.interne_notiz || ''} speichern={(t, alt) => feld('interne_notiz', t, alt)} /></Field>
@@ -324,7 +335,7 @@ export function AuftragDetail() {
       </div>
       {a.fahrzeug && <div className="ab-arbeit nachher"><DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /></div>}
       <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} onChange={state.reload} /></div>
-      {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} /></div>}
+      {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} positionen={pos} /></div>}
       <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
       <div className="grid2 ab-arbeit">
         <FreigabeKarte key={frKey} auftrag={a} onChange={state.reload} />

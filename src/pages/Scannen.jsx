@@ -7,6 +7,7 @@ import { download, uhr } from '../lib/format'
 import { kapitelListe } from '../lib/speisekarte-liste'
 import { autoName, useScan } from '../ScanAnbieter'
 import { karteLaden } from '../ZusatzKarte'
+import Auswahl, { useAuswahl } from '../Auswahl'
 import { useRechte } from '../Rechte'
 import Icon from '../Icon'
 import Scanner from '../Scanner'
@@ -17,7 +18,7 @@ import PdfViewer from '../PdfViewer'
 export default function Scannen() {
   const s = useScan(), nav = useNavigate(), darf = useRechte()
   const [kamera, setKamera] = useState(false), [drucken, setDrucken] = useState(false), [text, setText] = useState('')
-  const feld = useRef()
+  const feld = useRef(), wahl = useAuswahl()
   const karte = useLoad(karteLaden, [])
   const verlauf = useLoad(() => rpc('scan_liste').catch(() => []), [s.zaehler])
   const { laden } = s
@@ -28,7 +29,7 @@ export default function Scannen() {
   const buehne = (a) => s.daten.buehnen.find((b) => b.id === a.buehne_id)?.name
   const kzVon = (id) => { const a = s.daten.autos.find((x) => x.id === id); return a ? autoName(a) : 'abgeschlossen' }
   return (
-    <Page title="Scannen" sub="Erst das Auto, dann Arbeiten und Teile. Jeder Scan landet sofort im Auftrag."
+    <Page title="Scannen" sub="Erst das Auto, dann Arbeiten und Teile. Jeder Scan landet sofort im Auftrag. Angetippte Arbeiten buchst du gemeinsam."
       actions={<Btn onClick={() => setDrucken(true)}>Speisekarte drucken</Btn>}>
       <Card className={`scan-auto ${s.auto ? 'an' : ''}`}>
         {s.auto ? <>
@@ -50,8 +51,9 @@ export default function Scannen() {
       <Loading state={karte} />
       {karte.data && !karte.data.length && <p className="hinweis">Die Speisekarte ist noch leer. {darf('preise') && <Btn onClick={() => nav('/pakete')}>Arbeiten anlegen</Btn>}</p>}
       {kapitelListe(karte.data || []).map(({ titel, liste: l }) => (
-        <Card key={titel} title={titel}><div className="speisekarte">{l.map((p) => <button key={p.id} type="button" onClick={() => s.scan(`S-${p.nr}`)}><b>{p.nr}</b><span>{p.name}</span></button>)}</div></Card>
+        <Card key={titel} title={titel}><div className="speisekarte">{l.map((p) => <button key={p.id} type="button" aria-pressed={wahl.an(p)} disabled={wahl.busy} onClick={() => wahl.um(p)}><b>{p.nr}</b><span>{p.name}</span></button>)}</div></Card>
       ))}
+      <Auswahl a={wahl} knopf={s.auto ? `für ${autoName(s.auto)} buchen` : 'merken, dann Auto wählen'} onLos={() => wahl.los((p) => s.scan(`S-${p.nr}`))} />
       <Card title="Zuletzt gescannt">
         {(verlauf.data || []).length ? <ul className="scan-verlauf">{verlauf.data.map((v) => (
           <li key={v.id} className={v.zurueck ? 'weg' : ''}><span className="muted mono">{uhr(v.erstellt_am)}</span><span><b>{v.text}</b><small>{kzVon(v.auftrag_id)}{v.zurueck && ' · zurückgenommen'}</small></span>

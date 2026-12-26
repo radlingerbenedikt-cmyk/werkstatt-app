@@ -1,3 +1,4 @@
+import { useLive } from '../Fenster'
 import { monatText } from '../lib/eingabe'
 import AuftragsTafel from '../AuftragsTafel'
 import { WerArbeitet } from '../Stempel'
@@ -45,6 +46,7 @@ export default function Dashboard({ userId }) {
   const vor12 = monatsDatum(-11)
   const in30 = isoDatum(new Date(Date.now() + 30 * 86400000))
 
+  useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
     const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler] = await Promise.all([

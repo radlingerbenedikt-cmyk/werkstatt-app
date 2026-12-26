@@ -2,6 +2,8 @@ import { supabase, q } from './supabase'
 import { Btn, Kennzeichen, useAction } from './ui'
 import BuehnenBrett from './BuehnenBrett'
 import ZugSchild from './ZugSchild'
+import AutoOben from './AutoOben'
+import { useState } from 'react'
 import { hallenplan } from './lib/hallenplan'
 import { useZiehen } from './lib/ziehen'
 
@@ -10,6 +12,8 @@ const kzVon = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
 /** Bühnenplan zum Ziehen für Halle und Leitstand: Welches Auto steht wo, welches ohne Bühne auf dem Hof? */
 export default function HofPlan({ buehnen, auftraege, onChange, onOeffnen, hinweis }) {
   const [run] = useAction()
+  const [bild, setBild] = useState(() => { try { return localStorage.getItem('werkstatt-halle-bild') !== '0' } catch { return true } })
+  const zeigen = (x) => { setBild(x); try { localStorage.setItem('werkstatt-halle-bild', x ? '1' : '0') } catch { /* Speicher gesperrt */ } }
   const plan = hallenplan(buehnen, auftraege)
   const aufHof = auftraege.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)))
   const ohneBuehne = aufHof.filter((a) => !plan.plaetze.some((p) => p.id === a.buehne_id))
@@ -22,14 +26,14 @@ export default function HofPlan({ buehnen, auftraege, onChange, onOeffnen, hinwe
   })
   return (
     <section className="hallenplan">
-      <div className="zeile-zwischen"><h3>Bühnenplan</h3><Btn onClick={onChange}>Aktualisieren</Btn></div>
+      <div className="zeile-zwischen"><h3>Bühnenplan</h3><div className="actions"><div className="reiter klein" role="group" aria-label="Ansicht">{[[true, 'Bild'], [false, 'Liste']].map(([k, n]) => <button key={n} type="button" aria-pressed={bild === k} className={bild === k ? 'an' : ''} onClick={() => zeigen(k)}>{n}</button>)}</div><Btn onClick={onChange}>Aktualisieren</Btn></div></div>
       <p className="muted">Auto auf eine Bühne ziehen: kurz halten, dann schieben. {hinweis}</p>
       {!buehnen && <p>Bühnen im Offline-Stand nicht verfügbar.</p>}
-      <BuehnenBrett buehnen={plan.plaetze} auftraege={aufHof} zug={zug} ziehen={ziehen} onOeffnen={onOeffnen} />
+      <BuehnenBrett buehnen={plan.plaetze} auftraege={aufHof} zug={zug} ziehen={ziehen} onOeffnen={onOeffnen} bild={bild} />
       {konflikt.length > 0 && <p className="hinweis">Mehrere Autos in Arbeit auf derselben Bühne: {konflikt.map((p) => p.name).join(', ')}</p>}
-      {buehnen && <div data-ziel="ohne" className={`halle-ohne ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}>
+      {buehnen && <div data-ziel="ohne" className={`halle-ohne ${bild ? 'als-bild' : ''} ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}>
         <b>Auf dem Hof ohne Bühne ({ohneBuehne.length})</b>
-        <div>{ohneBuehne.map((a) => <button key={a.id} type="button" className={`buehnen-auto ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kzVon(a))} onClick={() => onOeffnen(a)}><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : 'wartet'}</small></button>)}
+        <div>{ohneBuehne.map((a) => <button key={a.id} type="button" className={`buehnen-auto ziehbar ${zug?.id === a.id ? 'weg' : ''}`} onPointerDown={(e) => ziehen(e, a.id, kzVon(a))} onClick={() => onOeffnen(a)}>{bild && <AutoOben status={a.status} />}<Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.status === 'in_arbeit' ? 'in Arbeit' : 'wartet'}</small></button>)}
           {!ohneBuehne.length && <small className="muted">keins</small>}</div>
       </div>}
       <ZugSchild zug={zug} />

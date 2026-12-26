@@ -6,6 +6,12 @@ export const VORGANG = {
   auskunft: 'Auskunft', loeschung: 'Löschung', berichtigung: 'Berichtigung', widerspruch: 'Widerspruch',
   einschraenkung: 'Einschränkung', panne: 'Datenpanne', aufraeumen: 'Aufgeräumt',
 }
+/** Diesen Satz kreuzt der Kunde im Portal an; er wird als Nachweis mitgespeichert. Vor dem Einsatz bitte rechtlich prüfen lassen */
+export const EINWILLIGUNG_TEXT = {
+  werbung_email: (w) => `Ja, ${kurzName(w)} darf mir Angebote und Aktionen per E-Mail schicken.`,
+  werbung_telefon: (w) => `Ja, ${kurzName(w)} darf mir Angebote und Aktionen per Telefon, WhatsApp oder SMS mitteilen.`,
+}
+const kurzName = (w) => String(w || 'die Werkstatt').slice(0, 100)
 export const ZWECK = { werbung_email: 'Werbung per E-Mail', werbung_telefon: 'Werbung per Telefon, WhatsApp, SMS' }
 
 export const FRIST_TEXT = {

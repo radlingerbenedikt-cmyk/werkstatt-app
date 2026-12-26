@@ -11,13 +11,14 @@ import { anrede } from './lib/kundentexte'
 import { portalLinkFuer } from './lib/portallink'
 import { neuesAktualisieren } from './lib/neues'
 import { Diktat } from './Annahme'
+import { autorName } from './lib/team'
 
 registriere('nachricht', async (n) => {
   const da = await q(supabase.from('nachricht').select('id').eq('id', n.id))
   if (!da.length) await q(supabase.from('nachricht').insert(n))
 })
 
-export const autorName = (a) => (!a || /^(postgres|demo|authenticated|anon|authenticator)$/.test(a) ? 'Du' : a.split('@')[0].split(/[._]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '))
+export { autorName }
 
 const zeit = (d) => (isoDatum(new Date(d)) === isoDatum() ? uhr(d) : zeitText(d, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))
 

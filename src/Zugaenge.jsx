@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase, demoMode, devJwt } from './supabase'
 import { Badge, Btn, Card, Loading, NeuVersuchen, Table, lesbar, useAction, useDialog, useLoad } from './ui'
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
 import { RechteWaehlen } from './Rechte'
+import { useTeam } from './Team'
+import { autorName, teamMerken } from './lib/team'
 import { SELBST_PRUEFEN, sicherheitsCheck } from './lib/schutzstand'
-import { rechteMerken, rechteText } from './lib/rechte'
+import { rechteText } from './lib/rechte'
 import { STUFEN, leerlaufMinuten, leerlaufSetzen } from './lib/leerlauf'
-import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText, zugangAuswerten } from './lib/zugang'
+import { TAGE, alsUtc, geraetName, kontenAnzeige, ruht, zeitenText } from './lib/zugang'
 
 /** Einstellungen → Zugänge: Konten freischalten und sperren (Migration 054) */
 export default function Zugaenge() {
@@ -16,6 +18,7 @@ export default function Zugaenge() {
   const [run, busy] = useAction()
   const [stand, setStand] = useState(null)
   const [wahl, setWahl] = useState(null)
+  const team = useTeam()
   const state = useLoad(async () => {
     const { data, error } = await supabase.rpc('zugang_liste')
     if (error?.code === 'PGRST202') return { fehlt: true }
@@ -43,6 +46,13 @@ export default function Zugaenge() {
     setStand(data)
     return true
   }, ok)
+  const name = (k) => run(async () => {
+    const n = await dialog.prompt(`So heißt ${k.ich ? 'du' : k.email} in Chat, Aufträgen, Tickets und Stempeluhr. Angemeldet wird weiter mit der E-Mail-Adresse.`, { title: 'Name im Team', label: 'Name', ok: 'Speichern', value: team.namen[k.email?.toLowerCase()] || autorName(k.email) })
+    if (!n) return false
+    const { data, error } = await supabase.rpc('name_setzen', { p_name: n, p_user: k.id })
+    if (error) throw new Error(error.code === 'PGRST202' ? 'Dafür fehlt noch Migration 104 in der Datenbank.' : error.message)
+    teamMerken(data)
+  }, 'Name gespeichert')
   const chef = daten?.chef !== false        // vor Migration 065 darf jedes Konto verwalten
   const mitRollen = daten?.chef !== undefined
   const waehlen = chef && daten?.konten?.find((k) => k.id === wahl && k.freigeschaltet && k.rolle !== 'chef' && k.rechte)
@@ -76,7 +86,7 @@ export default function Zugaenge() {
       {chef && (daten?.konten || []).some((k) => ruht(k)) && <div className="hinweis">Seit über 90 Tagen nicht neu angemeldet: {daten.konten.filter((k) => ruht(k)).map((k) => k.email).join(', ')}. Wird der Zugang noch gebraucht? Sonst bitte sperren.</div>}
       {daten?.konten && (
         <Table rows={kontenAnzeige(daten.konten)} cols={[
-          { key: 'email', label: 'Konto', handy: 'l1', render: (k) => <>{k.email}{k.ich && <span className="muted"> (du)</span>}</> },
+          { key: 'email', label: 'Konto', handy: 'l1', render: (k) => <><b>{autorName(k.email)}</b>{k.ich && <span className="muted"> (du)</span>}<small className="muted konto-mail">{k.email}</small>{k.freigeschaltet && (k.ich || chef) && <Btn className="small" disabled={busy} aria-label={`Namen von ${k.email} ändern`} onClick={() => name(k)}>Name ändern</Btn>}</> },
           { key: 'status', label: 'Status', handy: 'r1', render: (k) => <Badge color={k.freigeschaltet ? 'gruen' : 'gelb'}>{k.freigeschaltet ? 'freigeschaltet' : 'wartet auf Freischaltung'}</Badge> },
           ...(mitRollen ? [
             { key: 'rolle', label: 'Rolle', handy: 'l2', render: (k) => !k.freigeschaltet ? '–' : chef && !k.ich
@@ -197,46 +207,4 @@ function Leerlauf() {
   const [min, setMin] = useState(leerlaufMinuten)
   return <label className="field" style={{ maxWidth: 340, marginBottom: 16 }}><span>Dieses Gerät abmelden nach Leerlauf von</span>
     <select value={min} onChange={(e) => { const m = Number(e.target.value); leerlaufSetzen(m); setMin(m) }}>{STUFEN.map(([m, t]) => <option key={m} value={m}>{t}</option>)}</select></label>
-}
-
-/** Prüft nach der Anmeldung, ob das Konto freigeschaltet ist; sonst Hinweis statt App */
-export function useZugang(aktiv, runde = 0) {
-  const [z, setZ] = useState(aktiv ? 'pruefen' : 'frei')
-  useEffect(() => {
-    if (!aktiv) return
-    let lebt = true
-    supabase.rpc('zugang_ich').then((r) => { if (!lebt) return; rechteMerken(r.data?.rechte, r.data?.chef); setZ(zugangAuswerten(r)) }, () => lebt && setZ('frei'))
-    // Auch während der Arbeit nachsehen: Sperre und Fernabmeldung sollen nicht erst beim nächsten Start wirken
-    let zuletzt = Date.now()
-    const nachsehen = () => {
-      if (document.hidden || !navigator.onLine || Date.now() - zuletzt < 60000) return
-      zuletzt = Date.now()
-      supabase.rpc('zugang_ich').then((r) => { const n = zugangAuswerten(r); if (lebt && r.data?.rechte) rechteMerken(r.data.rechte, r.data.chef); if (lebt && n !== 'frei') setZ(n) }, () => {})
-    }
-    const uhr = setInterval(nachsehen, 300000)
-    document.addEventListener('visibilitychange', nachsehen)
-    return () => { lebt = false; clearInterval(uhr); document.removeEventListener('visibilitychange', nachsehen) }
-  }, [aktiv, runde])
-  return z
-}
-
-export function Gesperrt({ grund, abmelden }) {
-  return (
-    <div style={{ maxWidth: 480, margin: '80px auto', padding: 24 }} className="card">
-      <h1 style={{ marginTop: 0 }}>{grund === 'zeit' ? 'Außerhalb der Zugangszeiten' : 'Die App ist gesperrt'}</h1>
-      <p>{grund === 'zeit' ? 'Dein Konto ist nur zu den Zeiten offen, die dein Chef eingestellt hat.' : 'Der Chef hat aus Sicherheitsgründen alle Zugänge gesperrt. Bitte sprich ihn direkt an.'}</p>
-      <div className="actions"><Btn variant="primary" onClick={() => window.location.reload()}>Nochmal prüfen</Btn><Btn onClick={abmelden}>Abmelden</Btn></div>
-    </div>
-  )
-}
-
-export function NichtFreigeschaltet({ email, abmelden }) {
-  return (
-    <div style={{ maxWidth: 480, margin: '80px auto', padding: 24 }} className="card">
-      <h1 style={{ marginTop: 0 }}>Noch nicht freigeschaltet</h1>
-      <p>Das Konto <strong>{email}</strong> ist angemeldet, hat aber noch keinen Zugang zu den Werkstattdaten.</p>
-      <p className="muted">Bitte einen Kollegen, es unter <strong>Einstellungen → Zugänge</strong> freizuschalten. Danach neu anmelden.</p>
-      <Btn onClick={abmelden}>Abmelden</Btn>
-    </div>
-  )
 }

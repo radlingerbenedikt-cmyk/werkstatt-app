@@ -2,6 +2,7 @@ import { offlineScope, setOfflineScope } from './lib/offline'
 import { mitSeiten } from './lib/seiten'
 import { mitTreffer } from './lib/treffer'
 import { mitBestaetigung } from './lib/anmeldung'
+import { gespeichertMelden, schreibt } from './lib/fenster'
 import { linkErgebnis } from './lib/passwort'
 import { createClient } from '@supabase/supabase-js'
 
@@ -32,7 +33,9 @@ if (demoMode) demoFetch = (...a) => import('./demo/pgrest.js').then((m) => m.dem
 // Offline testen: window.__werkstattOffline = true lässt jede Anfrage wie ohne Netz scheitern
 const netz = (basis) => (...a) => {
   if (typeof window !== 'undefined' && window.__werkstattOffline) return Promise.reject(new TypeError('Failed to fetch'))
-  return basis(...a)
+  const r = basis(...a)
+  if (schreibt(a[0]?.url || a[0], a[1]?.method || a[0]?.method)) r.then((x) => x.ok && gespeichertMelden(), () => {})   // zweites Fenster lädt nach
+  return r
 }
 const basisFetch = demoFetch || ((...a) => fetch(...a))
 

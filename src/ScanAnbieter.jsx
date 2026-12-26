@@ -86,6 +86,7 @@ export default function ScanAnbieter({ children }) {
     letzteBuchung.current = r.offline ? null : bid
     sagen(true, r.offline ? `${kz}: ${code} gemerkt, wird mit Netz gebucht` : `${kz}: ${r.wert.text}`, r.offline ? null : () => zurueck(bid))
     fertig(a.id)
+    return true
   }
 
   const verarbeiten = async (roh, fest) => {
@@ -111,10 +112,10 @@ export default function ScanAnbieter({ children }) {
     }
     const g = stand.current.gescannt, w = aktuellesAuto({ gescannt: g, seite: seite.current, stempel: stand.current.wahl?.quelle === 'eingestempelt' ? stand.current.wahl.id : null })
     const a = w && autos.find((x) => x.id === w.id)
-    if (!a) { merken([...wartend.current, c.code]); return sagen(false, 'Gemerkt. Jetzt noch die Bühne oder den Auftrag scannen.') }
+    if (!a) { merken([...wartend.current, c.code]); sagen(false, 'Gemerkt. Jetzt noch die Bühne oder den Auftrag scannen.'); return true }
     return buchen(a, c.code)
   }
-  /** fest = bestimmter Auftrag (Knopf im Auftrag), sonst das aktuelle Auto */
+  /** Ergebnis true: gebucht oder gemerkt. fest = bestimmter Auftrag (Knopf im Auftrag), sonst das aktuelle Auto */
   const scan = useCallback((roh, fest) => {
     const t = Date.now()
     if (!fest && letzter.current.roh === roh && t - letzter.current.t < 1200) return kette.current   // Scanner hat doppelt ausgelöst

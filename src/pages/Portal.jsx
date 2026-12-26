@@ -1,5 +1,6 @@
 import { ibanText } from '../lib/eingabe'
 import { RechtLinks } from './Rechtliches'
+import PortalDatenschutz from '../PortalDatenschutz'
 import Icon from '../Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { rpc, demoMode } from '../supabase'
@@ -208,6 +209,7 @@ export default function Portal({ token }) {
             ? <>Wir erinnern Sie an HU und Reifenwechsel. <button className="link" onClick={() => erinnerungen(false)}>Keine Erinnerungen mehr</button></>
             : <>Sie bekommen keine Erinnerungen. <button className="link" onClick={() => erinnerungen(true)}>Wieder erinnern</button></>}
         </p>
+        <PortalDatenschutz token={token} firma={F.name} />
         <RechtLinks />
       </div>
       {zahlen && <Modal title={`Rechnung ${zahlen.r.rechnungsnr} bezahlen`} onClose={() => setZahlen(null)}

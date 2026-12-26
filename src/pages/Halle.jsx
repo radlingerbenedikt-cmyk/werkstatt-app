@@ -1,3 +1,4 @@
+import { useLive } from '../Fenster'
 import TeilNr from '../TeilNr'
 import HofPlan from '../HofPlan'
 import { summen } from '../lib/steuer'
@@ -74,6 +75,7 @@ export default function Halle() {
     setInfo({ art: 'artikel', a, bestand: b[0]?.bestand, vk })
   })
   const [sim, setSim] = useState(simuliert())
+  useLive(() => state.reload())
   const state = useLoad(() => mitCache('halle', async () => {
     const [auftraege, freigaben, plaetze] = await Promise.all([
       q(supabase.from('auftrag').select('id, auftragsnr, status, buehne_id, termin, abholung, kundenwunsch, schluessel_fach, unterschrieben_am, da_seit, benachrichtigt_am, kunde(anzeigename, mobil, telefon), fahrzeug(kennzeichen, marke, modell)')
@@ -291,7 +293,7 @@ export function HalleAuftrag() {
 
       {a.fahrzeug && <Btn className="gross voll" onClick={() => setEtikett(true)}>Etikett drucken (Ölzettel, QR-Code …)</Btn>}
       {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
-      {offen && <ZusatzKarte auftrag={a} />}
+      {offen && <ZusatzKarte auftrag={a} positionen={pos} />}
 
       <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
       {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}

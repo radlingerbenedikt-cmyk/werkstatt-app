@@ -266,6 +266,31 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 554 – Mehrfachauswahl, zweites Fenster, Namen, Rechte, Chats löschen, Zusammenführen
+
+- **Mehrfachauswahl** (`Auswahl.jsx`): Speisekarte, Zusatzarbeiten und Pakete werden angetippt, stehen sichtbar in einer Leiste und werden gemeinsam
+  gebucht. Schlägt eine Buchung fehl, bleibt der Rest ausgewählt. Der Handscanner bucht weiter sofort.
+- **Zweites Fenster** (`lib/fenster.js`, `Fenster.jsx`): eigenes Fenster ohne Menü für den zweiten Bildschirm. Nach dem Speichern lädt das andere Fenster nach
+  (`useLive`), Einzelheiten öffnen im Hauptfenster. Zwischen den Fenstern gehen nur Seitenadressen, keine Daten. Offene Eingaben werden nie überschrieben.
+- **Namen** (Migration 104, `lib/team.js`): Angemeldet wird mit E-Mail, gezeigt wird der Name. Gespeichert bleibt die E-Mail, auch in Protokollen.
+- **Rechte je Funktion:** Vorlagen Werkstatt, Lager, Annahme, Meister, Buchhaltung, Büro; darunter steht, was verborgen bleibt.
+  „Beträge verbergen“ macht Kennzahlen und Betragsspalten auf einem Gerät unscharf. Das ist Sichtschutz, kein Recht.
+- **Chats löschen** (Migration 105): ganzer Chat mit Grund, Recht „Löschen“, Vermerk ohne Inhalt. Vorschau in Meldungen und Protokollkopien gehen mit.
+  In Sicherungen bleibt der Text, bis sie ablaufen. Aufbewahrungspflicht von Absprachen: Hinweis im Fenster, Entscheidung beim Betrieb.
+- **Einwilligung im Portal** (Migration 105): nur für Werbung, nie vorangekreuzt, Widerruf mit demselben Klick, angekreuzter Satz als Nachweis.
+  Der Satz steht in `lib/datenschutz.js` und ist rechtlich noch nicht geprüft.
+- **Aufträge zusammenführen** (Migration 106): gleiches Auto, gleicher Kunde, beide offen. Nachweise bleiben am alten Auftrag, der auf den neuen verweist.
+- **Langsames Netz:** Wer eine Seite verlässt und zurückkommt, bevor gespeichert ist, sah dauerhaft den alten Text. Jetzt lädt der Auftrag nach
+  (`useAendern.js`, Praxistest E24).
+- **Bühnenplan als Bild** (`AutoOben.jsx`): Bühnen und Hof von oben, umschaltbar auf Liste.
+
+## Stand 553 – km-Stände, breite Bildschirme, Mechaniker und Berater
+
+- **km-Stände:** eigene Liste in der Fahrzeughistorie aus Aufträgen, Rechnungen und Fahrzeug (`kmVerlauf`), ohne Migration. Rückschritte werden
+  markiert, nicht geändert. Zwischenstände, die nur am Fahrzeug überschrieben wurden, stehen weiter nur im Protokoll.
+- **Breite Bildschirme:** ab 1750 px nutzt die Seite die ganze Breite.
+- **Mechaniker und Berater:** zwei Felder am Auftrag, Migration 103. Vor dem Einspielen bleiben die Felder einfach unsichtbar.
+
 ## Stand 552 – Kundenportal am Auftrag, Bremsflüssigkeit, Teile für alle Aufträge
 
 - **Kundenportal am Auftrag:** Knopf „Kundenportal“ (`PortalKnopf.jsx`): ansehen, Link kopieren oder auf jedem Kontaktweg schicken.

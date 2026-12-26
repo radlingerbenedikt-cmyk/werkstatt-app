@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { Badge, Btn, Card, Loading, Page, Stueckweise, useLoad } from '../ui'
 import { datum, isoDatum, num } from '../lib/format'
-import { besuche, filtern, seitdem } from '../lib/fahrzeughistorie'
+import { besuche, filtern, kmImJahr, kmVerlauf, seitdem } from '../lib/fahrzeughistorie'
 import { aktuelleWartung, wartungsstatus } from '../lib/wartungsintervall'
+import KurzListe from '../KurzListe'
 import Etiketten from '../Etiketten'
 import { darf } from '../lib/rechte'
 
@@ -27,6 +28,7 @@ export default function Fahrzeughistorie() {
   }, [id])
   if (!state.data) return <Page title="Fahrzeughistorie" back="/kunden"><Loading state={state} /></Page>
   const { f, alle, wartung } = state.data, liste = filtern(alle, suche, nurTeile)
+  const kms = kmVerlauf(alle, f), jahr = kmImJahr(kms)
 
   return (
     <Page title={`Historie ${f.kennzeichen || 'ohne Kennzeichen'}`} back={`/kunden/${f.kunde_id}`}
@@ -35,6 +37,10 @@ export default function Fahrzeughistorie() {
       {wartung.length > 0 && <Card title="Nächste Wartung"><ul className="wartung-liste">{wartung.map((w) => { const s = wartungsstatus(w, isoDatum(), f.km_stand, f.km_datum)
         return <li key={w.id}><b>{w.arbeit}</b><span>{[w.faellig_am && datum(w.faellig_am), w.faellig_km != null && `${num(w.faellig_km)} km`].filter(Boolean).join(' oder ')}</span>{/ällig/.test(s) && <Badge color={s === 'Fällig' ? 'red' : 'orange'}>{s}</Badge>}</li> })}</ul></Card>}
       {etikett && <Etiketten fahrzeug={f} onClose={() => setEtikett(false)} onGemerkt={state.reload} />}
+      {kms.length > 0 && <Card title="km-Stände">
+        {jahr && <p style={{ marginTop: 0 }}>Fährt etwa {num(jahr)} km im Jahr.</p>}
+        <KurzListe liste={kms} erste={5} name="km-Stände" className="km-liste">{(x) => <div key={x.tag + x.km + x.nr}><b>{num(x.km)} km</b><span>{datum(x.tag)}</span>{x.ziel ? <Link to={x.ziel}>{x.nr}</Link> : <span className="muted">{x.nr}</span>}{x.weniger && <Badge color="orange">weniger als davor, bitte prüfen</Badge>}</div>}</KurzListe>
+      </Card>}
       <div className="toolbar breit">
         <input type="search" aria-label="In der Historie suchen" placeholder="Teil, Artikelnummer oder Arbeit …" value={suche} onChange={(e) => setSuche(e.target.value)} />
         <label className="historie-schalter"><input type="checkbox" checked={nurTeile} onChange={(e) => setNurTeile(e.target.checked)} /> nur Teile</label>

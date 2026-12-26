@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { besuche, filtern, istArbeit, seitdem, teilNummern } from '../src/lib/fahrzeughistorie.js'
+import { besuche, filtern, istArbeit, kmImJahr, kmVerlauf, seitdem, teilNummern } from '../src/lib/fahrzeughistorie.js'
 
 const teil = (id, pos, bezeichnung, artikel, rest = {}) => ({ id, pos, bezeichnung, menge: 1, einheit: 'Stk', artikel, ...rest })
 const auftraege = [
@@ -43,4 +43,15 @@ test('Kilometer seit dem Besuch nur, wenn plausibel', () => {
 test('Nur Teile: Pauschalen, Gebühren und Arbeitszeit sind keine Teile', () => {
   const l = [{ einheit: 'Std' }, { einheit: 'pausch.' }, { einheit: 'Stk', artikel: { kategorie: 'arbeit' } }, { einheit: 'Stk' }, { einheit: 'L', artikel: { kategorie: 'oel' } }]
   assert.deepEqual(l.map(istArbeit), [true, true, true, false, false])
+})
+
+test('km-Verlauf: neuester zuerst, Rückschritt markiert, Fahrzeugstand nur wenn er neu ist', () => {
+  const b = (angenommen, km) => ({ angenommen, wann: angenommen, km, nr: 'AU', ziel: '/x' })
+  const l = kmVerlauf([b('2026-01-10T08:00:00Z', 50000), b('2025-01-10T08:00:00Z', 35000), b('2025-06-01', null)], { km_stand: 52000, km_datum: '2026-03-01' })
+  assert.deepEqual(l.map((x) => [x.km, x.weniger]), [[52000, false], [50000, false], [35000, false]])
+  assert.equal(kmImJahr(l), 15000)
+  assert.equal(kmVerlauf([b('2026-01-10', 50000)], { km_stand: 50000, km_datum: '2026-01-10' }).length, 1)
+  const falsch = kmVerlauf([b('2025-01-10', 145000), b('2026-01-10', 15400)], {})
+  assert.deepEqual(falsch.map((x) => x.weniger), [true, false]); assert.equal(kmImJahr(falsch), null)
+  assert.equal(kmImJahr(kmVerlauf([b('2026-01-10', 50000), b('2025-12-10', 49000)], {})), null, 'ein Monat reicht nicht für eine Schätzung')
 })

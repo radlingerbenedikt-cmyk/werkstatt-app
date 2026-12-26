@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { supabase, q, rpc } from '../supabase'
+import { supabase, q } from '../supabase'
 import { Badge, Btn, Field, Loading, Modal, Page, SearchSelect, useAction, useForm, useLoad, useToast } from '../ui'
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { kundeText, sucheKunden } from '../lib/daten'
 import { neuesAktualisieren } from '../lib/neues'
 import { useZiehen } from '../lib/ziehen'
 import ZugSchild from '../ZugSchild'
-import { autorName } from '../ChatThread'
+import { autorName, teamText, teamWert } from '../lib/team'
+import { TeamVorschlaege, useTeam } from '../Team'
+import { useLive } from '../Fenster'
 import { T_ART, T_PRIO, T_STATUS, filtern, sortiert, ticketNr, ueberfaellig } from '../lib/tickets'
 import { useAendern } from '../useAendern'
 
@@ -28,7 +30,8 @@ export default function Tickets() {
   const [spalte, setSpalte] = useState('neu')   // am Handy eine Spalte auf einmal
   const [alte, setAlte] = useState(0)
   const state = useLoad(() => ticketsLaden(alte), [alte])
-  const team = useLoad(() => rpc('team_liste').catch(() => ({ ich: '', team: [] })))
+  const team = { data: useTeam() }
+  useLive(() => state.reload())
   const alle = state.data || []
   const sichtbar = sortiert(filtern(alle, { text, wer, ich: team.data?.ich }))
   const zu = () => setParams({}, { replace: true })
@@ -94,7 +97,7 @@ function TicketLaden({ id, team, onClose, onDone }) {
 function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
   const aendern = useAendern(t)
   const [run, busy] = useAction()
-  const [f, set, setF] = useForm(t ? { ...t, beschreibung: t.beschreibung || '', zustaendig: t.zustaendig || '', faellig: t.faellig || '' }
+  const [f, set, setF] = useForm(t ? { ...t, beschreibung: t.beschreibung || '', zustaendig: teamText(t.zustaendig), faellig: t.faellig || '' }
     : { titel: vorgabe.get('titel') || '', beschreibung: vorgabe.get('text') || '', art: vorgabe.get('art') || 'aufgabe', prioritaet: 'normal', status: 'neu', zustaendig: '', faellig: '', kunde_id: vorgabe.get('kunde'), auftrag_id: vorgabe.get('auftrag') })
   const [kunde, setKunde] = useState(null)
   const bezug = useLoad(async () => {
@@ -105,7 +108,7 @@ function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
   const verlauf = useLoad(() => (t ? q(supabase.from('ticket_eintrag').select('*').eq('ticket_id', t.id).order('id')) : Promise.resolve([])), [t?.id, t?.status, t?.zustaendig, t?.prioritaet, t?.faellig])
   useEffect(() => { if (t) setF((x) => ({ ...x, status: t.status })) }, [t?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const satz = () => ({ titel: f.titel.trim(), beschreibung: f.beschreibung.trim() || null, art: f.art, prioritaet: f.prioritaet, status: f.status, zustaendig: f.zustaendig.trim() || null, faellig: f.faellig || null, kunde_id: kunde?.id || f.kunde_id || null, auftrag_id: f.auftrag_id || null })
+  const satz = () => ({ titel: f.titel.trim(), beschreibung: f.beschreibung.trim() || null, art: f.art, prioritaet: f.prioritaet, status: f.status, zustaendig: teamWert(f.zustaendig) || null, faellig: f.faellig || null, kunde_id: kunde?.id || f.kunde_id || null, auftrag_id: f.auftrag_id || null })
   const kommentar = async () => { if (kom.trim()) { await q(supabase.from('ticket_eintrag').insert({ ticket_id: t.id, text: kom.trim() })); setKom('') } }
   const speichern = () => run(async () => {
     if (!f.titel.trim()) throw new Error('Bitte kurz schreiben, worum es geht')
@@ -126,9 +129,9 @@ function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
         <Field label="Art"><select value={f.art} onChange={set('art')}>{wahl(T_ART)}</select></Field>
         <Field label="Erledigen bis"><input type="date" value={f.faellig} onChange={set('faellig')} /></Field>
         <div className="field"><span>Zuständig</span>
-          <input list="ticket-team" aria-label="Zuständig" value={f.zustaendig} onChange={set('zustaendig')} maxLength={200} placeholder="Name oder E-Mail" />
-          <datalist id="ticket-team">{(team?.team || []).map((x) => <option key={x} value={x} />)}</datalist>
-          {team?.ich?.includes('@') && f.zustaendig !== team.ich && <button type="button" className="link" onClick={() => setF((x) => ({ ...x, zustaendig: team.ich }))}>Ich übernehme das</button>}
+          <input list="ticket-team" aria-label="Zuständig" value={f.zustaendig} onChange={set('zustaendig')} maxLength={200} placeholder="Name" />
+          <TeamVorschlaege id="ticket-team" />
+          {team?.ich?.includes('@') && teamWert(f.zustaendig) !== team.ich && <button type="button" className="link" onClick={() => setF((x) => ({ ...x, zustaendig: teamText(team.ich) }))}>Ich übernehme das</button>}
         </div>
         <div className="field"><span>Gehört zu</span>
           {k ? <span><a href={`#/kunden/${k.id}`}>{kundeText(k)}</a>{bezug.data?.a && <> · <a href={`#/auftraege/${bezug.data.a.id}`}>Auftrag {bezug.data.a.auftragsnr}</a></>}</span>
