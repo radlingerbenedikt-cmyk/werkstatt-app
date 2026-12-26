@@ -386,6 +386,26 @@ begin
   hinweis := case when ok then '' else '101_fahrzeugschein.sql (erneut) ausführen' end;
   return next;
 
+  -- 102 bis 106
+  nr := 51; pruefung := '102–106 Push-Auslöser, Team, Chats, Zusammenführen';
+  ok := to_regprocedure('public.dienst_key_ok(text)') is not null and to_regprocedure('public.team_liste()') is not null
+        and to_regprocedure('public.portal_einwilligungen(uuid)') is not null and to_regprocedure('public.auftrag_zusammenfuehren(uuid,uuid)') is not null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '102 bis 106 der Reihe nach (erneut) ausführen' end;
+  return next;
+
+  -- 107
+  nr := 52; pruefung := '107 Inhaber-Schutz und Notzugang';
+  ok := to_regprocedure('public.notfall_code_nutzen(text)') is not null
+        and exists (select 1 from pg_trigger where tgname = 'aa_inhaber_schutz' and tgenabled <> 'D')
+        and exists (select 1 from pg_trigger where tgname = 'werkstatt_inhaber_schutz' and tgenabled <> 'D')
+        and has_table_privilege(current_user, 'auth.mfa_factors', 'DELETE')
+        and exists (select 1 from pg_proc where proname = 'zugang_pruefen' and prosrc like '%notfall_code_nutzen%');
+  ok := coalesce(ok, false);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '107_inhaber_notzugang.sql (erneut) ausführen, nach 054, 065, 073 und 096' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

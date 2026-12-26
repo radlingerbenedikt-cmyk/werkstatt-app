@@ -101,7 +101,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `106_auftraege_zusammenfuehren.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `107_inhaber_notzugang.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -117,7 +117,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
    ```
    **Rechte je Mitarbeiter (ab 096):** Einstellungen → Zugänge → „Rechte“. Ein Chef kreuzt je Konto an: Rechnungen, Bank, Einkauf, Lager, Preise, Löschen, Einstellungen, oder nimmt eine Vorlage (Werkstatt, Lager, Büro, Alles). Vorhandene Konten behalten alles, neue beginnen ohne diese Rechte. Durchgesetzt wird es in der Datenbank. Grenze: Wer Kunden sieht, kann deren Kundenportal-Link öffnen, und dort stehen die Rechnungen dieses Kunden.
 
-   **Chef-Rechte und Zwei-Faktor (ab 065):** Alle beim ersten Einspielen freigeschalteten Konten sind Chef, spätere sind Mitarbeiter. Nur Chefs verwalten Zugänge und ändern Bankverbindung, Steuer- und Firmenangaben. Zwei-Faktor richtest du unter Einstellungen → Zugänge und Sicherheit ein und kannst sie dort zur Pflicht machen. **Handy verloren:** Supabase → Authentication → Users → Konto → Faktor entfernen.
+   **Chef-Rechte und Zwei-Faktor (ab 065):** Alle beim ersten Einspielen freigeschalteten Konten sind Chef, spätere sind Mitarbeiter. Nur Chefs verwalten Zugänge und ändern Bankverbindung, Steuer- und Firmenangaben. Zwei-Faktor richtest du unter Einstellungen → Zugänge und Sicherheit ein und kannst sie dort zur Pflicht machen. **Handy verloren (ab 107):** beim Anmelden auf „Handy verloren?“ tippen und einen ausgedruckten Notfall-Code eingeben. Ohne Codes: Supabase → Authentication → Users → Konto → Faktor entfernen. **Inhaber-Konto (ab 107):** Unter Zugänge und Sicherheit schützt der Chef sein Konto; niemand kann es dann sperren, herabstufen oder löschen.
 
 #### „Passwort vergessen“ einschalten
 

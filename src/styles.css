@@ -1704,3 +1704,8 @@ input.unsicher { background: var(--warn-soft); color: var(--warn-text); }
 /* Beträge verbergen: nur die Anzeige, siehe lib/betraege.js */
 [data-betraege-aus] :is(.stat-value, .stat-sub, td.r, th.r + td, .betrag, .summen, .kz-wert) { filter: blur(7px); user-select: none; }
 .konto-mail { display: block; } .auftrag-zusammen { display: grid; gap: 8px; } .auftrag-zusammen .zeile-zwischen { gap: 10px; flex-wrap: wrap; }
+
+/* ---------- Notzugang (107) ---------- */
+.notfall-feld { font-size: 1.15rem; letter-spacing: .06em; text-transform: uppercase; }
+.notfall-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 8px 24px; padding-left: 26px; }
+.notfall-codes code { font-size: 1.05rem; font-weight: 600; white-space: nowrap; }

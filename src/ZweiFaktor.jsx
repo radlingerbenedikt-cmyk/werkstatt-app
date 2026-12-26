@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { bestaetigungAnmelden, sitzungsId } from './lib/anmeldung'
 import { Btn, Field, Modal, useAction, useDialog, useLoad } from './ui'
 
+const NotfallAnmelden = lazy(() => import('./Notfall'))
 const nurZiffern = (s) => s.replace(/\D/g, '').slice(0, 6)
 const meldung = (e) => (/invalid|expired/i.test(e?.message || '') ? 'Der Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.' : e?.message || 'Prüfung fehlgeschlagen')
 
@@ -57,6 +58,7 @@ function Einrichten({ onFertig }) {
 export function ZweiFaktorSperre({ stand, onFertig, abmelden }) {
   const [run, busy] = useAction()
   const [code, setCode] = useState('')
+  const [notfall, setNotfall] = useState(false)
   const weiter = () => run(async () => {
     const f = (await faktoren()).filter((x) => x.status === 'verified')
     if (!f.length) throw new Error('Keine Code-App gefunden. Bitte neu anmelden.')
@@ -68,12 +70,12 @@ export function ZweiFaktorSperre({ stand, onFertig, abmelden }) {
   })
   return (
     <div style={{ maxWidth: 480, margin: '60px auto', padding: 24 }} className="card">
-      <h1 style={{ marginTop: 0 }}>{stand === 'einrichten' ? 'Zweite Anmeldestufe einrichten' : 'Code eingeben'}</h1>
-      {stand === 'einrichten' ? <><p>Für diesen Betrieb ist sie Pflicht. Danach brauchst du beim Anmelden zusätzlich einen Code vom Handy.</p><Einrichten onFertig={onFertig} /></> : <>
+      <h1 style={{ marginTop: 0 }}>{stand === 'einrichten' ? 'Zweite Anmeldestufe einrichten' : notfall ? 'Notfall-Code eingeben' : 'Code eingeben'}</h1>
+      {stand === 'einrichten' ? <><p>Für diesen Betrieb ist sie Pflicht. Danach brauchst du beim Anmelden zusätzlich einen Code vom Handy.</p><Einrichten onFertig={onFertig} /></> : notfall ? <Suspense fallback={<div className="laden">Lädt …</div>}><NotfallAnmelden onFertig={onFertig} zurueck={() => setNotfall(false)} /></Suspense> : <>
         <p>Bitte den Code aus deiner Code-App eingeben.</p>
         <CodeFeld code={code} setCode={setCode} onEnter={weiter} />
         <div className="actions" style={{ marginTop: 12 }}><Btn variant="primary" onClick={weiter} disabled={busy || code.length !== 6}>Weiter</Btn></div>
-        <p className="muted">Handy verloren? Der Inhaber kann den Faktor in Supabase unter Authentication → Users entfernen.</p>
+        <p style={{ margin: '14px 0 0' }}><Btn className="small" onClick={() => setNotfall(true)}>Handy verloren?</Btn></p>
       </>}
       <Btn onClick={abmelden} style={{ marginTop: 8 }}>Abmelden</Btn>
     </div>

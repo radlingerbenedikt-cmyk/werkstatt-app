@@ -4,7 +4,8 @@ do $$ declare t text; begin
   -- Gilt auch für künftige Funktionen: erhöhte Rechte nur mit eigener Kontoprüfung (öffentliche stehen in test_050)
   select string_agg(p.proname, ', ') into t from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
      and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')
-     and p.prosrc !~ 'ist_mitarbeiter|nur_chef|ist_chef|datenschutz_chef|nur_freigeschaltet' and p.proname not in ('ist_mitarbeiter', 'anmeldung_frisch', 'termin_frei');
+     and p.prosrc !~ 'ist_mitarbeiter|nur_chef|ist_chef|datenschutz_chef|nur_freigeschaltet' and p.proname not in ('ist_mitarbeiter', 'anmeldung_frisch', 'termin_frei',
+       'notfall_code_nutzen');   -- läuft vor dem zweiten Faktor und prüft Konto und Sitzung selbst (107, test_107)
   if t is not null then raise exception 'TEST: Funktionen ohne eigene Prüfung: %', t; end if;
   select string_agg(c.relname, ', ') into t from pg_class c join pg_attrdef d on d.adrelid = c.oid where c.relnamespace = 'public'::regnamespace and pg_get_expr(d.adbin, d.adrelid) like '%app_benutzer()%'
      and has_table_privilege('authenticated', c.oid, 'insert') and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'aa_urheber');
@@ -40,7 +41,7 @@ set local role authenticated;
 do $$ declare f text; g uuid := gen_random_uuid(); m text; begin
   foreach f in array array['naechste_nummer(''auftrag'')', 'rechnung_festschreiben($1)', 'uebergabe_erfassen($1, ''x'', true, true, true)', 'bonus_teilnahme($1, true)', 'bonus_buchen($1, 1, ''x'')', 'bonus_stand($1)',
       'technik_erfassen($1, ''x'', ''x'', ''x'')', 'wartung_erfassen($1, ''x'', ''x'', current_date, 1)', 'betriebsstoff_erfassen($1, ''x'', ''x'', ''x'', ''x'', 1, ''l'')', 'technikarchiv_erfassen($1, ''x'', ''x'', ''x'', ''x'', 1)',
-      'office_erfassen(''x'', ''x'', ''x'', null, null, null, null)', 'office_status($1, ''x'')', 'planung_speichern(''x'', ''x'', ''{}'')'] loop
+      'office_erfassen(''x'', ''x'', ''x'', null, null, null, null)', 'office_status($1, ''x'')', 'planung_speichern(''x'', ''x'', ''{}'')', 'notfall_code_nutzen(''x'')', 'schutz_stand()', 'notfall_codes_neu()', 'inhaber_setzen($1)'] loop
     begin execute 'select ' || f using g; raise exception 'TEST: Fremdes Konto darf %', f;
     exception when insufficient_privilege then get stacked diagnostics m = message_text; if m <> 'Konto nicht freigeschaltet' then raise exception 'TEST: % → %', f, m; end if; end;
   end loop;

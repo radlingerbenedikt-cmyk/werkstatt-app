@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 555 – Inhaber-Schutz und Notzugang
+
+- **Inhaber-Konto** (Migration 107, `Notfall.jsx`): Ein Chef-Konto kann niemand sperren, herabstufen oder löschen, auch nicht in Supabase unter
+  Authentication. Durchgesetzt wird das mit Auslösern in der Datenbank. Beim Einspielen wird niemand Inhaber; der Chef trägt sich selbst ein,
+  weitergeben kann nur er. Wer den SQL-Editor bedienen darf, kann den Schutz aufheben (Anleitung im Kopf der Migration).
+- **Notfall-Codes:** acht Einmal-Codes zum Ausdrucken, gespeichert nur als Prüfwert. Sie gelten nur nach richtigem Passwort, nur für das eigene Konto,
+  nach fünf Fehlern ist eine Stunde Pause. Ein gültiger Code entfernt die alte Code-App und meldet alle anderen Geräte ab.
+- **Sicherheits-Check** nennt fehlenden Inhaber, fehlendes zweites Chef-Konto und fehlende Notfall-Codes.
+
 ## Stand 554 – Mehrfachauswahl, zweites Fenster, Namen, Rechte, Chats löschen, Zusammenführen
 
 - **Mehrfachauswahl** (`Auswahl.jsx`): Speisekarte, Zusatzarbeiten und Pakete werden angetippt, stehen sichtbar in einer Leiste und werden gemeinsam

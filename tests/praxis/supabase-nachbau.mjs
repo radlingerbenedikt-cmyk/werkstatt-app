@@ -83,7 +83,11 @@ export async function nachbauStarten({ port = 4189, ordner = 'dist-praxis' } = {
       if (body.password === k.passwort) return [422, { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' }]
       k.passwort = body.password; return [200, nutzer(k)]
     }
-    if (p === '/user') return [200, nutzer(k)]
+    if (p === '/user') {
+      const da = (await db.query('select id from auth.mfa_factors')).rows.map((x) => x.id)   // 107 entfernt Faktoren in der Datenbank
+      for (const id of faktoren.keys()) if (!da.includes(id)) faktoren.delete(id)
+      return [200, nutzer(k)]
+    }
     if (p === '/logout') {
       const s = u.searchParams.get('scope') || 'global'
       await db.query(`delete from auth.sessions where user_id = $1 and ${s === 'local' ? 'id = $2' : s === 'others' ? 'id <> $2' : '$2::uuid is not null'}`, [k.id, claims.session_id])

@@ -133,5 +133,6 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-550` | Fahrzeugschein als Maske mit allen Feldern und HU (Migration 101, eingespielt am 25.12.2026); Push-Auslöser (Migration 102, eingespielt) |
 | `stand-551` | Fahrzeugschein-Scanner richtet schiefe Fotos gerade, zoomt heran und liest zweimal |
 | `stand-552` | Kundenportal am Auftrag, Hinweis beim Kunden, Einfügen mit Strg+V, Bremsflüssigkeit, Teile für alle Aufträge, Tasten im Auftrag |
-| `stand-553` | km-Stände je Auto, breite Bildschirme, Mechaniker und Berater am Auftrag (Migration 103, noch nicht eingespielt) |
-| `stand-554` | Mehrfachauswahl, zweites Fenster, Namen im Team, Rechte je Funktion, Chats löschen, Einwilligung im Portal, Aufträge zusammenführen, Bühnenplan als Bild (Migrationen 104 bis 106, noch nicht eingespielt); enthält auch 553 |
+| `stand-553` | km-Stände je Auto, breite Bildschirme, Mechaniker und Berater am Auftrag (Migration 103, eingespielt am 26.12.2026) |
+| `stand-554` | Mehrfachauswahl, zweites Fenster, Namen im Team, Rechte je Funktion, Chats löschen, Einwilligung im Portal, Aufträge zusammenführen, Bühnenplan als Bild (Migrationen 104 bis 106, eingespielt am 26.12.2026); enthält auch 553 |
+| `stand-555` | Inhaber-Konto geschützt, Notfall-Codes zum Ausdrucken (Migration 107, noch nicht eingespielt) |

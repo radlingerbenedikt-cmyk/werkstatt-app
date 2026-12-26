@@ -5,6 +5,8 @@ import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
 import { RechteWaehlen } from './Rechte'
+import { InhaberSchutz, NotfallCodes, schutzStand } from './Notfall'
+import { useFirma } from './App'
 import { useTeam } from './Team'
 import { autorName, teamMerken } from './lib/team'
 import { SELBST_PRUEFEN, sicherheitsCheck } from './lib/schutzstand'
@@ -26,6 +28,8 @@ export default function Zugaenge() {
     return data
   })
   const daten = stand || state.data
+  const schutz = useLoad(schutzStand), [schutzNeu, setSchutzNeu] = useState(null)
+  const sch = schutzNeu || schutz.data, { firma } = useFirma()
 
   if (demoMode || devJwt) {
     return <Card title="Zugänge und Sicherheit"><p className="muted" style={{ margin: 0 }}>In der Demo gibt es keine Benutzerkonten. Mit Supabase schaltest du hier Mitarbeiter frei, vergibst Chef-Rechte und richtest die Zwei-Faktor-Anmeldung ein.</p></Card>
@@ -58,14 +62,19 @@ export default function Zugaenge() {
   const waehlen = chef && daten?.konten?.find((k) => k.id === wahl && k.freigeschaltet && k.rolle !== 'chef' && k.rechte)
 
   return (
-    <Card title="Zugänge und Sicherheit" actions={<Btn className="small" onClick={() => { setStand(null); state.reload() }}>Aktualisieren</Btn>}>
+    <Card title="Zugänge und Sicherheit" actions={<Btn className="small" onClick={() => { setStand(null); setSchutzNeu(null); state.reload(); schutz.reload() }}>Aktualisieren</Btn>}>
       {daten && !daten.fehlt && !mitRollen && <div className="hinweis">Zwei-Faktor-Anmeldung und Chef-Rechte brauchen Migration 065.</div>}
-      {chef && mitRollen && <SicherheitsCheck zugang={daten} />}
+      {chef && mitRollen && <SicherheitsCheck zugang={daten} schutz={sch} />}
       {mitRollen && <div style={{ marginBottom: 16 }}>
         {daten.zwei_faktor_pruefbar === false && <div className="fehler">Die Datenbank kann nicht prüfen, wer eine zweite Stufe eingerichtet hat. Sie schützt erst, wenn sie Pflicht ist.</div>}
         <ZweiFaktorEigen onChange={() => { setStand(null); state.reload() }} />
         {chef && <label className="field check" style={{ marginTop: 10 }}><input type="checkbox" checked={!!daten.zwei_faktor_pflicht} disabled={busy}
           onChange={(e) => aendern('zugang_pflicht', { p_an: e.target.checked }, e.target.checked ? 'Zwei-Faktor für alle zur Pflicht machen? Wer sie noch nicht hat, muss sie sofort einrichten.' : 'Pflicht für alle aufheben?', 'Gespeichert')} /><span>Zwei-Faktor ist Pflicht für alle Konten</span></label>}
+      </div>}
+      {schutz.error && <div className="fehler mit-knopf"><span>Inhaber-Schutz nicht lesbar: {lesbar(schutz.error.message)}</span><NeuVersuchen state={schutz} /></div>}
+      {sch && mitRollen && daten.konten && <div className="sperren">
+        {chef && <InhaberSchutz stand={sch} konten={daten.konten} neu={setSchutzNeu} />}
+        {daten.konten.find((k) => k.ich)?.zwei_faktor && <NotfallCodes stand={sch} konto={daten.konten.find((k) => k.ich)} firma={firma?.name} neu={setSchutzNeu} />}
       </div>}
       {chef && daten?.notsperre !== undefined && <Sperren daten={daten} aendern={aendern} busy={busy} />}
       <Leerlauf />
@@ -81,7 +90,7 @@ export default function Zugaenge() {
       <Loading state={state} />
       {daten?.fehlt && <div className="hinweis">Die Datenbank-Erweiterung für Zugänge (Migration 054) ist noch nicht eingespielt. Bis dahin darf jedes angemeldete Konto alles.</div>}
       {daten && !daten.fehlt && !daten.vorpruefung_aktiv && (
-        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql, 070_eigene_pruefung.sql und 073_notsperre_zeiten.sql, zuletzt 096_rechte.sql im Supabase-SQL-Editor erneut ausführen.</div>
+        <div className="fehler">Die Vorprüfung für Datenbank-Anfragen ist nicht aktiv. Bitte erst 065_schutzebenen.sql und danach 067_datenschutz.sql sowie 069_alarm_grenzen.sql, 070_eigene_pruefung.sql und 073_notsperre_zeiten.sql, zuletzt 096_rechte.sql und 107_inhaber_notzugang.sql im Supabase-SQL-Editor erneut ausführen.</div>
       )}
       {chef && (daten?.konten || []).some((k) => ruht(k)) && <div className="hinweis">Seit über 90 Tagen nicht neu angemeldet: {daten.konten.filter((k) => ruht(k)).map((k) => k.email).join(', ')}. Wird der Zugang noch gebraucht? Sonst bitte sperren.</div>}
       {daten?.konten && (
@@ -89,7 +98,7 @@ export default function Zugaenge() {
           { key: 'email', label: 'Konto', handy: 'l1', render: (k) => <><b>{autorName(k.email)}</b>{k.ich && <span className="muted"> (du)</span>}<small className="muted konto-mail">{k.email}</small>{k.freigeschaltet && (k.ich || chef) && <Btn className="small" disabled={busy} aria-label={`Namen von ${k.email} ändern`} onClick={() => name(k)}>Name ändern</Btn>}</> },
           { key: 'status', label: 'Status', handy: 'r1', render: (k) => <Badge color={k.freigeschaltet ? 'gruen' : 'gelb'}>{k.freigeschaltet ? 'freigeschaltet' : 'wartet auf Freischaltung'}</Badge> },
           ...(mitRollen ? [
-            { key: 'rolle', label: 'Rolle', handy: 'l2', render: (k) => !k.freigeschaltet ? '–' : chef && !k.ich
+            { key: 'rolle', label: 'Rolle', handy: 'l2', render: (k) => !k.freigeschaltet ? '–' : sch?.inhaber === k.id ? 'Inhaber' : chef && !k.ich
               ? <select aria-label={`Rolle von ${k.email}`} value={k.rolle} disabled={busy} onChange={(e) => aendern('zugang_rolle', { p_user: k.id, p_chef: e.target.value === 'chef' }, e.target.value === 'chef' ? `${k.email} zum Chef machen? Das Konto darf dann Zugänge verwalten und die Bankverbindung ändern.` : `${k.email} die Chef-Rechte nehmen?`, 'Rolle geändert')}><option value="mitarbeiter">Mitarbeiter</option><option value="chef">Chef</option></select>
               : k.rolle === 'chef' ? 'Chef' : 'Mitarbeiter' },
             ...(daten.konten.some((k) => k.rechte) ? [{ key: 'rechte', label: 'Rechte', handy: 'l3', render: (k) => !k.freigeschaltet ? '–' : k.rolle === 'chef' ? 'Alles'
@@ -98,7 +107,7 @@ export default function Zugaenge() {
           ] : []),
           { key: 'letzte_anmeldung', label: 'Zuletzt angemeldet', handy: 'weg', render: (k) => (k.letzte_anmeldung ? datumZeit(k.letzte_anmeldung) : '–') },
           { key: 'aktion', label: '', handy: 'l4', render: (k) => k.ich || !chef ? null : k.freigeschaltet
-            ? <span className="actions"><Btn className="small" disabled={busy} onClick={() => aendern('zugang_abmelden', { p_user: k.id }, `${k.email} auf allen Geräten abmelden? Danach ist eine neue Anmeldung nötig.`, 'Überall abgemeldet')}>Abmelden</Btn><Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn></span>
+            ? <span className="actions"><Btn className="small" disabled={busy} onClick={() => aendern('zugang_abmelden', { p_user: k.id }, `${k.email} auf allen Geräten abmelden? Danach ist eine neue Anmeldung nötig.`, 'Überall abgemeldet')}>Abmelden</Btn>{sch?.inhaber !== k.id && <Btn className="small" disabled={busy} onClick={() => setzen(k, false)}>Sperren</Btn>}</span>
             : <Btn className="small" variant="primary" disabled={busy} onClick={() => setzen(k, true)}>Freischalten</Btn> },
         ]} />
       )}
@@ -111,10 +120,10 @@ export default function Zugaenge() {
 }
 
 /** Nur für Chefs: Was ist geschützt, was fehlt noch */
-function SicherheitsCheck({ zugang }) {
+function SicherheitsCheck({ zugang, schutz }) {
   const s = useLoad(async () => { const { data, error } = await supabase.rpc('sicherung_stand'); return { stand: error ? null : data } })
   if (!s.data) return null
-  const punkte = sicherheitsCheck(zugang, s.data.stand), offen = punkte.filter((p) => !p.ok)
+  const punkte = sicherheitsCheck(zugang, s.data.stand, Date.now(), schutz), offen = punkte.filter((p) => !p.ok)
   return <details className="sicherheits-check" open={offen.length > 0 || undefined}>
     <summary><b>Sicherheits-Check</b> <Badge color={offen.length ? 'gelb' : 'gruen'}>{offen.length ? `${offen.length} offen` : 'alles in Ordnung'}</Badge></summary>
     <ul>{[...offen, ...punkte.filter((p) => p.ok)].map((p) => <li key={p.text}><b>{p.ok ? '✓ ' : 'Offen: '}</b>{p.text}{!p.ok && <small>{p.tun}</small>}</li>)}</ul>

@@ -6,7 +6,7 @@ import { RECHTE } from './rechte.js'
  * Was die App selbst erkennen kann, für Chefs. zugang: rpc zugang_liste, sicherung: rpc sicherung_stand (null: nicht lesbar).
  * Nicht Lesbares gilt nie als erledigt.
  */
-export function sicherheitsCheck(zugang, sicherung, jetzt = Date.now()) {
+export function sicherheitsCheck(zugang, sicherung, jetzt = Date.now(), schutz = null) {
   const frei = (zugang?.konten || []).filter((k) => k.freigeschaltet)
   const chefs = frei.filter((k) => k.rolle === 'chef'), leute = frei.filter((k) => k.rolle !== 'chef')
   const ohne = (l) => l.filter((k) => k.zwei_faktor !== true).map((k) => k.email).join(', ')
@@ -14,7 +14,13 @@ export function sicherheitsCheck(zugang, sicherung, jetzt = Date.now()) {
   const alt = frei.filter((k) => ruht(k, jetzt))
   const nacht = sicherung?.nacht_am && !nachtProblem({ ...sicherung, soll_extern: false, extern_am: null, extern_seit: null }, jetzt)
   const aussen = sicherung?.soll_extern && sicherung.extern_am && jetzt - new Date(sicherung.extern_am) < 2 * 86400000
+  const ich = frei.find((k) => k.ich)
   return [
+    ...(schutz ? [
+      { ok: !!schutz.inhaber, text: 'Inhaber-Konto ist geschützt', tun: 'Unten bei „Inhaber-Konto“ festlegen. Das sollte der Chef des Betriebs selbst tun.' },
+      { ok: chefs.length > 1, text: 'Zweites Chef-Konto für den Notfall', tun: 'Fällst du aus, kommt sonst niemand an Zugänge und Notsperre. Eine Vertrauensperson zum Chef machen.' },
+      ...(ich?.zwei_faktor ? [{ ok: schutz.codes > 0, text: 'Notfall-Codes sind ausgedruckt', tun: 'Ohne sie sperrt dich ein verlorenes Handy aus. Unten bei „Deine Notfall-Codes“ erstellen.' }] : []),
+    ] : []),
     { ok: chefs.length > 0 && !ohne(chefs), text: 'Chef-Konten mit Zwei-Faktor geschützt', tun: `Fehlt bei: ${ohne(chefs) || 'nicht prüfbar'}. Jedes Chef-Konto richtet sie hier selbst ein.` },
     { ok: zugang?.zwei_faktor_pflicht === true, text: 'Zwei-Faktor ist Pflicht für alle', tun: 'Unten einschalten, sobald dein eigenes Konto sie hat.' },
     { ok: zugang?.vorpruefung_aktiv === true, text: 'Datenbank prüft jede Anfrage vorab', tun: 'Siehe Hinweis weiter unten.' },

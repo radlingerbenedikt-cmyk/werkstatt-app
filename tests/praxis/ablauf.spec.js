@@ -1310,3 +1310,60 @@ test('E24 Notiz im langsamen Netz: verlassen und zurück, bevor gespeichert ist 
   expect((await s.sql(`select interne_notiz n from auftrag where id = '${A}'`))[0].n).toBe('Teil ist da')
   expect(c.f).toEqual([]); await c.k.close()
 })
+
+test('E25 Inhaber-Schutz und Notzugang: anderer Chef kann nicht sperren, verlorenes Handy sperrt nicht aus', async ({ browser }) => {
+  const INH = ['inhaber@test.example', 'Inhaber-Testwort-1']
+  const id = await s.kontoAnlegen(...INH)
+  await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle) values ('${id}', '${INH[0]}', 'chef') on conflict (user_id) do update set rolle = 'chef'`)
+  const h = await neuesGeraet(browser)
+  await h.k.addInitScript(() => { window.print = () => { window.__druck = document.querySelector('.druck-notfall')?.textContent } })
+  await anmelden(h.p, INH); await expect(h.p.getByRole('link', { name: 'Aufträge' }).first()).toBeVisible()
+  await gehe(h.p, '/einstellungen')
+  await expect(h.p.getByText('Deine Notfall-Codes')).toHaveCount(0)            // erst mit Zwei-Faktor sinnvoll
+  await knopf(h.p, 'Mein Konto schützen').click(); await dialog(h.p).getByRole('button', { name: 'Mein Konto schützen' }).click()
+  await expect(h.p.getByText('Dein Konto kann niemand sperren')).toBeVisible()
+
+  // Der andere Chef sieht es und hat keinen Knopf; auch direkt an der Datenbank geht es nicht
+  const c = await neuesGeraet(browser)
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/einstellungen')
+  const zeile = c.p.locator('tr', { hasText: INH[0] }).first()
+  await expect(zeile).toContainText('Inhaber'); await expect(zeile.getByRole('button', { name: 'Abmelden' })).toBeVisible()
+  await expect(zeile.getByRole('button', { name: 'Sperren' })).toHaveCount(0); await expect(zeile.getByRole('combobox')).toHaveCount(0)
+  await expect(s.sql(`delete from auth.users where id = '${id}'`)).rejects.toThrow(/geschützt/)
+
+  // Zwei-Faktor und Codes
+  await knopf(h.p, 'Zwei-Faktor einrichten').click(); await h.p.getByText('Scannen geht nicht?').click()
+  const geheim = (await h.p.locator('details p.mono').innerText()).trim()
+  await h.p.getByLabel('6-stelliger Code').fill(code2fa(geheim)); await knopf(h.p, 'Bestätigen').click()
+  await knopf(h.p, 'Codes erstellen').click()
+  await expect(h.p.locator('.notfall-codes code')).toHaveCount(8)
+  const codes = await h.p.locator('.notfall-codes code').allInnerTexts()
+  await dialog(h.p).getByRole('button', { name: 'Drucken' }).click()
+  const druck = await h.p.evaluate(() => window.__druck); for (const x of [...codes, INH[0], 'Handy verloren?']) expect(druck).toContain(x)
+  await dialog(h.p).getByRole('button', { name: 'Schließen' }).last().click(); await dialog(h.p).getByRole('button', { name: 'Ja, schließen' }).click()
+  await expect(h.p.getByText('8 übrig')).toBeVisible(); await expect(h.p.locator('.notfall-codes')).toHaveCount(0)
+
+  // Handy weg: neues Gerät, Passwort und Code vom Blatt
+  const n = await neuesGeraet(browser)
+  await n.p.setViewportSize({ width: 360, height: 740 })
+  await anmelden(n.p, INH); await expect(n.p.getByRole('heading', { name: 'Code eingeben' })).toBeVisible()
+  await knopf(n.p, 'Handy verloren?').click()
+  const feld = n.p.getByLabel('Notfall-Code'), los = knopf(n.p, 'Mit Notfall-Code anmelden')
+  await expect(los).toBeDisabled(); await feld.fill('AAAA-AAAA-AAAA-AAAA'); await los.click()
+  await expect(n.p.getByText(/stimmt nicht.*Noch 4 Versuche/).first()).toBeVisible()
+  expect(await n.p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await feld.fill(codes[0].toLowerCase().replaceAll('-', ' ')); await expect(feld).toHaveValue(codes[0]); await los.click()
+  await expect(n.p.getByText(/Noch 7 Notfall-Codes übrig/).first()).toBeVisible()
+  await expect(n.p.getByText('Heute zu tun').first()).toBeVisible()
+  await n.p.setViewportSize({ width: 1280, height: 800 }); await gehe(n.p, '/einstellungen')
+  await expect(knopf(n.p, 'Zwei-Faktor einrichten')).toBeVisible()             // alte Code-App ist weg
+
+  // Das alte Gerät ist draußen, der andere Chef sieht es im Protokoll
+  await h.p.reload(); await expect(h.p.getByLabel('Passwort')).toBeVisible()
+  await knopf(c.p, 'Aktualisieren').first().click(); await c.p.reload(); await gehe(c.p, '/einstellungen')
+  await expect(c.p.getByText(`Anmeldung mit Notfall-Code: ${INH[0]}`).first()).toBeVisible()
+  expect(n.f).toEqual([]); expect(c.f).toEqual([])
+  // Aufräumen, damit andere Fälle ihre Ausgangslage behalten
+  await s.sql("begin; select set_config('werkstatt.inhaber_wechsel', 'ja', true); update mitarbeiter_zugang set inhaber = false; commit").catch(() => {})
+  for (const g of [h, c, n]) await g.k.close()
+})
