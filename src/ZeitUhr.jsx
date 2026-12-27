@@ -7,7 +7,9 @@ import { Btn, useAction, useDialog, useLoad } from './ui'
 import { versuche, mitCache } from './lib/offline'
 import './lib/offline-jobs'
 import useStempel from './useStempel'
-import { jeTag, laufende, werIstDran } from './lib/stempel'
+import { jeArbeit, jeTag, laufende, werIstDran } from './lib/stempel'
+import ArbeitWahl, { ArbeitFuer, arbeitenLaden } from './ArbeitWahl'
+import { darf } from './lib/rechte'
 import { autorName } from './ChatThread'
 
 export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')} h`)
@@ -23,11 +25,13 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
   const state = useLoad(() => mitCache(`zeit-${auftragId}`, async () => ({ liste: await q(supabase.from('auftrag_zeit').select('*').eq('auftrag_id', auftragId).order('start')) })), [auftragId])
   const liste = state.data?.liste || []
   // Kollegen am selben Auto haben ihre eigene Uhr. Hier startet und stoppt man nur die eigene
-  const { liste: stempel } = useStempel()
+  const { liste: stempel } = useStempel(), [wahl, setWahl] = useState(false)
+  const arbeiten = useLoad(() => (gesperrt ? Promise.resolve([]) : arbeitenLaden(auftragId).catch(() => [])), [auftragId, wahl, gesperrt])
+  const eigen = new Set(stempel.filter((z) => z.eigen).map((z) => z.id))
   const fremd = new Set(laufende(stempel).filter((z) => !z.eigen).map((z) => z.id)), meine = (z) => !z.ende && !fremd.has(z.id)
   const kollegen = werIstDran(stempel.filter((z) => !z.eigen), auftragId, autorName)
   let zeiten = liste
-  if (lokal?.start) zeiten = [...zeiten.filter((z) => !meine(z)), { id: 'lokal', start: lokal.start, ende: null }]
+  if (lokal?.start) zeiten = [...zeiten.map((z) => (meine(z) ? { ...z, ende: lokal.start } : z)), { id: 'lokal', start: lokal.start, ende: null, position_id: lokal.position_id, arbeit: lokal.arbeit }]
   if (lokal?.stopp) zeiten = zeiten.map((z) => (!meine(z) ? z : { ...z, ende: lokal.stopp }))
   const laeuft = zeiten.find(meine), jemand = zeiten.some((z) => !z.ende)
   useEffect(() => { if (!jemand) return; const t = setInterval(() => setJetzt(new Date()), 15000); return () => clearInterval(t) }, [jemand])
@@ -63,7 +67,7 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
 
   const zeile = (z) => (
     <li key={z.id}>
-      <span>{tag(z.start)} · {uhrzeit(z.start)}–{z.ende ? uhrzeit(z.ende) : 'läuft'}{z.notiz ? ` · ${z.notiz}` : ''}</span>
+      <span>{tag(z.start)} · {uhrzeit(z.start)}–{z.ende ? uhrzeit(z.ende) : 'läuft'}{z.notiz ? ` · ${z.notiz}` : ''}{!gesperrt && z.id !== 'lokal' && 'position_id' in z && (darf('chef') || eigen.has(z.id)) ? <ArbeitFuer z={z} arbeiten={arbeiten.data || []} onChange={() => { state.reload(); onChange?.() }} /> : z.arbeit && ` · ${z.arbeit}`}</span>
       <span>{dauer(minuten(z, jetzt))}{!gesperrt && z.id !== 'lokal' && !gross && <button className="link" style={{ marginLeft: 8 }} onClick={() => loeschen(z)} aria-label="Zeit löschen">✕</button>}</span>
     </li>
   )
@@ -75,17 +79,20 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
           <h3 style={{ margin: 0 }}><Icon name="uhr" /> Arbeitszeit</h3>
           <div className={`uhr ${laeuft ? 'laeuft' : ''}`}>{dauer(summe)}</div>
           {kollegen && <div className="dran"><i className="puls" aria-hidden="true" /> {kollegen}</div>}
-          {laeuft && <div className="muted">deine Uhr läuft seit {uhrzeit(laeuft.start)} Uhr{lokal?.start ? ' (offline)' : ''}</div>}
+          {laeuft && <div className="muted">deine Uhr läuft seit {uhrzeit(laeuft.start)} Uhr{laeuft.arbeit && `: ${laeuft.arbeit}`}{lokal?.start ? ' (offline)' : ''}</div>}
         </div>
         {!gesperrt && (
           <div className="actions">
             {laeuft
               ? <Btn className={gross ? 'gross' : ''} variant="danger" onClick={stopp} disabled={busy}>■ Stopp</Btn>
               : <Btn className={gross ? 'gross' : ''} onClick={start} disabled={busy}>▶ Start</Btn>}
+            <Btn aria-expanded={wahl} onClick={() => setWahl(!wahl)}>{wahl ? 'Zuklappen' : 'Woran genau?'}</Btn>
             {!gross && <Btn onClick={nachtragen} disabled={busy}>Nachtragen</Btn>}
           </div>
         )}
       </div>
+      {wahl && !gesperrt && <ArbeitWahl auftrag={{ id: auftragId, auftragsnr: kennzeichen || 'Auftrag' }} laeuft={laeuft} onChange={(wartet) => { setLokal(wartet || null); if (!wartet) state.reload(); onChange?.() }} />}
+      {jeArbeit(zeiten, jetzt).length > 0 && <dl className="je-arbeit" aria-label="Zeit je Arbeit">{jeArbeit(zeiten, jetzt).map((x) => <div key={x.name}><dt>{x.name}</dt><dd>{dauer(x.minuten)}</dd></div>)}</dl>}
       {jeTag(zeiten, jetzt, (d) => isoDatum(new Date(d))).map((t) => (t.zeiten.length === 1
         ? <ul key={t.tag} className="zeitliste">{t.zeiten.map(zeile)}</ul>
         : <details key={t.tag} className="zeit-tag">

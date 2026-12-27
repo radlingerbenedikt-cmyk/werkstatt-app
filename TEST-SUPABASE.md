@@ -82,6 +82,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `110_portal_angebote.sql` | Angebot „Ins Kundenportal stellen“, Link als Kunde öffnen, bestätigen: Der Auftrag steht auf „zugesagt“, erst jetzt sieht der Kunde ihn unter „In der Werkstatt“ |
 | `111_rechte_vorlagen.sql` | Einstellungen → Zugänge und Rechte: Rechte eines Mitarbeiters ändern, „Als Vorlage merken“; die Vorlage steht danach bei jedem Konto zur Wahl |
 | `112_ordnung.sql` | Einstellungen → Menü ordnen: Punkt verschieben, auf einem zweiten Gerät mit demselben Konto neu laden, die Reihenfolge ist gleich |
+| `113_zeit_je_arbeit.sql` | Stempeluhr → „Woran?“ antippen und eine Arbeit wählen; im Auftrag unter „Arbeitszeit“ steht die Zeit bei dieser Arbeit |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

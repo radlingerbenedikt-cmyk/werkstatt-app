@@ -8,7 +8,11 @@ const hoerer = new Set()
 const setzen = (n) => { stand = n; hoerer.forEach((f) => f()) }
 
 async function holen() {
-  const liste = await rpc('stempel_liste')
+  let liste = await rpc('stempel_liste')
+  // Wozu die Zeit gehört, steht seit Migration 113 am Stempel. Ohne sie bleibt es beim Auftrag
+  const erster = liste.reduce((m, z) => (!m || z.start < m ? z.start : m), null)
+  const wozu = erster ? await q(supabase.from('auftrag_zeit').select('id, position_id, arbeit').gte('start', erster).not('arbeit', 'is', null).limit(1000)).catch(() => []) : []
+  if (wozu.length) { const m = new Map(wozu.map((z) => [z.id, z])); liste = liste.map((z) => ({ ...z, ...m.get(z.id) })) }
   const ids = [...new Set(liste.map((z) => z.auftrag_id))]
   const l = ids.length ? await q(supabase.from('auftrag').select('id, auftragsnr, status, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('id', ids)) : []
   setzen({ liste, auftraege: Object.fromEntries(l.map((a) => [a.id, a])), geladen: true })

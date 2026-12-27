@@ -1,4 +1,5 @@
 import { useLive } from '../Fenster'
+import { UhrEin, ZeitpunktEin } from '../ZeitEin'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
@@ -328,7 +329,7 @@ function WannDialog({ a, tag, name, platzName, zeiten, raster, belegt, onClose, 
           <button key={u.min} type="button" className={`chip ${u.belegt ? 'belegt' : ''} ${u.min === alt ? 'an' : ''}`} onClick={() => onWahl(u.min)}>{hm(u.min)}{u.belegt && <small>belegt</small>}</button>
         ))}
       </div>
-      <Field label="Andere Uhrzeit"><input type="time" value={frei} onChange={(e) => setFrei(e.target.value)} /></Field>
+      <Field label="Andere Uhrzeit"><UhrEin value={frei} onChange={(e) => setFrei(e.target.value)} /></Field>
     </Modal>
   )
 }
@@ -342,7 +343,7 @@ function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
       footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
       {a.kundenwunsch && <p className="notizen">{a.kundenwunsch}</p>}
       <div className="form">
-        <Field label="Termin"><input type="datetime-local" value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
+        <Field label="Termin"><ZeitpunktEin value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
         <Field label="Platz">
           <select value={platz} onChange={(e) => setPlatz(e.target.value)}>
             <option value="">— ohne Platz —</option>
@@ -633,7 +634,7 @@ function BuchungEinrichten() {
               return (
                 <div key={t} className="zeiten-zeile">
                   <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={!!z} onChange={(e) => offen(t, e.target.checked)} /> {TAGE[i]}</label>
-                  {z ? <><input type="time" value={z[0]} onChange={(e) => zeit(t, 0, e.target.value)} aria-label={`${TAGE[i]} von`} /><span>–</span><input type="time" value={z[1]} onChange={(e) => zeit(t, 1, e.target.value)} aria-label={`${TAGE[i]} bis`} /></> : <span className="muted">geschlossen</span>}
+                  {z ? <><UhrEin value={z[0]} onChange={(e) => zeit(t, 0, e.target.value)} aria-label={`${TAGE[i]} von`} /><span>–</span><UhrEin value={z[1]} onChange={(e) => zeit(t, 1, e.target.value)} aria-label={`${TAGE[i]} bis`} /></> : <span className="muted">geschlossen</span>}
                 </div>
               )
             })}

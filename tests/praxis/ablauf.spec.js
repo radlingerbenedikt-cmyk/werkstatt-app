@@ -1172,10 +1172,10 @@ test('E19 Leihwagen und Termine: Gerät mit fremder Uhrzone rechnet in Werkstatt
   await expect(kopf).toContainText(berlin(Date.now(), { day: 'numeric', month: 'numeric' }))
   const in3 = new Date(Date.now() + 3 * 86400e3)
   await p.getByRole('button', { name: `RO-TZ 1 am ${berlin(in3)} reservieren` }).click()
-  const felder = dialog(p).locator('input[type=datetime-local]')
+  const tage = ['Ausgabe', 'Rückgabe'].map((n) => dialog(p).getByLabel(n, { exact: true })), uhren = ['Ausgabe', 'Rückgabe'].map((n) => dialog(p).getByLabel(`${n}: Uhrzeit`))
   const iso = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
-  await expect(felder.nth(0)).toHaveValue(`${iso(in3)}T08:00`)
-  await expect(felder.nth(1)).toHaveValue(`${iso(+in3 + 86400e3)}T17:00`)
+  await expect(tage[0]).toHaveValue(iso(in3)); await expect(uhren[0]).toHaveValue('08:00')
+  await expect(tage[1]).toHaveValue(iso(+in3 + 86400e3)); await expect(uhren[1]).toHaveValue('17:00')
   await p.keyboard.press('Escape')
   // Ein Vertrag, der in Berlin heute um 23:30 beginnt, steht unter heute
   await s.sql(`insert into leihvertrag (kunde_id, leihwagen_id, von, bis) values ('${K}', '${W}', '${iso(Date.now() + 5 * 86400e3)} 23:30 Europe/Berlin', '${iso(Date.now() + 6 * 86400e3)} 17:00 Europe/Berlin')`)
@@ -1460,4 +1460,29 @@ test('E28 Eigene Rechte-Vorlage und Übersicht, Menü folgt dem Konto auf ein zw
   await expect(gast.p.getByText('Keine Verbindung. Sie sehen den Stand von').first()).toBeVisible(); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
   await gast.p.unroute('**/rest/v1/**'); await gast.p.evaluate(() => window.dispatchEvent(new Event('online'))); await expect(gast.p.getByText('Keine Verbindung.')).toHaveCount(0)
   for (const x of [c, g, h, fremd, gast]) await x.k.close()
+})
+
+test('E29 Stempeln auf eine Arbeit: wechseln, ausstempeln, nachträglich zuordnen, Kollege darf nicht', async ({ browser }) => {
+  const A = '00000000-0000-0000-0e29-0000000000a1'
+  const ICH = ['ines.muster@test.example', 'Ines-Testwort-29']; await s.kontoAnlegen(...ICH)
+  await s.sql("insert into mitarbeiter_zugang (user_id, email, rolle) select id, email, 'mitarbeiter' from auth.users where email = $1 on conflict (user_id) do nothing", [ICH[0]])
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell) values ('${wert.kunde}', 'RO-EE 29', 'VW', 'Golf') returning id`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, status) values ('${A}', '${wert.kunde}', '${F}', 'E29 Bremsen', 'in_arbeit')`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, einheit, einzelpreis_netto) values ('${A}', 1, 'Bremsen E29', 'Std', 100), ('${A}', 2, 'Klima E29', 'Std', 100)`)
+  const zeiten = () => s.sql(`select arbeit, ende, start, erfasst_von from auftrag_zeit where auftrag_id = '${A}' order by start`)
+  const g = await neuesGeraet(browser), c = await neuesGeraet(browser), p = g.p
+  await anmelden(p, ICH); await expect(p.getByText('Heute zu tun')).toBeVisible(); await gehe(p, '/stempeluhr'); await p.getByRole('button', { name: 'Woran genau: RO-EE 29' }).click(); const wahl = p.getByRole('group', { name: 'Woran genau?' })
+  await wahl.getByRole('button', { name: /Bremsen E29/ }).click(); await expect.poll(async () => (await zeiten()).map((z) => z.arbeit)).toEqual(['Bremsen E29'])
+  await expect(p.locator('.stempel-leiste')).toContainText('Bremsen E29'); await wahl.getByRole('button', { name: /Klima E29/ }).click()
+  await expect.poll(async () => (await zeiten()).map((z) => [z.arbeit, !!z.ende])).toEqual([['Bremsen E29', true], ['Klima E29', false]])
+  await p.locator('.stempel-leiste').getByRole('button', { name: /Ausstempeln/ }).click(); await expect.poll(async () => (await zeiten()).filter((z) => !z.ende).length).toBe(0)
+  // Ohne Netz im Auftrag auf eine Arbeit: Die Uhr läuft sichtbar, mit Netz wird genau einmal gebucht
+  await gehe(p, '/auftraege/' + A); await p.getByRole('button', { name: 'Woran genau?' }).click(); await expect(p.locator('.arbeit-wahl').getByRole('button', { name: /Bremsen E29/ })).toBeVisible()
+  await g.k.setOffline(true); await p.locator('.arbeit-wahl').getByRole('button', { name: /Bremsen E29/ }).click(); await expect(p.getByText(/deine Uhr läuft seit .*Bremsen E29.*\(offline\)/)).toBeVisible(); expect((await zeiten()).length).toBe(2)
+  await g.k.setOffline(false); await expect.poll(async () => (await zeiten()).filter((z) => !z.ende).map((z) => z.arbeit), { timeout: 30000 }).toEqual(['Bremsen E29']); expect((await zeiten()).length).toBe(3)
+  // Der Chef ordnet im Auftrag um; ein Kollege kann das auch an der Oberfläche vorbei nicht
+  await anmelden(c.p, CHEF); await gehe(c.p, '/auftraege/' + A); const zeit = c.p.locator('[data-block="zeit"]'); await expect(zeit.locator('.je-arbeit')).toContainText('Klima E29')
+  const auf = zeit.locator('details:not([open]) > summary').first(); if (await auf.count()) await auf.click()
+  await zeit.getByLabel('Zeit zuordnen').first().selectOption({ label: 'Ganzer Auftrag' }); await expect.poll(async () => (await zeiten()).filter((z) => !z.arbeit).length).toBe(1)
+  expect(g.f.filter((x) => !x.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]); expect(c.f).toEqual([]); for (const x of [g, c]) await x.k.close()
 })

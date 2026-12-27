@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { UhrEin } from './ZeitEin'
 import { supabase, demoMode, devJwt } from './supabase'
 import { Badge, Btn, Card, Loading, NeuVersuchen, Table, lesbar, useAction, useDialog, useLoad } from './ui'
 import { datumZeit } from './lib/format'
@@ -159,8 +160,8 @@ function Sperren({ daten, aendern, busy }) {
       <Btn className="small" disabled={busy} onClick={() => setForm(form ? null : { von: daten.zeit_von || '06:00', bis: daten.zeit_bis || '20:00', tage: daten.zeit_tage || [1, 2, 3, 4, 5] })}>Ändern</Btn>
     </div>
     {form && <div className="form" style={{ marginTop: 10 }}>
-      <label className="field"><span>Von</span><input type="time" value={form.von} onChange={(e) => setForm({ ...form, von: e.target.value })} /></label>
-      <label className="field"><span>Bis</span><input type="time" value={form.bis} onChange={(e) => setForm({ ...form, bis: e.target.value })} /></label>
+      <label className="field"><span>Von</span><UhrEin value={form.von} onChange={(e) => setForm({ ...form, von: e.target.value })} /></label>
+      <label className="field"><span>Bis</span><UhrEin value={form.bis} onChange={(e) => setForm({ ...form, bis: e.target.value })} /></label>
       <div className="field wide sperr-tage" role="group" aria-label="Tage">{TAGE.map((t, i) => <label key={t}><input type="checkbox" checked={form.tage.includes(i + 1)} onChange={(e) => setForm({ ...form, tage: e.target.checked ? [...form.tage, i + 1] : form.tage.filter((x) => x !== i + 1) })} /> {t}</label>)}</div>
       <div className="actions wide"><Btn className="small" variant="primary" disabled={busy || !form.von || !form.bis || !form.tage.length} onClick={() => speichern({ p_von: form.von, p_bis: form.bis, p_tage: form.tage })}>Speichern</Btn>
         {daten.zeit_von && <Btn className="small" disabled={busy} onClick={() => speichern({ p_von: null, p_bis: null, p_tage: null })}>Keine Einschränkung</Btn>}</div>

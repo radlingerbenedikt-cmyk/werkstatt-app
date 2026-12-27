@@ -38,7 +38,7 @@ export function StempelLeiste() {
     return (
       <section key={z.id} className={`stempel-leiste ${alt ? 'alt' : ''}`} aria-label="Du bist eingestempelt">
         <i className="puls" aria-hidden="true" />
-        <span>{alt ? 'Ausstempeln vergessen?' : 'Eingestempelt:'} <a href={`#/auftraege/${z.auftrag_id}`}>{kz(a)}</a> <span className="mono">{dauer(minuten(z, jetzt))}</span></span>
+        <span>{alt ? 'Ausstempeln vergessen?' : 'Eingestempelt:'} <a href={`#/auftraege/${z.auftrag_id}`}>{kz(a)}</a>{z.arbeit && ` · ${z.arbeit}`} <span className="mono">{dauer(minuten(z, jetzt))}</span></span>
         <Btn className="small" onClick={() => aus(z, a)} disabled={busy}>■ Ausstempeln</Btn>
       </section>
     )
@@ -61,7 +61,7 @@ export function WerArbeitet({ auftraege = [], actions, alle }) {
             <li key={p.person} className={z ? '' : 'pause'}>
               <i className={z ? 'puls' : 'puls aus'} aria-hidden="true" />
               <span className="wer"><b>{p.eigen ? 'Du' : autorName(p.person)}</b><small>heute {dauer(p.minuten)}</small></span>
-              {z ? <a className="woran" href={`#/auftraege/${z.auftrag_id}`}><Kennzeichen kz={a?.fahrzeug?.kennzeichen} ersatz={a?.auftragsnr} /><small>{[a?.fahrzeug?.marke, a?.fahrzeug?.modell].filter(Boolean).join(' ') || a?.kunde?.anzeigename}</small></a> : <span className="woran muted">gerade nicht eingestempelt</span>}
+              {z ? <a className="woran" href={`#/auftraege/${z.auftrag_id}`}><Kennzeichen kz={a?.fahrzeug?.kennzeichen} ersatz={a?.auftragsnr} /><small>{z.arbeit || [a?.fahrzeug?.marke, a?.fahrzeug?.modell].filter(Boolean).join(' ') || a?.kunde?.anzeigename}</small></a> : <span className="woran muted">gerade nicht eingestempelt</span>}
               {z && <span className={`seit ${vergessen(z, s.jetzt) ? 'spaet' : ''}`}><b className="mono">{dauer(minuten(z, s.jetzt))}</b><small>{vergessen(z, s.jetzt) ? 'vergessen? ' : ''}seit {seit(z)}</small></span>}
               {z && alle && <Btn className="small" onClick={() => aus(z, a)} disabled={busy} aria-label={`${p.eigen ? 'Dich' : autorName(p.person)} ausstempeln`}>Ausstempeln</Btn>}
             </li>

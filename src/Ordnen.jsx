@@ -26,7 +26,7 @@ export function Ordnen({ o, teile, className = '', ...rest }) {
     {o.um && <Suspense fallback={null}><Leiste o={o} zug={zug} /></Suspense>}
     <div className={`ordnen-raster ${o.eigen ? 'eigen' : ''} ${o.um ? 'umbau-raster' : ''} ${className}`} data-ziel-bereich={o.um ? '' : undefined} {...rest}>
       {o.liste.filter((x) => !x.weg && (da.get(x.id)?.el || o.um)).map((x) => (
-        <section key={x.id} id={da.get(x.id)?.anker} aria-label={o.um ? x.name : undefined} data-block={x.id} data-ziel={o.um ? x.id : undefined}
+        <section key={x.id} id={da.get(x.id)?.anker} aria-label={o.um ? x.name : undefined} data-block={x.id} data-ziel={o.um ? x.id : da.get(x.id)?.ziel}
           className={`o${x.g || 12} ${da.get(x.id)?.klasse || ''} ${o.um && zug?.id === x.id ? 'weg' : ''} ${zug?.ziel?.id === x.id && zug.id !== x.id ? (zug.ziel.nach ? 'einf-nach' : 'einf-vor') : ''}`}>
           {o.um && <Suspense fallback={null}><Kopf o={o} x={x} ziehen={(e) => ziehen(e, x.id, name(x.id))} /></Suspense>}
           <div className={`ordnen-inhalt ${o.um ? 'umbau-inhalt' : ''}`} inert={o.um ? '' : undefined}>{da.get(x.id)?.el || (o.um && <p className="muted">Erscheint, sobald es hier etwas gibt.</p>)}</div>

@@ -1,4 +1,7 @@
 import AuftragZusammen from '../AuftragZusammen'
+import Ampel from '../Ampel'
+import { prozess } from '../lib/prozess'
+import { ZeitpunktEin } from '../ZeitEin'
 import { TeamVorschlaege, useTeam } from '../Team'
 import { useLive } from '../Fenster'
 import { teamText, teamWert } from '../lib/team'
@@ -14,7 +17,7 @@ import Unfallakte from '../Unfallakte'
 import TeileKarte from '../TeileKarte'
 import { LeihwagenKarte } from './Leihwagen'
 import { DurchsichtKarte } from "../Durchsicht"
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
@@ -27,7 +30,7 @@ import { FahrzeugForm, KundeForm } from './Kunden'
 import ChatThread from '../ChatThread'
 import { ProtokollKnopf } from '../Annahmeprotokoll'
 import { useFirma } from '../App'
-import { FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
+import { Chips, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import AblaufLeiste from '../AblaufLeiste'
@@ -39,7 +42,7 @@ import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK, zustandErfasst } from '../lib/annahme-werte'
-import { kontaktText } from '../lib/kontakt'
+import { KONTAKT, kontaktListe, kontaktText, kontaktWechseln } from '../lib/kontakt'
 import Etiketten from '../Etiketten'
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { signatur } from '../MailVersand'
@@ -47,6 +50,7 @@ import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
 import { passt } from '../lib/suchtext'
 
+const WareneingangLeiste = lazy(() => import('../WareneingangLeiste'))
 const OFFEN = ['angenommen', 'in_arbeit', 'fertig']
 
 export default function Auftraege() {
@@ -188,6 +192,8 @@ const AUFTRAG_BLOECKE = [
 
 export function AuftragDetail() {
   const ordnung = useOrdnung('auftrag', AUFTRAG_BLOECKE)
+  const [weLeiste, setWeLeiste] = useState(() => { try { return localStorage.getItem('werkstatt.we-leiste') === 'an' } catch { return false } })
+  const weUmschalten = (an) => { setWeLeiste(an); try { localStorage.setItem('werkstatt.we-leiste', an ? 'an' : 'aus') } catch { /* nur Komfort */ } }
   const { id } = useParams()
   const nav = useNavigate()
   const dialog = useDialog()
@@ -212,11 +218,12 @@ export function AuftragDetail() {
     const gilt = gueltigeRechnung(rechnungen)
     const offen = gilt?.status === 'festgeschrieben'
       ? await q(supabase.from('v_offene_posten').select('offen').eq('id', gilt.id)).then((l) => Number(l[0]?.offen || 0), () => null) : null
-    return { a, pos, rechnungen, offen, zeit }
+    const [checks, freigaben] = await Promise.all([supabase.from('fahrzeugcheck').select('art').eq('auftrag_id', id), supabase.from('freigabe').select('status, betrag_netto').eq('auftrag_id', id)].map((x) => q(x).catch(() => null)))   // nur für die Ampel
+    return { a, pos, rechnungen, offen, zeit, checks, freigaben }
   }, [id])
 
   if (!state.data) return <Page title="Auftrag"><Loading state={state} /></Page>
-  const { a, pos, rechnungen, offen, zeit } = state.data
+  const { a, pos, rechnungen, offen, zeit, checks, freigaben } = state.data
   const gesperrt = ['abgerechnet', 'storniert'].includes(a.status)
   const st = AUFTRAG_STATUS[a.status]
 
@@ -298,12 +305,17 @@ export function AuftragDetail() {
       <Gewaehlt fest kunde={a.kunde} fahrzeug={a.fahrzeug} link={`#/kunden/${a.kunde.id}`}><PortalKnopf className="small" kunde={a.kunde} auftrag={a} /></Gewaehlt>
       <AuftragZusammen auftrag={a} onFertig={state.reload} />
       <AblaufLeiste weg={weg} />
+      <Ampel l={prozess(a, { checks, freigaben, positionen: pos })} wege={{
+        checkin: ['Check-in durchführen', () => nav(`/checkin?auftrag=${id}`)], durchsicht: ['Zur Durchsicht', () => zeigen('durchsicht', 'start')],
+        freigabe: istAngebot(a) || a.angebot === 'offen' || a.angebot === 'verschickt' ? ['Zum Angebot', () => zeigen('angebot', 'center')] : ['Zu den Freigaben', () => zeigen('freigaben', 'start')],
+        kontakt: a.status === 'fertig' ? ['Kunde informieren', () => setMail(true)] : a.kunde.mobil || a.kunde.telefon || a.kunde.email ? <Chips werte={KONTAKT} aktiv={(w) => kontaktListe(a.kontakt_weg).includes(w)} onToggle={(w) => feld('kontakt_weg', kontaktWechseln(a.kontakt_weg, w))} /> : ['Kontaktdaten eintragen', () => nav(`/kunden/${a.kunde_id}`)] }} />
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
       <div className="auftrag-kurz">
         <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
         <ProtokollKnopf auftrag={a} />
       </div>
+      {!gesperrt && darf('einkauf') && (weLeiste ? <Suspense fallback={null}><WareneingangLeiste auftrag={a} onChange={state.reload} onClose={() => weUmschalten(false)} /></Suspense> : <button type="button" className="we-lasche" onClick={() => weUmschalten(true)}><Icon name="paket" /> Wareneingang</button>)}
       <div className="auftrag-reiter" role="group" aria-label="Bereich">
         {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} onClick={() => setReiter(k)}>{l}</button>)}
       </div>
@@ -323,7 +335,7 @@ export function AuftragDetail() {
         { id: 'auftrag', klasse: 'ab-auto', el: <Card title="Auftrag">
           <div className="form">
             <Field label="km-Stand"><Selbst key={`k${a.id}`} wert={String(a.km_stand ?? '')} disabled={gesperrt || unterschrieben} inputMode="numeric" speichern={(t, alt) => feld('km_stand', t, alt)} /></Field>
-            <Field label="Termin"><Selbst type="datetime-local" key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>
+            <Field label="Termin"><Selbst als={ZeitpunktEin} key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>
             {'mechaniker' in a && [['mechaniker', 'Mechaniker'], ['berater', 'Berater']].map(([k, l]) => <Field key={k} label={l}>
               <Selbst key={`${k}${a.id}`} wert={teamText(a[k])} disabled={gesperrt} list="auftrag-team" maxLength={200} placeholder="Name" speichern={(t, alt) => feld(k, teamWert(t), alt === undefined ? alt : teamWert(alt))} /></Field>)}
             <TeamVorschlaege id="auftrag-team" />
@@ -352,11 +364,11 @@ export function AuftragDetail() {
         { id: 'uebergabe', klasse: 'ab-auto', el: <Uebergabe key={`uebergabe-${id}`} auftrag={a} /> },
         { id: 'unfall', klasse: 'ab-auto', el: <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} /> },
         { id: 'leihwagen', klasse: 'ab-auto', el: <LeihwagenKarte key={`leih-${id}`} auftrag={a} /> },
-        { id: 'durchsicht', klasse: 'ab-arbeit nachher', el: a.fahrzeug && <DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /> },
-        { id: 'positionen', klasse: 'ab-arbeit', anker: 'positionen', el: <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} pruefen={{ zeitMinuten: Number(zeit) }} onChange={state.reload} /> },
+        { id: 'durchsicht', klasse: 'ab-arbeit nachher', anker: 'durchsicht', el: a.fahrzeug && <DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /> },
+        { id: 'positionen', klasse: 'ab-arbeit', anker: 'positionen', ziel: weLeiste ? 'positionen' : undefined, el: <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} pruefen={{ zeitMinuten: Number(zeit) }} onChange={state.reload} /> },
         { id: 'zusatz', klasse: 'ab-arbeit', el: ['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <ZusatzKarte auftrag={a} positionen={pos} /> },
         { id: 'teile', klasse: 'ab-teile', el: <TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /> },
-        { id: 'freigabe', klasse: 'ab-arbeit', el: <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} /> },
+        { id: 'freigabe', klasse: 'ab-arbeit', anker: 'freigaben', el: <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} /> },
         { id: 'zeit', klasse: 'ab-arbeit', el: <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} /> },
         { id: 'nachkalk', klasse: 'ab-arbeit', el: a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} /> },
         { id: 'chat', klasse: 'ab-fotos nachher', el: <Card title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card> },

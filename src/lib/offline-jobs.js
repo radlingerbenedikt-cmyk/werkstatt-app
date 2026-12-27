@@ -1,6 +1,7 @@
 import { supabase, q, rpc } from '../supabase'
 import { registriere } from './offline'
 import { speichereCheckin } from './checkin'
+import { gibtEsNicht } from './ladefehler'
 
 /* Was in der Halle auch ohne Netz geht */
 registriere('foto', async (d) => {
@@ -22,5 +23,12 @@ registriere('durchsicht', async ({ auftrag_id, punkte, angebote, fotos = [] }) =
 })
 registriere('checkin', (p) => speichereCheckin(p))
 registriere('scan', ({ id, auftrag_id, code }) => rpc('scan_buchen', { p_id: id, p_auftrag: auftrag_id, p_code: code }))
-registriere('zeit_start', ({ auftrag_id, zeit }) => rpc('zeit_start', { p_auftrag: auftrag_id, p_zeit: zeit }))
+registriere('zeit_start', ({ auftrag_id, zeit, position_id, arbeit }) => {
+  const einfach = () => rpc('zeit_start', { p_auftrag: auftrag_id, p_zeit: zeit })
+  return arbeit ? rpc('zeit_start_arbeit', { p_auftrag: auftrag_id, p_zeit: zeit, p_position: position_id }).catch((e) => {
+    // Ohne Migration 113, oder wenn die Arbeit inzwischen gelöscht ist: Die Zeit geht nie verloren, sie zählt für den ganzen Auftrag
+    if (gibtEsNicht(e) || (position_id && /gehört nicht zu diesem Auftrag/.test(e?.message || ''))) return einfach()
+    throw e
+  }) : einfach()
+})
 registriere('zeit_stopp', ({ auftrag_id, zeit }) => rpc('zeit_stopp', { p_auftrag: auftrag_id, p_zeit: zeit }))

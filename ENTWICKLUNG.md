@@ -266,6 +266,15 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 560 – Ampel, Stempeln auf Arbeiten, Wareneingang neben dem Auftrag
+
+- **Migration 113** (nur Neues, mehrfach ausführbar): `auftrag_zeit.position_id` und `arbeit` (Name wird mitgeschrieben und bleibt, wenn die Position gelöscht wird), `zeit_start_arbeit`. `zeit_start` ist unverändert. Ohne 113 stempelt die App wie bisher auf den Auftrag.
+- **Stempeln** (`src/ArbeitWahl.jsx`): ein Tipp startet wie bisher; „Woran?“ klappt die Arbeiten auf. Vorher wählen startet darauf, nachher wählen ordnet die laufende Zeit zu, ein Wechsel beginnt einen neuen Abschnitt. Ist die Arbeit beim Nachsenden ohne Netz gelöscht, zählt die Zeit für den ganzen Auftrag.
+- **Ampel** (`src/lib/prozess.js`, rein und getestet; `src/Ampel.jsx`): Check-in, Durchsicht, Kontakt, Freigabe. Im Auftrag mit Sprung zur Stelle, in „Vorgänge“ als Spalte und Filter „Prüfen“. Sie zeigt nur an und sperrt nichts.
+- **Uhrzeiten** (`src/ZeitEin.jsx`): Viertelstunden, die Liste schließt sich mit der Wahl. Ein krummer Bestandswert bleibt erhalten. Die Tatzeit bei Knöllchen bleibt minutengenau.
+- **Check-in-Pakete** (`src/PaketKacheln.jsx`): Der Knopf „weitere Pakete“ ging ab 30 Paketen nicht; jetzt alle nach Kapiteln. Favoriten liegen je Konto in der eigenen Ordnung (Migration 112).
+- **Wareneingang im Auftrag** (`src/WareneingangLeiste.jsx`, erst bei Bedarf geladen): rechts ein- und ausblendbar, Teile ziehen oder antippen, rückgängig. Nutzt die vorhandenen Funktionen `teile_offen` und `wareneingang_zuordnen`.
+
 ## Stand 559 – Wünsche vom 27.12.: Angebot, Kundenportal, Einstellungen, freies Ordnen
 
 - **Migrationen 110 bis 112** (nur Neues, mehrfach ausführbar). 110: `angebot` ist ein fester Abzug des Angebots, Antwort läuft über `freigabe`; `portal_lesen` zeigt einen Auftrag erst nach der Zusage. 111: eigene Rechte-Vorlagen. 112: `uebersicht.ordnung` je Konto. Fehlt eine Migration, bleibt alles Übrige benutzbar.

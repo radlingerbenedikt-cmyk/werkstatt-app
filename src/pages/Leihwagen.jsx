@@ -1,4 +1,5 @@
 import { datumPflicht, monatText } from '../lib/eingabe'
+import { ZeitpunktEin } from '../ZeitEin'
 import { OrdnenFenster, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import DatumEin from '../DatumEin'
 import { kmLesen } from '../lib/zahl'
@@ -171,8 +172,8 @@ export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
   return <Modal title="Leihwagen reservieren" onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Reservieren</Btn></>}>
     <div className="form">
       {vorgabe.kunde ? <Field label="Kunde"><input value={vorgabe.kunde.anzeigename} disabled /></Field> : <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} />}
-      <Field label="Ausgabe"><input type="datetime-local" value={f.von} onChange={set('von')} /></Field>
-      <Field label="Rückgabe"><input type="datetime-local" value={f.bis} onChange={set('bis')} /></Field>
+      <Field label="Ausgabe"><ZeitpunktEin value={f.von} onChange={set('von')} /></Field>
+      <Field label="Rückgabe"><ZeitpunktEin value={f.bis} onChange={set('bis')} /></Field>
       <Field label="Wagen *"><select value={f.leihwagen_id} onChange={(e) => setF((x) => ({ ...x, leihwagen_id: e.target.value, ...konditionen(e.target.value) }))}>
         <option value="">— wählen —</option>
         {flotte.map((w) => { const frei = von && bis ? istFrei(w.id, vertraege, von, bis) : true; return <option key={w.id} value={w.id} disabled={!frei}>{wagenText(w)}{frei ? '' : ' – belegt'}</option> })}</select></Field>

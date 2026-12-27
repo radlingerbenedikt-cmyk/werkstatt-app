@@ -1,4 +1,5 @@
 import { Fragment, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ZeitpunktEin } from './ZeitEin'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useFokus } from './useFokus'
@@ -326,6 +327,7 @@ export function In({ f, set, k, label, wide, hint, ...p }) {
       </label>
     )
   }
+  if (p.type === 'datetime-local') return <Field label={label} wide={wide} hint={hint}><ZeitpunktEin value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} /></Field>
   return (
     <Field label={label} wide={wide} hint={hint}>
       <input value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} />

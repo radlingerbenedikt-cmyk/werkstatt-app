@@ -1,4 +1,6 @@
 import { zahlLesen, zahlOder } from '../lib/zahl'
+import PaketKacheln from '../PaketKacheln'
+import { ZeitpunktEin } from '../ZeitEin'
 import Icon from '../Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -54,7 +56,6 @@ export default function CheckIn() {
   const [neu, setNeu] = useState(null)            // Formular für Neukunde
   const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
   const [z, setZ] = useState({ km: '', tank: null, warn: [], fotos: {}, tacho: null, schaeden: [], fach: '', felgenschloss: null, serviceheft: null, wertsachen: '' })
-  const [paketSuche, setPaketSuche] = useState('')
   const [auf, setAuf] = useState({ wunsch: '', grenze: '', abholung: '', kontakt: 'telefon', pakete: [] })
   const [sig, setSig] = useState(null)
   const [sigName, setSigName] = useState('')
@@ -63,7 +64,6 @@ export default function CheckIn() {
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
   const [pakete, setPakete] = useState([])
-  const [mehrPakete, setMehrPakete] = useState(false)
   const [leuchten, setLeuchten] = useState(false)
   const [punkte, setPunkte] = useState({})        // Durchsicht: { wischer_vorn: { s: 'bald', notiz, foto } }
   const [bilder, setBilder] = useState({})
@@ -225,8 +225,6 @@ export default function CheckIn() {
   const befunde = [...nachStufe(punkte, 'jetzt'), ...nachStufe(punkte, 'bald')]
   // Mehraufwand und Kleinigkeiten fallen erst bei der Arbeit an, die bucht die Werkstatt über „Scannen“
   const annahmePakete = pakete.filter((p) => (p.gruppe || 'arbeit') === 'arbeit' || auf.pakete.includes(p.id))
-  const vielePakete = annahmePakete.length > 30
-  const zeigePakete = paketSuche.trim() ? annahmePakete.filter((p) => auf.pakete.includes(p.id) || String(p.nr) === paketSuche.trim() || passt(paketSuche, [p.name, p.beschreibung])).slice(0, 30) : (mehrPakete && !vielePakete) || annahmePakete.length <= 8 ? annahmePakete : annahmePakete.filter((p, i) => i < 6 || auf.pakete.includes(p.id))
   const erfasst = zustandErfasst({ tank: z.tank, warnleuchten: z.warn, felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen }) || z.schaeden.length > 0 || Object.keys(z.fotos).length > 0
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
@@ -538,15 +536,10 @@ export default function CheckIn() {
             <Field label="Kostengrenze netto (€)" hint="Bis zu diesem Betrag ohne Rückfrage">
               <input className="gross" inputMode="decimal" value={auf.grenze} onChange={(e) => setAuf({ ...auf, grenze: e.target.value })} placeholder="keine" />
             </Field>
-            <Field label="Abholung geplant"><input type="datetime-local" value={auf.abholung} onChange={(e) => setAuf({ ...auf, abholung: e.target.value })} /></Field>
+            <Field label="Abholung geplant"><ZeitpunktEin value={auf.abholung} onChange={(e) => setAuf({ ...auf, abholung: e.target.value })} /></Field>
           </div>
-          {annahmePakete.length > 0 && <>
-            <div className="label">Pakete (kommen gleich in den Auftrag)</div>
-            {vielePakete && <input aria-label="Arbeit auf der Speisekarte suchen" placeholder="Nummer oder Arbeit suchen, z. B. 21" value={paketSuche} onChange={(e) => setPaketSuche(e.target.value)} style={{ marginBottom: 8 }} />}
-            <Chips werte={zeigePakete.map((p) => [p.id, `${vielePakete && p.nr ? `${p.nr} ` : ''}${p.name}${p.festpreis_netto > 0 ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`])} aktiv={(w) => auf.pakete.includes(w)}
-              onToggle={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />
-            {zeigePakete.length < annahmePakete.length && <Btn onClick={() => setMehrPakete(true)}>+ {annahmePakete.length - zeigePakete.length} weitere Pakete</Btn>}
-          </>}
+          {annahmePakete.length > 0 && <PaketKacheln pakete={annahmePakete} gewaehlt={auf.pakete}
+            um={(w) => setAuf((x) => ({ ...x, pakete: x.pakete.includes(w) ? x.pakete.filter((y) => y !== w) : [...x.pakete, w], wunsch: x.wunsch || pakete.find((p) => p.id === w)?.name || '' }))} />}
           <div className="label">Kunde erreichen per <span className="muted">(mehrere möglich)</span></div>
           <Chips werte={KONTAKT} aktiv={(w) => kontaktListe(auf.kontakt).includes(w)} onToggle={(w) => setAuf((x) => ({ ...x, kontakt: kontaktWechseln(x.kontakt, w) }))} />
         </div>

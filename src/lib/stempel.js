@@ -47,3 +47,11 @@ export function jeTag(zeiten, jetzt, tagVon) {
   }
   return [...m.values()].sort((a, b) => b.tag.localeCompare(a.tag))
 }
+
+/** Zeiten je Arbeit: [{ name, minuten }], die längste zuerst; ohne Zuordnung am Ende. Leer, solange nichts zugeordnet ist */
+export function jeArbeit(zeiten, jetzt) {
+  if (!zeiten.some((z) => z.arbeit)) return []
+  const m = new Map()
+  for (const z of zeiten) m.set(z.arbeit || '', (m.get(z.arbeit || '') || 0) + minuten(z, jetzt))
+  return [...m].map(([name, min]) => ({ name: name || 'Ganzer Auftrag', minuten: min, ohne: !name })).sort((a, b) => a.ohne - b.ohne || b.minuten - a.minuten)
+}

@@ -437,6 +437,11 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '112_ordnung.sql (erneut) ausführen' end;
   return next;
+  nr := 58; pruefung := '113 Stempeln auf eine Arbeit';
+  ok := to_regprocedure('public.zeit_start_arbeit(uuid, timestamptz, uuid)') is not null and not coalesce(has_function_privilege('anon', to_regprocedure('public.zeit_start_arbeit(uuid, timestamptz, uuid)'), 'execute'), true);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '113_zeit_je_arbeit.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
