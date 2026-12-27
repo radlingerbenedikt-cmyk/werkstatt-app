@@ -142,3 +142,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-559` | Angebot sichern und im Kundenportal bestätigen, Portal aufklappbar, Einstellungen gegliedert, eigene Rechte-Vorlagen, Menü und Seiten frei ordnen (Migrationen 110 bis 112, eingespielt am 27.12.2026) |
 | `stand-560` | Ampel für den Ablauf, Stempeln auf Arbeiten im Auftrag, Uhrzeiten in Viertelstunden, Paket-Favoriten im Check-in, Wareneingang neben dem Auftrag (Migration 113, eingespielt am 27.12.2026) |
 | `stand-561` | Prüfbefunde vom 27.12.2026: Eingaben geprüft, Korrigieren und Löschen, Guthaben, Abmelden nur am Gerät, Tablet-Ansicht (Migration 114, noch nicht eingespielt) |
+| `stand-562` | Browserprüfung auf GitHub in drei statt zwei Teilen, damit sie in der Zeit bleibt |

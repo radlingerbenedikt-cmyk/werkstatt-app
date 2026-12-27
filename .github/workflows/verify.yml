@@ -39,8 +39,9 @@ jobs:
       fail-fast: false   # jeder Teil läuft zu Ende, damit alle Fehler auf einmal sichtbar sind
       matrix:
         teil:   # gleichzeitig statt nacheinander: zusammen lief es über die Zeitgrenze
-          - { name: Demo 1, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=1/2' }
-          - { name: Demo 2, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=2/2' }
+          - { name: Demo 1, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=1/3' }
+          - { name: Demo 2, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=2/3' }
+          - { name: Demo 3, befehl: 'npm run build:demo && npx playwright test --project=pc --shard=3/3' }
           - { name: Praxis, befehl: 'npm run test:praxis' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
