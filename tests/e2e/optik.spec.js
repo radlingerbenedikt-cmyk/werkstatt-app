@@ -8,7 +8,7 @@ const zu = (page, h) => page.evaluate((x) => { location.hash = x }, h)
 
 test('Optik: Stufen, eigene Mischung und Firmenfarbe wirken und bleiben gespeichert', async ({ page }) => {
   await start(page)
-  await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
+  await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
   await expect(html(page)).toHaveAttribute('data-glas', '')
   await expect(html(page)).not.toHaveAttribute('data-verlauf')
   await zu(page, '#/einstellungen?b=geraet')
@@ -97,8 +97,10 @@ test('Halten zählt auch, wenn das Gerät gerade hängt', async ({ page }) => {
   await expect(weg).toHaveCount(n - 1)      // genau einmal
 })
 
-test('Altes Programm: ist der Standard, lässt sich einstellen, Kundenseiten bleiben schlicht', async ({ page }) => {
+test('Altes Programm: beginnt dunkel, lässt sich einstellen, ohne Wahl gilt überall Nachtschicht', async ({ page }) => {
   await start(page)
+  await zu(page, '#/einstellungen?b=geraet'); await page.getByText('Altes Programm', { exact: true }).click()
+  await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
   const wert = (n) => page.evaluate((x) => getComputedStyle(document.documentElement).getPropertyValue(x).trim(), n)
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
   await expect(html(page)).toHaveAttribute('data-roehre', '')
@@ -136,10 +138,10 @@ test('Altes Programm: ist der Standard, lässt sich einstellen, Kundenseiten ble
   await page.getByText('Klarlack').click()
   for (const a of ['data-bunt', 'data-gross', 'data-roehre']) await expect(html(page)).not.toHaveAttribute(a)
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--text'))).toBe('')
-  // Ohne eigene Wahl: Kunden sehen den Online-Termin im schlichten Aussehen, zurück in der App gilt wieder der Standard
-  await page.evaluate(() => { localStorage.removeItem('werkstatt-skin'); localStorage.removeItem('werkstatt-theme') })
+  // Ohne eigene Wahl: überall der Standard, für Kunden wie in der App
+  await page.evaluate(() => { localStorage.removeItem('werkstatt-skin'); localStorage.removeItem('werkstatt-theme') }); await page.reload()
   await zu(page, '#/termin')
   await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
   await zu(page, '#/auftraege')
-  await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
+  await expect(html(page)).toHaveAttribute('data-skin', 'nachtschicht')
 })

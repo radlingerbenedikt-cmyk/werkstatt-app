@@ -266,6 +266,11 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 563 – „Nachtschicht“ ist Standard
+
+- Ohne eigene Wahl gilt am Gerät „Nachtschicht“, hell oder dunkel wie das Gerät. „Altes Programm“ bleibt wählbar und beginnt weiter dunkel.
+- Der Standard ist der erste Eintrag in `skins.js` und steht für den ersten Aufbau auch in `index.html`; ein Test hält beide gleich. Die eigene Regel für Kundenseiten ist entfallen, sie haben denselben Standard.
+
 ## Stand 561 – Prüfbefunde vom 27.12.2026
 
 - **Eingaben** (`src/lib/gueltig.js`, rein und getestet): E-Mail, PLZ, Telefon, IBAN, BIC, USt-IdNr., Kennzeichen, EAN, DOT, km und Zahlenbereiche. `In` nimmt `pruefe` und meldet am Feld; `pruefen([[Name, neu, Prüfung, alt]])` stoppt das Speichern. Ein unveränderter Altwert blockiert nie.
@@ -443,7 +448,7 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 
 - Neues Design aus der Demo im Chat „Werkstatt-App Frontend“, nur das Aussehen, keine Funktionen: `src/altes-programm.css` (alles unter `[data-skin='terminal']`), Farben gerechnet in `src/lib/rohrfarbe.js`, Vorgabe in `skins.css`.
 - Einstellungen → Darstellung: Farbe (Grün, Bernstein, Eisblau, Weiß, eigene), ein- oder mehrfarbig, große Schrift, Bildröhre. Pro Gerät in `werkstatt-altes-programm`.
-- Es ist der neue Standard (erster Eintrag in `skins.js`) und beginnt dunkel. Wer schon ein Design oder Hell/Dunkel gewählt hat, behält es. Zurück zum alten Standard: „Nachtschicht“ wählen, oder für alle: die Reihenfolge in `skins.js`, `standardSkin` in `theme.js` und die Zeile in `index.html` zurückdrehen.
+- Es war bis Stand 562 der Standard (erster Eintrag in `skins.js`) und beginnt dunkel. Wer schon ein Design oder Hell/Dunkel gewählt hat, behält es. Zurück zum alten Standard: „Nachtschicht“ wählen, oder für alle: die Reihenfolge in `skins.js`, `standardSkin` in `theme.js` und die Zeile in `index.html` zurückdrehen.
 - Kundenseiten (Portal, Freigabe, Online-Termin, Impressum, Widerruf, Datenschutz) bleiben ohne eigene Wahl bei „Nachtschicht“. Die Regel steht in `theme.js` und `index.html`, ein Test hält sie gleich.
 - Gedruckt wird weiter schwarz auf weiß in normaler Schrift.
 - Abweichung von der Demo: Der gewählte Menüpunkt ist selbst gefüllt statt vom gleitenden Balken, sonst wäre er unlesbar, wenn der Balken danebenliegt. Fenster sind fast deckend.

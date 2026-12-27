@@ -40,7 +40,7 @@ test('Menü ordnen: verschieben, ausblenden, Leiste am Handy, zurücksetzen', as
 })
 
 test('Vorgänge: Spalten; Leihwagen: Reiter; Stempeluhr: Blöcke', async ({ page }) => {
-  await start(page); await gehe(page, '#/vorgaenge'); const koepfe = () => page.locator('thead th').allInnerTexts().then((l) => l.map((x) => x.trim()))
+  await start(page); await gehe(page, '#/vorgaenge'); const koepfe = () => page.locator('thead th').allTextContents().then((l) => l.map((x) => x.trim()))
   await expect(page.locator('tbody tr.klick').first()).toBeVisible(); await page.getByRole('button', { name: 'Spalten ordnen' }).click(); const f = page.getByRole('dialog', { name: 'Spalten ordnen' })
   await f.getByRole('button', { name: 'Netto nach oben' }).click(); await f.getByRole('checkbox', { name: 'Arbeit zeigen' }).uncheck(); await bild(page, 'spalten'); await f.getByRole('button', { name: 'Fertig' }).click()
   const k = await koepfe(); expect(k.indexOf('Netto')).toBeLessThan(k.indexOf('Rechnung')); expect(k).not.toContain('Arbeit')

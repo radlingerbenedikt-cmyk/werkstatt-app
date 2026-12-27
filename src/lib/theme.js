@@ -10,9 +10,8 @@ const KEY = 'werkstatt-theme'
 const SKIN = 'werkstatt-skin'
 const FARBE = 'werkstatt-firmenfarbe'
 const ALT = 'werkstatt-altes-programm'
-/** Seiten für Kunden (Portal, Freigabe, Online-Termin …): ohne eigene Wahl bleiben sie schlicht. Dieselbe Regel steht in index.html */
-const KUNDENSEITE = /^#\/(freigabe|portal|termin|impressum|widerruf|datenschutz-hinweis)(\/|\?|$)/
-const standardSkin = () => (typeof location !== 'undefined' && KUNDENSEITE.test(location.hash) ? 'nachtschicht' : SKINS[0].key)
+/** Ohne eigene Wahl, auch auf den Seiten für Kunden. Steht für den ersten Aufbau auch in index.html */
+const standardSkin = () => SKINS[0].key
 const hoerer = new Set()
 
 /** Ohne eigene Wahl: wie das Gerät. „Altes Programm“ beginnt dunkel, wie die alten Bildschirme */
@@ -83,6 +82,5 @@ export function aufTheme(f) { hoerer.add(f); return () => hoerer.delete(f) }
 
 if (typeof window !== 'undefined') {
   themeAnwenden()
-  window.addEventListener('hashchange', () => { const s = document.documentElement.getAttribute('data-skin') || 'orange'; if (s !== skinWahl()) themeAnwenden() })
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => themeWahl() === 'auto' && themeAnwenden('auto')) } catch { /* alt */ }
 }

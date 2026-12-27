@@ -21,6 +21,10 @@ test('Jeder Skin hat Farben, und die Vorschau zeigt die echten', () => {
     if (s.key !== 'orange') assert.ok(css.includes(`[data-skin='${s.key}'][data-theme='dark']`), `${s.key} hat keine dunkle Fassung`)
   }
 })
+test('index.html beginnt mit demselben Standard wie die App', () => {
+  assert.equal(SKINS[0].key, 'nachtschicht')
+  assert.equal(lies('index.html').match(/getItem\('werkstatt-skin'\) \|\| '(\w+)'/)[1], SKINS[0].key)
+})
 test('index.html kennt dieselben immer dunklen Skins (kein helles Aufblitzen)', () => {
   const liste = lies('index.html').match(/\[([^\]]+)\]\.includes\(s\)/)[1].match(/\w+/g)
   assert.deepEqual(liste, SKINS.filter((s) => s.nurDunkel).map((s) => s.key))

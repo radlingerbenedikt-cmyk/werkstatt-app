@@ -56,7 +56,3 @@ test('Altes Programm: jede Regel hängt am Design, kein anderes ändert sich', (
   const css = lies('src/altes-programm.css').replace(/\/\*[\s\S]*?\*\//g, '')
   for (const m of css.matchAll(/([^{};]+)\{/g)) { const s = m[1].trim(); assert.ok(s.startsWith('@media') || s.includes("[data-skin='terminal']") || /^\.(btn\.rohr|rohr-probe)/.test(s), s) }
 })
-test('Kundenseiten ohne eigenes Aussehen: gleiche Regel in index.html und theme.js', () => {
-  const regel = (f) => lies(f).match(/\/\^#\\\/\(freigabe.*?\$\)\//)[0]
-  assert.equal(regel('index.html'), regel('src/lib/theme.js'))
-})
