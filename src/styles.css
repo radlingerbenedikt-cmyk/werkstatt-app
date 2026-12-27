@@ -484,6 +484,33 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .portal-karte h2 + .portal-zeile { border-top: 0; }
 .portal-zeile.knopf { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; }
 .portal-zeile .muted { font-size: .85rem; }
+.portal-kopf { padding: 6px 2px 16px; }
+.portal-kopf h1 { margin: 2px 0 4px; font-size: 1.6rem; }
+.portal-kopf p { margin: 0; color: var(--muted); font-size: .85rem; }
+.portal-firma { font-weight: 650; color: var(--accent-text); }
+.portal-klapp { padding: 0; }
+.portal-klapp > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 16px; cursor: pointer; list-style: none; box-sizing: border-box; border-radius: 16px; }
+.portal-klapp > summary::-webkit-details-marker { display: none; }
+.portal-klapp > summary h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.portal-klapp > summary svg { flex: none; color: var(--accent); }
+.portal-klapp > summary::after { content: ''; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.portal-klapp[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.portal-klapp > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.portal-kurz { margin-left: auto; color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.portal-klapp > summary h2:last-child { margin-right: auto; }
+.portal-inhalt { padding: 0 16px 16px; }
+.portal-inhalt > :first-child { border-top: 0; margin-top: 0; }
+.portal h3 { margin: 0 0 2px; font-size: 1rem; }
+.portal-angebot + .portal-angebot { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.portal-angebot-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.portal-angebot-liste { list-style: none; margin: 12px 0 0; padding: 0; }
+.portal-angebot-liste li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.portal-angebot-liste li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.portal-angebot-liste small { display: block; }
+.portal-angebot-summe { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0 0 14px; padding-top: 10px; border-top: 2px solid var(--line); }
+.portal-angebot-summe dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.portal-angebot .btn { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .portal-klapp > summary::after { transition: none; } }
 
 /* ---------- Scanner ---------- */
 .scanner { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #111; border-radius: 12px; overflow: hidden; }
@@ -773,10 +800,11 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 
 
 .portal-status-auftrag { border-top: 1px solid var(--line); padding: 12px 0; }
-.portal-status-stufen { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.portal-status-stufen li { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
-.portal-status-stufen li.erreicht { font-weight: 600; }
-.portal-status-stufen li[aria-current='step'] { border-color: var(--accent); background: var(--accent-soft); }
+.portal-karte h2 + .portal-status-auftrag { border-top: 0; padding-top: 0; }
+.portal-status-stufen { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+.portal-status-stufen li { border-top: 5px solid var(--line); border-radius: 3px; padding-top: 6px; font-size: .85rem; color: var(--muted); }
+.portal-status-stufen li.erreicht { border-color: var(--accent); color: var(--text); }
+.portal-status-stufen li[aria-current='step'] { font-weight: 700; }
 
 .hallenplan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:10px; }
 .hallenplan-platz { border:1px solid currentColor; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; min-width:0; }

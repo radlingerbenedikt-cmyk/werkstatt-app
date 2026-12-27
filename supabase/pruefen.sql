@@ -421,6 +421,12 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '109_positionen_ordnen.sql (erneut) ausführen' end;
   return next;
+  nr := 55; pruefung := '110 Angebote im Kundenportal';
+  ok := to_regclass('public.angebot') is not null and coalesce(has_function_privilege('anon', to_regprocedure('public.portal_angebote(uuid)'), 'execute'), false)
+        and not coalesce(has_function_privilege('anon', to_regprocedure('public.angebot_ins_portal(uuid, integer)'), 'execute'), true) and not has_table_privilege('authenticated', to_regclass('public.angebot'), 'update');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '110_portal_angebote.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
