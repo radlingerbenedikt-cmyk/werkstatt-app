@@ -259,7 +259,7 @@ test('Stempeluhr: einstempeln, wechseln, überall sichtbar, Chef sieht wer woran
   await expect(wer.locator('.stempel-liste li')).toHaveCount(3)      // drei am selben Auto, jeder mit eigener Uhr
   // Wechseln: genau eine eigene Uhr läuft, das neue Auto ist jetzt in Arbeit
   const anderes = page.locator('.autos-liste li', { hasNotText: 'RO-MM 123' }).first(), kz = await anderes.locator('.kz').innerText()
-  await anderes.getByRole('button').click()
+  await anderes.getByRole('button', { name: /^Einstempeln/ }).click()
   await expect(leiste).toHaveCount(1)
   await expect(leiste).toContainText(kz)
   await gehe(page, '/rechnungen')
