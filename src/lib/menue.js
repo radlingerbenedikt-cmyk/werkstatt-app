@@ -9,7 +9,8 @@ export const NAV = [
   { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
   { gruppe: 'Büro', zu: true, links: [['/dokumente', 'inventur', 'Dokumente'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
   { gruppe: 'Geld', zu: true, links: [['/bank', 'bank', 'Bank'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
-  { gruppe: 'Lager & Einkauf', zu: true, links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Rückgabe & Altteile'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Speisekarte & Pakete']] },
+  { gruppe: 'Lager', zu: true, links: [['/lager', 'paket', 'Lagerbestand'], ['/artikel', 'artikel', 'Artikel & Preise'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Speisekarte & Pakete']] },
+  { gruppe: 'Einkauf', zu: true, links: [['/bestellungen', 'bestellung', 'Bestellungen'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/retouren', 'bestellung', 'Rückgabe & Altteile']] },
   { gruppe: 'System', zu: true, links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/datenschutz', 'hu', 'Datenschutz'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
 ]
 export const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]

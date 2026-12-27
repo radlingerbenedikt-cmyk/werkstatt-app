@@ -30,7 +30,7 @@ export default function Portal({ token }) { return <PortalSeite key={token} toke
 function PortalSeite({ token }) {
   const [run, busy] = useAction()
   const [pdf, setPdf] = useState(null)
-  const [zahlen, setZahlen] = useState(null)
+  const [zahlen, setZahlen] = useState(null), termine = useRef()
   const holen = (name) => () => rpc(name, { p_token: token })
   const takt = useTakt(30000)
   const state = useFrisch(holen('portal_lesen'), takt)
@@ -84,6 +84,8 @@ function PortalSeite({ token }) {
           <p role="status">{state.error ? `Keine Verbindung. Sie sehen den Stand von ${zeitText(state.am, { hour: '2-digit', minute: '2-digit' })} Uhr.` : `Stand ${zeitText(state.am, { hour: '2-digit', minute: '2-digit' })} Uhr, aktualisiert sich von selbst`}</p>
         </header>
 
+        <button type="button" className="btn gross voll portal-termin-knopf" onClick={() => { termine.current.open = true; termine.current.scrollIntoView({ block: 'start' }) }}><Icon name="plan" /> Termin auswählen</button>
+
         {neue.length > 0 && <section className="portal-karte achtung"><h2>{neue.length === 1 ? 'Ihr Angebot' : 'Ihre Angebote'}</h2>{neue.map(angebot)}</section>}
 
         {d.freigaben.length > 0 && (
@@ -128,7 +130,7 @@ function PortalSeite({ token }) {
           ))}
         </Klapp>
 
-        <PortalTermine token={token} takt={takt} fahrzeuge={d.fahrzeuge} />
+        <PortalTermine innen={termine} token={token} takt={takt} fahrzeuge={d.fahrzeuge} />
 
         <Klapp icon="pkw" titel="Meine Fahrzeuge" kurz={hu ? 'HU beachten' : garage.length || 'keine'}>
           {!garage.length && <p className="muted">Noch keine Fahrzeuge hinterlegt.</p>}

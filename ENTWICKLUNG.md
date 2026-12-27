@@ -16,6 +16,11 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 566 – Lager, Online-Termin im Portal, enge Positionen
+- **`/lager`** (`src/pages/Lager.jsx`, Filter in `src/lib/lager.js`): Bestand mit Platz, Zu- und Abgänge, Auswertung (Ladenhüter und Lagercontrolling, vorher unter Artikel). Artikel heißt jetzt „Artikel & Preise“. Im Menü sind „Lager“ und „Einkauf“ zwei Gruppen.
+- **Terminauswahl** (`src/TerminWahl.jsx`): Tag und Uhrzeit antippen, gemeinsam für die Buchungsseite `#/termin` und das Kundenportal. Anfragen laufen unverändert über `termin_buchen` und `portal_termin_buchen`.
+- **Positionen:** Überschriften stehen nur noch im Tabellenkopf (bleibt beim Blättern stehen), auch am Handy; dort liegen Kopf und Zahlen im selben Raster. „+ Altteil“ steht neben der Teilenummer.
+
 ## Stand 565 – Seitenleiste, Aufträge, kurzer Weg zur Rechnung
 - **Seitenleiste** (`src/SeitenMenue.jsx`, Gruppen in `src/lib/menue.js`): Gruppe „Vorgänge“ mit Angeboten, Aufträgen, Rechnungen und Mahnwesen. Jede Gruppe klappt; gemerkt je Gerät (`werkstatt-menue-gruppen`), `zu: true` heißt anfangs zu. Die Gruppe der offenen Seite geht vorübergehend auf. Wer sein Menü selbst geordnet hat, behält seine Ordnung.
 - **Auftragsliste:** ohne Suche und Filter in Abschnitten (`abschnitte()` in `src/lib/ablauf.js`), mit nächstem Schritt je Zeile. **Auftrag am PC:** Reiter wie am Handy, „Alles“ zeigt die ganze Seite, gemerkt je Gerät (`werkstatt-auftrag-alles`). Nebensachen stehen unter „Weitere Aktionen“.

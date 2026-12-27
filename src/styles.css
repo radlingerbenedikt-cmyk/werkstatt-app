@@ -479,7 +479,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 /* ---------- Pakete ---------- */
 .paket-zeile { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .paket-zeile input { min-width: 0; }
-.paket-wahl { display: grid; gap: 8px; }
+.paket-wahl { display: grid; gap: 8px; } .paket-wahl .zeile-zwischen > .muted { white-space: nowrap; }
 .paket-wahl button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .paket-wahl button:hover { border-color: var(--accent); background: var(--accent-soft); }
 
@@ -491,6 +491,7 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .portal-karte h2 + .portal-zeile { border-top: 0; }
 .portal-zeile.knopf { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; }
 .portal-zeile .muted { font-size: .85rem; }
+.portal-termin-knopf { margin-bottom: 12px; } .portal-termin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .portal-termin h3 { margin: 12px 0 0; }
 .portal-kopf { padding: 6px 2px 16px; }
 .portal-kopf h1 { margin: 2px 0 4px; font-size: 1.6rem; }
 .portal-kopf p { margin: 0; color: var(--muted); font-size: .85rem; }
@@ -1403,35 +1404,47 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   body.zieht .buehnen-brett { position: sticky; top: 62px; z-index: 5; }
 }
 
-/* ---------- Positionen: genug Platz = Tabelle, sonst zwei Zeilen je Position, nie seitlich blättern ---------- */
+/* ---------- Positionen: eine Zeile je Position, Überschriften nur einmal oben. Wird es schmal, stehen die Zahlen unter der Bezeichnung in denselben Spalten ---------- */
 #positionen, .card:has(.positionen-liste) { container: positionen / inline-size; }
 .positionen-liste { overflow: visible; }
-.positionen-liste td, .positionen-liste th { padding-inline: 5px; }
-.positionen-liste .pos-name { width: 100%; min-width: 180px; box-sizing: border-box; }
-.positionen-liste .ertrag { display: block; color: var(--muted); font-size: .76rem; white-space: nowrap; }
-@container positionen (max-width: 1040px) {
-  .positionen-liste table, .positionen-liste tbody { display: block; }
-  .positionen-liste thead { display: none; }
-  .positionen-liste tbody tr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px 10px; align-items: end; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .positionen-liste tbody tr:hover td { background: none; }
-  .positionen-liste td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; grid-column: span 2; }
-  .positionen-liste td.leer { grid-column: 1 / -1; text-align: center; padding: 16px; }
-  .positionen-liste td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; color: var(--muted); font-size: .76rem; font-weight: 550; }
-  .positionen-liste td input, .positionen-liste td select { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
-  .positionen-liste td > div { justify-items: stretch !important; }
-  .positionen-liste td.f-pos { grid-column: 1 / span 2; align-self: center; } .positionen-liste td.f-pos::before, .positionen-liste td.f-bezeichnung::before, .positionen-liste td.f-betrag::before { display: none; }
-  .positionen-liste td.f-bezeichnung { grid-column: 3 / span 7; align-self: center; font-weight: 600; }
-  .positionen-liste td.f-betrag { grid-column: 10 / span 2; grid-row: 1; text-align: right; align-self: center; }
-  .positionen-liste td.f-x { grid-column: 12; grid-row: 1; text-align: right; align-self: center; }
-  .positionen-liste td.f-ust { align-self: start; }
-  .positionen-liste td:is(.f-menge, .f-einheit, .f-ek, .f-preis, .f-rabatt) { align-self: start; }
+.positionen-liste td, .positionen-liste th { padding: 5px 4px; }
+.positionen-liste th { font-size: .72rem; } .positionen-liste:not(.fest) thead { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.positionen-liste .pos-name { width: 100%; min-width: 0; box-sizing: border-box; font-weight: 600; }
+.positionen-liste .ertrag { display: block; color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.positionen-liste td input, .positionen-liste td select { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+.pos-neben { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-top: 2px; font-size: .74rem; } .pos-neben > *, .pos-neben .teil-nr { margin: 0 !important; font-size: inherit; } .pos-neben .teil-nr { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pos-neben .art-marke { padding-block: 0; }
+@media (pointer: fine) { .positionen-liste td input, .positionen-liste td select { min-height: 32px; height: 32px; padding: 3px 7px; } .positionen-liste td select { padding-right: 2px; } .positionen-liste td .btn.small { min-height: 28px; padding: 2px 8px; } }
+@container positionen (min-width: 700.02px) {
+  .positionen-liste:not(.fest) table { table-layout: fixed; }
+  .positionen-liste:not(.fest) :is(td, th).f-menge { width: 62px; } .positionen-liste:not(.fest) :is(td, th).f-rabatt { width: 54px; } .positionen-liste:not(.fest) :is(td, th).f-einheit { width: 88px; } .positionen-liste:not(.fest) :is(td, th).f-ust { width: 74px; }
+  .positionen-liste:not(.fest) :is(td, th).f-ek { width: 74px; } .positionen-liste:not(.fest) :is(td, th).f-preis { width: 84px; } .positionen-liste:not(.fest) :is(td, th).f-betrag { width: 92px; }
+  .positionen-liste:not(.fest) :is(td, th).f-pos { width: 70px; } .positionen-liste:not(.fest) :is(td, th).f-x { width: 42px; }
+  .positionen-liste:not(.fest) td:not(.f-pos) { vertical-align: top; }
+}
+@media (pointer: fine) { @container positionen (min-width: 700.02px) {   /* mit der Maus: Pfeile übereinander, spart eine Spalte */
+  .pos-griffe { display: grid; grid-template-columns: 18px 1.5em 18px; align-items: center; } .pos-griffe .griff { grid-column: 1; grid-row: 1 / span 2; } .pos-griffe .pos-nr { grid-column: 2; grid-row: 1 / span 2; }
+  .pos-griffe .link { grid-column: 3; padding: 0; font-size: .68rem; line-height: 14px; min-height: 0; }
+} }
+@container positionen (max-width: 700px) {
+  .positionen-liste:not(.fest) :is(table, tbody, thead) { display: block; }
+  .positionen-liste:not(.fest) tr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px 6px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .positionen-liste:not(.fest) thead tr { padding: 6px 0 4px 14px; } .positionen-liste:not(.fest) th:is(.f-pos, .f-bezeichnung, .f-betrag, .f-x) { display: none; }
+  .positionen-liste:not(.fest) tbody tr:hover td { background: none; }
+  .positionen-liste:not(.fest) :is(td, th) { display: block; padding: 0; border: 0; min-width: 0; grid-column: span 2; }
+  .positionen-liste:not(.fest) td.leer { grid-column: 1 / -1; text-align: center; padding: 16px; }
+  .positionen-liste:not(.fest) td > div { justify-items: stretch !important; }
+  .positionen-liste:not(.fest) td.f-pos { grid-column: 1 / span 3; align-self: center; } .positionen-liste:not(.fest) td.f-bezeichnung { grid-column: 4 / span 5; }
+  .positionen-liste:not(.fest) td.f-betrag { grid-column: 9 / span 3; grid-row: 1; text-align: right; } .positionen-liste:not(.fest) td.f-x { grid-column: 12; grid-row: 1; text-align: right; }
+}
+@container positionen (max-width: 500px) {
+  .positionen-liste:not(.fest) :is(td, th) { grid-column: span 4; }
+  .positionen-liste:not(.fest) td.f-pos { grid-column: 1 / span 5; } .positionen-liste:not(.fest) td.f-betrag { grid-column: 6 / span 5; align-self: center; } .positionen-liste:not(.fest) td.f-x { grid-column: 11 / span 2; }
+  .positionen-liste:not(.fest) td.f-bezeichnung { grid-column: 1 / -1; grid-row: 2; }
+  .positionen-liste:not(.fest) td :is(input, select) { height: var(--touch); min-height: var(--touch); }
 }
 @container positionen (max-width: 600px) {
-  .positionen-liste td { grid-column: span 4; }
-  .positionen-liste td.f-pos { grid-column: 1 / span 5; }
-  .positionen-liste td.f-betrag { grid-column: 6 / span 5; }
-  .positionen-liste td.f-x { grid-column: 11 / span 2; }
-  .positionen-liste td.f-bezeichnung { grid-column: 1 / -1; grid-row: 2; }
+  .positionen-liste.fest table, .positionen-liste.fest tbody { display: block; } .positionen-liste.fest thead { display: none; }
+  .positionen-liste.fest tbody tr { border-bottom: 1px solid var(--line); } .positionen-liste.fest td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
 }
 
 /* ---------- Auftrag am Handy: das Wichtigste oben, der Rest in vier Reitern ---------- */
@@ -1879,5 +1892,5 @@ small.art-marke { margin: 3px 6px 0 0; padding: 1px 7px; font-size: .74rem; font
 .positionen-liste tbody tr[data-ziel] { cursor: grab; } .positionen-liste td.f-pos { padding-left: 12px; }
 .pos-nr { min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .pos-hinweis { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; } .pos-hinweis.warn { color: var(--art-pruefen-text); font-weight: 600; }
-@container positionen (max-width: 1040px) { .positionen-liste tbody tr[class*='art-'] { padding-left: 14px; } .positionen-liste td.f-pos { padding-left: 0; } }
+@container positionen (max-width: 700px) { .positionen-liste tbody tr[class*='art-'] { padding-left: 14px; } .positionen-liste td.f-pos { padding-left: 0; } }
 @media (max-width: 760px) { .karten .vorgang-beleg .mono { display: none; } .karten .vorgang-beleg { padding-right: 0; } }

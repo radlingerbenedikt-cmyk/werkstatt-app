@@ -182,8 +182,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <><span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span><TeilNr p={p} /></> : (<>
           <Selbst aria-label="Bezeichnung" data-ersetzen="" wert={p.bezeichnung || ''} key={`${p.id}-b`} className="pos-name"
-            speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} /><TeilNr p={p} />
-          <small className={`art-marke art-${positionsArt(p)}`}>{ARTEN[positionsArt(p)]}</small>
+            speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} />
+          <div className="pos-neben"><small className={`art-marke art-${positionsArt(p)}`}>{ARTEN[positionsArt(p)]}</small><TeilNr p={p} />
+            {!klein && !p.ust_art && Number(p.ust_satz ?? 19) > 0 && !p.altteil_netto && p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>}</div>
           {(hinweise.je[p.id] || []).map((h) => <small key={h.text} className={`pos-hinweis ${h.stufe}`}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text.replace(/^Pos\. \d+(: | „[^“]*“:? )/, '')}</small>)}</>) },
         { key: 'menge', label: 'Menge', align: 'r', render: (p) => zahl(p, 'menge', 70) ?? num(p.menge) },
         { key: 'einheit', label: 'Einh.', render: (p) => locked ? p.einheit : (
@@ -191,18 +192,17 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             {['Stk', 'L', 'Std', 'Satz', 'Paar', 'kg', 'm', 'pausch.'].map((x) => <option key={x}>{x}</option>)}
           </select>) },
         ...(ek ? [{ key: 'ek', label: 'EK', align: 'r', render: (p) => zahl(p, 'ek_netto', 80) ?? (p.ek_netto == null ? '–' : eur(p.ek_netto)) }] : []),
-        { key: 'preis', label: 'Einzelpreis', align: 'r', render: (p) => zahl(p, 'einzelpreis_netto', 90) ?? eur(p.einzelpreis_netto) },
-        { key: 'rabatt', label: 'Rabatt %', align: 'r', render: (p) => zahl(p, 'rabatt_prozent', 60) ?? (Number(p.rabatt_prozent) ? num(p.rabatt_prozent) : '') },
+        { key: 'preis', label: 'Preis', align: 'r', render: (p) => zahl(p, 'einzelpreis_netto', 90) ?? eur(p.einzelpreis_netto) },
+        { key: 'rabatt', label: 'Rab. %', align: 'r', render: (p) => zahl(p, 'rabatt_prozent', 60) ?? (Number(p.rabatt_prozent) ? num(p.rabatt_prozent) : '') },
         { key: 'ust', label: 'USt', align: 'r', render: (p) => klein ? '0 %' : locked ? <>{p.ust_art ? UST_ARTEN[p.ust_art].label : `${num(p.ust_satz)} %`}{p.altteil_netto && <div className="muted" style={{ fontSize: '.8rem' }}>Altteil {eur(p.altteil_netto)}</div>}</> : (<div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
           <select aria-label="Umsatzsteuer" value={p.ust_art || String(Number(p.ust_satz ?? firma.standard_ust))} onChange={(e) => steuer(p, e.target.value)} style={{ width: p.ust_art ? 100 : 70 }}>
             {[...new Set([...saetze, Number(p.ust_satz ?? firma.standard_ust)])].map((x) => <option key={x} value={String(x)}>{num(x)} %</option>)}
             <optgroup label="0 % mit Grund">{Object.entries(UST_ARTEN).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}</optgroup>
           </select>
-          {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && (p.altteil_netto
-            ? <label className="muted" style={{ whiteSpace: 'nowrap', fontSize: '.8rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
+          {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && p.altteil_netto
+            && <label className="muted" style={{ fontSize: '.76rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
                 <input aria-label="Altteilwert" defaultValue={preisFeld(p.altteil_netto)} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
-                  onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>
-            : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
+                  onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>}
           </div>) },
         { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{!locked && !Number(p.einzelpreis_netto) && <small className="preis-fehlt">Preis fehlt</small>}{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <HaltBtn className="small danger" onHalten={() => loeschen(p)} disabled={busy} title="Position löschen: gedrückt halten">✕</HaltBtn> },
@@ -226,7 +226,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
       {paket && <PaketWahl auftragId={parentId} onClose={() => setPaket(false)} onDone={onChange} />}
       {diktat && <Suspense fallback={null}><DiktatPositionen auftragId={parentId} kundeId={kundeId} onClose={() => setDiktat(false)} onDone={onChange} /></Suspense>}
       {scan && <Scanner titel="Teil scannen" hinweis="Barcode (EAN) auf der Verpackung scannen – der Artikel kommt direkt in die Positionen." bleibOffen onClose={() => setScan(false)}
-        onCode={(c) => run(async () => { const a = await artikelZuCode(supabase, q, c); if (!a) throw new Error(`Kein Artikel mit Code ${c} – unter Artikel & Lager die EAN eintragen.`); await artikelHinzu(a, { zaehlen: true }) }, `${c} hinzugefügt`)} />}
+        onCode={(c) => run(async () => { const a = await artikelZuCode(supabase, q, c); if (!a) throw new Error(`Kein Artikel mit Code ${c} – unter Artikel & Preise die EAN eintragen.`); await artikelHinzu(a, { zaehlen: true }) }, `${c} hinzugefügt`)} />}
     </Card>
   )
 }

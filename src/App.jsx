@@ -46,6 +46,7 @@ import { useNeues, zahlFuer } from './lib/neues'
 const Leitstand = lazy(() => import('./pages/Leitstand'))
 const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))
+const Lager = lazy(() => import('./pages/Lager'))
 const Fahrzeughistorie = lazy(() => import('./pages/Fahrzeughistorie'))
 const Lieferanten = lazy(() => import('./pages/Lieferanten'))
 const Wareneingaenge = lazy(() => import('./pages/Wareneingang'))
@@ -367,6 +368,7 @@ function Shell({ session, demo }) {
               <Route path="/kunden/:id" element={<KundeDetail key={loc.pathname} />} />
               <Route path="/fahrzeug/:id" element={<Fahrzeughistorie key={loc.pathname} />} />
               <Route path="/artikel" element={<Artikel />} />
+              <Route path="/lager" element={<Lager />} />
               <Route path="/lieferanten" element={<Lieferanten />} />
               <Route path="/wareneingang" element={<Wareneingaenge />} />
               <Route path="/wareneingang/:id" element={<WareneingangDetail key={loc.pathname} />} />

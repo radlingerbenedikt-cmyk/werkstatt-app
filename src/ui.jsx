@@ -415,7 +415,7 @@ export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeil
     <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : art || ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
-          <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align} aria-sort={ord?.key === c.key ? (ord.r > 0 ? 'ascending' : 'descending') : undefined}>{c.sort ? <button type="button" className="link sortieren" onClick={() => setOrd((o) => ({ key: c.key, r: (o || { key: 'anzeigename', r: 1 }).key === c.key ? -(o?.r || 1) : 1 }))}>{c.label}{(ord || { key: c.start ? c.key : '' }).key === c.key ? (ord?.r < 0 ? ' ▼' : ' ▲') : ''}</button> : c.label}</th>)}</tr>
+          <tr>{cols.map((c) => <th key={c.key || c.label} className={[c.align, art && `f-${c.key}`].filter(Boolean).join(' ') || undefined} aria-sort={ord?.key === c.key ? (ord.r > 0 ? 'ascending' : 'descending') : undefined}>{c.sort ? <button type="button" className="link sortieren" onClick={() => setOrd((o) => ({ key: c.key, r: (o || { key: 'anzeigename', r: 1 }).key === c.key ? -(o?.r || 1) : 1 }))}>{c.label}{(ord || { key: c.start ? c.key : '' }).key === c.key ? (ord?.r < 0 ? ' ▼' : ' ▲') : ''}</button> : c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows.length === 0 && (

@@ -2,16 +2,15 @@ import { zahlLesen, zahlOder } from '../lib/zahl'
 import { eanFehler, pruefen, zwischen } from '../lib/gueltig'
 import LoeschKnopf from '../LoeschKnopf'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
 import { useFirma } from '../App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Page, Sel, Stat, Table, useAction, useForm, useLoad } from '../ui'
-import { clean, datum, datumZeit, eur, num, pick } from '../lib/format'
+import { clean, datumZeit, eur, num, pick } from '../lib/format'
 import { KATEGORIEN, katLabel } from '../lib/daten'
 import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
 import Etiketten from '../Etiketten'
-import Lagercontrolling from './Lagercontrolling'
 import { useAendern } from '../useAendern'
 import { passt } from '../lib/suchtext'
 
@@ -31,7 +30,7 @@ async function ladeArtikel() {
 
 export default function Artikel() {
   const { firma } = useFirma()
-  const [params] = useSearchParams()
+  const [params] = useSearchParams(), nav = useNavigate()
   const [term, setTerm] = useState(params.get('suche') || '')
   const [kat, setKat] = useState('')
   const [nurNach, setNurNach] = useState(false)
@@ -40,9 +39,6 @@ export default function Artikel() {
   const [lager, setLager] = useState(null)
   const state = useLoad(ladeArtikel)
   const [preise, setPreise] = useState(false), [etikett, setEtikett] = useState(false)
-  const [zeigeLh, setZeigeLh] = useState(false)
-  const [controlling, setControlling] = useState(false)
-  const lh = useLoad(() => q(supabase.from('v_ladenhueter').select('*').order('lagerwert_ek', { ascending: false })).catch(() => []), [])
 
   const rows = (state.data || []).filter((a) =>
     (!kat || a.kategorie === kat) && (!nurNach || a.nachbestellen) && (!nurAktiv || a.aktiv) &&
@@ -53,25 +49,12 @@ export default function Artikel() {
   const aufschlag = Number(firma?.aufschlag_teile_prozent || 0)
 
   return (
-    <Page title="Artikel & Lager" actions={<><Btn onClick={() => setEtikett(true)}>Etiketten</Btn><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
+    <Page title="Artikel & Preise" actions={<><Btn onClick={() => nav('/lager')}>Zum Lager</Btn><Btn onClick={() => setEtikett(true)}>Etiketten</Btn><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
       <div className="stats">
         <Stat label="Lagerwert (EK)" value={state.data ? eur(lagerwert) : '–'} sub={state.data?.some((a) => !a.aktiv) ? 'ohne inaktive Artikel' : ''} />
         <Stat label="Artikel" value={state.data ? state.data.filter((a) => a.aktiv).length : '–'} />
         <Stat label="Nachbestellen" value={state.data ? nachbestellen : '–'} color={nachbestellen ? 'warn' : ''} />
       </div>
-      {lh.data?.length > 0 && (
-        <Card title={`Ladenhüter: ${lh.data.length} Artikel · ${eur(lh.data.reduce((s, x) => s + Number(x.lagerwert_ek), 0))} gebunden`} actions={<Btn className="small" onClick={() => setZeigeLh(!zeigeLh)}>{zeigeLh ? 'ausblenden' : 'anzeigen'}</Btn>}>
-          {zeigeLh ? <Table rows={lh.data} cols={[
-            { key: 'bezeichnung', label: 'Artikel', render: (x) => <>{x.bezeichnung}<div className="muted" style={{ fontSize: '.8rem' }}>{x.artikelnr}{x.lagerplatz && ` · ${x.lagerplatz}`}</div></> },
-            { key: 'bestand', label: 'Bestand', align: 'r', render: (x) => `${num(x.bestand)} ${x.einheit}` },
-            { key: 'wert', label: 'Wert EK', align: 'r', render: (x) => <b>{eur(x.lagerwert_ek)}</b> },
-            { key: 'v', label: 'Zuletzt verkauft', render: (x) => (x.letzter_verkauf ? datum(x.letzter_verkauf) : 'nie') },
-            { key: 'z', label: 'Zuletzt eingekauft', render: (x) => (x.letzter_zugang ? datum(x.letzter_zugang) : '–') },
-          ]} /> : <p className="muted" style={{ margin: 0 }}>Seit über 12 Monaten nicht verkauft und seit 6 Monaten nicht nachgekauft – zurückgeben, im Paket verwenden oder günstig abverkaufen.</p>}
-        </Card>
-      )}
-      <Btn onClick={() => setControlling(!controlling)}>{controlling ? "Lagercontrolling ausblenden" : "Lagercontrolling anzeigen"}</Btn>
-      {controlling && <Lagercontrolling revision={state.data} />}
       <div className="toolbar">
         <input placeholder="Bezeichnung, Nr., EAN, Dimension, Lagerplatz …" value={term} onChange={(e) => setTerm(e.target.value)} />
         <select aria-label="Kategorie" value={kat} onChange={(e) => setKat(e.target.value)} style={{ minWidth: 160 }}>
@@ -153,9 +136,9 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
   )
 }
 
-const ART_LABEL = { wareneingang: 'Wareneingang', verkauf: 'Verkauf', storno: 'Storno', inventur: 'Inventur', korrektur: 'Korrektur', eigenverbrauch: 'Eigenverbrauch', retoure_lieferant: 'Retoure Lieferant' }
+export const ART_LABEL = { wareneingang: 'Wareneingang', verkauf: 'Verkauf', storno: 'Storno', inventur: 'Inventur', korrektur: 'Korrektur', eigenverbrauch: 'Eigenverbrauch', retoure_lieferant: 'Retoure Lieferant' }
 
-function LagerModal({ artikel, onClose, onSaved }) {
+export function LagerModal({ artikel, onClose, onSaved }) {
   const state = useLoad(() => q(supabase.from('lagerbewegung').select('*, rechnung(rechnungsnr), wareneingang(nummer)')
     .eq('artikel_id', artikel.id).order('id', { ascending: false }).limit(100)))
   const [ist, setIst] = useState('')
@@ -191,7 +174,7 @@ function LagerModal({ artikel, onClose, onSaved }) {
           </Field>
           <Field label={art === 'inventur' ? 'Gezählter Bestand' : 'Menge'}><input value={ist} onChange={(e) => setIst(e.target.value)} inputMode="decimal" /></Field>
           <Field label="Bemerkung"><input value={bemerkung} onChange={(e) => setBemerkung(e.target.value)} /></Field>
-          <Field label=" "><Btn variant="primary" onClick={buchen} disabled={busy}>Buchen</Btn></Field>
+          <Field label=" "><Btn variant="primary" aria-label="Buchen" onClick={buchen} disabled={busy}>Buchen</Btn></Field>
         </div>
         <p className="muted" style={{ marginBottom: 0 }}>Lagerbewegungen sind unveränderbar. Fehler werden durch eine Gegenbuchung korrigiert.</p>
       </Card>

@@ -1,20 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Icon from '../Icon'
 import { rpc } from '../supabase'
 import { useLoad } from '../ui'
 import { RechtLinks } from './Rechtliches'
-import { isoDatum, uhr, zeitText } from '../lib/format'
+import { uhr } from '../lib/format'
+import TerminWahl, { dauerText, tagLang } from '../TerminWahl'
 
 /** Öffentliche Buchungsseite für Kunden: Leistung → Tag → Uhrzeit → Daten → fertig */
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n)
-const tagKey = (ts) => isoDatum(new Date(ts))   // YYYY-MM-DD in Werkstattzeit
-const tagLang = (ts) => zeitText(ts, { weekday: 'long', day: 'numeric', month: 'long' })
-const dauerText = (m) => (m < 60 ? `${m} Min.` : `${(m / 60).toLocaleString('de-DE')} Std.`)
 
 export default function Termin() {
   const angebot = useLoad(() => rpc('termin_angebot'))
   const [wahl, setWahl] = useState(null)        // { art: 'leistung'|'aktion', item }
-  const [tag, setTag] = useState(null)
   const [zeit, setZeit] = useState(null)
   const [f, setF] = useState({ name: '', telefon: '', email: '', kennzeichen: '', fahrzeug: '', notiz: '', website: '' })
   const [fertig, setFertig] = useState(null)
@@ -26,12 +23,6 @@ export default function Termin() {
     const r = wahl.art === 'aktion' ? await rpc('aktion_slots', { p_aktion: wahl.item.id }) : await rpc('termin_slots', { p_leistung: wahl.item.id, p_tage: 28 })
     return (r || []).map((x) => (typeof x === 'string' ? x : x.start))
   }, [wahl?.item?.id])
-
-  const tage = useMemo(() => {
-    const m = new Map()
-    for (const s of slots.data || []) { const k = tagKey(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s) }
-    return [...m.entries()]
-  }, [slots.data])
 
   const a = angebot.data
   const F = a?.firma || {}
@@ -54,7 +45,7 @@ export default function Termin() {
     } finally { setSendet(false) }
   }
 
-  const zurueck = () => { if (zeit) setZeit(null); else if (tag) setTag(null); else setWahl(null) }
+  const zurueck = () => { if (zeit) setZeit(null); else setWahl(null) }
 
   return (
     <div className="freigabe-seite termin-seite">
@@ -101,24 +92,8 @@ export default function Termin() {
             {wahl && !zeit && <>
               <h2 style={{ margin: '12px 0 4px' }}>{wahl.art === 'aktion' ? wahl.item.titel : wahl.item.name}</h2>
               {slots.loading && <div className="laden">Suche freie Termine …</div>}
-              {slots.data && !tage.length && <div className="hinweis">Leider gerade keine freien Termine. Rufen Sie uns gerne an{F.telefon ? `: ${F.telefon}` : ''}.</div>}
-              {tage.length > 0 && <>
-                <div className="label">Tag wählen</div>
-                <div className="termin-tage">
-                  {tage.map(([k, liste]) => (
-                    <button key={k} className={`chip ${tag === k ? 'an' : ''}`} onClick={() => setTag(k)}>
-                      <b>{zeitText(k, { weekday: 'short' })}</b> {zeitText(k, { day: 'numeric', month: 'numeric' })}
-                      <small>{liste.length} frei</small>
-                    </button>
-                  ))}
-                </div>
-                {tag && <>
-                  <div className="label">Uhrzeit am {tagLang(tag)}</div>
-                  <div className="chips">
-                    {(tage.find(([k]) => k === tag)?.[1] || []).map((s) => <button key={s} className="chip" onClick={() => setZeit(s)}>{uhr(s)}</button>)}
-                  </div>
-                </>}
-              </>}
+              {slots.data && !slots.loading && !slots.data.length && <div className="hinweis">Leider gerade keine freien Termine. Rufen Sie uns gerne an{F.telefon ? `: ${F.telefon}` : ''}.</div>}
+              {slots.data?.length > 0 && <TerminWahl key={wahl.item.id} slots={slots.data} zeit={zeit} onZeit={setZeit} />}
             </>}
 
             {wahl && zeit && (

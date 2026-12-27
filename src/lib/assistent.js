@@ -43,7 +43,7 @@ async function festeAntwort(frage) {
     const wort = (bestand?.[1] || f).replace(/\b(ist|sind|noch|da|auf|lager|wir|haben|wie|viel|vom|von|an|der|die|das)\b/g, ' ').trim().split(/\s+/).filter((w) => w.length > 1)[0] || ''
     const r = await abfrage('lager', { p_suche: wort })
     if (!r.length) return { antwort: `Zu „${wort}“ habe ich keinen Lagerartikel gefunden.` }
-    return { antwort: r.map((x) => `• ${x.bezeichnung}: ${Number(x.bestand).toLocaleString('de-DE')} ${x.einheit}${x.lagerplatz ? ` (Platz ${x.lagerplatz})` : ''}`).join('\n'), aktionen: [{ art: 'oeffnen', beschriftung: 'Artikel & Lager', link: '#/artikel' }] }
+    return { antwort: r.map((x) => `• ${x.bezeichnung}: ${Number(x.bestand).toLocaleString('de-DE')} ${x.einheit}${x.lagerplatz ? ` (Platz ${x.lagerplatz})` : ''}`).join('\n'), aktionen: [{ art: 'oeffnen', beschriftung: 'Lager', link: '#/lager' }] }
   }
   if (/auftr|was steht an|heute|hof/.test(f)) {
     const r = await abfrage('auftraege')
