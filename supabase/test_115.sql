@@ -40,6 +40,15 @@ do $$ declare vorher int; begin
   vorher := termin_frei('2031-03-04T10:00:00Z', 60);
   if vorher <= 0 or termin_frei('2031-03-04T07:00:00Z', 60) <> vorher or termin_frei('2031-03-05T08:30:00Z', 60) <> vorher then raise exception 'TEST: sperrt zu viel'; end if;
 end $$;
+do $$ declare l uuid; tag date := current_date + 10; alle int; begin   -- Prüfung einer Buchung: nur der eine Tag, mit denselben Zeiten wie in der Auswahl
+  while extract(isodow from tag) > 5 or feiertag_by(tag) is not null loop tag := tag + 1; end loop;
+  delete from betriebsruhe; update firma set termin_online = true, termin_tage = 28, termin_vorlauf_std = 0, termin_zeiten = '{"1":["08:00","12:00"],"2":["08:00","12:00"],"3":["08:00","12:00"],"4":["08:00","12:00"],"5":["08:00","12:00"]}';
+  insert into termin_leistung (name, dauer_min) values ('T115', 60) returning id into l;
+  select count(*) into alle from termin_slots(l, null, 28) s where (s.start at time zone 'Europe/Berlin')::date = tag;
+  if alle = 0 or (select count(*) from termin_slots(l, tag, 0)) <> alle then raise exception 'TEST: ein Tag'; end if;
+  if (select count(distinct (s.start at time zone 'Europe/Berlin')::date) from termin_slots(l, null, 28) s) < 10 then raise exception 'TEST: Auswahl zu kurz'; end if;
+  if exists (select 1 from termin_slots(l, current_date + 29, 0)) then raise exception 'TEST: zu weit voraus'; end if;
+end $$;
 select pg_temp.als('b1'); set local role authenticated;
 do $$ declare t jsonb; begin
   t := kalender_termine('2031-03-01', '2031-04-01');
@@ -55,6 +64,8 @@ do $$ declare i uuid := current_setting('test.quelle')::uuid; begin
 end $$;
 reset role;
 do $$ declare i uuid := current_setting('test.quelle')::uuid; begin
+  if kalender_ablegen(i, '[{"schluessel":"alt|1","start":"2031-03-04T08:00:00Z","ende":"2031-03-04T10:00:00Z","titel":"alt"}]') <> 0 then raise exception 'TEST: verspätetes Ergebnis nach einer Änderung'; end if;
+  perform kalender_faellig(60);
   perform kalender_ablegen(i, null, 'Google antwortet nicht');
   if (select count(*) from werkstatt_intern.kalender_termin where quelle = i) <> 2 then raise exception 'TEST: Fehler löscht Termine'; end if;
   perform kalender_ablegen(i, '[{"schluessel":"c|1","start":"2031-03-04T08:00:00Z","ende":"2031-03-04T10:00:00Z","titel":"geheim","ort":"dort"}]');

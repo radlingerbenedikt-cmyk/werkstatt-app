@@ -344,7 +344,7 @@ test('Tablet bleibt über Nacht an: nach Mitternacht zeigt der Plan den neuen Ta
   await expect(kopf.getByText(/24\.\s?(10\.|Oktober)/).first()).toBeVisible({ timeout: 120000 })
   await page.clock.fastForward('09:00:00')                                    // 25.10., 7:50 Uhr Winterzeit
   await expect(kopf.getByText(/25\.\s?(10\.|Oktober)/).first()).toBeVisible()
-  await expect(kopf.getByText(/24\.\s?(10\.|Oktober)/)).toHaveCount(0)
+  await expect(kopf.getByText(/24\.\s?(10\.|Oktober)/).and(page.locator(':not(.kal-google)'))).toHaveCount(0)   // „Google: Stand 24.10.“ darf bleiben: da wurde zuletzt abgerufen
   // Offenes Fenster mit Eingaben: über Mitternacht bleibt es stehen
   await page.getByRole('button', { name: '+ Termin' }).click()
   const feld = page.getByRole('dialog').locator('textarea, input[type=text], input:not([type])').first()

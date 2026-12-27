@@ -26,7 +26,7 @@ export async function einKalender(adresse, holen, jetzt = Date.now(), frist = 20
   if (!a.ok) { await a.body?.cancel().catch(() => {}); throw new Error([403, 404].includes(a.status) ? 'Google kennt diese Adresse nicht (mehr). Bitte die Privatadresse neu kopieren.' : `Google meldet einen Fehler (${a.status}).`) }
   let t
   try { t = await begrenzt(a) } catch (e) { throw /zu groß/.test(e.message) ? e : new Error('Die Verbindung zu Google ist abgebrochen.') }
-  return icsLesen(t, jetzt - 45 * TAG, jetzt + 400 * TAG)
+  return icsLesen(t, jetzt - 45 * TAG, jetzt + 400 * TAG, { jetzt })
 }
 
 /** Alle fälligen Kalender. Einer, der nicht geht, hält die anderen nicht auf */
@@ -37,6 +37,8 @@ export async function abrufenAlle({ db, holen, jetzt }) {
     let termine = null, fehler = null
     try { termine = await einKalender(k.adresse, holen, jetzt) } catch (e) { fehler = String(e?.message || e) }
     const r = await db.rpc('kalender_ablegen', { p_quelle: k.id, p_termine: termine, p_fehler: fehler })
+    // Auch ein Fehler beim Speichern muss sichtbar sein, sonst sieht ein alter Stand aus wie ein frischer
+    if (r.error && !fehler) { console.error('kalender_ablegen', r.error.code || ''); await db.rpc('kalender_ablegen', { p_quelle: k.id, p_termine: null, p_fehler: 'Die Termine ließen sich nicht speichern. Es gilt der letzte Stand.' }) }
     return { ok: !fehler && !r.error, anzahl: r.data || 0 }
   }))
   return { kalender: l.length, termine: l.reduce((s, x) => s + x.anzahl, 0), fehler: l.filter((x) => !x.ok).length }

@@ -4,6 +4,7 @@
 --    2. Fremde Kalender werden nur gelesen. Die geheime Adresse liegt in werkstatt_intern und kommt über keine
 --       Funktion wieder heraus, außer für die Edge Function „kalender-abrufen“ (Hauptschlüssel des Projekts).
 --    3. Auf Wunsch sperrt ein Kalender die Online-Buchung: termin_frei meldet dann keinen freien Platz.
+--    4. termin_slots mit p_tage = 0 (Prüfung bei jeder Buchung) rechnet nur noch den gewählten Tag, vorher alle Tage im Voraus.
 --  Benötigt 114. Mehrfach ausführbar.
 -- =====================================================================
 alter table firma add column if not exists portal_stil text not null default 'klassisch';
@@ -131,7 +132,7 @@ language plpgsql volatile security definer set search_path = public, pg_temp as 
 declare k werkstatt_intern.kalender_quelle; z int;
 begin
   select * into k from werkstatt_intern.kalender_quelle where id = p_quelle for update;
-  if not found or not k.aktiv then return 0; end if;
+  if not found or not k.aktiv or k.versucht_am is null then return 0; end if;   -- null: inzwischen geändert (z. B. neue Adresse), das Ergebnis gehört noch zum alten Stand
   if p_fehler is not null then update werkstatt_intern.kalender_quelle set fehler = left(p_fehler, 300) where id = p_quelle; return 0; end if;
   if jsonb_typeof(p_termine) is distinct from 'array' or jsonb_array_length(p_termine) > 2000 then raise exception 'Termine ungültig.'; end if;
   delete from werkstatt_intern.kalender_termin where quelle = p_quelle;
@@ -161,6 +162,15 @@ begin
     if neu !~ 'kalender_gesperrt' or neu !~ '::int end' then raise exception '115: termin_frei hat eine unerwartete Fassung'; end if;
     execute neu;
   end if;
+end $$;
+
+do $$
+declare d text := pg_get_functiondef('public.termin_slots(uuid,date,int)'::regprocedure); neu text;
+begin
+  if d ~ 'p_tage <= 0' then return; end if;
+  neu := replace(d, '    d := d + 1;', E'    exit when p_tage <= 0;   -- nur dieser eine Tag\n    d := d + 1;');
+  if neu !~ 'p_tage <= 0' then raise exception '115: termin_slots hat eine unerwartete Fassung'; end if;
+  execute neu;
 end $$;
 
 revoke all on function public.portal_aussehen(uuid), public.kalender_quellen(), public.kalender_termine(timestamptz, timestamptz), public.kalender_quelle_setzen(uuid, text, text, boolean, boolean, boolean), public.kalender_quelle_trennen(uuid),

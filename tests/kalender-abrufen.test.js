@@ -64,3 +64,27 @@ test('Abruf: Umleitung und übergroße Datei werden abgelehnt', async () => {
   const viel = new Uint8Array(1024 * 1024); let n = 0
   await assert.rejects(einKalender(ADR, async () => new Response(new ReadableStream({ pull(c) { n++; c.enqueue(viel) } }))), /zu groß/); assert.ok(n < 14)
 })
+
+test('Alte Serien kosten kaum Rechenzeit, zählen aber richtig mit', () => {
+  const viele = Array.from({ length: 40 }, (_, i) => [`UID:v${i}`, `DTSTART;TZID=Europe/Berlin:20120102T0${i % 9}0000`, 'DURATION:PT1H', 'RRULE:FREQ=DAILY'])
+  const cpu = process.cpuUsage(), l = icsLesen(kal(...viele), V, V + 20 * 86400000), c = process.cpuUsage(cpu)
+  assert.equal(l.length, 800); assert.ok((c.user + c.system) / 1000 < 1500, `${(c.user + c.system) / 1000} ms`)
+  const s = (r, d = 'PT1H') => starts(kal(['DTSTART;TZID=Europe/Berlin:20261201T080000', `DURATION:${d}`, `RRULE:${r}`]))
+  assert.deepEqual(s('FREQ=DAILY;COUNT=33'), ['2027-01-01T07:00', '2027-01-02T07:00'])     // 1. Dezember ist der erste von 33
+  assert.deepEqual(s('FREQ=DAILY;COUNT=5'), []); assert.deepEqual(s('FREQ=DAILY;UNTIL=20261205T230000Z'), [])
+  assert.deepEqual(s('FREQ=MONTHLY;COUNT=1', 'P40D'), ['2026-12-01T07:00'])                // lang: ragt noch in den Zeitraum
+})
+test('Ein kaputter Eintrag oder ein Emoji am Rand hält den Rest nicht auf', () => {
+  const l = icsLesen(kal([`UID:u\u0001😀`, 'DTSTART:20270201T080000Z', `SUMMARY:${'a'.repeat(199)}😀😀`], ['DTSTART:20270202T080000Z', 'DURATION:P99999999999W'], ['DTSTART:20270203T080000Z', 'SUMMARY:gut']), V, B)
+  assert.deepEqual(l.map((x) => x.start.slice(0, 10)), ['2027-02-01', '2027-02-03'])
+  assert.equal([...l[0].titel].length, 200); assert.ok(l.every((x) => x.titel.isWellFormed() && x.schluessel.isWellFormed() && !/[\u0000-\u001f]/.test(x.schluessel)))
+})
+test('Zu viele Termine: Vergangenes fällt zuerst weg, nicht die nächsten Tage', () => {
+  const l = icsLesen(kal(['DTSTART:20270101T080000Z', 'RRULE:FREQ=DAILY']), V, B, { hoechstens: 10, jetzt: Date.parse('2027-06-01T12:00:00Z') })
+  assert.deepEqual([l.length, l[0].start.slice(0, 10), l[9].start.slice(0, 10)], [10, '2027-06-01', '2027-06-10'])
+})
+test('Lässt sich nichts speichern, steht das am Kalender', async () => {
+  const ruf = [], db = { rpc: async (n, p) => { ruf.push([n, p]); return n === 'kalender_faellig' ? { data: [{ id: 'a', adresse: ADR }] } : p.p_termine ? { error: { code: '22P05', message: 'geheim' } } : { data: 0 } } }
+  const e = await abrufenAlle({ db, jetzt: V, holen: async () => new Response(kal(['DTSTART:20270102T080000Z'])) })
+  assert.equal(e.fehler, 1); assert.match(ruf.at(-1)[1].p_fehler, /nicht speichern/); assert.equal(ruf.at(-1)[1].p_termine, null)
+})

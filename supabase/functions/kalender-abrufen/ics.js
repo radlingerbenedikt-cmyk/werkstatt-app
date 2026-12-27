@@ -32,6 +32,8 @@ export function zeitpunkt(w, zone) {
   return ms
 }
 
+/** Kürzt nach ganzen Zeichen: Ein halbes Emoji nähme die Datenbank nicht an */
+const kurz = (s, n) => [...s.slice(0, n * 2).toWellFormed()].slice(0, n).join('')
 const text = (v) => v.replace(/\\([nN,;\\])/g, (_, z) => (/n/i.test(z) ? ' ' : z)).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
 
 function zeile(l) {
@@ -100,36 +102,36 @@ function* serie(start, regel) {
  * Kalenderdatei → einzelne Termine zwischen von und bis (ms), Serien ausgerechnet.
  * Ergebnis: [{ schluessel, start, ende (ISO), ganztags, titel, ort, belegt }], nach Beginn sortiert.
  */
-export function icsLesen(inhalt, von, bis, { hoechstens = 2000 } = {}) {
+export function icsLesen(inhalt, von, bis, { hoechstens = 2000, jetzt = von } = {}) {
   if (!/^\uFEFF?\s*BEGIN:VCALENDAR/i.test(inhalt)) throw new Error('Google hat keine Kalenderdatei geliefert.')
   let zone = ZONE, e = null, tiefe = 0
   const alle = []
   for (const l of inhalt.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n')) {
     const z = zeile(l); if (!z) continue
-    if (z.name === 'BEGIN') { if (!e && z.wert.trim().toUpperCase() === 'VEVENT') { e = { aus: [] }; tiefe = 0 } else if (e) tiefe++; continue }
+    if (z.name === 'BEGIN') { if (!e && z.wert.trim().toUpperCase() === 'VEVENT') { e = { aus: new Set() }; tiefe = 0 } else if (e) tiefe++; continue }
     if (z.name === 'END') { if (e && tiefe === 0) { if (e.start) alle.push(e); e = null } else if (e) tiefe--; continue }
     if (z.name === 'X-WR-TIMEZONE' && !e) { try { new Intl.DateTimeFormat('en', { timeZone: z.wert.trim() }); zone = z.wert.trim() } catch { /* unbekannte Zone: Berlin */ } continue }
     if (!e || tiefe) continue
     if (z.name === 'DTSTART') e.start = datum(z, zone)
     else if (z.name === 'DTEND') e.ende = datum(z, zone)
     else if (z.name === 'DURATION') e.dauer = dauer(z.wert)
-    else if (z.name === 'UID') e.uid = z.wert.trim()
-    else if (z.name === 'SUMMARY') e.titel = text(z.wert).slice(0, 200)
-    else if (z.name === 'LOCATION') e.ort = text(z.wert).slice(0, 200)
+    else if (z.name === 'UID') e.uid = kurz(text(z.wert), 200)
+    else if (z.name === 'SUMMARY') e.titel = kurz(text(z.wert), 200)
+    else if (z.name === 'LOCATION') e.ort = kurz(text(z.wert), 200)
     else if (z.name === 'STATUS') e.weg = z.wert.trim().toUpperCase() === 'CANCELLED'
     else if (z.name === 'TRANSP') e.frei = z.wert.trim().toUpperCase() === 'TRANSPARENT'
     else if (z.name === 'RECURRENCE-ID') e.statt = datum(z, zone)
-    else if (z.name === 'EXDATE') for (const w of z.wert.split(',')) { const x = datum({ ...z, wert: w }, zone); if (x) e.aus.push(zeitpunkt(x.w, x.zone)) }
+    else if (z.name === 'EXDATE') for (const w of z.wert.split(',')) { const x = datum({ ...z, wert: w }, zone); if (x) e.aus.add(zeitpunkt(x.w, x.zone)) }
     else if (z.name === 'RRULE') e.regel = Object.fromEntries(z.wert.trim().toUpperCase().split(';').map((p) => p.split('=')))
   }
   const ersetzt = new Set(alle.filter((x) => x.statt).map((x) => `${x.uid}|${zeitpunkt(x.statt.w, x.statt.zone)}`))
   const fertig = new Map()
+  const laenge = (x) => { const { zone: z, ganz } = x.start; return x.ende ? (ganz ? x.ende.w - x.start.w : zeitpunkt(x.ende.w, x.ende.zone) - zeitpunkt(x.start.w, z)) : x.dauer ?? (ganz ? TAG : 0) }
   const dazu = (x, w) => {
-    const { zone: z, ganz } = x.start, start = zeitpunkt(w, z)
-    const lang = x.ende ? (ganz ? x.ende.w - x.start.w : zeitpunkt(x.ende.w, x.ende.zone) - zeitpunkt(x.start.w, z)) : x.dauer ?? (ganz ? TAG : 0)
+    const { zone: z, ganz } = x.start, start = zeitpunkt(w, z), lang = laenge(x)
     const ende = Math.max(start, ganz ? zeitpunkt(w + Math.max(TAG, lang), z) : start + lang)
-    if (x.weg || start >= bis || ende < von || (ende === von && ende > start)) return
-    const schluessel = `${String(x.uid || x.titel || '').slice(0, 200)}|${start}`
+    if (x.weg || !(Math.abs(ende) < 8e15) || start >= bis || ende < von || (ende === von && ende > start)) return
+    const schluessel = `${x.uid || x.titel || ''}|${start}`
     fertig.set(schluessel, { schluessel, start: new Date(start).toISOString(), ende: new Date(ende).toISOString(), ganztags: ganz, titel: x.titel || '(ohne Titel)', ort: x.ort || '', belegt: !x.frei })
   }
   for (const x of alle) {
@@ -137,14 +139,19 @@ export function icsLesen(inhalt, von, bis, { hoechstens = 2000 } = {}) {
     const anzahl = parseInt(x.regel.COUNT, 10) || Infinity
     const u = x.regel.UNTIL && datum({ wert: x.regel.UNTIL, par: {} }, x.start.zone)
     const schluss = u ? zeitpunkt(u.ganz && !x.start.ganz ? u.w + TAG - 1000 : u.w, u.zone) : Infinity
+    // Was sicher vor dem Zeitraum endet, wird nur gezählt: Zeitzonen umzurechnen ist teuer, und Serien laufen oft seit Jahren
+    const frueh = von - Math.max(TAG, laenge(x) || 0) - 3 * TAG
     let n = 0, runden = 0
     for (const w of serie(x.start.w, x.regel)) {
       if (++runden > 40000) break
       if (w === null) continue
+      if (w < frueh) { if (++n >= anzahl) break; continue }
       const ms = zeitpunkt(w, x.start.zone)
       if (ms > schluss || ++n > anzahl || ms >= bis) break
-      if (!x.aus.includes(ms) && !ersetzt.has(`${x.uid}|${ms}`)) dazu(x, w)
+      if (!x.aus.has(ms) && !ersetzt.has(`${x.uid}|${ms}`)) dazu(x, w)
     }
   }
-  return [...fertig.values()].sort((a, b) => a.start.localeCompare(b.start) || a.schluessel.localeCompare(b.schluessel)).slice(0, hoechstens)
+  // Zu viele: zuerst fällt Vergangenes weg, dann das am weitesten Entfernte. Sonst fehlten gerade die Termine, die online sperren
+  const ab = new Date(jetzt - TAG).toISOString(), l = [...fertig.values()].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.schluessel < b.schluessel ? -1 : 1))
+  return l.length <= hoechstens ? l : [...l.filter((x) => x.ende >= ab), ...l.filter((x) => x.ende < ab).reverse()].slice(0, hoechstens).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
 }

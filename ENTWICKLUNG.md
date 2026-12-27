@@ -16,6 +16,13 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 569 – Google Kalender und Online-Buchung gehärtet
+- **Rechenzeit:** Serien, die seit Jahren laufen, werden bis zum gezeigten Zeitraum nur gezählt (40 tägliche Serien seit 2012: 4,6 s → 0,4 s). Sonst bricht der Server den Abruf ab.
+- **Robust:** Ein kaputter Eintrag oder ein halbes Emoji am Rand hält den Kalender nicht mehr auf. Bei mehr als 2000 Terminen fällt zuerst Vergangenes weg, nicht die Termine, die online sperren.
+- **Sichtbar:** Lässt sich das Ergebnis nicht speichern, steht das am Kalender. Ein verspätetes Ergebnis zu einer inzwischen geänderten Adresse wird verworfen.
+- **Offener Terminplan** holt alle zehn Minuten nach, solange er zu sehen ist.
+- **Online-Buchung:** Die Prüfung beim Buchen rechnet nur noch den gewählten Tag statt aller Tage im Voraus (115 ergänzt, war noch nirgends eingespielt).
+
 ## Stand 568 – Seitenleiste schmal oder weg, Beträge bleiben stehen
 - **Seitenleiste** (nur PC, ab 900 px): „Schmal“ zeigt nur Symbole und klappt unter der Maus oder per Tastatur über der Seite auf. „Ausblenden“ nimmt sie ganz weg, die Lasche „Menü“ am linken Rand holt sie zurück. Je Gerät gemerkt (`src/lib/leiste.js`, Breite in `--leiste`).
 - **Beträge** (`src/BetragLeiste.jsx`): Netto, Steuer je Satz und Endbetrag stehen im Auftrag unten fest, gerechnet mit denselben Funktionen wie unter den Positionen. Antippen springt zu den Positionen.

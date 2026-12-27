@@ -12,6 +12,8 @@ const stand = (t) => zeitText(t, { day: '2-digit', month: '2-digit', hour: '2-di
 async function abrufen() {
   if (demoMode) return
   const { error } = await supabase.functions.invoke('kalender-abrufen', { body: {} })
+  const status = error?.context?.status
+  if (status && status !== 404) throw new Error('Die Google-Termine ließen sich gerade nicht abrufen. Bitte in ein paar Minuten nochmal versuchen.')
   if (error) throw new Error('Der Abruf auf dem Server ist noch nicht eingerichtet („kalender-abrufen“). Der Kalender ist gespeichert und erscheint, sobald das erledigt ist.')
 }
 
@@ -28,6 +30,13 @@ export function useGoogle(von, bis) {
     still.current = true
     abrufen().then(neu, () => {})
   }, [faellig, neu])
+  // Ein Terminplan, der den ganzen Tag offen steht, holt weiter neue Termine
+  const frisch = useRef(neu); useEffect(() => { frisch.current = neu })
+  useEffect(() => {
+    if (!hat || demoMode) return
+    const t = setInterval(() => { if (!document.hidden) abrufen().then(() => frisch.current(), () => {}) }, ALT)
+    return () => clearInterval(t)
+  }, [hat])
   return { aktiv, busy, fehlt: Boolean(quellen.error || termine.error), nochmal: neu, termine: termine.data?.von === von.getTime() ? termine.data.l : [], holen: () => run(async () => { await abrufen(); neu() }, 'Google Kalender abgerufen') }
 }
 
