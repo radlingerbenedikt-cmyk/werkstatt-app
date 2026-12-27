@@ -450,6 +450,7 @@ begin
   return next;
   nr := 60; pruefung := '115 Portal-Ansichten und Google Kalender';
   ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_aussehen(uuid)'), 'execute'), false)
+        and coalesce(has_function_privilege('anon', to_regprocedure('public.portal_nachrichten_stand(uuid)'), 'execute'), false)
         and not coalesce(has_function_privilege('authenticated', to_regprocedure('public.kalender_faellig(int)'), 'execute'), true)
         and coalesce(pg_get_functiondef(to_regprocedure('public.termin_frei(timestamptz, int, text, uuid)')) ~ 'kalender_gesperrt', false)
         and coalesce(pg_get_functiondef(to_regprocedure('public.termin_slots(uuid, date, int)')) ~ 'p_tage <= 0', false);

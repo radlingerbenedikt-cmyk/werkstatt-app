@@ -5,6 +5,7 @@
 --       Funktion wieder heraus, außer für die Edge Function „kalender-abrufen“ (Hauptschlüssel des Projekts).
 --    3. Auf Wunsch sperrt ein Kalender die Online-Buchung: termin_frei meldet dann keinen freien Platz.
 --    4. termin_slots mit p_tage = 0 (Prüfung bei jeder Buchung) rechnet nur noch den gewählten Tag, vorher alle Tage im Voraus.
+--    5. portal_nachrichten_stand: Nachrichten holen, ohne sie als gelesen zu melden.
 --  Benötigt 114. Mehrfach ausführbar.
 -- =====================================================================
 alter table firma add column if not exists portal_stil text not null default 'klassisch';
@@ -28,6 +29,14 @@ end $$;
 create or replace function public.portal_aussehen(p_token uuid) returns text
 language sql stable security definer set search_path = public, pg_temp as $$
   select f.portal_stil from firma f where exists (select 1 from kunde k where k.portal_token = p_token and k.portal_bis > now() and k.aktiv) limit 1
+$$;
+
+/* Nachrichten für die Kundenseite, ohne sie als gelesen zu melden: solange der Verlauf zugeklappt ist. „Gelesen“ setzt weiter portal_nachrichten */
+create or replace function public.portal_nachrichten_stand(p_token uuid) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'von', n.von, 'text', n.text, 'erstellt_am', n.erstellt_am, 'gelesen', n.gelesen_am is not null,
+      'autor', case when n.von = 'werkstatt' then (select name from firma limit 1) else k.anzeigename end) order by n.erstellt_am) from nachricht n where n.kunde_id = k.id and n.kanal = 'kunde'), '[]')
+    from kunde k where k.portal_token = p_token and k.portal_bis > now() and k.aktiv
 $$;
 
 create table if not exists werkstatt_intern.kalender_quelle (
@@ -173,14 +182,14 @@ begin
   execute neu;
 end $$;
 
-revoke all on function public.portal_aussehen(uuid), public.kalender_quellen(), public.kalender_termine(timestamptz, timestamptz), public.kalender_quelle_setzen(uuid, text, text, boolean, boolean, boolean), public.kalender_quelle_trennen(uuid),
+revoke all on function public.portal_aussehen(uuid), public.portal_nachrichten_stand(uuid), public.kalender_quellen(), public.kalender_termine(timestamptz, timestamptz), public.kalender_quelle_setzen(uuid, text, text, boolean, boolean, boolean), public.kalender_quelle_trennen(uuid),
   public.kalender_faellig(int), public.kalender_ablegen(uuid, jsonb, text), werkstatt_intern.kalender_gesperrt(timestamptz, timestamptz) from public;
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then return; end if;   -- Browser-Demo
   revoke all on werkstatt_intern.kalender_quelle, werkstatt_intern.kalender_termin from anon, authenticated, service_role;
   revoke all on function public.kalender_quellen(), public.kalender_termine(timestamptz, timestamptz), public.kalender_quelle_setzen(uuid, text, text, boolean, boolean, boolean), public.kalender_quelle_trennen(uuid),
     public.kalender_faellig(int), public.kalender_ablegen(uuid, jsonb, text), werkstatt_intern.kalender_gesperrt(timestamptz, timestamptz) from anon, authenticated, service_role;
-  grant execute on function public.portal_aussehen(uuid) to anon, authenticated, service_role;
+  grant execute on function public.portal_aussehen(uuid), public.portal_nachrichten_stand(uuid) to anon, authenticated, service_role;
   grant execute on function public.kalender_quellen(), public.kalender_termine(timestamptz, timestamptz), public.kalender_quelle_setzen(uuid, text, text, boolean, boolean, boolean), public.kalender_quelle_trennen(uuid) to authenticated;
   grant execute on function public.kalender_faellig(int), public.kalender_ablegen(uuid, jsonb, text) to service_role;
   if exists (select 1 from pg_roles where rolname = 'authenticator') then perform pg_notify('pgrst', 'reload schema'); end if;

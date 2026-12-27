@@ -9,7 +9,12 @@ create function pg_temp.als(p text) returns void language sql as $$ select set_c
 grant execute on function pg_temp.als(text) to authenticated;
 do $$ begin
   if portal_aussehen('00000000-0000-0000-0115-0000000000f1') is null or portal_aussehen(gen_random_uuid()) is not null then raise exception 'TEST: Ansicht'; end if;
+  insert into nachricht (kanal, kunde_id, von, text) values ('kunde', '00000000-0000-0000-0115-0000000000d1', 'werkstatt', 'Auto fertig');
+  if portal_nachrichten_stand('00000000-0000-0000-0115-0000000000f1') -> 0 ->> 'gelesen' <> 'false' or exists (select 1 from nachricht where kunde_id = '00000000-0000-0000-0115-0000000000d1' and gelesen_am is not null) then raise exception 'TEST: zu früh gelesen'; end if;
+  perform portal_nachrichten('00000000-0000-0000-0115-0000000000f1');
+  if portal_nachrichten_stand('00000000-0000-0000-0115-0000000000f1') -> 0 ->> 'gelesen' <> 'true' then raise exception 'TEST: gelesen fehlt'; end if;
   update kunde set portal_bis = now() - interval '1 day' where id = '00000000-0000-0000-0115-0000000000d1';
+  if portal_nachrichten_stand('00000000-0000-0000-0115-0000000000f1') is not null then raise exception 'TEST: Nachrichten über abgelaufenen Link'; end if;
   if portal_aussehen('00000000-0000-0000-0115-0000000000f1') is not null then raise exception 'TEST: abgelaufener Link'; end if;
   begin update firma set portal_stil = 'bunt'; raise exception 'TEST: unbekannte Ansicht'; exception when check_violation then null; end;
 end $$;

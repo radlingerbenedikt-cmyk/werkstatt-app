@@ -16,6 +16,12 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 570 – „Gelesen“ stimmt
+- **Kundenportal:** Eine Nachricht gilt erst als gelesen, wenn der Verlauf beim Kunden wirklich im Bild ist. Vorher reichte es, dass die Seite offen war. Dafür holt die Seite den Verlauf sonst über `portal_nachrichten_stand` (115), das nichts vermerkt. Fehlt die Funktion, bleibt es beim alten Verhalten.
+- Ungelesenes meldet der Knopf „Neue Nachricht“ jetzt schon beim Öffnen der Seite, nicht nur, solange sie offen ist.
+- **Fehler behoben:** Dieser Knopf verschwand schon beim Drücken und sprang deshalb nie zur Nachricht.
+- Liegt die Seite im Hintergrund, fragt sie nur noch jede Minute nach statt alle 15 Sekunden.
+
 ## Stand 569 – Google Kalender und Online-Buchung gehärtet
 - **Rechenzeit:** Serien, die seit Jahren laufen, werden bis zum gezeigten Zeitraum nur gezählt (40 tägliche Serien seit 2012: 4,6 s → 0,4 s). Sonst bricht der Server den Abruf ab.
 - **Robust:** Ein kaputter Eintrag oder ein halbes Emoji am Rand hält den Kalender nicht mehr auf. Bei mehr als 2000 Terminen fällt zuerst Vergangenes weg, nicht die Termine, die online sperren.

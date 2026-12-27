@@ -10,7 +10,7 @@ begin
      and p.proname not in ('freigabe_lesen', 'freigabe_entscheiden', 'freigabe_frage',
        'portal_lesen', 'portal_rechnung', 'portal_erinnerungen', 'portal_nachrichten', 'portal_schreiben',
        'portal_servicehistorie', 'portal_termine', 'portal_termin_buchen', 'portal_freigaben_historie',
-       'portal_fotos', 'portal_uebergaben', 'portal_reifenhotel', 'portal_zahlungsdaten', 'portal_bonus', 'portal_einwilligungen', 'portal_einwilligung', 'portal_angebote', 'portal_angebot_entscheiden', 'portal_aussehen',
+       'portal_fotos', 'portal_uebergaben', 'portal_reifenhotel', 'portal_zahlungsdaten', 'portal_bonus', 'portal_einwilligungen', 'portal_einwilligung', 'portal_angebote', 'portal_angebot_entscheiden', 'portal_aussehen', 'portal_nachrichten_stand',
        'termin_angebot', 'termin_slots', 'aktion_slots', 'termin_buchen', 'feiertag_by', 'datenschutz_angaben', 'impressum_angaben', 'freigabe_vertrag_lesen', 'freigabe_beauftragen', 'widerruf_erklaeren');
   if offen is not null then raise exception 'anon darf ausführen: %', offen; end if;
 

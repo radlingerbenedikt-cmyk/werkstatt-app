@@ -236,8 +236,14 @@ function PortalChat({ token, firma, offen }) {
   const [ungesehen, setUngesehen] = useState(0)
   const [darf, setDarf] = useState(hinweisStand)
   const wer = firma || 'Ihre Werkstatt'
-  const laden = () => rpc('portal_nachrichten', { p_token: token }).then((l) => {
-    const neu = neueVonWerkstatt(l || [], bekannt.current)
+  // „Gelesen“ meldet erst portal_nachrichten, und das nur, wenn der Verlauf wirklich im Bild ist
+  const holen = async () => {
+    const b = ort.current?.open && !document.hidden && box.current?.getBoundingClientRect(), sichtbar = b && b.height > 0 && b.top < window.innerHeight && b.bottom > 0
+    const l = sichtbar ? null : await falls(rpc('portal_nachrichten_stand', { p_token: token }), null)
+    return l || rpc('portal_nachrichten', { p_token: token })
+  }
+  const laden = () => holen().then((l) => {
+    const neu = bekannt.current ? neueVonWerkstatt(l || [], bekannt.current) : (l || []).filter((n) => n.von === 'werkstatt' && n.gelesen === false)
     bekannt.current = new Set((l || []).map((n) => n.id))
     setListe(l || [])
     if (!neu.length) return
@@ -252,8 +258,20 @@ function PortalChat({ token, firma, offen }) {
     document.title = `(${ungesehen}) Neue Nachricht`
     return () => { document.title = alt }
   }, [ungesehen])
-  useEffect(() => { laden(); const t = setInterval(laden, 15000); return () => clearInterval(t) }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    laden(); let n = 0
+    const t = setInterval(() => { if (!document.hidden || ++n % 4 === 0) laden() }, 15000)   // im Hintergrund nur jede Minute
+    const zurueck = () => { if (!document.hidden) laden() }
+    document.addEventListener('visibilitychange', zurueck)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', zurueck) }
+  }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [liste.length])
+  const da = liste.length > 0
+  useEffect(() => {   // hingescrollt oder aufgeklappt
+    if (!da || !box.current || typeof IntersectionObserver === 'undefined') return
+    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { gelesen(); laden() } })
+    o.observe(box.current); return () => o.disconnect()
+  }, [da, token]) // eslint-disable-line react-hooks/exhaustive-deps
   const senden = () => run(async () => {
     if (!text.trim()) return
     await rpc('portal_schreiben', { p_token: token, p_text: text })
@@ -262,7 +280,7 @@ function PortalChat({ token, firma, offen }) {
   })
   return (
     <div className="portal-chat" onPointerDown={gelesen} onFocus={gelesen}>
-      {ungesehen > 0 && <button type="button" className="btn primary portal-neu" onClick={() => { if (ort.current) ort.current.open = true; ort.current?.scrollIntoView({ block: 'center' }); gelesen() }}>{ungesehen === 1 ? 'Neue Nachricht' : `${ungesehen} neue Nachrichten`} von {wer}</button>}
+      {ungesehen > 0 && <button type="button" className="btn primary portal-neu" onPointerDown={(e) => e.stopPropagation()} onFocus={(e) => e.stopPropagation()} /* sonst verschwindet er vor dem Klick */ onClick={() => { if (ort.current) ort.current.open = true; ort.current?.scrollIntoView({ block: 'center' }); gelesen() }}>{ungesehen === 1 ? 'Neue Nachricht' : `${ungesehen} neue Nachrichten`} von {wer}</button>}
       <Klapp icon="chat" titel={`Nachricht an ${firma || 'die Werkstatt'}`} kurz={liste.length || null} offen={offen} innen={ort}>
       {liste.length > 0 && (
         <div className="chat-verlauf" ref={box} style={{ maxHeight: 300 }}>

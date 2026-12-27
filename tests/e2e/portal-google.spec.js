@@ -47,3 +47,17 @@ test('Google Kalender: verbinden mit falscher und richtiger Adresse, einstellen,
   await neu.getByLabel(/Nur „Belegt“/).click(); await expect(neu.getByLabel(/Nur „Belegt“/)).toBeChecked()
   await neu.getByRole('button', { name: 'Trennen' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Trennen' }).click(); await expect(neu).toHaveCount(0); await expect(karte.locator('.google-quelle')).toHaveCount(1)
 })
+
+test('Kundenportal: „gelesen“ erst, wenn der Kunde den Verlauf öffnet', async ({ page }) => {
+  await start(page); await geh(page, '#/auftraege'); await page.locator('tr.klick', { hasText: 'RO-MM 123' }).click()
+  await page.getByRole('button', { name: 'Kundenportal' }).first().click(); const link = await page.locator('.portal-link').innerText(), hash = link.slice(link.indexOf('#'))
+  await page.keyboard.press('Escape'); await geh(page, '#/kunden'); await page.getByPlaceholder(/Name/).first().fill('Mustermann'); await page.locator('tbody tr.klick', { hasText: 'Mustermann' }).first().click()
+  await expect(page.getByPlaceholder(/Nachricht an/)).toBeVisible(); const karte = await page.evaluate(() => location.hash)
+  await page.getByPlaceholder(/Nachricht an/).fill('Ihr Auto ist fertig'); await page.getByRole('button', { name: 'Senden', exact: true }).click()
+  const meine = page.locator('.blase', { hasText: 'Ihr Auto ist fertig' }); await expect(meine).toContainText('✓')
+  await page.setViewportSize({ width: 390, height: 500 })   // der Verlauf steht unterhalb des Bildschirms
+  await geh(page, hash); await page.evaluate(() => scrollTo(0, 0)); const neu = page.getByRole('button', { name: /[Nn]eue Nachricht/ }); await expect(neu).toBeVisible()
+  await geh(page, karte); await expect(page.locator('.portal')).toHaveCount(0); await page.setViewportSize({ width: 1280, height: 800 }); await expect(meine).toBeVisible(); await expect(meine).not.toContainText('gelesen')
+  await page.setViewportSize({ width: 390, height: 500 }); await geh(page, hash); await page.evaluate(() => scrollTo(0, 0)); await neu.click(); await expect(page.locator('.portal-chat .blase', { hasText: 'Ihr Auto ist fertig' })).toBeInViewport(); await expect(neu).toBeHidden(); await page.waitForTimeout(800)
+  await geh(page, karte); await expect(page.locator('.portal')).toHaveCount(0); await page.setViewportSize({ width: 1280, height: 800 }); await expect(meine).toContainText('gelesen')
+})
