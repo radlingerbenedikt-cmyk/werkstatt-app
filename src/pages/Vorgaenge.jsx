@@ -9,7 +9,7 @@ import { AUFTRAG_STATUS } from '../lib/daten'
 import { datum, eur } from '../lib/format'
 import { positionNetto, round2 } from '../lib/steuer'
 import { passt } from '../lib/suchtext'
-import { ANGEBOT_STATUS, vorgaenge } from '../lib/vorgaenge'
+import { ANGEBOT_STATUS, angebotsnr, vorgaenge, vorgangsnr } from '../lib/vorgaenge'
 
 /** Klassische Vorgangsliste: je Zeile Angebot, Auftrag und Rechnung nebeneinander */
 export default function Vorgaenge() {
@@ -39,7 +39,7 @@ export default function Vorgaenge() {
   const grund = (state.data?.liste || []).filter((v) => !angebote || v.auftrag?.angebot)
   const offen = (v) => (angebote ? v.auftrag.angebot !== 'zugesagt' && v.auftrag.status === 'angenommen' : v.offen)
   const rows = grund.filter((v) => filter === 'alle' || offen(v))
-    .filter((v) => passt(term.trim(), [v.auftrag?.auftragsnr, v.rechnung?.rechnungsnr, v.kunde?.anzeigename, v.kunde?.kundennr, v.fahrzeug?.kennzeichen, v.auftrag?.kundenwunsch]))
+    .filter((v) => passt(term.trim(), [v.auftrag?.auftragsnr, v.auftrag?.angebot && angebotsnr(v.auftrag), v.rechnung?.rechnungsnr, v.kunde?.anzeigename, v.kunde?.kundennr, v.fahrzeug?.kennzeichen, v.auftrag?.kundenwunsch]))
   const auf = (e, ziel) => { e.stopPropagation(); nav(ziel) }
   const beleg = (ziel, nr, st) => <button type="button" className="vorgang-beleg" onClick={(e) => auf(e, ziel)}>{nr && <span className="mono">{nr}</span>}<Badge color={st.color}>{st.label}</Badge></button>
   const netto = (v) => (v.rechnung ? Number(v.rechnung.summe_netto) : round2((v.auftrag?.auftragsposition || []).reduce((s, p) => s + positionNetto(p), 0)))
@@ -59,11 +59,11 @@ export default function Vorgaenge() {
         <Loading state={state} />
         <Table rows={state.data ? rows : null} onRow={(v) => nav(v.ziel)}
           empty={term.trim() ? 'Kein Vorgang passt zu dieser Suche' : angebote ? 'Gerade ist kein Angebot offen. Neue legst du oben mit „+ Angebot“ an.' : 'Gerade ist nichts offen.'} cols={[
-            { key: 'datum', handy: 'l4', label: 'Datum', render: (v) => datum(v.datum) },
+            { key: 'vorgang', handy: 'l4', label: 'Vorgang', render: (v) => <>{v.auftrag && <><span className="nr">{vorgangsnr(v.auftrag)}</span> </>}<span className="muted">{datum(v.datum)}</span></> },
             { key: 'kunde', handy: 'l2', label: 'Kunde', render: (v) => v.kunde?.anzeigename },
             { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (v) => <FahrzeugZelle f={v.fahrzeug} /> },
             { key: 'wunsch', handy: 'l3', label: 'Arbeit', render: (v) => <span className="muted">{v.auftrag ? v.auftrag.kundenwunsch?.slice(0, 40) : 'ohne Auftrag'}</span> },
-            { key: 'angebot', handy: 'r2', label: 'Angebot', render: (v) => v.auftrag?.angebot && beleg(`/auftraege/${v.auftrag.id}`, null, ANGEBOT_STATUS[v.auftrag.angebot] || ANGEBOT_STATUS.offen) },
+            { key: 'angebot', handy: 'r2', label: 'Angebot', render: (v) => v.auftrag?.angebot && beleg(`/auftraege/${v.auftrag.id}`, angebotsnr(v.auftrag), ANGEBOT_STATUS[v.auftrag.angebot] || ANGEBOT_STATUS.offen) },
             { key: 'auftrag', handy: 'r3', label: 'Auftrag', render: (v) => v.auftrag && beleg(`/auftraege/${v.auftrag.id}`, v.auftrag.auftragsnr, AUFTRAG_STATUS[v.auftrag.status]) },
             ...(mitRechnung ? [{ key: 'rechnung', handy: 'r4', label: 'Rechnung', render: (v) => v.rechnung && beleg(`/rechnungen/${v.rechnung.id}`, v.rechnung.rechnungsnr, v.zs) }] : []),
             { key: 'netto', handy: 'r1', label: 'Netto', align: 'r', render: (v) => (v.rechnung || v.auftrag?.auftragsposition?.length ? <span className="betrag">{eur(netto(v))}</span> : <span className="muted" title="Noch keine Positionen">–</span>) },

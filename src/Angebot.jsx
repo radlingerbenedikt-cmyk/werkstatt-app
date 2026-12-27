@@ -7,6 +7,7 @@ import { b64, signatur } from './MailVersand'
 import PdfViewer from './PdfViewer'
 import { datum, download, isoDatum } from './lib/format'
 import { rechnungsDaten } from './lib/rechnungsdaten'
+import { angebotsnr } from './lib/vorgaenge'
 
 const STAND = { offen: ['Muss geschrieben werden', 'gelb'], verschickt: ['Wartet auf Antwort', 'blau'], zugesagt: ['Zugesagt', 'gruen'] }
 
@@ -16,11 +17,11 @@ export default function AngebotKarte({ auftrag: a, positionen, gesperrt, onChang
   const [run, busy] = useAction()
   const [pdf, setPdf] = useState(null)
   const [mail, setMail] = useState(false)
-  const name = `Kostenvoranschlag_${a.auftragsnr}.pdf`
+  const name = `Kostenvoranschlag_${angebotsnr(a)}.pdf`
   const bytes = async () => {
     if (!positionen.length) throw new Error('Bitte zuerst Arbeit und Teile eintragen')
     const { rechnungPdf } = await import('./lib/pdf')
-    return rechnungPdf(rechnungsDaten({ status: 'entwurf', typ: 'angebot', rechnungsnr: a.auftragsnr, rechnungsdatum: isoDatum(), km_stand: a.km_stand },
+    return rechnungPdf(rechnungsDaten({ status: 'entwurf', typ: 'angebot', rechnungsnr: angebotsnr(a), rechnungsdatum: isoDatum(), km_stand: a.km_stand },
       positionen.map((p) => ({ ...p, ust_satz: p.ust_satz ?? firma.standard_ust })), { firma, kunde: a.kunde, fahrzeug: a.fahrzeug }))
   }
   const setzen = (angebot, text) => run(async () => {
@@ -38,7 +39,7 @@ export default function AngebotKarte({ auftrag: a, positionen, gesperrt, onChang
       <p style={{ margin: 0 }}><Badge color={farbe}>{text}</Badge>{a.angebot_am && ` ${a.angebot === 'zugesagt' ? 'am' : 'verschickt am'} ${datum(isoDatum(new Date(a.angebot_am)))}`}
         {a.angebot === 'offen' && !positionen.length && <span className="muted"> Unten Arbeit und Teile eintragen, daraus wird der Kostenvoranschlag.</span>}
         {a.angebot === 'zugesagt' && !a.termin && !a.da_seit && !a.unterschrieben_am && <span className="muted"> Jetzt oben einen Termin eintragen.</span>}</p>
-      {pdf && <PdfViewer bytes={pdf} titel={`Kostenvoranschlag ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, name, 'application/pdf')} />}
+      {pdf && <PdfViewer bytes={pdf} titel={`Kostenvoranschlag ${angebotsnr(a)}`} onClose={() => setPdf(null)} onSave={() => download(pdf, name, 'application/pdf')} />}
       {mail && <NachrichtModal titel="Angebot verschicken" kunde={a.kunde} art="angebot" auftragId={a.id} an={a.kunde.email || ''}
         betreff={`Kostenvoranschlag${a.fahrzeug?.kennzeichen ? ` für ${a.fahrzeug.kennzeichen}` : ''}`}
         text={`${anredeKurz(a.kunde)}\n\nanbei der Kostenvoranschlag für Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''}. Wenn alles passt, geben Sie uns kurz Bescheid, dann machen wir einen Termin aus.\n\n${signatur(firma)}`}

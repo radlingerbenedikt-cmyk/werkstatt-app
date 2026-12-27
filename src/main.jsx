@@ -6,7 +6,7 @@ import App from './App'
 import DateiAblage from './DateiAblage'
 import { DialogProvider, ToastProvider } from './ui'
 import './lib/theme'
-import { felderSichern } from './lib/felder'
+import { felderSichern, zahlenMarkieren } from './lib/felder'
 import Absturz, { fehlerBeobachten } from './Absturz'
 import './styles.css'
 import './skins.css'
@@ -16,6 +16,7 @@ import './lib/optik'
 
 fehlerBeobachten()
 felderSichern()
+zahlenMarkieren()
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <HashRouter>

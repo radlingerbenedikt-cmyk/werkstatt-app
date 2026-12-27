@@ -22,6 +22,8 @@ import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } fro
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
 import VorgangsReiter from '../VorgangsReiter'
+import { angebotsnr, istAngebot } from '../lib/vorgaenge'
+import { FahrzeugForm, KundeForm } from './Kunden'
 import ChatThread from '../ChatThread'
 import { ProtokollKnopf } from '../Annahmeprotokoll'
 import { useFirma } from '../App'
@@ -114,6 +116,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60, angebot: !!angebot })
   const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
   const [run, busy] = useAction()
+  const [neu, setNeu] = useState(null), [frage, setFrage] = useState(false)   // neu: 'kunde' | 'fahrzeug' anlegen, ohne das Fenster zu verlassen
   const fahrzeuge = useLoad(async () => {
     if (kundeId && !kunde) setKunde(await q(supabase.from('kunde').select('*').eq('id', kundeId).single()))
     const id = kunde?.id || kundeId
@@ -121,6 +124,8 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
     if (l.length === 1) setF((x) => (x.fahrzeug_id ? x : { ...x, fahrzeug_id: l[0].id }))   // nur ein Auto: gleich gewählt
     return l
   }, [kunde?.id])
+  // Ist schon ein Kunde gewählt, geht beim Schließen nichts still verloren
+  const zu = () => (kunde && (kunde.id !== kundeId || f.kundenwunsch?.trim() || f.termin !== lokalInput(vorgabe?.termin)) ? setFrage(true) : onClose())
 
   const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
   const anlegen = () => run(async () => {
@@ -134,12 +139,13 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   })
 
   return (
-    <Modal title={angebot ? 'Neues Angebot' : 'Neuer Auftrag'} onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>{angebot ? 'Angebot anlegen' : 'Auftrag anlegen'}</Btn></>}>
+    <Modal title={angebot ? 'Neues Angebot' : 'Neuer Auftrag'} onClose={zu} eingaben={kunde ? false : undefined} wide
+      footer={<><Btn onClick={zu}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>{angebot ? 'Angebot anlegen' : 'Auftrag anlegen'}</Btn></>}>
       <Gewaehlt kunde={kunde} fahrzeug={fz} />
       <div className="form">
         <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} autoFocus={!kundeId}
           onSelect={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })) }} />
+        <div className="field"><span>&nbsp;</span><div className="actions"><Btn onClick={() => setNeu('kunde')}>+ Neuer Kunde</Btn>{kunde && <Btn onClick={() => setNeu('fahrzeug')}>+ Neues Fahrzeug</Btn>}</div></div>
         <Field label="Fahrzeug">
           <select value={f.fahrzeug_id} onChange={set('fahrzeug_id')} disabled={!kunde}>
             <option value="">— ohne Fahrzeug —</option>
@@ -163,7 +169,12 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
         <In f={f} set={set} k="angebot" type="checkbox" label="Kunde braucht zuerst ein Angebot" />
         <In f={f} set={set} k="vermittelt" type="checkbox" label="An Kooperationspartner vermittelt" />
       </div>
-      {kunde && !fahrzeuge.data?.length && <p className="muted">Fahrzeuge legst du beim Kunden an.</p>}
+      {neu === 'kunde' && <KundeForm onClose={() => setNeu((n) => (n === 'kunde' ? null : n))} onSaved={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })); setNeu('fahrzeug') }} />}
+      {neu === 'fahrzeug' && <FahrzeugForm kundeId={kunde.id} onClose={() => setNeu(null)} onSaved={(x) => { setF((y) => ({ ...y, fahrzeug_id: x.id })); fahrzeuge.reload() }} />}
+      {frage && <Modal title={angebot ? 'Angebot noch nicht gespeichert' : 'Auftrag noch nicht gespeichert'} eingaben={false} onClose={() => setFrage(false)}
+        footer={<><Btn onClick={() => setFrage(false)}>Weiter bearbeiten</Btn><Btn variant="danger" onClick={onClose}>Verwerfen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Speichern</Btn></>}>
+        <p style={{ margin: 0 }}>Soll {angebot ? 'das Angebot' : 'der Auftrag'} für {kunde.anzeigename} gespeichert werden? Du kannst später weitermachen.</p>
+      </Modal>}
     </Modal>
   )
 }
@@ -259,7 +270,7 @@ export function AuftragDetail() {
   }[weg?.aktion]?.()
 
   return (
-    <Page title={`Auftrag ${a.auftragsnr}`} back="/auftraege"
+    <Page title={istAngebot(a) ? `Angebot ${angebotsnr(a)}` : `Auftrag ${a.auftragsnr}`} back={istAngebot(a) ? '/vorgaenge?art=angebote' : '/vorgaenge'}
       sub={<><Badge color={st.color}>{st.label}</Badge> · angenommen {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
       actions={<>
         {haupt}

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { fotoTeilbar } from "./lib/portalfotos"
 import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
-import { Badge, Btn, Card, Field, Modal, useAction, useDialog, useLoad, useToast } from './ui'
+import { Badge, Btn, Card, Field, Modal, SearchSelect, useAction, useDialog, useLoad, useToast } from './ui'
+import { kartenPreis, kartenSuche, kartenSumme, kartenText } from './lib/kartentext'
 import { datum, datumZeit, eur, isoDatum } from './lib/format'
 import { verkleinern } from './lib/bild'
 import { mailSenden, signatur } from './MailVersand'
@@ -317,6 +318,16 @@ function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
   const satz = firma?.kleinunternehmer ? 0 : Number(firma?.standard_ust ?? 19)
   const [text, setText] = useState(vorlage.text || '')
   const [betrag, setBetrag] = useState(vorlage.betrag_netto ? String(vorlage.betrag_netto).replace('.', ',') : '')
+  const karte = useLoad(() => q(supabase.from('paket').select('*, paket_position(menge, einheit, einzelpreis_netto, artikel_id)').eq('aktiv', true).order('nr', { nullsFirst: false }).order('name')), [])
+  const [aus, setAus] = useState([]), [suchKey, setSuchKey] = useState(0)   // gewählte Arbeiten der Speisekarte
+  const summe = kartenSumme(aus, Number(firma?.stundensatz_netto) || null), auto = useRef('')
+  // Den Preis nur weiterzählen, solange ihn niemand von Hand geändert hat
+  const kartenArbeit = (p) => {
+    const neu = [...aus, p], s = kartenSumme(neu, Number(firma?.stundensatz_netto) || null).netto
+    setAus(neu); setSuchKey((k) => k + 1)
+    setText((t) => (t.trim() ? `${t.trim()}\n` : '') + kartenText(p))
+    if (betrag === auto.current) { auto.current = s ? s.toFixed(2).replace('.', ',') : ''; setBetrag(auto.current) }
+  }
   const preise = useLoad(async () => Object.fromEntries((await q(supabase.from('zusatzangebot').select('punkt, netto'))).map((p) => [p.punkt, Number(p.netto)])), [])
   const baustein = (k) => {
     if (!k) return
@@ -340,7 +351,10 @@ function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
     <Modal title="Freigabe beim Kunden anfragen" onClose={onClose}
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Anfrage erstellen</Btn></>}>
       <div className="form">
-        <Field label="Textbaustein" wide><select value="" onChange={(e) => baustein(e.target.value)}><option value="">Auswählen und einfügen …</option>{Object.entries(ANGEBOTE).filter(([, a]) => a.arbeit).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></Field>
+        <div className="wide"><SearchSelect key={suchKey} label="Aus der Speisekarte" placeholder="Nummer oder Arbeit, z. B. Bremse" value={null} onSelect={kartenArbeit}
+          search={async (t) => kartenSuche(karte.data || [], t)} render={(p) => `${p.nr ? `${p.nr} · ` : ''}${p.name} · ${kartenPreis(p, Number(firma?.stundensatz_netto) || null) == null ? 'Preis offen' : `${eur(bruttoAus(kartenPreis(p, Number(firma?.stundensatz_netto) || null), satz))} brutto`}`} /></div>
+        {summe.offen.length > 0 && <p className="hinweis wide" role="status" style={{ margin: 0 }}>Ohne Preis auf der Speisekarte: {summe.offen.join(', ')}. Bitte unten selbst dazurechnen.</p>}
+        <Field label="Befund aus der Durchsicht" wide><select value="" onChange={(e) => baustein(e.target.value)}><option value="">Auswählen und einfügen …</option>{Object.entries(ANGEBOTE).filter(([, a]) => a.arbeit).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></Field>
         <Field label="Was ist zu tun?" wide><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Bremsscheiben und -beläge hinten erneuern, Verschleißgrenze erreicht" /></Field>
         <Field label="Preis netto (€)" hint={netto ? `= ${eur(bruttoAus(netto, satz))} ${satz ? 'inkl. MwSt.' : 'ohne MwSt.'}` : ''}><input inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Field>
         <Field label="Foto">

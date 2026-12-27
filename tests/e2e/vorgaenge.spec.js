@@ -20,7 +20,7 @@ test('Vorgänge: Reiter, Suche, neues Angebot, Positionen farbig, Hinweise, Pake
   await page.getByRole('button', { name: '+ Angebot' }).click(); const dlg = page.getByRole('dialog', { name: 'Neues Angebot' })
   await expect(dlg.getByLabel('Kunde braucht zuerst ein Angebot')).toBeChecked()
   await dlg.getByLabel(/^Kunde \*/).fill('a'); await dlg.locator('.search-results button, .treffer button, [role=option]').first().click()
-  await dlg.getByRole('button', { name: 'Angebot anlegen' }).click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('Auftrag')
+  await dlg.getByRole('button', { name: 'Angebot anlegen' }).click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('Angebot AN-')
   // Positionen
   const liste = page.locator('#positionen'), zeilen = liste.locator('tbody tr')
   await liste.getByRole('button', { name: '+ Freie Position' }).click(); await expect(zeilen.locator('.pos-hinweis.warn').first()).toContainText('Bezeichnung fehlt')

@@ -1,7 +1,7 @@
 import TeilNr from './TeilNr'
 import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
 import Icon from './Icon'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Btn, Card, HaltBtn, SearchSelect, Table, useAction } from './ui'
@@ -33,8 +33,18 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const klein = firma?.kleinunternehmer
   const naechste = () => (rows.length ? Math.max(...rows.map((p) => p.pos)) + 1 : 1)
 
+  // Neue Zeile: gleich im richtigen Feld weiterschreiben. Am Handy nicht, dort klappte sonst jedes Mal die Tastatur auf
+  const neue = useRef(null)
+  useEffect(() => {
+    const n = neue.current
+    if (!n || !rows.some((p) => p.id === n.id)) return
+    neue.current = null
+    if (!window.matchMedia('(pointer: coarse)').matches) document.querySelector(`[data-ziel="${n.id}"] input[aria-label="${n.feld}"]`)?.focus()
+  }, [rows])
+
   const einfuegen = (daten) => run(async () => {
-    await q(supabase.from(table).insert({ [fk]: parentId, pos: naechste(), ust_satz: Number(firma.standard_ust), ...daten }))
+    const [p] = await q(supabase.from(table).insert({ [fk]: parentId, pos: naechste(), ust_satz: Number(firma.standard_ust), ...daten }).select('id'))
+    neue.current = { id: p.id, feld: daten.einheit === 'Std' ? 'Menge' : 'Bezeichnung' }
     setKey((k) => k + 1)
     onChange()
   })
@@ -170,7 +180,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
             <button className="link" disabled={busy} onClick={() => verschieben(p, 1)} title="nach unten" aria-label="Position nach unten">▼</button>
           </span>) },
         { key: 'bezeichnung', label: 'Bezeichnung', render: (p) => locked ? <><span style={{ whiteSpace: 'pre-wrap' }}>{p.bezeichnung}</span><TeilNr p={p} /></> : (<>
-          <Selbst aria-label="Bezeichnung" wert={p.bezeichnung || ''} key={`${p.id}-b`} className="pos-name"
+          <Selbst aria-label="Bezeichnung" data-ersetzen="" wert={p.bezeichnung || ''} key={`${p.id}-b`} className="pos-name"
             speichern={(t, alt) => (t.trim() ? aendern(p, 'bezeichnung', t.trim(), alt) : false)} /><TeilNr p={p} />
           <small className={`art-marke art-${positionsArt(p)}`}>{ARTEN[positionsArt(p)]}</small>
           {(hinweise.je[p.id] || []).map((h) => <small key={h.text} className={`pos-hinweis ${h.stufe}`}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text.replace(/^Pos\. \d+(: | „[^“]*“:? )/, '')}</small>)}</>) },

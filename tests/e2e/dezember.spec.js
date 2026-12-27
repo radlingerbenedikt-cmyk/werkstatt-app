@@ -84,7 +84,7 @@ test('Freigabe: Textbaustein, mehrere zusammen, alle Wege, erneut anfragen', asy
   const d = page.getByRole('dialog'), text = `Test ${Date.now()}`
   for (const n of [1, 2]) {
     await page.getByRole('button', { name: '+ Freigabe anfragen' }).click()
-    if (n === 1) { await d.getByLabel('Textbaustein').selectOption('oel'); await expect(d.getByLabel('Was ist zu tun?')).not.toHaveValue('') }
+    if (n === 1) { await d.getByLabel('Befund aus der Durchsicht').selectOption('oel'); await expect(d.getByLabel('Was ist zu tun?')).not.toHaveValue('') }
     await d.getByLabel('Was ist zu tun?').fill(`${text} ${n}`); await d.getByLabel('Preis netto (€)').fill('100')
     await d.getByRole('button', { name: 'Anfrage erstellen' }).click()
     await expect(d.locator('textarea')).toHaveValue(new RegExp(`${text} ${n}[\\s\\S]*#/freigabe/`))

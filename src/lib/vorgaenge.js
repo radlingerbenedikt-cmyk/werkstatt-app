@@ -13,6 +13,11 @@ export function zahlstatus(r, storniert) {
   return { label: bezahlt > 0 ? 'Teilbezahlt' : 'Offen', color: 'blau', key: 'offen', offen }
 }
 
+/** Eine Nummer für den ganzen Vorgang: AU-2026-00012 → 2026-00012. Das Angebot heißt AN-2026-00012, der Auftrag behält seine Nummer. Rechnungen haben ihre eigene, das ist Vorschrift */
+export const vorgangsnr = (a) => String(a?.auftragsnr || '').replace(/^\D+/, '')
+export const angebotsnr = (a) => `AN-${vorgangsnr(a)}`
+export const istAngebot = (a) => ['offen', 'verschickt'].includes(a?.angebot) && a.status === 'angenommen'
+
 export const ANGEBOT_STATUS = { offen: { label: 'Zu schreiben', color: 'gelb' }, verschickt: { label: 'Wartet auf Antwort', color: 'blau' }, zugesagt: { label: 'Zugesagt', color: 'gruen' } }
 
 /**
