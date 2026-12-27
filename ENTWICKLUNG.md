@@ -16,6 +16,12 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 565 – Seitenleiste, Aufträge, kurzer Weg zur Rechnung
+- **Seitenleiste** (`src/SeitenMenue.jsx`, Gruppen in `src/lib/menue.js`): Gruppe „Vorgänge“ mit Angeboten, Aufträgen, Rechnungen und Mahnwesen. Jede Gruppe klappt; gemerkt je Gerät (`werkstatt-menue-gruppen`), `zu: true` heißt anfangs zu. Die Gruppe der offenen Seite geht vorübergehend auf. Wer sein Menü selbst geordnet hat, behält seine Ordnung.
+- **Auftragsliste:** ohne Suche und Filter in Abschnitten (`abschnitte()` in `src/lib/ablauf.js`), mit nächstem Schritt je Zeile. **Auftrag am PC:** Reiter wie am Handy, „Alles“ zeigt die ganze Seite, gemerkt je Gerät (`werkstatt-auftrag-alles`). Nebensachen stehen unter „Weitere Aktionen“.
+- **Kurzer Weg** (`src/lib/abrechnen.js`, `rechnungAusAuftrag`): meldet fertig, hält die Uhr an und legt den Entwurf an, mit den bisherigen Rückfragen (Angebot offen, Teile nicht geliefert). Aufrufbar aus Check-in-Abschluss, Auftrag, Liste und Halle. Festgeschrieben wird dabei nie.
+- **Netzausfall beim Nachladen:** `useLoad(…, { behalten: true })` lässt den letzten Stand stehen und zeigt die Meldung dazu; im Auftrag verschwand vorher die ganze Seite.
+
 ## Durchlauf 02 – Smart Office (Teilumfang 096–105)
 - 096: bestehender Posteingang erweitert, keine zweite Belegablage.
 - 097: regelbasierte Klassifizierung anhand Betreff/Dateiname, manuell bestätigbar.

@@ -48,6 +48,9 @@ test.beforeEach(async ({ browser }) => {
   fehler.length = 0; s.protokoll.length = 0
 })
 
+/** Alle Gruppen der Seitenleiste aufklappen. Sonst fehlt ein Punkt nur, weil seine Gruppe zu ist */
+const gruppenAuf = async (menue) => { const zu = menue.locator('.gruppe[aria-expanded="false"]'); while (await zu.count()) await zu.first().click() }
+
 test('A1 Falsches Passwort: verständliche Meldung, kein Zugang', async () => {
   await s.kontoAnlegen(...CHEF)
   await anmelden(seite, [CHEF[0], 'falsch'])
@@ -903,6 +906,8 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await expect(g.p.getByText('Heute zu tun')).toBeVisible()
   const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
   await expect(menue.getByRole('link', { name: 'Check-in' })).toBeVisible()
+  await gruppenAuf(menue)
+  await expect(menue.getByRole('link', { name: 'Chat', exact: true })).toBeVisible()
   for (const n of ['Rechnungen', 'Bank', 'Mahnwesen', 'Lieferanten', 'Inventur', 'Datenübernahme']) await expect(menue.getByRole('link', { name: n, exact: true })).toHaveCount(0)
   await expect(g.p.getByText('Tagescockpit')).toHaveCount(0); await expect(g.p.getByText('Überfällige Rechnungen')).toHaveCount(0)
   await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('button', { name: '+ Auftrag' })).toBeVisible(); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen' })).toHaveCount(0); await expect(g.p.getByRole('button', { name: '+ Rechnung' })).toHaveCount(0)
@@ -940,6 +945,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await knopf(c.p, 'Rechte speichern').click()
   await expect(zeile).toContainText('Buchhaltung')
   await g.p.reload()
+  await expect(menue.getByRole('button', { name: /^Geld/ })).toBeVisible(); await gruppenAuf(menue)
   await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toBeVisible()
   await gehe(g.p, '/rechnungen'); await expect(g.p.locator('tbody tr').first()).toBeVisible()
   await expect(menue.getByRole('link', { name: 'Lieferanten', exact: true })).toHaveCount(0)
@@ -1285,7 +1291,7 @@ test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell 
 
   const g = await neuesGeraet(browser); await anmelden(g.p, K); await expect(g.p.getByText('Heute zu tun')).toBeVisible()   // angemeldet wird weiter mit E-Mail
   const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
-  await expect(menue).toContainText('Resi Annahme'); await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
+  await expect(menue).toContainText('Resi Annahme'); await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await gruppenAuf(menue); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
 
   // Zweites Fenster
   await gehe(c.p, '/auftraege')

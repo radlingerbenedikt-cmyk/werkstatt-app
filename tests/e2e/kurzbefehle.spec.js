@@ -34,7 +34,8 @@ test('Kurzbefehle: Ziffern, Klick, Felder, Fenster, Scanner, Abschalten', async 
     expect(await leiste.evaluate((el) => ({ rand: el.scrollWidth <= el.clientWidth, zu: [...el.querySelectorAll('span')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent) })), `Breite ${w}`).toEqual({ rand: true, zu: [] })
   }
   expect((await new AxeBuilder({ page }).include('.tasten').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([])
-  await page.setViewportSize({ width: 390, height: 800 }); await expect(leiste).toBeHidden(); await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize({ width: 390, height: 800 }); await expect(leiste).toBeHidden(); await page.setViewportSize({ width: 1280, height: 800 }); await expect(leiste).toBeVisible()
+  await page.waitForTimeout(400)   // „?“ war gerade erst, zwei Tasten kurz nacheinander zählen als Scanner
 
   // Check-in: unten sitzen die großen Knöpfe, keine Ziffer führt mitten in der Annahme heraus
   await druecke('6'); await expect(page).toHaveURL(/#\/checkin/); await expect(leiste).toBeHidden()

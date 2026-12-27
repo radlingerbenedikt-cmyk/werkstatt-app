@@ -1,3 +1,5 @@
+import { rechnungAusAuftrag } from '../lib/abrechnen'
+import { darf } from '../lib/rechte'
 import { useLive } from '../Fenster'
 import TeilNr from '../TeilNr'
 import HofPlan from '../HofPlan'
@@ -284,6 +286,7 @@ export function HalleAuftrag() {
               <a className="btn gross" href={kontaktLinks(K, waText).whatsapp} target="_blank" rel="noreferrer" ><Icon name="chat" /> WhatsApp öffnen</a>
               <a className="btn gross" href={kontaktLinks(K, waText).sms} ><Icon name="mail" /> SMS öffnen</a>
             </div>}
+            {pos.length > 0 && !offlineStand && darf('rechnungen') && <Btn className="gross" disabled={busy} onClick={() => run(async () => { const r = await rechnungAusAuftrag(id, dialog, toast.err); if (!r) return false; nav(`/rechnungen/${r}`) })}><Icon name="rechnung" /> Rechnung erstellen</Btn>}
           </>}
         </div>
       )}

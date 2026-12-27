@@ -124,7 +124,7 @@ a { color: var(--info-text); }
 .side a:hover { background: var(--side-2); color: var(--side-strong); }
 .side a.active { background: var(--side-2); color: var(--side-strong); box-shadow: inset 3px 0 0 var(--accent); }
 .side a.active .icon { color: var(--accent); opacity: 1; }
-.side .gruppe { padding: 18px 10px 6px; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: #6b7480; }
+.side .gruppe { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; border-radius: 8px; margin-top: 8px; padding: 9px 10px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: #6b7480; }
 .side .unten { padding: 18px 4px 4px; display: grid; gap: 10px; font-size: .82rem; border-top: 1px solid var(--side-line); margin-top: 16px; }
 .side .unten .link { color: var(--side-text); display: inline-flex; align-items: center; gap: 8px; }
 .main { min-width: 0; }
@@ -360,6 +360,10 @@ input.gross, textarea.gross { font-size: 1.15rem; padding: 12px; }
 /* Weitere Aktionen: am Computer alles offen, am Handy hinter einem Knopf */
 .weitere { display: contents; }
 .btn.weitere-knopf { display: none; }
+@media (min-width: 900px) {
+  .btn.weitere-knopf.immer { display: inline-flex; color: var(--muted); }
+  .weitere.immer { display: none; } .weitere.immer.offen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; order: 12; width: 100%; }
+}
 .toolbar.breit > input, .toolbar.breit > form { flex: 1 1 300px; }
 .btn .icon { flex: none; }
 :is(h1, h2, h3, dd, label, .link, .halle-tags, .hw, .badge, .muted) .icon { display: inline-block; vertical-align: -.2em; }
@@ -834,6 +838,10 @@ canvas.unterschrift { width: 100%; height: 180px; border: 2px dashed var(--line-
 .actions .btn { white-space:normal; overflow-wrap:anywhere; }
 .side .brand > span:last-child { min-width:0; overflow-wrap:anywhere; }
 .side .gruppe { color:var(--side-text); }
+.side .gruppe > span:first-child { flex: 1; } .side .gruppe:hover, .side .gruppe.hier { color: var(--side-strong); background: var(--side-2); } .side .gruppe:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
+.side .gruppe .nav-zahl { margin: 0; letter-spacing: 0; }
+.klapp-pfeil { width: 7px; height: 7px; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; } [aria-expanded=true] > .klapp-pfeil { transform: rotate(45deg) translate(-2px, -2px); }
+@media (prefers-reduced-motion: reduce) { .klapp-pfeil { transition: none; } }
 .nav-filter { margin:var(--space-3) 0; }
 .skip-link { position:fixed; top:8px; left:8px; z-index:2000; transform:translateY(-200%); padding:12px; background:var(--surface); color:var(--text); border:2px solid var(--accent-text); border-radius:var(--radius-s); }
 .skip-link:focus { transform:none; }
@@ -1428,6 +1436,23 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 
 /* ---------- Auftrag am Handy: das Wichtigste oben, der Rest in vier Reitern ---------- */
 .auftrag-kurz, .auftrag-reiter { display: none; }
+/* Am Computer dieselben Reiter wie am Handy. „Alles“ zeigt die ganze Seite untereinander */
+@media (min-width: 900px) {
+  .auftrag-reiter.am-pc { display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; width: fit-content; border-radius: 12px; background: var(--surface-3); }
+  .auftrag-reiter.am-pc button { min-height: 40px; padding: 6px 18px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+  .auftrag-reiter.am-pc button[aria-pressed='true']:not(.pc-aus) { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+  .auftrag-reiter.am-pc button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .auftrag-kurz.am-pc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; } .auftrag-kurz.am-pc p { margin: 0; flex: 1 1 320px; order: -1; font-weight: 500; overflow-wrap: anywhere; }
+  .auftrag-kurz.am-pc .kontakt-knoepfe { display: flex; flex-wrap: wrap; margin: 0; }
+  .auftrag-teile.am-pc:not(.eigen) > .nachher, .auftrag-teile.am-pc:not(.eigen)[data-reiter='arbeit'] > .auch-arbeit { order: 1; }
+  .auftrag-teile.am-pc[data-reiter='arbeit'] > :not(.ab-arbeit, .auch-arbeit), .auftrag-teile.am-pc[data-reiter='auto'] > :not(.ab-auto),
+  .auftrag-teile.am-pc[data-reiter='teile'] > :not(.ab-teile), .auftrag-teile.am-pc[data-reiter='fotos'] > :not(.ab-fotos) { display: none; }
+  .auftrags-abschnitte table { table-layout: fixed; }
+  .auftrags-abschnitte th:nth-child(1) { width: 19%; } .auftrags-abschnitte th:nth-child(2) { width: 17%; } .auftrags-abschnitte th:nth-child(4) { width: 13%; }
+  .auftrags-abschnitte th:nth-child(5) { width: 12%; } .auftrags-abschnitte th:nth-child(6) { width: 9%; } .auftrags-abschnitte th:nth-child(7) { width: 13%; }
+}
+.auftrags-abschnitte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .auftrags-abschnitte > .card { margin: 0; }
+@media (max-width: 899px) { .auftrag-reiter .nur-pc { display: none; } }
 @media (max-width: 899px) {
   .auftrag-kurz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .auftrag-kurz .zeile-zwischen { align-items: center; } .auftrag-kurz .btn { min-height: 44px; }

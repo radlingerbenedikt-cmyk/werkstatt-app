@@ -145,3 +145,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-562` | Browserprüfung auf GitHub in drei statt zwei Teilen, damit sie in der Zeit bleibt |
 | `stand-563` | „Nachtschicht“ ist das Standard-Aussehen, hell oder dunkel wie das Gerät. Wer schon gewählt hat, behält seine Wahl |
 | `stand-564` | Freigabe: Die Auswahl „Aus der Speisekarte“ wartet, bis die Speisekarte geladen ist, statt leer zu bleiben |
+| `stand-565` | Seitenleiste mit klappbaren Gruppen, Angebote/Aufträge/Rechnungen eigene Punkte; Auftragsliste in Abschnitten mit nächstem Schritt; Auftrag am PC in Reitern; kurzer Weg vom Check-in zum Rechnungsentwurf |

@@ -8,15 +8,17 @@ import { useEingaben } from './useEingaben'
 import { tippSperre } from './lib/doppelt'
 
 /* ---------- Daten laden ---------- */
-export function useLoad(fn, deps = []) {
+/** behalten: Scheitert das Nachladen derselben Sache (Funkloch), bleibt der letzte Stand stehen, dazu steht der Fehler in error. Sagt der Server selbst nein (gelöscht, kein Recht), gilt das */
+export function useLoad(fn, deps = [], { behalten } = {}) {
+  const geladen = useRef(null)   // wofür der gezeigte Stand gilt
   const [state, setState] = useState({ data: null, loading: true, error: null })
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let aktiv = true
     setState((s) => ({ ...s, loading: true }))
     fn()
-      .then((data) => aktiv && setState({ data, loading: false, error: null }))
-      .catch((error) => aktiv && setState({ data: null, loading: false, error }))
+      .then((data) => { if (aktiv) { geladen.current = deps; setState({ data, loading: false, error: null }) } })
+      .catch((error) => aktiv && setState((s) => ({ data: behalten && !error?.code && geladen.current?.every((d, i) => d === deps[i]) ? s.data : null, loading: false, error })))
     return () => { aktiv = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick])
@@ -254,11 +256,12 @@ export function FahrzeugZelle({ f }) {
 }
 
 /** Seltene Aktionen: am Computer normal sichtbar, am Handy hinter einem Knopf */
-export function WeitereAktionen({ children }) {
+/** Am Handy eingeklappt, am PC offen. immer: auch am PC eingeklappt */
+export function WeitereAktionen({ children, immer }) {
   const [offen, setOffen] = useState(false)
   return <>
-    <Btn className="weitere-knopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>{offen ? 'Weniger anzeigen' : 'Weitere Aktionen'}</Btn>
-    <div className={`weitere ${offen ? 'offen' : ''}`}>{children}</div>
+    <Btn className={`weitere-knopf ${immer ? 'immer' : ''}`} aria-expanded={offen} onClick={() => setOffen(!offen)}>{offen ? 'Weniger anzeigen' : 'Weitere Aktionen'}</Btn>
+    <div className={`weitere ${offen ? 'offen' : ''} ${immer ? 'immer' : ''}`}>{children}</div>
   </>
 }
 

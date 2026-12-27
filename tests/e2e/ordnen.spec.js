@@ -9,7 +9,7 @@ const ziehen = async (page, von, nach) => { const a = await von.boundingBox(), b
 test('Auftrag umbauen: ziehen, Pfeile, Breite, ausblenden; bleibt nach dem Neuladen, Angefangenes geht nicht verloren', async ({ page }) => {
   const fehler = []; page.on('pageerror', (e) => fehler.push(e.message))
   await start(page); await gehe(page, '#/auftraege'); await page.locator('tr.klick', { hasText: /in Arbeit/i }).filter({ hasText: /RO-[A-Z]{1,2} \d/ }).first().click()
-  await expect(page.locator('#positionen')).toBeVisible(); const vorher = await bloecke(page); expect(vorher.slice(0, 2)).toEqual(['kunde', 'auftrag'])
+  await expect(page.locator('#positionen')).toBeVisible(); await page.getByRole('button', { name: 'Alles', exact: true }).click(); const vorher = await bloecke(page); expect(vorher.slice(0, 2)).toEqual(['kunde', 'auftrag'])
   const chat = page.getByPlaceholder('Nachricht ans Team …'); await chat.fill('Halb getippt')
   await page.getByRole('button', { name: 'Seite umbauen' }).click(); const leiste = page.locator('.ordnen-leiste'); await expect(leiste).toBeVisible(); await bild(page, 'umbau-auftrag')
   await page.getByRole('button', { name: 'Fahrzeugannahme ausblenden' }).click(); await expect(leiste.getByRole('button', { name: '+ Fahrzeugannahme' })).toBeVisible()
@@ -31,7 +31,7 @@ test('Menü ordnen: verschieben, ausblenden, Leiste am Handy, zurücksetzen', as
   const vorher = await punkte(); expect(vorher).toContain('Leihwagen'); await bild(page, 'menue')
   await page.getByRole('checkbox', { name: 'Leihwagen zeigen' }).uncheck(); await expect.poll(punkte).not.toContain('Leihwagen')
   await expect(page.getByRole('checkbox', { name: 'Einstellungen zeigen' })).toBeDisabled()
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Stempeluhr nach oben' }).click(); expect((await punkte())[0]).toBe('Stempeluhr')
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Stempeluhr nach oben' }).click(); expect((await punkte())[0]).toBe('Stempeluhr')
   const griff = (n) => page.locator('.ordnen-griff', { hasText: n }).first()
   await griff('Kunden & Fahrzeuge').scrollIntoViewIfNeeded(); await page.getByRole('button', { name: 'Kunden & Fahrzeuge nach oben' }).click(); const mitte = await punkte(); expect(mitte.indexOf('Kunden & Fahrzeuge')).toBeLessThan(mitte.indexOf('Reifenhotel'))
   await page.getByLabel('Platz 2').selectOption({ label: 'Stempeluhr' }); await page.waitForTimeout(1200); await page.reload(); await expect(page.getByRole('heading', { name: 'Menü ordnen' })).toBeVisible({ timeout: 120000 }); expect((await punkte())[0]).toBe('Stempeluhr')

@@ -14,6 +14,14 @@ export function gruppe(a) {
   return null
 }
 
+/** Reihenfolge der Abschnitte in der Liste: zuerst, was Geld bringt oder gerade läuft */
+export const ABSCHNITTE = ['abrechnen', 'arbeit', 'bereit', 'annahme', 'angebot']
+/** Offene Aufträge nach nächstem Schritt, in jedem Abschnitt der früheste Termin zuerst, ohne Termin ans Ende. Leere Abschnitte fehlen */
+export function abschnitte(auftraege) {
+  const wann = (a) => (a.termin ? new Date(a.termin).getTime() : Infinity)
+  return ABSCHNITTE.map((k) => ({ key: k, name: GRUPPEN[k], liste: auftraege.filter((a) => gruppe(a) === k).toSorted((a, b) => (wann(a) === wann(b) ? 0 : wann(a) - wann(b))) })).filter((g) => g.liste.length)
+}
+
 /** Die Rechnung, die gilt: Entwurf oder festgeschrieben, aber nicht storniert */
 export function gueltigeRechnung(rechnungen = []) {
   const storniert = new Set(rechnungen.map((r) => r.storno_von_id).filter(Boolean))

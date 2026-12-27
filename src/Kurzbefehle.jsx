@@ -27,8 +27,12 @@ export default function Kurzbefehle({ suchen }) {
   const leiste = useRef(), jetzt = useRef(); jetzt.current = (k) => {
     setGedrueckt(null)
     if (!/\d/.test(k)) {
-      const ziel = !belegt() && [...document.querySelectorAll(`[data-taste="${k}"]`)].find((x) => x.getClientRects().length && !x.disabled)
-      return ziel?.matches(FELD) ? (ziel.scrollIntoView({ block: 'center' }), ziel.focus()) : ziel?.click()
+      const such = () => !belegt() && [...document.querySelectorAll(`[data-taste="${k}"]`)].find((x) => x.getClientRects().length && !x.disabled)
+      const hin = (x) => (x?.matches?.(FELD) ? (x.scrollIntoView({ block: 'center' }), x.focus(), true) : false)
+      const ziel = such()
+      if (!ziel || hin(ziel)) return
+      ziel.click(); setTimeout(() => hin(such()))   // der Knopf war ein Reiter: erst öffnen, dann ins Feld darin
+      return
     }
     const b = liste.find((x) => x.taste === k)
     if (b && !belegt()) b.suche ? suchen() : nav(b.ziel)

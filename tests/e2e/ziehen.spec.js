@@ -105,7 +105,7 @@ test('Tagesplan: Termin auf andere Zeit, Dauer am Rand, ohne Platz; Positionen u
   await expect(page.locator('.plan-ohne .plan-karte', { hasText: kz })).toBeVisible()
 
   await gehe(page, '/auftraege')
-  await page.locator('tbody tr.klick').first().click()
+  await page.locator('tbody tr.klick', { hasText: 'RO-MJ 6242' }).click()
   for (const n of [1, 2, 3]) { await page.getByRole('button', { name: '+ Arbeitszeit' }).click(); await expect(page.locator('#positionen tbody .griff')).toHaveCount(n === 1 ? 0 : n) }
   const felder = page.locator('#positionen').getByLabel('Bezeichnung')
   for (const [i, t] of ['Eins', 'Zwei', 'Drei'].entries()) { await felder.nth(i).fill(t); await felder.nth(i).blur(); await expect(page.locator('#positionen tbody .griff')).toHaveCount(3); await page.waitForTimeout(300) }
@@ -188,7 +188,8 @@ test('Auftrag: Einkaufspreis eintragen und ausblenden, am Handy in Reitern', asy
   await expect(annahme).toBeVisible()
   await expect(pos).toBeHidden()
   await page.setViewportSize({ width: 1280, height: 900 })
-  await expect(annahme).toBeVisible(); await expect(pos).toBeVisible(); await expect(reiter).toBeHidden()
+  await expect(annahme).toBeVisible(); await expect(pos).toBeHidden()   // am PC dieselben Reiter
+  await reiter.getByRole('button', { name: 'Alles' }).click(); await expect(annahme).toBeVisible(); await expect(pos).toBeVisible()
 })
 
 test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({ browser }) => {

@@ -1,3 +1,5 @@
+import { rechnungAusAuftrag } from '../lib/abrechnen'
+import { darf } from '../lib/rechte'
 import { zahlLesen, zahlOder } from '../lib/zahl'
 import { emailFehler, kennzeichenFehler, kmFehler, plzFehler, pruefen, telefonFehler, zwischen } from '../lib/gueltig'
 import PaketKacheln from '../PaketKacheln'
@@ -7,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Kennzeichen, Badge, Btn, Field, useAction, useDialog, useLoad } from '../ui'
+import { Kennzeichen, Badge, Btn, Field, useAction, useDialog, useLoad, useToast } from '../ui'
 import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
 import { pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
 import { scheinDaten } from '../lib/scheinfelder'
@@ -230,7 +232,7 @@ export default function CheckIn() {
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
   /** Auf der Seite mit dem km-Feld: Unlesbares hält auf, Leeres oder weniger als beim letzten Mal wird einmal bestätigt */
-  const kmBestaetigt = useRef(null), dialog = useDialog()
+  const kmBestaetigt = useRef(null), dialog = useDialog(), toast = useToast()
   const kmHaelt = async () => {
     if (schritt !== (kurz ? 3 : 1)) return false
     if (kmFalsch) { run(async () => { throw new Error(`km-Stand: ${kmFalsch}.`) }); return true }
@@ -295,7 +297,7 @@ export default function CheckIn() {
     entwurfLoeschen(ids.current.auftrag).catch(() => {})
     const pdfFotos = [...fotos, ...ohne.map((t) => ({ art: 'schaden', notiz: t.replace(/^\d+\. /, '') }))]
     if (r.offline) setFertig({ offline: true, K: fz?.kunde || { anzeigename: name }, FZ: fz || { kennzeichen: neu?.kennzeichen }, fotos: pdfFotos })
-    else setFertig({ ...r.wert, fotos: pdfFotos, check: payload.durchsicht })
+    else setFertig({ ...r.wert, fotos: pdfFotos, check: payload.durchsicht, gleich: auf.pakete.length > 0 || zugesagt.length > 0 })
     window.scrollTo(0, 0)
   })
 
@@ -316,7 +318,7 @@ export default function CheckIn() {
     )
   }
   if (fertig) {
-    const { auftrag: a, K, FZ, freigaben = [] } = fertig
+    const { auftrag: a, K, FZ, freigaben = [], gleich } = fertig
     const empfehlungen = freigaben.length ? `\nUnsere Empfehlungen, in Ruhe zum Entscheiden:\n${freigaben.map((f) => `• ${f.text}: ${eur(bruttoAus(f.betrag_netto, f.ust_satz))}\n  ${freigabeLink(f.token)}`).join('\n')}\n` : ''
     return (
       <div className="halle">
@@ -329,10 +331,11 @@ export default function CheckIn() {
           {freigaben.length > 0 && <Btn className="gross voll" variant="primary" onClick={() => setAnfragen(true)}>{freigaben.length === 1 ? 'Anfrage jetzt senden' : `Alle ${freigaben.length} Anfragen senden`}</Btn>}
         </div>
         <div className="halle-knoepfe">
+          <Btn className="gross primary" onClick={() => nav(`/auftraege/${a.id}`)}><Icon name="auftrag" /> Zum Auftrag</Btn>
+          {gleich && darf('rechnungen') && <Btn className="gross" disabled={busy} onClick={() => run(async () => { const r = await rechnungAusAuftrag(a.id, dialog, toast.err); if (!r) return false; nav(`/rechnungen/${r}`) })}><Icon name="rechnung" /> Schon erledigt: gleich abrechnen</Btn>}
           <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}><Icon name="rechnung" /> Annahmeprotokoll ansehen</Btn>
           <Btn className="gross" onClick={() => setMail(true)}><Icon name="mail" /> Protokoll an Kunden mailen</Btn>
-          <Btn className="gross" onClick={() => nav(`/auftraege/${a.id}`)}><Icon name="auftrag" /> Zum Auftrag</Btn>
-          <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn>
+          <Btn className="gross" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn>
         </div>
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
         {anfragen && <FreigabeSenden auftrag={{ ...a, kunde: K, fahrzeug: FZ }} liste={freigaben} onClose={() => setAnfragen(false)} />}

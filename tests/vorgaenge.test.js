@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { vorgaenge } from '../src/lib/vorgaenge.js'
 import { artSummen, block, blockTausche, positionsArt, pruefePositionen } from '../src/lib/positionsart.js'
-import { navAktiv, navFiltern } from '../src/lib/design.js'
+import { navFiltern } from '../src/lib/design.js'
 
 const p = (id, bezeichnung, mehr = {}) => ({ id, bezeichnung, menge: 1, einheit: 'Stk', einzelpreis_netto: 10, ...mehr })
 
@@ -47,8 +47,7 @@ test('Plausibilität beim Schreiben: je Position, ohne Fehlalarm bei Paketteilen
   assert.deepEqual(pruefePositionen([]), { je: {}, allgemein: [] })
 })
 
-test('Menü: Aufträge und Rechnungen liegen unter Vorgänge und bleiben auffindbar', () => {
-  assert.ok(navAktiv('/auftraege/1', '/vorgaenge')); assert.ok(navAktiv('/rechnungen', '/vorgaenge')); assert.ok(!navAktiv('/bank', '/vorgaenge'))
+test('Menü: Suche findet auch über Stichworte', () => {
   const nav = [{ links: [['/vorgaenge', 'x', 'Vorgänge', 'Angebote Aufträge Rechnungen'], ['/bank', 'b', 'Bank']] }]
   assert.deepEqual(navFiltern(nav, 'rechnung')[0].links.map((l) => l[2]), ['Vorgänge'])
 })

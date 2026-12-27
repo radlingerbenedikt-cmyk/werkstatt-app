@@ -1,9 +1,11 @@
 export function normalisiereTheme(value) {
   return ['auto','hell','dunkel'].includes(value) ? value : 'auto'
 }
-export function navAktiv(path, target) {
-  // Angebote, Aufträge und Rechnungen liegen unter „Vorgänge“
-  if (target === '/vorgaenge' && /^\/(auftraege|rechnungen)(\/|$)/.test(path)) return true
+export function navAktiv(path, target, search = '') {
+  // „Angebote“ ist die Vorgangsliste mit Auswahl, sonst wären dort zwei Punkte zugleich aktiv
+  const angebote = path === '/vorgaenge' && /[?&]art=angebote(&|$)/.test(search)
+  if (target === '/vorgaenge?art=angebote') return angebote
+  if (target === '/vorgaenge') return path === target && !angebote
   return target === '/' ? path === '/' : path === target || path.startsWith(target + '/')
 }
 export function navFiltern(groups, query) {

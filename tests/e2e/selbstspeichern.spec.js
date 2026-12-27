@@ -39,3 +39,12 @@ test('Selbst speichern: Ein Preis, der nicht gespeichert wurde, bleibt nicht ste
   const name = page.getByLabel('Bezeichnung', { exact: true }).first(), alt = await name.inputValue()
   await name.fill('  '); await name.blur(); await expect(name).toHaveValue(alt)   // ohne Namen geht nicht
 })
+
+test('Funkloch beim Nachladen: Der Auftrag bleibt stehen, dazu die Meldung', async ({ page }) => {
+  await start(page); await page.locator('tr.klick', { hasText: 'RO-MM 123' }).click()
+  const preis = page.getByLabel('Einzelpreis', { exact: true }).first(); await expect(preis).toBeVisible()
+  await page.getByRole('button', { name: '+ Freie Position' }).click(); await netz(page, false)   // gespeichert, aber das Nachladen läuft ins Leere
+  await page.waitForTimeout(2500); await expect(preis).toBeVisible(); await expect(page.getByRole('heading', { level: 1 })).toContainText('AU-')
+  await netz(page, true); const nochmal = page.getByRole('button', { name: 'Erneut versuchen' }); if (await nochmal.count()) await nochmal.first().click()
+  await expect(page.locator('.main .fehler')).toHaveCount(0); await expect(preis).toBeVisible()
+})

@@ -21,7 +21,7 @@ import { DurchsichtKarte } from "../Durchsicht"
 import { Suspense, lazy, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import Positionen from '../Positionen'
@@ -33,7 +33,8 @@ import { ProtokollKnopf } from '../Annahmeprotokoll'
 import { useFirma } from '../App'
 import { Chips, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { darf } from '../lib/rechte'
-import { GRUPPEN, ablauf, gruppe, gueltigeRechnung } from '../lib/ablauf'
+import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ablauf'
+import { nichtGeliefert as teileFehlen, rechnungAusAuftrag } from '../lib/abrechnen'
 import AblaufLeiste from '../AblaufLeiste'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
 import { useGebucht } from '../ScanAnbieter'
@@ -77,6 +78,26 @@ export default function Auftraege() {
   const alle = (state.data || []).filter((a) => passt(t, [a.auftragsnr, a.kunde?.anzeigename, a.fahrzeug?.kennzeichen, a.kundenwunsch]))
   const rows = filter === 'offen' && gr ? alle.filter((a) => gruppe(a) === gr) : alle
   const summe = (a) => a.auftragsposition.reduce((s, p) => s + positionNetto(p), 0)
+  const [run, busy] = useAction(), dialog = useDialog(), toast = useToast()
+  const abrechnen = (a) => run(async () => { const r = await rechnungAusAuftrag(a.id, dialog, toast.err); if (r) nav(`/rechnungen/${r}`); return !!r })
+  /** Der nächste Schritt: als Knopf, wo er von hier aus geht, sonst als Hinweis. Die Zeile selbst öffnet den Auftrag */
+  const schritt = (a) => {
+    const g = gruppe(a), k = (text, tun, voll) => <Btn className="small" variant={voll ? 'primary' : undefined} disabled={busy} onClick={(e) => { e.stopPropagation(); tun() }}>{text}</Btn>
+    if (g === 'annahme') return k('Check-in', () => nav(`/checkin?auftrag=${a.id}`))
+    if (g === 'abrechnen' && a.auftragsposition.length && darf('rechnungen')) return k('Abrechnen', () => abrechnen(a), true)
+    const text = { annahme: '', angebot: a.angebot === 'verschickt' ? 'Antwort abwarten' : 'Angebot schicken', bereit: 'Arbeit beginnen', arbeit: a.auftragsposition.length ? 'Fertig melden' : 'Positionen eintragen', abrechnen: a.auftragsposition.length ? 'Rechnung schreiben' : 'Positionen eintragen' }[g]
+    return text && <span className="muted">{text}</span>
+  }
+  const teile = filter === 'offen' && !gr && !t && state.data ? abschnitte(alle) : null   // ohne Suche in Abschnitten, sonst eine Liste
+  const spalten = [
+    { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <FahrzeugZelle f={a.fahrzeug} /> },
+    { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}<div className="nr muted">{a.auftragsnr}</div></> },
+    { key: 'kundenwunsch', handy: 'l3', label: 'Arbeit', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 60)}</span> },
+    { key: 'termin', handy: 'r2', label: 'Termin', render: (a) => (a.termin ? datumZeit(a.termin) : <span className="muted">seit {datum(a.annahme_am)}</span>) },
+    { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
+    { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
+    ...(filter === 'offen' ? [{ key: 'schritt', handy: 'weg', label: 'Nächster Schritt', align: 'r', render: schritt }] : []),
+  ]
 
   return (
     <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
@@ -95,18 +116,13 @@ export default function Auftraege() {
         {[[null, 'Alle offenen'], ...Object.entries(GRUPPEN)].map(([k, l]) => <button key={l} type="button" className={`chip ${gr === k ? 'an' : ''}`} aria-pressed={gr === k} onClick={() => setGr(k)}>
           {l} <b>{k ? alle.filter((a) => gruppe(a) === k).length : alle.length}</b></button>)}
       </div>}
-      {!alsTafel && <Card>
+      {!alsTafel && teile?.length > 0 && <div className="auftrags-abschnitte">
+        {teile.map((g) => <Card key={g.key} title={`${g.name} · ${g.liste.length}`}><Table rows={g.liste} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={spalten} /></Card>)}
+        <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" />
+      </div>}
+      {!alsTafel && !teile?.length && <Card>
         <Loading state={state} />
-        <Table empty={gr ? 'In diesem Schritt ist gerade nichts offen' : t || !['offen', 'alle'].includes(filter) ? 'Kein Auftrag passt zu dieser Auswahl' : <>{filter === 'offen' ? 'Gerade ist kein Auftrag offen.' : 'Noch keine Aufträge.'} Neue legst du oben mit „+ Neuer Auftrag“ oder beim <Link to="/checkin">Check-in</Link> an.</>} rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
-          { key: 'auftragsnr', handy: 'l4', label: 'Nr.', render: (a) => <span className="nr">{a.auftragsnr}</span> },
-          { key: 'annahme_am', handy: 'weg', label: 'Annahme', render: (a) => datum(a.annahme_am) },
-          { key: 'termin', handy: 'r2', label: 'Termin', render: (a) => a.termin ? datumZeit(a.termin) : '' },
-          { key: 'kunde', handy: 'l2', label: 'Kunde', render: (a) => <>{a.kunde?.anzeigename}{a.vermittelt && <> <Badge color="orange">vermittelt</Badge></>}</> },
-          { key: 'fz', handy: 'l1', label: 'Fahrzeug', render: (a) => <FahrzeugZelle f={a.fahrzeug} /> },
-          { key: 'kundenwunsch', handy: 'l3', label: 'Auftrag', render: (a) => <span className="muted">{a.kundenwunsch?.slice(0, 50)}</span> },
-          { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
-          { key: 'summe', handy: 'r3', label: 'Netto', align: 'r', render: (a) => a.auftragsposition.length ? eur(summe(a)) : <span className="muted" title="Noch keine Positionen">–</span> },
-        ]} />
+        <Table empty={gr ? 'In diesem Schritt ist gerade nichts offen' : t || !['offen', 'alle'].includes(filter) ? 'Kein Auftrag passt zu dieser Auswahl' : <>{filter === 'offen' ? 'Gerade ist kein Auftrag offen.' : 'Noch keine Aufträge.'} Neue legst du oben mit „+ Neuer Auftrag“ oder beim <Link to="/checkin">Check-in</Link> an.</>} rows={state.data ? rows : null} onRow={(a) => nav(`/auftraege/${a.id}`)} cols={spalten} />
         <AeltereLaden anzahl={state.data?.length} max={max} setMax={setMax} was="Aufträge" />
       </Card>}
       {params.get('neu') && (
@@ -207,7 +223,10 @@ export function AuftragDetail() {
   useGebucht(id, () => state.reload())
   useTeam()
   useLive(() => state.reload())
-  const [reiter, setReiter] = useState('arbeit')   // nur am Handy, am Computer steht alles untereinander
+  const [reiter, setReiter] = useState('arbeit'), toast = useToast()
+  // Am Computer: Reiter wie am Handy oder alles untereinander, je Gerät gemerkt
+  const [alles, setAlles] = useState(() => { try { return localStorage.getItem('werkstatt-auftrag-alles') === '1' } catch { return false } })
+  const ansicht = (k) => { const an = k === 'alles'; setAlles(an); if (!an) setReiter(k); try { localStorage.setItem('werkstatt-auftrag-alles', an ? '1' : '0') } catch { /* nur Komfort */ } }
   const state = useLoad(async () => {
     const [a, pos, rechnungen] = await Promise.all([
       q(supabase.from('auftrag').select('*, kunde(*), fahrzeug(*)').eq('id', id).single()),
@@ -221,7 +240,7 @@ export function AuftragDetail() {
       ? await q(supabase.from('v_offene_posten').select('offen').eq('id', gilt.id)).then((l) => Number(l[0]?.offen || 0), () => null) : null
     const [checks, freigaben] = await Promise.all([supabase.from('fahrzeugcheck').select('art').eq('auftrag_id', id), supabase.from('freigabe').select('status, betrag_netto').eq('auftrag_id', id)].map((x) => q(x).catch(() => null)))   // nur für die Ampel
     return { a, pos, rechnungen, offen, zeit, checks, freigaben }
-  }, [id])
+  }, [id], { behalten: true })
 
   if (!state.data) return <Page title="Auftrag"><Loading state={state} /></Page>
   const { a, pos, rechnungen, offen, zeit, checks, freigaben } = state.data
@@ -250,23 +269,11 @@ export function AuftragDetail() {
     if (uhr) throw new Error('Der Status ist gespeichert, aber die Arbeitszeit-Uhr nicht. Bitte unter „Arbeitszeit“ prüfen. ' + lesbar(uhr.message))
   })
 
-  /** Bestellte Teile, deren Lieferung weder zugeordnet noch an der Bestellung vermerkt ist */
-  const nichtGeliefert = async () => {
-    const offen = pos.filter((p) => p.bestellposition_id && !p.wareneingang_position_id)
-    if (!offen.length) return []
-    const best = await q(supabase.from('bestellung').select('status, bestellposition(id)').eq('auftrag_id', id).in('status', ['entwurf', 'bestellt']))
-    const ids = new Set(best.flatMap((b) => b.bestellposition.map((p) => p.id)))
-    return offen.filter((p) => ids.has(p.bestellposition_id))
-  }
-
+  const nichtGeliefert = () => teileFehlen(id, pos)
   const rechnungErstellen = () => run(async () => {
-    if (!pos.length) throw new Error('Auftrag hat keine Positionen')
-    if (istAngebot(a) && !(await nochAngebot())) return false
-    const fehlt = await nichtGeliefert()
-    if (fehlt.length && !(await dialog.confirm(`Bestellt, aber noch nicht geliefert: ${fehlt.map((p) => p.bezeichnung).join(', ')}. Trotzdem abrechnen?`, { ok: 'Rechnung erstellen' }))) return false
-    if (a.status !== 'fertig') await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id))
-    const rid = await rpc('rechnung_aus_auftrag', { p_auftrag: id })
-    nav(`/rechnungen/${rid}`)
+    const r = await rechnungAusAuftrag(id, dialog, toast.err)
+    if (!r) return false
+    nav(`/rechnungen/${r}`)
   }, 'Rechnungsentwurf erstellt')
 
   const zeigen = (elId, block) => { flushSync(() => setReiter('arbeit')); const ziel = document.getElementById(elId); ziel?.scrollIntoView({ block }); return ziel }
@@ -296,17 +303,20 @@ export function AuftragDetail() {
         {a.status === 'angenommen' && weg.aktion !== 'beginnen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
         {a.status === 'in_arbeit' && weg.aktion !== 'fertig' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
         {a.status === 'fertig' && weg.aktion !== 'informieren' && <Btn onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
-        <WeitereAktionen>
+        {['angenommen', 'in_arbeit'].includes(a.status) && !istAngebot(a) && !entwurf && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Fertig &amp; Rechnung erstellen</Btn>}
+        <WeitereAktionen immer={!alles}>
           {!gesperrt && !a.angebot && a.status !== 'fertig' && <Btn onClick={() => feld('angebot', 'offen')}>Angebot nötig</Btn>}
           {a.status === 'angenommen' && !a.da_seit && !unterschrieben && <Btn onClick={() => feld('da_seit', new Date().toISOString())}>Auto steht auf dem Hof</Btn>}
           <OrdnenKnopf o={ordnung} />
           <Btn onClick={() => nav(neuesTicket({ auftrag: id, kunde: a.kunde_id }))}>+ Ticket</Btn>
-          {!gesperrt && !entwurf && weg.aktion !== 'abrechnen' && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
+          {!gesperrt && !entwurf && weg.aktion !== 'abrechnen' && (a.status === 'fertig' || istAngebot(a)) && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
           {OFFEN.includes(a.status) && !rechnungen.length &&
             <Btn variant="danger" onClick={async () => { const n = await nichtGeliefert().then((l) => l.length, () => null); return (await dialog.confirm(n === null ? 'Auftrag stornieren? Ob noch bestellte Teile unterwegs sind, konnte gerade nicht geprüft werden.' : n ? `Auftrag stornieren? ${n} bestellte(s) Teil(e) sind noch unterwegs. Die Bestellung beim Händler bitte selbst stornieren.` : 'Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert') }} disabled={busy}>Stornieren</Btn>}
         </WeitereAktionen>
       </>}>
-      <Gewaehlt fest kunde={a.kunde} fahrzeug={a.fahrzeug} link={`#/kunden/${a.kunde.id}`}><PortalKnopf className="small" kunde={a.kunde} auftrag={a} /></Gewaehlt>
+      <Loading state={state} />
+      <Gewaehlt fest kunde={a.kunde} fahrzeug={a.fahrzeug} link={`#/kunden/${a.kunde.id}`}>{a.fahrzeug && <><Btn className="small" data-taste="e" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" data-taste="h" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}<PortalKnopf className="small" kunde={a.kunde} auftrag={a} /></Gewaehlt>
+      {etikett && a.fahrzeug && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
       <AuftragZusammen auftrag={a} onFertig={state.reload} />
       <AblaufLeiste weg={weg} />
       <Ampel l={prozess(a, { checks, freigaben, positionen: pos })} wege={{
@@ -314,18 +324,18 @@ export function AuftragDetail() {
         freigabe: istAngebot(a) || a.angebot === 'offen' || a.angebot === 'verschickt' ? ['Zum Angebot', () => zeigen('angebot', 'center')] : ['Zu den Freigaben', () => zeigen('freigaben', 'start')],
         kontakt: a.status === 'fertig' ? ['Kunde informieren', () => setMail(true)] : a.kunde.mobil || a.kunde.telefon || a.kunde.email ? <Chips werte={KONTAKT} aktiv={(w) => kontaktListe(a.kontakt_weg).includes(w)} onToggle={(w) => feld('kontakt_weg', kontaktWechseln(a.kontakt_weg, w))} /> : ['Kontaktdaten eintragen', () => nav(`/kunden/${a.kunde_id}`)] }} />
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} onZeigen={() => setReiter('arbeit')} />
-      <div className="auftrag-kurz">
+      <div className={`auftrag-kurz ${alles ? '' : 'am-pc'}`}>
         <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         {a.kundenwunsch && <p>{a.kundenwunsch}</p>}
         <ProtokollKnopf auftrag={a} />
       </div>
       {!gesperrt && darf('einkauf') && (weLeiste ? <Suspense fallback={null}><WareneingangLeiste auftrag={a} onChange={state.reload} onClose={() => weUmschalten(false)} /></Suspense> : <button type="button" className="we-lasche" onClick={() => weUmschalten(true)}><Icon name="paket" /> Wareneingang</button>)}
-      <div className="auftrag-reiter" role="group" aria-label="Bereich">
-        {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} onClick={() => setReiter(k)}>{l}</button>)}
+      <div className="auftrag-reiter am-pc" role="group" aria-label="Bereich">
+        {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} data-taste={k === 'arbeit' && reiter !== k && !alles ? 't' : undefined} className={alles ? 'pc-aus' : ''} onClick={() => ansicht(k)}>{l}</button>)}
+        <button type="button" className="nur-pc" aria-pressed={alles} onClick={() => ansicht('alles')}>Alles</button>
       </div>
-      <Ordnen o={ordnung} className="auftrag-teile" data-reiter={reiter} teile={[
-        { id: 'kunde', klasse: 'ab-auto', el: <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" data-taste="e" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" data-taste="h" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
-          {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
+      <Ordnen o={ordnung} className={`auftrag-teile ${alles || ordnung.um ? '' : 'am-pc'}`} data-reiter={reiter} teile={[
+        { id: 'kunde', klasse: 'ab-auto', el: <Card title="Kunde & Fahrzeug">
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
             <dt>Telefon</dt><dd>{a.kunde.mobil || a.kunde.telefon || '–'}</dd>
@@ -336,7 +346,7 @@ export function AuftragDetail() {
           </dl>
           <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         </Card> },
-        { id: 'auftrag', klasse: 'ab-auto', el: <Card title="Auftrag">
+        { id: 'auftrag', klasse: 'ab-auto auch-arbeit', el: <Card title="Auftrag">
           <div className="form">
             <Field label="km-Stand"><Selbst key={`k${a.id}`} wert={String(a.km_stand ?? '')} disabled={gesperrt || unterschrieben} inputMode="numeric" speichern={(t, alt) => feld('km_stand', t, alt)} /></Field>
             <Field label="Termin"><Selbst als={ZeitpunktEin} key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>

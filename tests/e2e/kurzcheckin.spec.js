@@ -52,3 +52,18 @@ test('Kurzer Check-in und Kontaktwege', async ({ page }) => {
   // Die Wahl „Kurz“ bleibt gemerkt
   await zu(page, '#/checkin'); await expect(page.getByRole('button', { name: 'Ausführlich', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('Ohne Umwege: Check-in mit Paket, danach mit einem Klick zum Rechnungsentwurf', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
+  await page.setViewportSize({ width: 390, height: 800 }); await zu(page, '#/checkin'); await page.getByRole('button', { name: 'Kurz', exact: true }).click()
+  await page.getByLabel('Kennzeichen oder Name').fill('RO-AB 456'); await page.locator('.trefferliste button').first().click(); await page.locator('.kz').first().waitFor()
+  const weiter = () => page.getByRole('button', { name: 'Weiter →' }).click()
+  await weiter(); await page.getByLabel(/^km-Stand/).fill('999111')
+  await page.getByRole('button', { name: /Räderwechsel/ }).first().click(); await expect(page.getByLabel('Kundenwunsch')).not.toHaveValue('')
+  await weiter(); const c = page.locator('canvas.unterschrift'); await c.scrollIntoViewIfNeeded(); const r = await c.boundingBox()
+  await page.mouse.move(r.x + 40, r.y + 60); await page.mouse.down(); await page.mouse.move(r.x + 160, r.y + 100); await page.mouse.move(r.x + 220, r.y + 40); await page.mouse.up()
+  await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Annehmen/ }).click()
+  await page.getByRole('button', { name: 'Schon erledigt: gleich abrechnen' }).click()
+  await expect(page).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}/); await expect(page.getByRole('heading', { name: 'Rechnung – Entwurf' })).toBeVisible()
+  await expect(page.locator('.main')).toContainText(/Räder/); await expect(page.getByRole('button', { name: 'Festschreiben', exact: true })).toBeVisible()
+})

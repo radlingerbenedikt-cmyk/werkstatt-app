@@ -4,10 +4,11 @@ import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
 import { navFuer, untenFuer } from './lib/menue'
+import SeitenMenue, { NavZahl, zahlWort } from './SeitenMenue'
 import { ordnungStart, useOrdnungStand } from './ordnungStand'
 import { useTagWechsel } from './useTagWechsel'
-import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Suspense, lazy, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { url, anonKey, supabase, devJwt, demoMode, rueckkehr } from './supabase'
 import { authRisiken } from './lib/sicherheitscheck'
 import { Btn, useAction, useDialog } from './ui'
@@ -19,7 +20,6 @@ import { FensterKnopf, FensterVerbindung } from './Fenster'
 import { useTeamLaden } from './Team'
 import { autorName } from './lib/team'
 import { useFokus } from './useFokus'
-import { seiteGeoeffnet } from './lib/optik'
 import { useZurueck } from './useZurueck'
 import { ladeFirma } from './lib/daten'
 import DemoLeiste from './DemoLeiste'
@@ -41,7 +41,7 @@ import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, Gesperrt, NichtFreigeschaltet } from './ZugangWache'
 import Chat from './pages/Chat'
-import { useNeues, zahlFuer, zahlText } from './lib/neues'
+import { useNeues, zahlFuer } from './lib/neues'
 
 const Leitstand = lazy(() => import('./pages/Leitstand'))
 const MobilePro = lazy(() => import('./pages/MobilePro'))
@@ -222,22 +222,6 @@ function Angemeldet({ session, demo }) {
 
 /** Zahl neben einem Menüpunkt */
 /** Markierung im Menü: gleitet zum aktiven Punkt. Misst nach jedem Zeichnen, weil Punkte je nach Rechten fehlen */
-function MenuMarke() {
-  const el = useRef(), { pathname } = useLocation()
-  useLayoutEffect(() => { seiteGeoeffnet(pathname) }, [pathname])
-  useLayoutEffect(() => {
-    const a = el.current.parentElement.querySelector('a.active:not(.brand)'), m = el.current
-    if (!a?.offsetHeight) return m.classList.remove('da')
-    m.style.transform = `translateY(${a.offsetTop}px)`; m.style.height = `${a.offsetHeight}px`
-    m.classList.add('da')
-  })
-  return <i ref={el} className="fx-marke" aria-hidden="true" />
-}
-
-function NavZahl({ n, text = 'offen' }) {
-  return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} {text}</span></span> : null
-}
-
 /** Handy: feste Leiste unten (4 Hauptbereiche + Mehr) und eine aufgeräumte „Mehr“-Seite */
 function MobilNav({ neues, abmelden, firma, suchen }) {
   const loc = useLocation()
@@ -245,14 +229,14 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
   const [navSuche, setNavSuche] = useState(''), mehr = useRef()
   useFokus(mehr, offen)
   useZurueck(() => setOffen(false), offen)
-  useEffect(() => { setOffen(false); setNavSuche('') }, [loc.pathname])
+  useEffect(() => { setOffen(false); setNavSuche('') }, [loc.pathname, loc.search])
   useEffect(() => {
     if (!offen) return
     const esc = (e) => e.key === 'Escape' && setOffen(false)
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [offen])
-  const aktiv = (to) => navAktiv(loc.pathname, to)
+  const aktiv = (to) => navAktiv(loc.pathname, to, loc.search)
   const darf = useRechte(), { menue } = useOrdnungStand(), nav = navFuer(darf, menue)
   const unten = untenFuer(darf, menue)
   const gruppen = navFiltern(nav, navSuche)
@@ -262,9 +246,9 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
     <>
       <nav className="mobil-leiste" aria-label="Hauptnavigation">
         {unten.map(([to, icon, text]) => (
-          <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) && !offen ? 'active' : ''}>
-            <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} /></span><span>{text}</span>
-          </NavLink>
+          <Link key={to} to={to} aria-current={aktiv(to) ? 'page' : undefined} className={aktiv(to) && !offen ? 'active' : ''}>
+            <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} text={zahlWort(to)} /></span><span>{text}</span>
+          </Link>
         ))}
         <button type="button" className={offen || inMehr ? 'active' : ''} onClick={() => setOffen((o) => !o)} aria-expanded={offen}>
           <span className="mehr-icon"><Icon name="mehr" size={22} />{verborgen > 0 ? <NavZahl n={verborgen} /> : zahlFuer(neues, '/neues') > 0 && <i className="punkt" />}</span><span>Mehr</span>
@@ -284,10 +268,10 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
               <h2>{g.gruppe || 'Täglich'}</h2>
               <div className="kacheln">
                 {g.links.map(([to, icon, text]) => (
-                  <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) ? 'active' : ''}>
+                  <Link key={to} to={to} aria-current={aktiv(to) ? 'page' : undefined} className={aktiv(to) ? 'active' : ''}>
                     <Icon name={icon} size={24} /><span>{text}</span>
-                    <NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} />
-                  </NavLink>
+                    <NavZahl n={zahlFuer(neues, to)} text={zahlWort(to)} />
+                  </Link>
                 ))}
               </div>
             </section>
@@ -350,20 +334,12 @@ function Shell({ session, demo }) {
       <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
         <nav className="side" aria-label="Hauptnavigation">
-          <MenuMarke />
           <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
             <span>{firma?.name || 'Werkstatt'}<small>{(mail && (team.namen[mail.toLowerCase()] ? autorName(mail) : mail)) || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
           <SucheKnopf onClick={() => setSuche(true)} />
-          {navFuer(darf, menue).map((g) => (
-            <Fragment key={g.gruppe || 'start'}>
-              {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
-              {g.links.map(([to, icon, text]) => (
-                <NavLink key={to} to={to} end={to === '/'} className={navAktiv(loc.pathname, to) ? 'active' : ''}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} /></NavLink>
-              ))}
-            </Fragment>
-          ))}
+          <SeitenMenue gruppen={navFuer(darf, menue)} neues={neues} />
           <div className="unten">
             <FensterKnopf />
             <BetraegeKnopf />
