@@ -16,6 +16,10 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 568 – Seitenleiste schmal oder weg, Beträge bleiben stehen
+- **Seitenleiste** (nur PC, ab 900 px): „Schmal“ zeigt nur Symbole und klappt unter der Maus oder per Tastatur über der Seite auf. „Ausblenden“ nimmt sie ganz weg, die Lasche „Menü“ am linken Rand holt sie zurück. Je Gerät gemerkt (`src/lib/leiste.js`, Breite in `--leiste`).
+- **Beträge** (`src/BetragLeiste.jsx`): Netto, Steuer je Satz und Endbetrag stehen im Auftrag unten fest, gerechnet mit denselben Funktionen wie unter den Positionen. Antippen springt zu den Positionen.
+
 ## Stand 567 – Kundenportal in vier Ansichten, Google Kalender
 - **Portal-Ansichten:** `firma.portal_stil` (klassisch, kacheln, schlicht, markant), eingestellt unter Einstellungen → Kunden und E-Mail (`src/PortalAussehen.jsx`). Der Inhalt ist derselbe, der Unterschied liegt fast nur im CSS (`.stil-…`). `portal_aussehen(token)` liefert nur die Ansicht. `?ansicht=kacheln` am Link probiert eine Ansicht aus.
 - **Google Kalender:** `src/GoogleKalender.jsx`, Edge Function `kalender-abrufen`. Gelesen wird die „Privatadresse im iCal-Format“; der eigene Leser `ics.js` rechnet Serien aus. Die Adresse ist geheim: Sie liegt in `werkstatt_intern.kalender_quelle`, keine Funktion gibt sie an die App zurück, und der Server fragt nur `calendar.google.com` ab, ohne Umleitungen zu folgen.

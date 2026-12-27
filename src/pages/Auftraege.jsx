@@ -24,6 +24,7 @@ import { supabase, q, rpc } from '../supabase'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import BetragLeiste from '../BetragLeiste'
 import Positionen from '../Positionen'
 import VorgangsReiter from '../VorgangsReiter'
 import { angebotsnr, istAngebot } from '../lib/vorgaenge'
@@ -402,6 +403,7 @@ export function AuftragDetail() {
           ]} />
         </Card>
       )}
+      {!ordnung.um && <BetragLeiste positionen={pos} onClick={() => { ansicht(alles ? 'alles' : 'arbeit'); setTimeout(() => document.getElementById('positionen')?.scrollIntoView({ block: 'start' }), 60) }} />}
     </Page>
   )
 }

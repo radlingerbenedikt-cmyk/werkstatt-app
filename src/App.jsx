@@ -4,6 +4,7 @@ import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
 import { navFuer, untenFuer } from './lib/menue'
+import { leisteLesen, leisteMerken } from './lib/leiste'
 import SeitenMenue, { NavZahl, zahlWort } from './SeitenMenue'
 import { ordnungStart, useOrdnungStand } from './ordnungStand'
 import { useTagWechsel } from './useTagWechsel'
@@ -306,7 +307,7 @@ function Shell({ session, demo }) {
   const darf = useRechte(), fehlt = darf(seitenRecht(loc.pathname)) ? null : seitenRecht(loc.pathname)
   const { menue } = useOrdnungStand()
   useEffect(() => ordnungStart(session.user?.id || 'demo'), [session.user?.id])
-  const [suche, setSuche] = useState(false)
+  const [suche, setSuche] = useState(false), [leiste, setLeiste] = useState(leisteLesen)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
   const team = useTeamLaden(), mail = session.user?.email
@@ -328,17 +329,23 @@ function Shell({ session, demo }) {
   }
   if (firma === undefined) return <div className="laden" style={{ padding: 40 }}>Lädt …</div>
 
+  const leisteSetzen = (w) => { setLeiste(w); leisteMerken(w) }
   const ohneFirma = !firma && loc.pathname !== '/einstellungen'
 
   return (
     <FirmaCtx.Provider value={{ firma, reloadFirma }}><ScanAnbieter>
-      <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''}`}>
+      <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''} leiste-${leiste}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
+        {leiste === 'weg' && <button type="button" className="leiste-auf" onClick={() => leisteSetzen('voll')} title="Seitenleiste einblenden"><Icon name="mehr" size={18} /> Menü</button>}
         <nav className="side" aria-label="Hauptnavigation">
           <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
             <span>{firma?.name || 'Werkstatt'}<small>{(mail && (team.namen[mail.toLowerCase()] ? autorName(mail) : mail)) || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
+          <div className="leiste-knoepfe" role="group" aria-label="Seitenleiste">
+            <button type="button" aria-pressed={leiste === 'schmal'} onClick={() => leisteSetzen(leiste === 'schmal' ? 'voll' : 'schmal')} title={leiste === 'schmal' ? 'Seitenleiste wieder breit' : 'Nur Symbole zeigen'}><i aria-hidden="true">{leiste === 'schmal' ? '»' : '«'}</i><span>{leiste === 'schmal' ? 'Breit' : 'Schmal'}</span></button>
+            <button type="button" onClick={() => leisteSetzen('weg')} title="Seitenleiste ausblenden"><span>Ausblenden</span></button>
+          </div>
           <SucheKnopf onClick={() => setSuche(true)} />
           <SeitenMenue gruppen={navFuer(darf, menue)} neues={neues} />
           <div className="unten">

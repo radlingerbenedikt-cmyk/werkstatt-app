@@ -148,3 +148,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-565` | Seitenleiste mit klappbaren Gruppen, Angebote/Aufträge/Rechnungen eigene Punkte; Auftragsliste in Abschnitten mit nächstem Schritt; Auftrag am PC in Reitern; kurzer Weg vom Check-in zum Rechnungsentwurf |
 | `stand-566` | Lager als eigene Seite, getrennt vom Wareneingang; Online-Termin im Kundenportal zum Antippen; Positionen im Auftrag eng, Überschriften nur einmal oben |
 | `stand-567` | Kundenportal in vier Ansichten, Google Kalender im Terminplan (nur lesen), Migration 115 |
+| `stand-568` | Seitenleiste schmal oder ausgeblendet; Netto, Steuer und Endbetrag bleiben im Auftrag beim Scrollen stehen |
