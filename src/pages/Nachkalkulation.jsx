@@ -1,3 +1,5 @@
+import { anzahl } from '../lib/offen'
+import { Badge } from '../ui'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, q } from '../supabase'
@@ -41,7 +43,8 @@ export default function Nachkalkulation() {
   const state = useLoad(() => q(supabase.from('v_nachkalkulation').select('*').gte('rechnungsdatum', ab(zeitraum)).order('rechnungsdatum', { ascending: false })), [zeitraum])
   const rows = state.data || []
 
-  const mitZeit = rows.filter((r) => r.ist_minuten > 0)
+  const zuKurz = (r) => r.ist_minuten > 0 && r.soll_minuten > 0 && r.ist_minuten < r.soll_minuten * 0.1   // Uhr vergessen: verzerrt jeden Schnitt
+  const mitZeit = rows.filter((r) => r.ist_minuten > 0 && !zuKurz(r)), kurz = rows.filter(zuKurz).length
   const summe = (k, liste = rows) => liste.reduce((s, r) => s + Number(r[k] || 0), 0)
   const minGesamt = summe('ist_minuten', mitZeit)
   const stundenertrag = minGesamt ? summe('rohertrag', mitZeit) / (minGesamt / 60) : null
@@ -55,7 +58,7 @@ export default function Nachkalkulation() {
   const liste = sicht === 'flop'
     ? [...mitZeit].sort((a, b) => Number(a.stundenertrag) - Number(b.stundenertrag))
     : sicht === 'top' ? [...mitZeit].sort((a, b) => Number(b.stundenertrag) - Number(a.stundenertrag))
-      : sicht === 'ohne' ? rows.filter((r) => !r.ist_minuten) : rows
+      : sicht === 'ohne' ? rows.filter((r) => !r.ist_minuten || zuKurz(r)) : rows
 
   return (
     <Page title="Nachkalkulation" sub="Was hat sich gelohnt? Erlös minus Material, geteilt durch die gestoppte Zeit."
@@ -63,7 +66,7 @@ export default function Nachkalkulation() {
       <Loading state={state} />
       {state.data && <>
         <div className="stats">
-          <Stat label="Ergebnis nach Lohnkosten" value={eur(summe('ergebnis'))} sub={`${rows.length} Rechnungen · Kostensatz ${eur(kosten)}/h`} color={summe('ergebnis') >= 0 ? 'gut' : 'warn'} />
+          <Stat label="Ergebnis nach Lohnkosten" value={eur(summe('ergebnis'))} sub={`${anzahl(rows.length, 'Rechnung', 'Rechnungen')} · Kostensatz ${eur(kosten)}/h`} color={summe('ergebnis') >= 0 ? 'gut' : 'warn'} />
           <Stat label="Ø Stundenertrag" value={stundenertrag != null ? eur(stundenertrag) : '–'} sub={`Ziel: Stundensatz ${eur(satz)}`} color={stundenertrag != null && stundenertrag < kosten ? 'warn' : ''} />
           <Stat label="Unter eigenen Kosten" value={String(unterKosten.length)} sub={mitZeit.length ? `${Math.round((unterKosten.length / mitZeit.length) * 100)} % der Aufträge mit Zeit` : ''} color={unterKosten.length ? 'warn' : 'gut'} />
           <Stat label="Zeit erfasst" value={rows.length ? `${Math.round((mitZeit.length / rows.length) * 100)} %` : '–'} sub={`${dauer(minGesamt)} gestoppt`} />
@@ -101,7 +104,7 @@ export default function Nachkalkulation() {
             { key: 'kunde', handy: 'l1', label: 'Kunde', render: (r) => <>{r.kunde}<div className="muted">{r.kennzeichen}</div></> },
             { key: 'erloes_netto', handy: 'l3', label: 'Erlös netto', align: 'r', render: (r) => <><span className="nur-handy">Erlös </span>{eur(r.erloes_netto)}<span className="nur-handy"> · Material {eur(r.material_ek)}</span></> },
             { key: 'material_ek', handy: 'weg', label: 'Material', align: 'r', render: (r) => eur(r.material_ek) },
-            { key: 'zeit', handy: 'r2', label: 'Zeit ist / berechnet', align: 'r', render: (r) => <>{dauer(r.ist_minuten)}{r.soll_minuten > 0 && <div className="muted"><span className="nur-handy">berechnet </span>{dauer(r.soll_minuten)}</div>}</> },
+            { key: 'zeit', handy: 'r2', label: 'Zeit ist / berechnet', align: 'r', render: (r) => <>{dauer(r.ist_minuten)}{zuKurz(r) && <> <Badge color="gelb">zu wenig gestempelt</Badge></>}{r.soll_minuten > 0 && <div className="muted"><span className="nur-handy">berechnet </span>{dauer(r.soll_minuten)}</div>}</> },
             { key: 'stundenertrag', handy: 'r3', label: '€ je Stunde', align: 'r', render: (r) => <Balken wert={r.stundenertrag != null ? Number(r.stundenertrag) : null} kosten={kosten} satz={satz} /> },
             { key: 'ergebnis', handy: 'r1', label: 'Ergebnis', align: 'r', render: (r) => <b style={{ color: Number(r.ergebnis) < 0 ? 'var(--rot)' : '' }}>{eur(r.ergebnis)}</b> },
           ]} />

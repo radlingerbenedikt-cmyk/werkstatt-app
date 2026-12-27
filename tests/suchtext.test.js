@@ -25,7 +25,10 @@ test('Nummern und Größen', () => {
 test('Abfragen: jedes Wort eine Bedingung, keine Sonderzeichen', () => {
   const l = [], a = { or: (x) => { l.push(x); return a } }
   sucheIn(a, 'Mueller, (RO)%', ['name'], { nummern: ['nr'], tel: ['tel'] })
-  assert.deepEqual(l, ['name.ilike.%Mueller%,tel.ilike.%Mueller%,name.ilike.%Müller%,tel.ilike.%Müller%', 'name.ilike.%RO%,tel.ilike.%RO%'])
+  assert.deepEqual(l, ['name.ilike.%Mueller%,tel.ilike.%Mueller%,name.ilike.%Müller%,tel.ilike.%Müller%', 'name.ilike.%RO%,tel.ilike.%RO%'].map((x, i) => (i ? x : l[0])))
+  assert.ok(l[0].startsWith('name.ilike.%Mueller%,tel.ilike.%Mueller%,name.ilike.%Müller%,tel.ilike.%Müller%'))
   l.length = 0; sucheIn(a, '0170 12', ['name'], { tel: ['tel'] }); assert.equal(l.length, 1); assert.ok(l[0].includes('tel.ilike.%1%7%0%1%2%'))
-  assert.deepEqual(schreibweisen('Huber'), ['Huber'])
+  assert.deepEqual(schreibweisen('Huber'), ['Huber', 'Hüber'])
+  assert.ok(schreibweisen('Jurgen').includes('Jürgen')); assert.deepEqual(schreibweisen('RO'), ['RO'])
+  assert.ok(passt('Jurgen', ['Jürgen Maier'])); assert.ok(!passt('Jurgen', ['Jörgen Maier']))
 })

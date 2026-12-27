@@ -1,3 +1,4 @@
+import { passt } from '../lib/suchtext'
 import { supabase, q } from '../supabase'
 import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import { Btn, Card, Kennzeichen, Loading, Page, useAction, useLoad } from '../ui'
@@ -26,6 +27,9 @@ export default function Stempeluhr() {
   const heute = s.liste.filter((z) => z.eigen)
   const { spalten } = aufteilen(state.data || [])
   const autos = [...spalten.hof, ...spalten.kommt.filter((a) => a.termin && isoDatum(new Date(a.termin)) === isoDatum())]
+  const [suche, setSuche] = useState('')
+  const andere = [...spalten.kommt, ...spalten.angebot].filter((a) => !autos.includes(a))
+  const gezeigt = suche.trim() ? [...autos, ...andere].filter((a) => passt(suche, [a.fahrzeug?.kennzeichen, a.kunde?.anzeigename, a.auftragsnr, a.fahrzeug?.marke, a.fahrzeug?.modell])) : autos
   const beginnt = async (a) => { if (a.status === 'angenommen') await q(supabase.from('auftrag').update({ status: 'in_arbeit' }).eq('id', a.id).eq('status', 'angenommen')) }
   const ein = (a) => run(async () => {
     const r = await versuche('zeit_start', { auftrag_id: a.id, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: Uhr gestartet`)
@@ -38,8 +42,9 @@ export default function Stempeluhr() {
       <Ordnen o={ordnung} teile={[
         { id: 'autos', el: <Card title="Woran arbeitest du?">
         <Loading state={state} />
+        {(andere.length > 0 || autos.length > 6) && <input type="search" aria-label="Auto suchen" placeholder="Kennzeichen, Kunde oder Auftrag suchen" value={suche} onChange={(e) => setSuche(e.target.value)} style={{ marginBottom: 10 }} />}
         <ul className="stempel-liste autos-liste">
-          {autos.map((a) => {
+          {gezeigt.map((a) => {
             const an = mein?.auftrag_id === a.id, offen = auf === a.id, kz = a.fahrzeug?.kennzeichen || a.auftragsnr, dran = werIstDran(s.liste, a.id, autorName)
             return (
               <li key={a.id} className={an ? 'an' : ''}>
@@ -53,7 +58,7 @@ export default function Stempeluhr() {
             )
           })}
         </ul>
-        {state.data && !autos.length && <p className="muted">Kein Auto auf dem Hof und heute kein Termin.</p>}
+        {state.data && !gezeigt.length && <p className="muted">{suche.trim() ? 'Kein offener Auftrag dazu gefunden.' : `Kein Auto auf dem Hof und heute kein Termin.${andere.length ? ' Andere Aufträge findest du über die Suche.' : ''}`}</p>}
       </Card> },
         { id: 'zeiten', el: <Card title={`Deine Zeiten heute: ${s.geladen ? dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0)) : '–'}`}>
         {heute.length ? <ul className="zeitliste">{heute.map((z) => <li key={z.id}><span>{uhr(z.start)}–{z.ende ? uhr(z.ende) : 'läuft'} · <a href={`#/auftraege/${z.auftrag_id}`}>{s.auftraege[z.auftrag_id]?.fahrzeug?.kennzeichen || s.auftraege[z.auftrag_id]?.auftragsnr}</a><Zuordnen z={z} /></span><span>{dauer(minuten(z, s.jetzt))}</span></li>)}</ul>

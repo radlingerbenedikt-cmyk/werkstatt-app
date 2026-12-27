@@ -39,5 +39,5 @@ test('Stornierte Rechnung zählt nicht, die neue schon', () => {
   assert.deepEqual(weg({ status: 'fertig' }, { anzahlPositionen: 1, rechnungen: [re, storno] }), [3, 'abrechnen'])
 })
 test('Gruppen der Auftragsliste', () => {
-  assert.deepEqual([{ status: 'angenommen' }, { status: 'angenommen', unterschrieben_am: 'x' }, { status: 'in_arbeit' }, { status: 'fertig' }, { status: 'abgerechnet' }].map(gruppe), ['annahme', 'arbeit', 'arbeit', 'abrechnen', null])
+  assert.deepEqual([{ status: 'angenommen' }, { status: 'angenommen', unterschrieben_am: 'x' }, { status: 'in_arbeit' }, { status: 'fertig' }, { status: 'abgerechnet' }].map(gruppe), ['annahme', 'bereit', 'arbeit', 'abrechnen', null])
 })

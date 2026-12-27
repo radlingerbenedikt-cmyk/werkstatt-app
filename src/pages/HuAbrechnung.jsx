@@ -94,7 +94,7 @@ export default function HuAbrechnung() {
 
   const aufschlagSpeichern = (wert) => run(async () => {
     const v = zahlLesen(wert)
-    if (v === null || v < 0) throw new Error('Ungültiger Aufschlag')
+    if (v === null || v < 0 || v > 200) throw new Error('Der Aufschlag muss zwischen 0 und 200 % liegen')
     await q(supabase.from('firma').update({ hu_aufschlag_prozent: v }).eq('id', 1))
     await reloadFirma()
     if (zeilen) setZeilen((z) => z.map((x) => ({ ...x, vk: round2(x.ek * (1 + v / 100)) })))

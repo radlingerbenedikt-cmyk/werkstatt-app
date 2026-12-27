@@ -35,7 +35,7 @@ export default function Scannen() {
         {s.auto ? <>
           <div className="zeile-zwischen"><Kennzeichen kz={s.auto.fahrzeug?.kennzeichen} ersatz={s.auto.auftragsnr} /><span className="muted">{s.auto.quelle}</span></div>
           <div><b>{s.auto.kunde?.anzeigename}</b> <span className="muted">{[s.auto.fahrzeug?.marke, s.auto.fahrzeug?.modell].filter(Boolean).join(' ')}{buehne(s.auto) && ` · ${buehne(s.auto)}`}</span></div>
-          <div className="actions"><Btn onClick={() => nav(`/auftraege/${s.auto.id}`)}>Auftrag öffnen</Btn>{s.auto.quelle === 'gescannt' && <Btn onClick={() => s.waehlen(null)}>Auto fertig</Btn>}</div>
+          <div className="actions"><Btn onClick={() => nav(`/auftraege/${s.auto.id}`)}>Auftrag öffnen</Btn>{s.auto.quelle === 'gescannt' && <Btn onClick={() => s.waehlen(null)}>Anderes Auto</Btn>}</div>
         </> : <b>Welches Auto? Aufkleber an der Bühne oder Annahmeblatt scannen, oder unten antippen.</b>}
       </Card>
       {s.meldung && <div className={`scan-meldung ${s.meldung.gut ? 'gut' : 'schlecht'}`} role="status">{s.meldung.text}</div>}

@@ -442,6 +442,12 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '113_zeit_je_arbeit.sql (erneut) ausführen' end;
   return next;
+  nr := 59; pruefung := '114 Unmögliche Werte abweisen, Fehler berichtigen';
+  ok := to_regprocedure('public.unbenutzt_loeschen(text, uuid)') is not null and not coalesce(has_function_privilege('anon', to_regprocedure('public.unbenutzt_loeschen(text, uuid)'), 'execute'), true)
+        and exists (select 1 from pg_trigger where tgname = 'ad_moeglich' and tgrelid = to_regclass('public.firma') and tgenabled <> 'D');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '114_plausibel_korrigieren.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';

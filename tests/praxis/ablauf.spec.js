@@ -98,7 +98,7 @@ test('B1 Kunde und Fahrzeug anlegen', async () => {
   await expect(seite.getByRole('heading', { name: /O'Prüfer-Ä/ })).toBeVisible()
   wert.kunde = seite.url().split('/').pop()
   await knopf(seite, '+ Fahrzeug').click()
-  for (const [l, w] of [['Kennzeichen', 'RO-TP 77'], ['Marke', 'VW'], ['Modell', 'Golf'], ['FIN', 'WVWZZZ1KZAW000001'], ['km-Stand', '120000']]) await dialog(seite).getByLabel(l, { exact: true }).fill(w)
+  for (const [l, w] of [['Kennzeichen *', 'RO-TP 77'], ['Marke', 'VW'], ['Modell', 'Golf'], ['FIN', 'WVWZZZ1KZAW000001'], ['km-Stand', '120000']]) await dialog(seite).getByLabel(l, { exact: true }).fill(w)
   await knopf(dialog(seite), 'Speichern').click()
   await expect(seite.getByText('RO-TP 77', { exact: true })).toBeVisible()
   expect((await s.sql('select kundennr from kunde'))[0].kundennr).toBeTruthy()
@@ -221,14 +221,15 @@ test('B5 Festschreiben: Nummer, PDF in der Ablage, Original unverändert', async
   expect(pdf.typ).toBe('application/pdf')
   expect(pdf.inhalt.subarray(0, 5).toString()).toBe('%PDF-')
   await knopf(seite, 'Original prüfen').click()
-  await expect(seite.getByText('Archivoriginal: SHA-256 stimmt überein')).toBeVisible()
+  await expect(seite.getByText('Das gespeicherte PDF ist unverändert')).toBeVisible()
   expect((await s.sql("select bestand from v_lagerbestand where artikelnr = 'T-100'"))[0].bestand).toBe(4)
   wert.nr = r.rechnungsnr
   // Ausgetauschte Datei fällt auf
   const echt = pdf.inhalt
   pdf.inhalt = Buffer.from('%PDF-1.4 gefälscht'); fehler.length = 0
+  await seite.waitForTimeout(1000)   // Schutz vor Doppeltippen abwarten, sonst zählt der zweite Klick nicht
   await knopf(seite, 'Original prüfen').click()
-  await expect(seite.locator('.toast.fehler, .fehler, .toast').filter({ hasText: /Archiv|SHA|Prüfsumme/ }).first()).toBeVisible()
+  await expect(seite.locator('.toast.err').filter({ hasText: /Archiv|SHA|Prüfsumme|PDF/ }).first()).toBeVisible()
   pdf.inhalt = echt
 })
 
@@ -305,7 +306,7 @@ test('B10 Halterwechsel am Check-in: Käufer mit bekannter FIN', async ({ browse
   await weiter()
   await expect(h.p.locator('.toast.err')).toContainText('Dieses Auto ist schon hinterlegt')
   await h.p.getByRole('checkbox', { name: /Neuer Halter/ }).check()
-  await weiter(); await weiter(); await weiter()
+  await weiter(); await h.p.getByLabel(/^km-Stand/).fill('121000'); await weiter(); await weiter()
   await h.p.getByLabel('Kundenwunsch').fill('Durchsicht nach Kauf')
   await weiter()
   const c = h.p.locator('canvas.unterschrift')

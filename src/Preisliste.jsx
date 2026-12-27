@@ -64,7 +64,7 @@ export default function Preisliste({ onClose, onDone }) {
     <Modal title="Preisliste importieren" onClose={onClose} wide footer={<>
       <Btn onClick={onClose}>Abbrechen</Btn>
       {tab && !vorschau && <Btn variant="primary" onClick={pruefen} disabled={busy}>Prüfen →</Btn>}
-      {vorschau && <Btn variant="primary" onClick={uebernehmen} disabled={busy || !vorschau.treffer.some((t) => t.an)}>{vorschau.treffer.filter((t) => t.an).length} Preise übernehmen</Btn>}
+      {vorschau && <Btn variant="primary" onClick={uebernehmen} disabled={busy || !vorschau.treffer.some((t) => t.an)}>{vorschau.treffer.filter((t) => t.an).length === 1 ? '1 Preis' : `${vorschau.treffer.filter((t) => t.an).length} Preise`} übernehmen</Btn>}
     </>}>
       <p className="muted" style={{ marginTop: 0 }}>CSV-Preisliste deines Händlers (aus Excel: „Speichern unter → CSV“). Zugeordnet wird über Artikelnummer, Herstellernummer oder EAN. Artikel mit festem VK: VK bleibt, außer du wählst eine VK-Spalte; sonst rechnet die App den VK aus dem neuen EK + Aufschlag.</p>
       <input type="file" accept=".csv,.txt,text/csv" aria-label="Preisliste" onChange={(e) => { const f = e.target.files[0]; if (f) { setTab(null); setVorschau(null); datei(f) } }} />

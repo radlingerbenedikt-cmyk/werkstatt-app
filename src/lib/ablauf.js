@@ -5,12 +5,12 @@ export const SCHRITTE = ['Annahme', 'Arbeit', 'Fertig', 'Rechnung', 'Bezahlt']
 const wartetAufAngebot = (a) => a.angebot === 'offen' || a.angebot === 'verschickt'
 
 /** Gruppen für die Auftragsliste: Was ist als Nächstes zu tun? */
-export const GRUPPEN = { angebot: 'Angebot offen', annahme: 'Annahme offen', arbeit: 'In Arbeit', abrechnen: 'Abrechnen' }
+export const GRUPPEN = { angebot: 'Angebot offen', annahme: 'Annahme offen', bereit: 'Wartet auf Arbeit', arbeit: 'In Arbeit', abrechnen: 'Abrechnen' }
 export function gruppe(a) {
   if (a.status === 'fertig') return 'abrechnen'
   if (a.status === 'in_arbeit') return 'arbeit'
   if (a.status === 'angenommen' && wartetAufAngebot(a)) return 'angebot'
-  if (a.status === 'angenommen') return a.unterschrieben_am ? 'arbeit' : 'annahme'
+  if (a.status === 'angenommen') return a.unterschrieben_am ? 'bereit' : 'annahme'
   return null
 }
 

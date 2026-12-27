@@ -1,6 +1,6 @@
-import { bicGueltig, bicText } from '../lib/eingabe'
+import { bicText } from '../lib/eingabe'
+import { bicFehler, emailFehler, ibanFehler, plzFehler, pruefen, telefonFehler, ustIdFehler, zwischen } from '../lib/gueltig'
 import IbanEin from '../IbanEin'
-import { ibanGueltig } from '../lib/portalzahlung'
 import { Mitarbeiter, Plaetze } from '../WerkstattEinrichten'
 import SkinWahl from '../SkinWahl'
 import MenueOrdnen from '../MenueOrdnen'
@@ -13,7 +13,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Field, Btn, Card, In, Page, Table, useAction, useLoad, Loading, Badge, MehrZeigen } from '../ui'
+import { Field, Btn, Card, In, Page, Table, useAction, useFeldFehler, useLoad, Loading, Badge, MehrZeigen } from '../ui'
 import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
@@ -22,6 +22,7 @@ import AppFehler from '../AppFehler'
 import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
 import { saetzeLesen, ustSaetze } from '../lib/steuer'
+import { setUhrLaeuftMit, uhrLaeuftMit } from '../lib/stempel'
 import { useAendern } from '../useAendern'
 
 const ARBEITSTAGE = ['mo','di','mi','do','fr','sa','so']
@@ -34,6 +35,16 @@ const FELDER = ['name', 'inhaber', 'geschaeftsfuehrer', 'strasse', 'plz', 'ort',
   'bewertung_link', 'erinnerung_hu_tage', 'bewertung_nach_tage', 'oeffnungszeiten', 'kostensatz_stunde', 'sicherung_tage', 'ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag', ...ARBEITSFELDER, ...PLANFELDER]
 const ZAHLEN = ['standard_ust', 'standard_zahlungsziel_tage', 'stundensatz_netto', 'aufschlag_teile_prozent', 'aufschlag_kooperation_prozent',
   'mahn_frist_tage', 'mahn_gebuehr_2', 'mahn_gebuehr_3', 'basiszinssatz', 'erinnerung_hu_tage', 'bewertung_nach_tage', 'kostensatz_stunde', 'sicherung_tage', 'ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag', ...ARBEITSFELDER, ...PLANFELDER]
+
+const FIRMA_PRUEFEN = [['plz', 'PLZ', plzFehler], ['telefon', 'Telefon', telefonFehler], ['email', 'E-Mail', emailFehler], ['ust_id', 'USt-IdNr.', ustIdFehler], ['iban', 'IBAN', ibanFehler], ['bic', 'BIC', bicFehler]]
+/** Dieselben Grenzen wie in der Datenbank (084), hier mit der Meldung am Feld */
+const GRENZEN = {
+  standard_ust: ['Standard-USt (%)', 0, 30], standard_zahlungsziel_tage: ['Zahlungsziel (Tage)', 0, 365], stundensatz_netto: ['Stundensatz', 0, 1000], kostensatz_stunde: ['Eigene Kosten je Stunde', 0, 1000],
+  aufschlag_teile_prozent: ['Aufschlag Endkunde (%)', -100, 1000], aufschlag_kooperation_prozent: ['Aufschlag Kooperationspartner (%)', -100, 1000],
+  mahn_frist_tage: ['Zahlungsfrist (Tage)', 1, 365], mahn_gebuehr_2: ['Gebühr 1. Mahnung', 0, 100], mahn_gebuehr_3: ['Gebühr letzte Mahnung', 0, 100], basiszinssatz: ['Basiszinssatz (%)', -5, 20],
+  erinnerung_hu_tage: ['HU-Erinnerung (Tage)', 0, 365], bewertung_nach_tage: ['Bewertung fragen nach (Tagen)', 0, 365],
+}
+const grenze = (k) => zwischen(GRENZEN[k][1], GRENZEN[k][2])
 
 /** Gliederung am PC: links die Bereiche, rechts der gewählte. Am Handy klappen dieselben Bereiche auf */
 const GRUPPEN = [
@@ -58,8 +69,7 @@ export default function Einstellungen() {
 
   const speichern = () => run(async () => {
     if (!f.name) throw new Error('Firmenname fehlt')
-    if (f.iban && f.iban !== firma?.iban && !ibanGueltig(f.iban)) throw new Error('Die IBAN stimmt nicht. Bitte noch einmal vergleichen.')
-    if (f.bic && f.bic !== firma?.bic && !bicGueltig(f.bic)) throw new Error('Der BIC hat 8 oder 11 Zeichen, z. B. COBADEFFXXX.')
+    pruefen([...FIRMA_PRUEFEN, ...Object.entries(GRENZEN).map(([k, [name, von, bis]]) => [k, name, zwischen(von, bis)])].map(([k, name, fn]) => [name, f[k], fn, firma?.[k] ?? '']))
     for (const k of ['ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag']) {
       if (f[k] != null && f[k] !== '' && (!Number.isFinite(zahlOder(f[k], NaN)) || zahlOder(f[k], NaN) <= 0 || (k === 'ziel_stunden_tag' && zahlOder(f[k], NaN) > 24))) throw new Error('Bitte gültige positive Ziele eingeben (Arbeitsstunden höchstens 24).')
     }
@@ -109,16 +119,16 @@ export default function Einstellungen() {
           <In f={f} set={set} k="inhaber" label="Inhaber" />
           <In f={f} set={set} k="geschaeftsfuehrer" label="Geschäftsführer (bei GmbH Pflicht)" />
           <In f={f} set={set} k="strasse" label="Straße" />
-          <In f={f} set={set} k="plz" label="PLZ" />
+          <In f={f} set={set} k="plz" label="PLZ" pruefe={plzFehler} />
           <In f={f} set={set} k="ort" label="Ort" />
-          <In f={f} set={set} k="telefon" label="Telefon" />
-          <In f={f} set={set} k="email" label="E-Mail" />
+          <In f={f} set={set} k="telefon" label="Telefon" pruefe={telefonFehler} />
+          <In f={f} set={set} k="email" label="E-Mail" pruefe={emailFehler} />
           <In f={f} set={set} k="web" label="Website" />
           <In f={f} set={set} k="steuernummer" label="Steuernummer" />
-          <In f={f} set={set} k="ust_id" label="USt-IdNr." />
+          <In f={f} set={set} k="ust_id" label="USt-IdNr." pruefe={ustIdFehler} />
           <In f={f} set={set} k="handelsregister" label="Handelsregister" hint="z. B. AG Traunstein HRB 12345" />
-          <Field label="IBAN" hint={f.iban && !ibanGueltig(f.iban) ? 'Diese IBAN stimmt nicht, bitte prüfen' : ''}><IbanEin value={f.iban} onChange={set('iban')} /></Field>
-          <In f={f} set={set} k="bic" label="BIC" autoCapitalize="characters" style={{ textTransform: 'uppercase' }} onBlur={() => set('bic')(bicText(f.bic))} />
+          <IbanFeld value={f.iban} onChange={set('iban')} />
+          <In f={f} set={set} k="bic" label="BIC" pruefe={bicFehler} autoCapitalize="characters" style={{ textTransform: 'uppercase' }} onBlur={() => set('bic')(bicText(f.bic))} />
           <In f={f} set={set} k="bank" label="Bank" />
         </div>
       </Card>
@@ -126,16 +136,16 @@ export default function Einstellungen() {
       <Bereich id="preise" titel="Preise und Steuern" text="Stundensatz, Aufschläge, Ziele">
       <Card title="Preise & Steuern" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
-          <In f={f} set={set} k="stundensatz_netto" label="Stundensatz netto (€)" inputMode="decimal" />
-          <In f={f} set={set} k="kostensatz_stunde" label="Eigene Kosten je Stunde (€)" inputMode="decimal" hint="Für die Nachkalkulation: was dich eine Arbeitsstunde kostet (Lohn/Unternehmerlohn, Miete, Werkzeug …)" />
+          <In f={f} set={set} k="stundensatz_netto" pruefe={grenze('stundensatz_netto')} label="Stundensatz netto (€)" inputMode="decimal" />
+          <In f={f} set={set} k="kostensatz_stunde" pruefe={grenze('kostensatz_stunde')} label="Eigene Kosten je Stunde (€)" inputMode="decimal" hint="Für die Nachkalkulation: was dich eine Arbeitsstunde kostet (Lohn/Unternehmerlohn, Miete, Werkzeug …)" />
           <In f={f} set={set} k="ziel_umsatz_tag" label="Tagesziel Umsatz netto (€)" inputMode="decimal" hint="Leer lassen, wenn kein Ziel festgelegt ist." />
           <In f={f} set={set} k="ziel_rohertrag_monat" label="Monatsziel Rohertrag (€)" inputMode="decimal" />
           <In f={f} set={set} k="ziel_stunden_tag" label="Tagesziel verkaufte Stunden" inputMode="decimal" />
-          <In f={f} set={set} k="aufschlag_teile_prozent" label="Aufschlag Endkunde (%)" inputMode="decimal" hint="Auf EK, wenn kein fester VK" />
-          <In f={f} set={set} k="aufschlag_kooperation_prozent" label="Aufschlag Kooperationspartner (%)" inputMode="decimal" />
-          <In f={f} set={set} k="standard_ust" label="Standard-USt (%)" inputMode="decimal" />
+          <In f={f} set={set} k="aufschlag_teile_prozent" pruefe={grenze('aufschlag_teile_prozent')} label="Aufschlag Endkunde (%)" inputMode="decimal" hint="Auf EK, wenn kein fester VK" />
+          <In f={f} set={set} k="aufschlag_kooperation_prozent" pruefe={grenze('aufschlag_kooperation_prozent')} label="Aufschlag Kooperationspartner (%)" inputMode="decimal" />
+          <In f={f} set={set} k="standard_ust" pruefe={grenze('standard_ust')} label="Standard-USt (%)" inputMode="decimal" />
           <label className="field"><span>Auswählbare Steuersätze (%)</span><input aria-label="Auswählbare Steuersätze" value={Array.isArray(f.ust_saetze) || f.ust_saetze == null ? ustSaetze(f).join('; ').replace(/\./g, ',') : f.ust_saetze} onChange={set('ust_saetze')} /><small>Mit Strichpunkt trennen, z. B. 19; 7; 0</small></label>
-          <In f={f} set={set} k="standard_zahlungsziel_tage" label="Zahlungsziel (Tage)" inputMode="numeric" />
+          <In f={f} set={set} k="standard_zahlungsziel_tage" pruefe={grenze('standard_zahlungsziel_tage')} label="Zahlungsziel (Tage)" inputMode="numeric" />
           <In f={f} set={set} k="kleinunternehmer" type="checkbox" label="Kleinunternehmer (§ 19 UStG)" />
         </div>
       </Card>
@@ -159,6 +169,7 @@ export default function Einstellungen() {
       </Bereich>
       <Bereich id="geraet" titel="Dieses Gerät" text="Aussehen, hell und dunkel, Push-Nachrichten">
       {darstellung}
+      <Card title="Stempeluhr an diesem Gerät"><UhrMitStatus /></Card>
       {firma && <PushEinstellungen />}
       </Bereich>
       <Bereich id="kunden" titel="Kunden und E-Mail" text="Erinnerungen, Bewertungen, Signatur">
@@ -166,8 +177,8 @@ export default function Einstellungen() {
         <div className="form">
           <In f={f} set={set} k="bewertung_link" label="Google-Bewertungslink" wide hint="Google Unternehmensprofil → „Bewertungen erhalten“ → Link kopieren" />
           <In f={f} set={set} k="oeffnungszeiten" label="Öffnungszeiten (für Mails & Portal)" wide hint="z. B. Mo–Fr 7:30–17:00, Sa 8–12" />
-          <In f={f} set={set} k="erinnerung_hu_tage" label="HU-Erinnerung (Tage vorher)" inputMode="numeric" />
-          <In f={f} set={set} k="bewertung_nach_tage" label="Bewertung fragen nach (Tagen)" inputMode="numeric" />
+          <In f={f} set={set} k="erinnerung_hu_tage" pruefe={grenze('erinnerung_hu_tage')} label="HU-Erinnerung (Tage vorher)" inputMode="numeric" />
+          <In f={f} set={set} k="bewertung_nach_tage" pruefe={grenze('bewertung_nach_tage')} label="Bewertung fragen nach (Tagen)" inputMode="numeric" />
         </div>
       </Card>
       <Card title="E-Mail-Versand" actions={firma && <TestMailButton />}>
@@ -185,10 +196,10 @@ export default function Einstellungen() {
       <Bereich id="mahnung" titel="Mahnungen" text="Fristen, Gebühren, Zinsen">
       <Card title="Mahnwesen" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
-          <In f={f} set={set} k="mahn_frist_tage" label="Zahlungsfrist je Schreiben (Tage)" inputMode="numeric" />
-          <In f={f} set={set} k="mahn_gebuehr_2" label="Gebühr 1. Mahnung (€)" inputMode="decimal" hint="Privatkunden: nur echte Kosten, üblich 2–5 €" />
-          <In f={f} set={set} k="mahn_gebuehr_3" label="Gebühr letzte Mahnung (€)" inputMode="decimal" />
-          <In f={f} set={set} k="basiszinssatz" label="Basiszinssatz § 247 BGB (%)" inputMode="decimal" hint="seit 1.7.2026: 1,52 % – ändert sich zum 1.1. und 1.7. (bundesbank.de)" />
+          <In f={f} set={set} k="mahn_frist_tage" pruefe={grenze('mahn_frist_tage')} label="Zahlungsfrist je Schreiben (Tage)" inputMode="numeric" />
+          <In f={f} set={set} k="mahn_gebuehr_2" pruefe={grenze('mahn_gebuehr_2')} label="Gebühr 1. Mahnung (€)" inputMode="decimal" hint="Privatkunden: nur echte Kosten, üblich 2–5 €" />
+          <In f={f} set={set} k="mahn_gebuehr_3" pruefe={grenze('mahn_gebuehr_3')} label="Gebühr letzte Mahnung (€)" inputMode="decimal" />
+          <In f={f} set={set} k="basiszinssatz" pruefe={grenze('basiszinssatz')} label="Basiszinssatz § 247 BGB (%)" inputMode="decimal" hint="seit 1.7.2026: 1,52 % – ändert sich zum 1.1. und 1.7. (bundesbank.de)" />
           <In f={f} set={set} k="mahn_pauschale_b2b" type="checkbox" label="40 € Verzugspauschale bei Geschäftskunden (§ 288 Abs. 5 BGB)" />
         </div>
       </Card>
@@ -302,9 +313,21 @@ function AuditLog() {
   )
 }
 
+function UhrMitStatus() {
+  const [an, setAn] = useState(uhrLaeuftMit)
+  return <label className="field check"><input type="checkbox" checked={an} onChange={(e) => { setAn(e.target.checked); setUhrLaeuftMit(e.target.checked) }} /><span>„In Arbeit“ startet gleich meine Uhr. Im Büro besser ausschalten, sonst läuft die Zeit auf den falschen Namen.</span></label>
+}
+
+function IbanFeld({ value, onChange }) {
+  const [fehler, zeigen] = useFeldFehler(value, ibanFehler)
+  return <Field label="IBAN"><span onBlur={zeigen}><IbanEin value={value} onChange={onChange} aria-label="IBAN" aria-invalid={fehler ? true : undefined} />{fehler && <small className="fehler-text" role="alert">{fehler}</small>}</span></Field>
+}
+
 /** Was für die erste Rechnung noch fehlt. Ist alles da, reicht eine Zeile. */
 function Einrichtung({ punkte }) {
   const offen = punkte.filter((x) => !x.ok)
   if (!offen.length) return <div className="info">✓ Alle Grundangaben sind eingetragen.</div>
+  const falsch = offen.filter((x) => x.falsch), fehlt = offen.filter((x) => !x.falsch)
+  if (falsch.length) return <div className="hinweis"><b>{falsch.length === 1 ? 'Eine Angabe stimmt' : `${falsch.length} Angaben stimmen`} nicht:</b> {falsch.map((x) => x.name).join(', ')}. Sie stehen so auf jeder Rechnung.{fehlt.length > 0 && <> Außerdem fehlt noch: {fehlt.map((x) => x.name).join(', ')}.</>} Unten berichtigen und speichern.</div>
   return <div className="hinweis"><b>Es {offen.length === 1 ? 'fehlt' : 'fehlen'} noch {offen.length} von {punkte.length} Grundangaben:</b> {offen.map((x) => x.name).join(', ')}. Unten eintragen und speichern.</div>
 }

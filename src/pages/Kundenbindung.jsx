@@ -84,7 +84,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
     onChange()
   }, kanal === 'telefon' ? 'Als angerufen vermerkt' : 'Als per WhatsApp erinnert vermerkt')
   const abmelden = async (z) => {
-    if (!(await dialog.confirm(`${z.kunde} künftig nicht mehr erinnern?`, { ok: 'Nicht mehr erinnern' }))) return false
+    if (!(await dialog.confirm(`${z.kunde} künftig nicht mehr erinnern?\n\nDamit endet auch eine Einwilligung in Werbung. Beides lässt sich beim Kunden unter „Datenschutz“ wieder eintragen, wenn er zustimmt.`, { title: 'Nicht mehr erinnern', ok: 'Nicht mehr erinnern' }))) return false
     run(async () => { await q(supabase.from('kunde').update({ erinnerung_ok: false }).eq('id', z.kunde_id)); onChange() })
   }
   const toggle = (k) => setWahl((w) => { const n = new Set(w); if (n.has(k)) n.delete(k); else n.add(k); return n })
@@ -117,7 +117,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
                     {z.telefon && !gesperrt(z, 'telefon') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp öffnen</a>}
                     {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
                     {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}><Icon name="telefon" /> angerufen</Btn>}
-                    <Btn className="small" title="Kunde möchte keine Erinnerungen" onClick={() => abmelden(z)}>🚫</Btn>
+                    <Btn className="small" onClick={() => abmelden(z)}>Nicht mehr erinnern</Btn>
                   </div>
                 </div>
               )

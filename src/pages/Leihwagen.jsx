@@ -1,8 +1,10 @@
-import { datumPflicht, monatText } from '../lib/eingabe'
+import LoeschKnopf from '../LoeschKnopf'
+import { datumPflicht, monatText, huVorbei } from '../lib/eingabe'
 import { ZeitpunktEin } from '../ZeitEin'
 import { OrdnenFenster, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import DatumEin from '../DatumEin'
 import { kmLesen } from '../lib/zahl'
+import { kennzeichenFehler, kmAuffaellig, kmFehler, pruefen, zwischen } from '../lib/gueltig'
 import { useState } from 'react'
 import Icon from '../Icon'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -134,6 +136,7 @@ function WagenForm({ wagen, onClose, onSaved }) {
   const speichern = () => run(async () => {
     if (!f.kennzeichen.trim()) throw new Error('Kennzeichen fehlt')
     datumPflicht(f.naechste_hu, 'HU bis')
+    pruefen([['Kennzeichen', f.kennzeichen, kennzeichenFehler, wagen.kennzeichen], ['km-Stand', f.km_stand, kmFehler], ['Miete je Tag', f.tagessatz_brutto, zwischen(0, 5000)], ['Freikilometer', f.km_frei_tag, zwischen(0, 10000)], ['Mehrkilometer', f.mehrkm_brutto, zwischen(0, 100)], ['Kaution', f.kaution, zwischen(0, 100000)], ['Selbstbeteiligung', f.selbstbeteiligung, zwischen(0, 100000)]])
     const { id, erstellt_am: _e, ...rest } = f
     const z = clean({ ...rest, kennzeichen: f.kennzeichen.trim().toUpperCase(), fin: (f.fin || '').trim().toUpperCase() }, ['km_stand', 'tagessatz_brutto', 'km_frei_tag', 'mehrkm_brutto', 'kaution', 'selbstbeteiligung'])
     for (const k of ['km_stand', 'tagessatz_brutto', 'mehrkm_brutto', 'kaution']) z[k] = z[k] || 0
@@ -141,10 +144,10 @@ function WagenForm({ wagen, onClose, onSaved }) {
     onSaved()
   }, 'Leihwagen gespeichert')
   const p = { f, set }
-  return <Modal title={wagen.id ? `Leihwagen ${wagen.kennzeichen}` : 'Neuer Leihwagen'} onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+  return <Modal title={wagen.id ? `Leihwagen ${wagen.kennzeichen}` : 'Neuer Leihwagen'} onClose={onClose} wide footer={<>{wagen.id && <LoeschKnopf art="leihwagen" id={wagen.id} name={`Leihwagen ${wagen.kennzeichen}`} onWeg={onSaved} />}<Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
     <div className="form">
       <In {...p} k="kennzeichen" label="Kennzeichen *" /><In {...p} k="marke" label="Marke" /><In {...p} k="modell" label="Modell" /><In {...p} k="fin" label="Fahrgestellnummer" maxLength={17} />
-      <In {...p} k="kraftstoff" label="Kraftstoff" /><In {...p} k="km_stand" label="km-Stand" inputMode="numeric" /><Field label="HU bis"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field><In {...p} k="versicherung" label="Versicherung / Vertragsnr." />
+      <Sel {...p} k="kraftstoff" label="Kraftstoff" options={[...new Set(['', 'Benzin', 'Diesel', 'Elektro', 'Hybrid (Benzin)', 'Hybrid (Diesel)', 'Autogas', 'Erdgas', wagen.kraftstoff || ''])].map((x) => ({ value: x, label: x || '—' }))} /><In {...p} k="km_stand" label="km-Stand" inputMode="numeric" /><Field label="HU bis"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field><In {...p} k="versicherung" label="Versicherung / Vertragsnr." />
       <In {...p} k="tagessatz_brutto" label="Miete je Tag (brutto)" inputMode="decimal" hint="0 = kostenlos" /><In {...p} k="km_frei_tag" label="Freikilometer je Tag" inputMode="numeric" hint="leer = unbegrenzt" /><In {...p} k="mehrkm_brutto" label="Mehrkilometer (brutto)" inputMode="decimal" />
       <In {...p} k="kaution" label="Kaution" inputMode="decimal" /><In {...p} k="selbstbeteiligung" label="Selbstbeteiligung" inputMode="decimal" />
       <In {...p} k="vermietfahrzeug" type="checkbox" label="Als Selbstfahrervermietfahrzeug zugelassen und versichert" wide />
@@ -165,6 +168,8 @@ export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen'); if (!f.leihwagen_id) throw new Error('Wagen wählen')
     if (!(von < bis)) throw new Error('Rückgabe muss nach der Ausgabe liegen')
+    if (bis < new Date()) throw new Error('Der Zeitraum liegt in der Vergangenheit.')
+    pruefen([['Miete je Tag', f.tagessatz_brutto, zwischen(0, 5000)], ['Freikilometer', f.km_frei_tag, zwischen(0, 10000)], ['Mehrkilometer', f.mehrkm_brutto, zwischen(0, 100)], ['Kaution', f.kaution, zwischen(0, 100000)], ['Selbstbeteiligung', f.selbstbeteiligung, zwischen(0, 100000)]])
     const z = clean({ ...f, von: von.toISOString(), bis: bis.toISOString() }, ['tagessatz_brutto', 'km_frei_tag', 'mehrkm_brutto', 'kaution', 'selbstbeteiligung'])
     for (const k of ['tagessatz_brutto', 'mehrkm_brutto', 'kaution']) z[k] = f.art === 'miete' || k === 'kaution' ? z[k] || 0 : 0
     onSaved(await q(supabase.from('leihvertrag').insert({ ...z, kunde_id: kunde.id, auftrag_id: vorgabe.auftrag_id || null }).select().single()))
@@ -202,20 +207,34 @@ function Vertrag({ id, onClose }) {
   if (!d) return <Modal title="Vertrag" onClose={onClose}><Loading state={state} /></Modal>
   if (schritt) return <Uebergabe phase={schritt} v={v} fotos={d.fotos.filter((f) => f.phase === schritt)} onFoto={state.reload} onClose={() => setSchritt(null)} onSaved={() => { setSchritt(null); state.reload() }} />
   if (pdf) return <PdfViewer bytes={pdf} titel={`Vertrag ${v.nummer}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `${v.nummer}.pdf`, 'application/pdf')} />
-  const drucken = () => run(async () => setPdf(await leihvertragPdf({ F: firma, v: v.status === 'reserviert' ? { ...v, bedingungen: (await q(supabase.from('dokument_vorlage').select('text').eq('id', `bedingungen_${v.art}`).single())).text } : v, fotos: d.fotos, kosten: d.kosten })))
+  const drucken = () => run(async () => setPdf(await leihvertragPdf({ F: firma, v: v.status === 'reserviert' ? { ...v, ausgabe_schaeden: v.leihwagen?.schaeden, bedingungen: (await q(supabase.from('dokument_vorlage').select('text').eq('id', `bedingungen_${v.art}`).single())).text } : v, fotos: d.fotos, kosten: d.kosten })))
   const verlaengern = async () => {
     const t = await dialog.prompt('Neues Rückgabedatum', { label: 'TT.MM.JJJJ HH:MM', ok: 'Verlängern' })
     if (!t) return false
     run(async () => {
-      await q(supabase.from('leihvertrag').update({ verlaengert_bis: rueckgabeLesen(t) }).eq('id', id)); state.reload()
+      const neu = rueckgabeLesen(t)
+      if (new Date(neu) <= new Date(v.von)) throw new Error('Das neue Rückgabedatum muss nach der Ausgabe liegen.')
+      await q(supabase.from('leihvertrag').update({ verlaengert_bis: neu }).eq('id', id)); state.reload()
     }, 'Verlängert')
   }
   const stornieren = async () => (await dialog.confirm('Reservierung stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && run(async () => { await q(supabase.from('leihvertrag').update({ status: 'storniert' }).eq('id', id)); state.reload() })
+  const berichtigen = async () => {
+    const t = await dialog.prompt(`Rückgabe berichtigen. Bei der Ausgabe waren es ${num(v.ausgabe_km)} km, eingetragen sind ${num(v.rueckgabe_km)} km. Der alte Wert bleibt in der Notiz stehen.`, { label: 'Richtiger km-Stand', title: 'Rückgabe berichtigen', ok: 'Berichtigen' })
+    if (!t) return false
+    run(async () => {
+      const km = kmLesen(t)
+      if (km == null || km < v.ausgabe_km) throw new Error(`Der km-Stand muss mindestens ${num(v.ausgabe_km)} sein.`)
+      const viel = kmAuffaellig(v.ausgabe_km, km, v.ausgabe_am, new Date(v.rueckgabe_am))
+      if (viel && !(await dialog.confirm(`${num(km)} km: ${viel}. Stimmt das wirklich?`, { title: 'km-Stand prüfen', ok: 'Ja, stimmt', abbruch: 'Ändern' }))) return false
+      await q(supabase.from('leihvertrag').update({ rueckgabe_km: km }).eq('id', id)); state.reload()
+    }, 'Rückgabe berichtigt')
+  }
   const berechnen = () => run(async () => { await rpc('leihvertrag_berechnen', { p_id: id }); state.reload() }, 'Als Position am Auftrag eingetragen')
   return <Modal title={`${v.art === 'miete' ? 'Mietvertrag' : 'Leihvertrag'} ${v.nummer}`} onClose={onClose} wide footer={<>
     <Btn onClick={drucken} disabled={busy}><Icon name="rechnung" /> {v.status === 'reserviert' ? 'Entwurf ansehen' : 'Vertrag'}</Btn>
     {v.status === 'reserviert' && <><Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn><Btn variant="primary" onClick={() => setSchritt('ausgabe')}>Ausgeben</Btn></>}
     {v.status === 'ausgegeben' && <><Btn onClick={verlaengern} disabled={busy}>Verlängern</Btn><Btn variant="primary" onClick={() => setSchritt('rueckgabe')}>Zurücknehmen</Btn></>}
+    {v.status === 'zurueck' && !v.auftragsposition_id && <Btn onClick={berichtigen} disabled={busy}>Rückgabe berichtigen</Btn>}
     {v.status === 'zurueck' && v.art === 'miete' && v.auftrag_id && !v.auftragsposition_id && <Btn variant="primary" onClick={berechnen} disabled={busy}>Auf Auftrag übernehmen</Btn>}
   </>}>
     <dl className="kv">
@@ -241,15 +260,22 @@ function Uebergabe({ phase, v, fotos, onFoto, onClose, onSaved }) {
   const [f, set] = useForm(aus ? { fahrer_name: v.kunde?.typ === 'gewerbe' ? '' : v.kunde?.anzeigename || '', fahrer_geburtsdatum: '', fuehrerschein_nr: '', geprueft: false, km: w.km_stand, tank: w.tank ?? 8, schaeden: w.schaeden || '' }
     : { km: '', tank: v.ausgabe_tank ?? 8, schaeden: v.ausgabe_schaeden || '' })
   const [sig, setSig] = useState(null)
+  const dialog = useDialog()
   const [run, busy] = useAction()
   const vorlage = useLoad(() => q(supabase.from('dokument_vorlage').select('*').eq('id', `bedingungen_${v.art}`).single()), [])
   const hinweise = aus ? ausgabeHinweise(w, { ...v, fahrer_geburtsdatum: f.fahrer_geburtsdatum }) : []
   const foto = async (bild) => { await q(supabase.from('leihvertrag_foto').insert({ leihvertrag_id: v.id, phase, bild })); onFoto() }
+  const huAb = aus && huVorbei(w.naechste_hu)
   const speichern = () => run(async () => {
+    if (huAb) throw new Error('Die HU ist abgelaufen. Der Wagen darf so nicht vergeben werden.')
     const km = kmLesen(f.km); if (km == null) throw new Error('km-Stand eintragen')
+    const zuletzt = aus ? w.km_stand || 0 : v.ausgabe_km
+    if (km < zuletzt) throw new Error(`Der km-Stand muss mindestens ${num(zuletzt)} sein (${aus ? 'letzter Stand des Wagens' : 'Stand bei der Ausgabe'}).`)
+    const viel = aus ? (km - zuletzt > 2000 ? `${num(km - zuletzt)} km mehr als beim letzten Mal` : '') : kmAuffaellig(v.ausgabe_km, km, v.ausgabe_am)
+    if (viel && !(await dialog.confirm(`${num(km)} km eingetragen: ${viel}. Stimmt das wirklich?`, { title: 'km-Stand prüfen', ok: 'Ja, stimmt', abbruch: 'Ändern' }))) return false
     const jetzt = new Date().toISOString()
     if (aus) {
-      if (!f.fahrer_name.trim()) throw new Error('Fahrer eintragen'); if (!f.geprueft) throw new Error('Führerschein im Original prüfen und bestätigen'); if (!sig) throw new Error('Unterschrift fehlt')
+      if (f.fahrer_geburtsdatum && f.fahrer_geburtsdatum > isoDatum()) throw new Error('Das Geburtsdatum liegt in der Zukunft'); if (!f.fahrer_name.trim()) throw new Error('Fahrer eintragen'); if (!f.geprueft) throw new Error('Führerschein im Original prüfen und bestätigen'); if (!sig) throw new Error('Unterschrift fehlt')
       if (!vorlage.data) throw new Error('Bedingungen konnten nicht geladen werden')
       await q(supabase.from('leihvertrag').update({ status: 'ausgegeben', fahrer_name: f.fahrer_name.trim(), fahrer_geburtsdatum: f.fahrer_geburtsdatum || null, fuehrerschein_nr: f.fuehrerschein_nr.trim() || null, fuehrerschein_geprueft_am: jetzt,
         ausgabe_am: jetzt, ausgabe_km: km, ausgabe_tank: Number(f.tank), ausgabe_schaeden: f.schaeden.trim() || null, bedingungen: vorlage.data.text, unterschrift: sig, unterschrift_name: f.fahrer_name.trim(),
@@ -260,12 +286,13 @@ function Uebergabe({ phase, v, fotos, onFoto, onClose, onSaved }) {
     onSaved()
   }, aus ? 'Wagen ausgegeben' : 'Wagen zurückgenommen')
   return <Modal title={`${w.kennzeichen} ${aus ? 'ausgeben' : 'zurücknehmen'}`} onClose={onClose} eingaben={!!sig || undefined} wide footer={<><Btn onClick={onClose}>Zurück</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>{aus ? 'Ausgeben' : 'Zurücknehmen'}</Btn></>}>
+    {huAb && <div className="fehler" role="alert">Die HU ist abgelaufen. Der Wagen darf so nicht vergeben werden.</div>}
     {hinweise.map((h) => <div key={h} className="hinweis">{h}</div>)}
     {aus && vorlage.data && !vorlage.data.geprueft_am && <div className="hinweis">Die Vertragsbedingungen sind ein ungeprüfter Entwurf. Bitte rechtlich prüfen lassen und unter „Bedingungen“ freigeben.</div>}
     <div className="form">
       {aus && <><In f={f} set={set} k="fahrer_name" label="Fahrer *" /><In f={f} set={set} k="fahrer_geburtsdatum" label="Geburtsdatum" type="date" max={isoDatum()} /><In f={f} set={set} k="fuehrerschein_nr" label="Führerschein-Nr." />
         <In f={f} set={set} k="geprueft" type="checkbox" label="Führerschein im Original gesehen und gültig *" /></>}
-      <In f={f} set={set} k="km" label="km-Stand *" inputMode="numeric" hint={aus ? '' : `bei Ausgabe ${num(v.ausgabe_km)} km`} />
+      <In f={f} set={set} k="km" label="km-Stand *" inputMode="numeric" pruefe={kmFehler} hint={aus ? '' : `bei Ausgabe ${num(v.ausgabe_km)} km`} />
       <Field label="Tank"><select value={f.tank} onChange={set('tank')}>{TANK.map((t, i) => <option key={t} value={i}>{t}</option>)}</select></Field>
       <Txt f={f} set={set} k="schaeden" label={aus ? 'Vorhandene Schäden' : 'Schäden bei Rückgabe (alte und neue)'} rows={2} />
     </div>

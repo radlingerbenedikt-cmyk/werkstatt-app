@@ -4,7 +4,7 @@ import BuehnenBrett from './BuehnenBrett'
 import ZugSchild from './ZugSchild'
 import AutoOben from './AutoOben'
 import { useState } from 'react'
-import { hallenplan } from './lib/hallenplan'
+import { hallenplan, jeAuto } from './lib/hallenplan'
 import { useZiehen } from './lib/ziehen'
 
 const kzVon = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
@@ -15,7 +15,7 @@ export default function HofPlan({ buehnen, auftraege, onChange, onOeffnen, hinwe
   const [bild, setBild] = useState(() => { try { return localStorage.getItem('werkstatt-halle-bild') !== '0' } catch { return true } })
   const zeigen = (x) => { setBild(x); try { localStorage.setItem('werkstatt-halle-bild', x ? '1' : '0') } catch { /* Speicher gesperrt */ } }
   const plan = hallenplan(buehnen, auftraege)
-  const aufHof = auftraege.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)))
+  const aufHof = jeAuto(auftraege.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit))).sort((x, y) => !!y.buehne_id - !!x.buehne_id))
   const ohneBuehne = aufHof.filter((a) => !plan.plaetze.some((p) => p.id === a.buehne_id))
   const konflikt = plan.plaetze.filter((p) => p.status === 'konflikt')
   const stellen = (a, b, text) => run(async () => { await q(supabase.from('auftrag').update({ buehne_id: b }).eq('id', a.id)); onChange() }, text)

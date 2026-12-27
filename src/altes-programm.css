@@ -70,7 +70,7 @@
 :root[data-skin='terminal'] .side a.active:not(.brand) :is(.icon,.nav-zahl) { color: inherit; }
 :root[data-skin='terminal'] .side a.active .nav-zahl { outline: 1px solid var(--bg); }
 :root[data-skin='terminal'] .side .theme-schalter button.an { background: var(--text); color: var(--bg); }
-@media (min-width: 801px) {
+@media (min-width: 900px) {
   :root[data-skin='terminal'] .side a:not(.brand)>.icon { display: none; }
 }
 /* Terminplan */
@@ -86,7 +86,7 @@
 :root[data-skin='terminal'][data-roehre][data-theme='dark'] body::after { content: ""; position: fixed; inset: 0; z-index: 190; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px,#0000001c 2px 4px); }
 :root[data-skin='terminal'][data-roehre][data-theme='dark'] :is(input,select,textarea,button) { text-shadow: inherit; }
 :root[data-skin='terminal'][data-roehre][data-theme='dark'] :is(.btn.primary,.tabs button.aktiv,.theme-schalter button.an,.chip.an,.chip.aktiv,.chip[aria-pressed=true],.suche-treffer.an,.modal-head,.modal-head *,.toast,.toast *,.nav-zahl,.side a.active:not(.brand),.ablauf li.jetzt,.halt-tipp,.auftrag-reiter [aria-pressed=true]) { text-shadow: none; }
-@media (max-width: 800px) {
+@media (max-width: 899px) {
   :root[data-skin='terminal'] { font-size: 87.5%; }
   :root[data-skin='terminal'][data-gross] { font-size: 97%; }
   :root[data-skin='terminal'] :is(input,select,textarea) { font-size: max(16px,1rem); }
@@ -102,7 +102,7 @@
 :root[data-skin='terminal'] .side .brand { font-size: .92rem; }
 :root[data-skin='terminal'] .suche-feld input:focus-visible { outline: 0; }
 :root[data-skin='terminal'] .badge.blau { border-style: solid!important; border-color: var(--info-line)!important; }
-@media (min-width: 801px) {
+@media (min-width: 900px) {
   :root[data-skin='terminal'] .card>.card-head:has(+p):has(button) { float: right; margin: 0 0 6px 16px; max-width: 60%; }
   :root[data-skin='terminal'] .card:has(>.card-head+p)::after { content: ""; display: block; clear: both; }
   :root[data-skin='terminal'] .card>.card-head:has(button)+p { padding-top: 8px; }

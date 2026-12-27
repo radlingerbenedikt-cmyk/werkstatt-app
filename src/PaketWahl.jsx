@@ -15,7 +15,7 @@ export function PaketWahl({ auftragId, onClose, onDone }) {
   const nehmen = () => run(async () => {
     try { await a.los(async (p) => { await rpc('paket_einfuegen', { p_auftrag: auftragId, p_paket: p.id }); return true }) } finally { onDone() }
     onClose()
-  }, a.wahl.length === 1 ? `${a.wahl[0].name} übernommen` : `${a.wahl.length} Pakete übernommen`)
+  }, (a.wahl.length === 1 ? `${a.wahl[0].name} übernommen` : `${a.wahl.length} Pakete übernommen`) + (a.wahl.some(preisOffen) ? '. Achtung: Bei „Preis offen“ steht noch 0 €, bitte den Preis eintragen' : ''))
   return (
     <Modal title="Paket hinzufügen" onClose={onClose}>
       <Loading state={state} />

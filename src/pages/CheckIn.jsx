@@ -1,4 +1,5 @@
 import { zahlLesen, zahlOder } from '../lib/zahl'
+import { emailFehler, kennzeichenFehler, kmFehler, plzFehler, pruefen, telefonFehler, zwischen } from '../lib/gueltig'
 import PaketKacheln from '../PaketKacheln'
 import { ZeitpunktEin } from '../ZeitEin'
 import Icon from '../Icon'
@@ -6,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Kennzeichen, Badge, Btn, Field, useAction, useLoad } from '../ui'
+import { Kennzeichen, Badge, Btn, Field, useAction, useDialog, useLoad } from '../ui'
 import { ausLokal, datum, datumZeit, download, eur, isoDatum, num, zeitText } from '../lib/format'
 import { pruefeSchein, scheinTreffer } from '../lib/fahrzeugschein'
 import { scheinDaten } from '../lib/scheinfelder'
@@ -211,7 +212,7 @@ export default function CheckIn() {
   }
 
   const kmAlt = fz?.km_stand
-  const kmZahl = z.km ? Number(String(z.km).replace(/\D/g, '')) : null
+  const kmFalsch = kmFehler(z.km), kmZahl = z.km && !kmFalsch ? Number(String(z.km).replace(/\D/g, '')) : null
   const kmWarnung = kmZahl != null && kmAlt && kmZahl < kmAlt
   const name = neu ? (neu.firmenname || [neu.vorname, neu.nachname].filter(Boolean).join(' ')) : fz?.kunde?.anzeigename
 
@@ -228,21 +229,39 @@ export default function CheckIn() {
   const erfasst = zustandErfasst({ tank: z.tank, warnleuchten: z.warn, felgenschloss: z.felgenschloss, serviceheft: z.serviceheft, wertsachen: z.wertsachen }) || z.schaeden.length > 0 || Object.keys(z.fotos).length > 0
   const zugesagt = angebote.filter((a) => antworten[a.key]?.antwort === 'ja')
 
-  const weiter = () => {
+  /** Auf der Seite mit dem km-Feld: Unlesbares hält auf, Leeres oder weniger als beim letzten Mal wird einmal bestätigt */
+  const kmBestaetigt = useRef(null), dialog = useDialog()
+  const kmHaelt = async () => {
+    if (schritt !== (kurz ? 3 : 1)) return false
+    if (kmFalsch) { run(async () => { throw new Error(`km-Stand: ${kmFalsch}.`) }); return true }
+    if (kmBestaetigt.current === z.km || (kmZahl != null && !kmWarnung)) return false
+    const gut = await dialog.confirm(kmZahl == null ? 'Es ist kein km-Stand eingetragen. Auf dem Protokoll steht dann keiner.' : `Der km-Stand ist mit ${num(kmZahl)} km niedriger als beim letzten Besuch (${num(kmAlt)} km).`, { title: 'km-Stand prüfen', ok: kmZahl == null ? 'Ohne km-Stand weiter' : 'Ja, stimmt so', abbruch: 'Eintragen' })
+    if (gut) kmBestaetigt.current = z.km
+    return !gut
+  }
+  const weiter = async () => {
     if (schritt === 0) {
       if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
+      // Kennzeichen ganz getippt, Vorschlag nicht angetippt: Es ist trotzdem eindeutig dieses Auto
+      const genau = !fz && !neu && fahrzeugFinden(alle.data, { kennzeichen: suche }).eindeutig
+      if (genau) return run(async () => { await waehlen(genau.id) })
       if (!fz && !neu) return run(async () => { throw new Error('Fahrzeug suchen oder neuen Kunden anlegen') })
       if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
       if (neu) {
-        try { datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
+        try {
+          if (!neu.kennzeichen?.trim() && !neu.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
+          pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, plzFehler]])
+           datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
       }
       if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
       if (neu && !sigName) setSigName(name)
     }
     if (schritt === 3) {
+      try { pruefen([['Kostengrenze', auf.grenze, zwischen(0, 1000000)]]) } catch (e) { return run(async () => { throw e }) }
       if (!auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
       try { angeboteFertig(angebote, antworten, satz) } catch (e) { return run(async () => { throw e }) }
     }
+    if (await kmHaelt()) return false
     setSchritt(weg[weg.indexOf(schritt) + 1])
     window.scrollTo(0, 0)
   }
@@ -286,7 +305,7 @@ export default function CheckIn() {
   if (fertig?.offline) {
     return (
       <div className="halle">
-        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><b>Check-in gespeichert</b><span /></div>
+        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><h1>Check-in gespeichert</h1><span /></div>
         <div className="halle-karte erfolg">
           <div style={{ fontSize: '2.4rem' }}>📶</div>
           <h2 style={{ margin: '4px 0' }}>{fertig.FZ?.kennzeichen} angenommen – offline</h2>
@@ -301,7 +320,7 @@ export default function CheckIn() {
     const empfehlungen = freigaben.length ? `\nUnsere Empfehlungen, in Ruhe zum Entscheiden:\n${freigaben.map((f) => `• ${f.text}: ${eur(bruttoAus(f.betrag_netto, f.ust_satz))}\n  ${freigabeLink(f.token)}`).join('\n')}\n` : ''
     return (
       <div className="halle">
-        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><b>Check-in fertig</b><span /></div>
+        <div className="halle-kopf"><button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button><h1>Check-in fertig</h1><span /></div>
         <div className="halle-karte erfolg">
           <div style={{ fontSize: '2.4rem' }}>✔</div>
           <h2 style={{ margin: '4px 0' }}>{FZ.kennzeichen} angenommen</h2>
@@ -312,7 +331,7 @@ export default function CheckIn() {
         <div className="halle-knoepfe">
           <Btn className="gross" onClick={() => run(async () => setPdf(await pdfBytes()))}><Icon name="rechnung" /> Annahmeprotokoll ansehen</Btn>
           <Btn className="gross" onClick={() => setMail(true)}><Icon name="mail" /> Protokoll an Kunden mailen</Btn>
-          <Btn className="gross" onClick={() => nav(`/halle/${a.id}`)}><Icon name="auftrag" /> Zum Auftrag</Btn>
+          <Btn className="gross" onClick={() => nav(`/auftraege/${a.id}`)}><Icon name="auftrag" /> Zum Auftrag</Btn>
           <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Nächster Check-in</Btn>
         </div>
         {pdf && <PdfViewer bytes={pdf} titel={`Annahme ${a.auftragsnr}`} onClose={() => setPdf(null)} onSave={() => download(pdf, `Annahme_${a.auftragsnr}.pdf`, 'application/pdf')} />}
@@ -329,8 +348,9 @@ export default function CheckIn() {
   const extra = (w) => setExtras((x) => (x.includes(w) ? x.filter((y) => y !== w) : [...x, w]))
   const kmFeld = <>
     <Field label="km-Stand" hint={kmAlt ? `zuletzt ${num(kmAlt)} km` : ''}>
-      <input className="gross" inputMode="numeric" value={z.km} onChange={(e) => setZ({ ...z, km: e.target.value })} />
+      <input className="gross" inputMode="numeric" value={z.km} aria-invalid={kmFalsch ? true : undefined} onChange={(e) => setZ({ ...z, km: e.target.value })} />
     </Field>
+    {kmFalsch && <small className="fehler-text" role="alert">{kmFalsch}</small>}
     {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
   </>
   const fachFeld = <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>
@@ -342,7 +362,7 @@ export default function CheckIn() {
     <div className="halle">
       <div className="halle-kopf">
         <button className="link" onClick={() => (schritt ? setSchritt(weg[weg.indexOf(schritt) - 1]) : nav('/halle'))}>← {schritt ? 'Zurück' : 'Halle'}</button>
-        <b>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</b>
+        <h1>Check-in{termin ? ` ${termin.auftragsnr}` : ''}</h1>
         <span className="muted">{weg.indexOf(schritt) + 1}/{weg.length}</span>
       </div>
       {schritt > 0 && <Gewaehlt kunde={neu || fz?.kunde} fahrzeug={neu || fz} />}

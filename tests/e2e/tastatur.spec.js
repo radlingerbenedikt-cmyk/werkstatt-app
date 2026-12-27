@@ -59,7 +59,7 @@ test('Tastatur: Dialog fängt den Fokus, Tab bleibt drin, Schließen führt zur�
   await expect(dialog).toBeVisible(); await expect(dialog.locator('.search-select li')).toHaveCount(0); await expect(kunde).toHaveValue(/Beispiel/)
   // Mit gewähltem Kunden fragt das Fenster nach: Esc bleibt beim Bearbeiten, Verwerfen schließt beides
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(2); await expect.poll(drin).toBe(true)
-  await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(1); await expect(kunde).toHaveValue(/Beispiel/)
+  await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(1); expect((await kunde.inputValue()) || (await kunde.getAttribute('placeholder'))).toMatch(/Beispiel/)   // Fokus kehrt ins Feld zurück: Der gewählte Name steht dann blass darin
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(2); await dialog.last().getByRole('button', { name: 'Verwerfen' }).focus(); await page.keyboard.press('Enter')
   await expect(dialog).toHaveCount(0); await expect(neu).toBeFocused()
 

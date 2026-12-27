@@ -1,4 +1,6 @@
-import { zahlLesen } from '../lib/zahl'
+import { zahlLesen, zahlOder } from '../lib/zahl'
+import { eanFehler, pruefen, zwischen } from '../lib/gueltig'
+import LoeschKnopf from '../LoeschKnopf'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
@@ -53,7 +55,7 @@ export default function Artikel() {
   return (
     <Page title="Artikel & Lager" actions={<><Btn onClick={() => setEtikett(true)}>Etiketten</Btn><Btn onClick={() => setPreise(true)}>Preisliste importieren</Btn><Btn variant="primary" onClick={() => setForm('neu')}>+ Neuer Artikel</Btn></>}>
       <div className="stats">
-        <Stat label="Lagerwert (EK)" value={state.data ? eur(lagerwert) : '–'} />
+        <Stat label="Lagerwert (EK)" value={state.data ? eur(lagerwert) : '–'} sub={state.data?.some((a) => !a.aktiv) ? 'ohne inaktive Artikel' : ''} />
         <Stat label="Artikel" value={state.data ? state.data.filter((a) => a.aktiv).length : '–'} />
         <Stat label="Nachbestellen" value={state.data ? nachbestellen : '–'} color={nachbestellen ? 'warn' : ''} />
       </div>
@@ -111,6 +113,7 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     if (!f.artikelnr || !f.bezeichnung) throw new Error('Artikelnummer und Bezeichnung sind Pflicht')
+    pruefen([['EAN', f.ean, eanFehler, artikel?.ean], ['EK netto', f.ek_netto, zwischen(0, 1000000), artikel?.ek_netto], ['Fester VK', f.vk_netto, zwischen(0, 1000000), artikel?.vk_netto], ['USt-Satz', f.ust_satz, zwischen(0, 30), artikel?.ust_satz], ['Mindestbestand', f.mindestbestand, zwischen(0, 1000000), artikel?.mindestbestand]])
     const d = clean(pick(f, FELDER), ZAHLEN)
     const r = artikel
       ? await aendern('artikel', d)
@@ -121,18 +124,18 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
   }, 'Artikel gespeichert')
   return (
     <Modal title={artikel ? 'Artikel bearbeiten' : 'Neuer Artikel'} onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      footer={<>{artikel && <LoeschKnopf art="artikel" id={artikel.id} name={artikel.bezeichnung} onWeg={() => { onSaved?.(null); onClose() }} />}<Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
       <div className="form">
         <In f={f} set={set} k="artikelnr" label="Artikelnummer *" autoFocus />
         <In f={f} set={set} k="bezeichnung" label="Bezeichnung *" />
         <Sel f={f} set={set} k="kategorie" label="Kategorie" options={KATEGORIEN} />
         <Sel f={f} set={set} k="einheit" label="Einheit" options={['Stk', 'L', 'Std', 'Satz', 'Paar', 'kg', 'm', 'pausch.']} />
         <In f={f} set={set} k="ek_netto" label="EK netto (€)" inputMode="decimal" />
-        <In f={f} set={set} k="vk_netto" label="Fester VK netto (€)" inputMode="decimal" hint="Leer = EK + Aufschlag" />
+        <In f={f} set={set} k="vk_netto" label="Fester VK netto (€)" inputMode="decimal" hint={zahlOder(f.vk_netto) != null && zahlOder(f.vk_netto) < zahlOder(f.ek_netto, 0) ? '⚠ Der VK liegt unter dem EK' : 'Leer = EK + Aufschlag'} />
         <Sel f={f} set={set} k="ust_satz" label="USt" options={ustSaetze(firma).map((s) => ({ value: s, label: `${num(s)} %` }))} />
         <In f={f} set={set} k="hersteller" label="Hersteller" />
         <In f={f} set={set} k="herstellernr" label="Hersteller-Nr." />
-        <In f={f} set={set} k="ean" label="EAN" />
+        <In f={f} set={set} k="ean" label="EAN" pruefe={eanFehler} />
         <Sel f={f} set={set} k="lieferant_id" label="Lieferant" leer="—" options={(lieferanten.data || []).map((l) => ({ value: l.id, label: l.name }))} />
         <In f={f} set={set} k="lagerplatz" label="Lagerplatz" />
         <In f={f} set={set} k="mindestbestand" label="Mindestbestand" inputMode="decimal" />

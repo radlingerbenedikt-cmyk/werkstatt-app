@@ -1,5 +1,6 @@
 import { bruttoAus } from '../lib/durchsicht'
-import { zahlLesen } from '../lib/zahl'
+import { zahlLesen, zahlOder } from '../lib/zahl'
+import { pruefen, zwischen } from '../lib/gueltig'
 import { GRUPPEN, fehlende, freieNummer, grosseKarte, karteUebernehmen, preisOffen } from '../lib/speisekarte-liste'
 import { KarteUebernehmen, KartenPreise } from '../Kartenpreise'
 import { passt } from '../lib/suchtext'
@@ -7,7 +8,7 @@ import { KarteDrucken } from './Scannen'
 import { useState } from 'react'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, Loading, Modal, Page, SearchSelect, Table, useAction, useDialog, useLoad } from '../ui'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, useAction, useDialog, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
 import { eur, num } from '../lib/format'
 import { artikelText, sucheArtikel } from '../lib/daten'
@@ -73,6 +74,8 @@ function Vorschlaege({ pakete, onClose, onSaved }) {
   )
 }
 
+const BETRAG = zwischen(0, 1000000)
+
 function PaketForm({ paket, alle, onClose, onSaved }) {
   const dialog = useDialog()
   const [run, busy] = useAction()
@@ -87,6 +90,7 @@ function PaketForm({ paket, alle, onClose, onSaved }) {
 
   const speichern = () => run(async () => {
     if (!k.name.trim()) throw new Error('Name fehlt')
+    pruefen([['Festpreis', k.festpreis, BETRAG], ...pos.map((x, i) => [`Menge ${i + 1}`, x.menge, zwischen(0, 100000)])])
     if (!pos.length && zahl(k.festpreis) == null) throw new Error('Bitte einen Festpreis oder mindestens eine Position eintragen')
     const nr = String(k.nr).trim() ? Number(k.nr) : null
     if (nr !== null && (!Number.isInteger(nr) || nr < 1 || nr > 999)) throw new Error('Die Nummer muss zwischen 1 und 999 liegen')
@@ -122,7 +126,7 @@ function PaketForm({ paket, alle, onClose, onSaved }) {
         <Field label="Name *"><input value={k.name} onChange={(e) => setK({ ...k, name: e.target.value })} placeholder="z. B. Ölwechsel-Paket" autoFocus /></Field>
         <Field label="Nummer auf der Karte" hint="1 bis 999, leer = nicht auf der Karte"><input inputMode="numeric" value={k.nr} onChange={(e) => setK({ ...k, nr: e.target.value })} /></Field>
         <Field label="Gruppe"><select value={k.gruppe} onChange={(e) => setK({ ...k, gruppe: e.target.value, ...(paket ? {} : { nr: freieNummer(alle, e.target.value) ?? '' }) })}>{GRUPPEN.map(([g, l]) => <option key={g} value={g}>{l}</option>)}</select></Field>
-        <Field label="Festpreis netto (€)" hint={zahl(k.festpreis) ? `= ${eur(zahl(k.festpreis) * 1.19)} brutto` : 'leer = Einzelpreise'}><input inputMode="decimal" value={k.festpreis} onChange={(e) => setK({ ...k, festpreis: e.target.value })} /></Field>
+        <In f={k} set={(n) => (e) => setK((x) => ({ ...x, [n]: e.target.value }))} k="festpreis" label="Festpreis netto (€)" pruefe={BETRAG} inputMode="decimal" hint={zahlOder(k.festpreis) ? `= ${eur(zahlOder(k.festpreis) * 1.19)} brutto` : 'leer = Einzelpreise'} />
         <Field label="Beschreibung (steht auf der Rechnung)" wide><input value={k.beschreibung} onChange={(e) => setK({ ...k, beschreibung: e.target.value })} placeholder="z. B. bis 5 l Markenöl, Ölfilter, Entsorgung" /></Field>
         <label className="field check"><input type="checkbox" checked={k.aktiv} onChange={(e) => setK({ ...k, aktiv: e.target.checked })} /><span>aktiv</span></label>
       </div>

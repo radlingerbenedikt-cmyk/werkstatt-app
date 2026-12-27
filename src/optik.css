@@ -25,7 +25,7 @@
 [data-glas][data-verlauf] .side { background: color-mix(in srgb, var(--side) 90%, transparent); }
 [data-glas] .mobil-leiste { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); }
 [data-glas] .modal-bg { backdrop-filter: none; background: color-mix(in srgb, var(--overlay) 72%, transparent); }
-@media (min-width: 801px) {
+@media (min-width: 900px) {
   [data-glas] :is(.modal, .suche-box) { position: relative; isolation: isolate; background: none; border-color: color-mix(in srgb, var(--line-strong) 70%, transparent); box-shadow: var(--shadow-l), inset 0 1px 0 var(--fx-kante); }
   [data-glas] :is(.modal, .suche-box)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, var(--fx-reflex), transparent 34%), color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(24px) saturate(1.4); }
   [data-glas] .modal-foot { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }

@@ -202,7 +202,7 @@ function Angemeldet({ session, demo }) {
     const t = setTimeout(() => { for (const f of [() => import('./lib/pdf'), () => import('./lib/annahme-pdf'), () => import('./PdfAnsicht')]) f().catch(() => {}) }, 8000)
     return () => clearTimeout(t)
   }, [zugang])
-  const raus = () => { geraetAufraeumen(); supabase.auth.signOut() }
+  const raus = () => { geraetAufraeumen(); supabase.auth.signOut({ scope: 'local' }) }
   // Gesperrt oder aus der Ferne abgemeldet: zwischengespeicherte Kundendaten von diesem Gerät entfernen
   useEffect(() => {
     if (!['gesperrt', 'beendet', 'notsperre', 'zeit'].includes(zugang)) return
@@ -234,8 +234,8 @@ function MenuMarke() {
   return <i ref={el} className="fx-marke" aria-hidden="true" />
 }
 
-function NavZahl({ n }) {
-  return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} offen</span></span> : null
+function NavZahl({ n, text = 'offen' }) {
+  return n > 0 ? <span className="nav-zahl"><span aria-hidden="true">{zahlText(n)}</span><span className="nur-vorlesen">, {n} {text}</span></span> : null
 }
 
 /** Handy: feste Leiste unten (4 Hauptbereiche + Mehr) und eine aufgeräumte „Mehr“-Seite */
@@ -263,7 +263,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
       <nav className="mobil-leiste" aria-label="Hauptnavigation">
         {unten.map(([to, icon, text]) => (
           <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) && !offen ? 'active' : ''}>
-            <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} /></span><span>{text}</span>
+            <span className="mehr-icon"><Icon name={icon} size={22} /><NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} /></span><span>{text}</span>
           </NavLink>
         ))}
         <button type="button" className={offen || inMehr ? 'active' : ''} onClick={() => setOffen((o) => !o)} aria-expanded={offen}>
@@ -286,7 +286,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
                 {g.links.map(([to, icon, text]) => (
                   <NavLink key={to} to={to} end={to === '/'} className={aktiv(to) ? 'active' : ''}>
                     <Icon name={icon} size={24} /><span>{text}</span>
-                    <NavZahl n={zahlFuer(neues, to)} />
+                    <NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} />
                   </NavLink>
                 ))}
               </div>
@@ -307,7 +307,7 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
 function Shell({ session, demo }) {
   const abmelden = () => {
     geraetAufraeumen()
-    return supabase.auth.signOut()
+    return supabase.auth.signOut({ scope: 'local' })   // die anderen Geräte bleiben angemeldet; alle beendet „Überall abmelden“
   }
   const [firma, setFirma] = useState(undefined)
   const [firmaFehler, setFirmaFehler] = useState(null)
@@ -360,7 +360,7 @@ function Shell({ session, demo }) {
             <Fragment key={g.gruppe || 'start'}>
               {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
               {g.links.map(([to, icon, text]) => (
-                <NavLink key={to} to={to} end={to === '/'} className={navAktiv(loc.pathname, to) ? 'active' : ''}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} /></NavLink>
+                <NavLink key={to} to={to} end={to === '/'} className={navAktiv(loc.pathname, to) ? 'active' : ''}><Icon name={icon} />{text}<NavZahl n={zahlFuer(neues, to)} text={to === '/tickets' ? 'neu oder für dich' : 'offen'} /></NavLink>
               ))}
             </Fragment>
           ))}

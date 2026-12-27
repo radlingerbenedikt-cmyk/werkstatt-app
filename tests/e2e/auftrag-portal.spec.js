@@ -63,7 +63,7 @@ test('Teile für alle Aufträge: ankreuzen, bestellen, als unterwegs sehen', asy
   await page.locator('tr.klick', { hasText: /in Arbeit/i }).filter({ hasText: /RO-MM 123/ }).first().click()
   // Die Demo hat alles auf Lager: so viel Öl nicht
   const m = page.locator('#positionen').getByLabel(/^Menge/).first(); await m.fill('900'); await m.press('Tab')
-  await expect(page.locator('.toast.fehler')).toHaveCount(0); await page.waitForTimeout(800)
+  await expect(page.locator('.toast.err')).toHaveCount(0); await page.waitForTimeout(800)
   await zu(page, '#/bestellungen?r=auftraege')
   const weg = page.getByLabel('Stand der Teile'); await expect(weg).toBeVisible()
   const zahl = async (i) => Number(await weg.locator('b').nth(i).innerText()), vorher = await zahl(0), entwurf = await zahl(1)

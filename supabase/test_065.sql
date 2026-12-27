@@ -15,7 +15,7 @@ do $$
 begin
   perform werkstatt_intern.zugang_pruefen();
   if (zugang_ich() ->> 'chef')::boolean then raise exception 'TEST: Mitarbeiter gilt als Chef'; end if;
-  begin update firma set iban = 'DE00DIEB'; raise exception 'TEST: Mitarbeiter ändert IBAN';
+  begin update firma set iban = 'DE89370400440532013000'; raise exception 'TEST: Mitarbeiter ändert IBAN';
   exception when insufficient_privilege then null; end;
   update firma set termin_tage = termin_tage;   -- übrige Einstellungen gehen weiter
   begin perform zugang_setzen('00000000-0000-0000-0000-0000000065a1', false); raise exception 'TEST: Mitarbeiter sperrt Chef'; exception when insufficient_privilege then null; end;
@@ -35,7 +35,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000065a1","role":"authenticated","aal":"aal1"}', true);
 set local role authenticated;
 do $$ begin
-  update firma set iban = 'DE00NEU';
+  update firma set iban = 'DE02120300000000202051';
   begin perform zugang_pflicht(true); raise exception 'TEST: Pflicht ohne eigenen Code (sperrt aus)'; exception when raise_exception then if sqlerrm not like 'Bitte zuerst%' then raise; end if; end;
   begin perform zugang_rolle('00000000-0000-0000-0000-0000000065a1', false); raise exception 'TEST: eigene Rolle geändert'; exception when raise_exception then if sqlerrm not like 'Die eigene%' then raise; end if; end;
 end $$;

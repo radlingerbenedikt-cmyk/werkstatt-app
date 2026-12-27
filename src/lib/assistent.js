@@ -1,3 +1,4 @@
+import { anzahl, offeneListe } from './offen.js'
 import { monatText } from './eingabe.js'
 import { rpc } from '../supabase'
 import { isoDatum, monatsName } from './format'
@@ -15,11 +16,11 @@ export async function frageAssistent(frage, verlauf) {
 async function festeAntwort(frage) {
   const f = frage.toLowerCase()
   if (/schuld|offen|überfällig|ueberfaellig|nicht bezahlt|geld/.test(f)) {
-    const r = await abfrage('offene_posten')
-    if (!r.length) return { antwort: 'Niemand – alle Rechnungen sind bezahlt. 👍' }
-    const summe = r.reduce((s, x) => s + Number(x.offen), 0)
+    const { offen: r, summe, zuviel, guthaben } = offeneListe(await abfrage('offene_posten'))
+    const zurueck = zuviel.length ? `\nGuthaben von Kunden: ${eur(guthaben)} (${zuviel.map((x) => `${x.kunde}, ${x.rechnungsnr}`).join('; ')})` : ''
+    if (!r.length) return { antwort: 'Niemand – alle Rechnungen sind bezahlt. 👍' + zurueck }
     return {
-      antwort: `Angezeigte offene Posten: ${eur(summe)} (${r.length} Rechnungen, max. 200):\n` + r.map((x) => `• ${x.kunde}: ${eur(x.offen)} (${x.rechnungsnr}${x.tage_ueberfaellig > 0 ? `, ${x.tage_ueberfaellig} Tage überfällig` : ', noch nicht fällig'})`).join('\n'),
+      antwort: `Angezeigte offene Posten: ${eur(summe)} (${anzahl(r.length, 'Rechnung', 'Rechnungen')}, max. 200):\n` + r.map((x) => `• ${x.kunde}: ${eur(x.offen)} (${x.rechnungsnr}${x.tage_ueberfaellig > 0 ? `, ${x.tage_ueberfaellig} Tage überfällig` : ', noch nicht fällig'})`).join('\n') + zurueck,
       aktionen: [{ art: 'oeffnen', beschriftung: 'Mahnwesen öffnen', link: '#/mahnwesen' }, ...r.slice(0, 2).map((x) => ({ art: 'oeffnen', beschriftung: `${x.rechnungsnr} öffnen`, link: `#/rechnungen/${x.id}` }))],
     }
   }

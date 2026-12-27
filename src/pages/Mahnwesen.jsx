@@ -1,3 +1,5 @@
+import { anzahl } from '../lib/offen'
+import Basiszins from '../Basiszins'
 import { useState } from 'react'
 import Icon from '../Icon'
 import { useNavigate } from 'react-router-dom'
@@ -34,10 +36,11 @@ export default function Mahnwesen() {
 
   return (
     <Page title="Mahnwesen" sub="Überfällige Rechnungen – Erinnerung, Mahnung, letzte Mahnung">
+      <Basiszins />
       <Loading state={state} />
       {state.data && (
         <div className="stats">
-          <Stat label="Überfällig" value={eur(L.reduce((s, v) => s + Number(v.offen), 0))} sub={`${L.length} Rechnungen`} color={L.length ? 'warn' : 'gut'} />
+          <Stat label="Überfällig" value={eur(L.reduce((s, v) => s + Number(v.offen), 0))} sub={anzahl(L.length, 'Rechnung', 'Rechnungen')} color={L.length ? 'warn' : 'gut'} />
           <Stat label="Jetzt fällig" value={faellig.length} sub={faellig.length ? 'Schreiben erstellen ↓' : 'nichts zu tun'} color={faellig.length ? 'warn' : 'gut'} />
           <Stat label="In Mahnstufe 3" value={L.filter((v) => v.letzte_stufe === 3).length} sub="danach Mahnbescheid/Inkasso" />
         </div>

@@ -1,3 +1,5 @@
+import { emailFehler, kennzeichenFehler, pruefen, zwischen } from './lib/gueltig'
+import { isoDatum } from './lib/format'
 import { useState } from 'react'
 import Icon from './Icon'
 import { supabase, q } from './supabase'
@@ -63,6 +65,7 @@ function UnfallForm({ auftragId, u, onClose, onSaved }) {
   const [f, set] = useForm({ ...LEER, ...Object.fromEntries(Object.entries(u || {}).map(([k, v]) => [k, v ?? ''])) })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
+    pruefen([['Unfalldatum', f.unfall_am, (v) => (v && v > isoDatum() ? 'Der Tag liegt in der Zukunft' : ''), u?.unfall_am], ['E-Mail der Versicherung', f.versicherung_email, emailFehler, u?.versicherung_email], ['Kennzeichen des Gegners', f.gegner_kennzeichen, kennzeichenFehler, u?.gegner_kennzeichen], ['Selbstbeteiligung', f.selbstbeteiligung, zwischen(0, 100000), u?.selbstbeteiligung]])
     const { id, erstellt_am: _e, auftrag_id: _a, ...rest } = f
     const z = clean(rest, ['selbstbeteiligung'])
     if (id) { if (!(await aendern('unfall', z))) return false } else await q(supabase.from('unfall').insert({ ...z, auftrag_id: auftragId }))

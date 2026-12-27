@@ -3,11 +3,12 @@ import { Btn } from './ui'
 import { Chips } from './Annahme'
 import { bruttoAus } from './lib/durchsicht'
 import { eur } from './lib/format'
+import { preisOffen } from './lib/speisekarte'
 import { passt } from './lib/suchtext'
 import { useFavoriten } from './useFavoriten'
 
 const Alle = lazy(() => import('./PaketAlle'))
-export const paketText = (p) => `${p.nr ? `${p.nr} ` : ''}${p.name}${p.festpreis_netto > 0 ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : ''}`
+export const paketText = (p) => `${p.nr ? `${p.nr} ` : ''}${p.name}${p.festpreis_netto > 0 ? ` · ${eur(bruttoAus(p.festpreis_netto, p.ust_satz))}` : preisOffen(p) ? ' · Preis offen' : ''}`
 
 /** Arbeiten beim Check-in: Favoriten vorne, Suche, und alle nach Kapiteln zum Aufklappen */
 export default function PaketKacheln({ pakete, gewaehlt, um }) {

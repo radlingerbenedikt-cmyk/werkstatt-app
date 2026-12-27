@@ -1,3 +1,4 @@
+import { anzahl, offeneListe } from '../lib/offen'
 import { useLive } from '../Fenster'
 import { monatText } from '../lib/eingabe'
 import AuftragsTafel from '../AuftragsTafel'
@@ -88,7 +89,7 @@ export default function Dashboard({ userId }) {
   const sicherungTage = d.sich ? (d.sich[0] ? Math.floor((Date.now() - new Date(d.sich[0].erstellt_am)) / 86400000) : null) : undefined
   const sicherungFaellig = d.sich && (sicherungTage == null || sicherungTage >= (firma?.sicherung_tage || 7))
   const akt = d.umsatz.find((u) => u.monat === monat) || { umsatz_netto: 0, rohertrag: 0, rechnungen: 0 }
-  const opSumme = d.op.reduce((s, o) => s + Number(o.offen), 0)
+  const opSumme = offeneListe(d.op).summe
   const ueberfaellig = d.op.filter((o) => o.tage_ueberfaellig > 0)
   const lagerwert = d.lager.reduce((s, a) => s + Number(a.lagerwert_ek), 0)
   const nachbestellen = d.lager.filter((a) => a.nachbestellen)
@@ -115,7 +116,7 @@ export default function Dashboard({ userId }) {
     .filter((a) => darf(seitenRecht(a.ziel)))   // sonst führte der Eintrag auf eine gesperrte Seite
 
   const kz = {
-    kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={`${akt.rechnungen || 0} Rechnungen`} />,
+    kz_umsatz: () => <Stat label="Umsatz netto (Monat)" value={eur(akt.umsatz_netto)} sub={anzahl(akt.rechnungen || 0, 'Rechnung', 'Rechnungen')} />,
     kz_ertrag: () => <Stat label="Rohertrag (Monat)" value={eur(akt.rohertrag)} sub="Umsatz − Wareneinsatz" color="gut" />,
     kz_op: () => <Stat label="Offene Posten" value={eur(opSumme)} sub={ueberfaellig.length ? `${ueberfaellig.length} überfällig` : 'nichts überfällig'} color={ueberfaellig.length ? 'warn' : ''} />,
     kz_koop: () => <Stat label="Kooperation (Monat)" value={eur(koop)} sub="Verdienst inkl. laufend" />,

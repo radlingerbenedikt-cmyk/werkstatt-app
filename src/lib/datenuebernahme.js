@@ -84,6 +84,8 @@ export function autoZuordnung(kopf, typen) {
       if (i >= 0) { out[f.key] = i; belegt.add(i) }
     }
   }
+  // Steht der Vorname in einer eigenen Spalte, ist „Name“ der Nachname und darf nicht zerlegt werden
+  if (out.name !== undefined && out.vorname !== undefined && out.nachname === undefined) { out.nachname = out.name; delete out.name }
   return out
 }
 
@@ -160,7 +162,9 @@ export function wandleZeile(z, zu, typen) {
       telefon: g('telefon') || null, mobil: g('mobil') || null, email: g('email')?.toLowerCase() || null,
       ust_id: g('ust_id')?.replace(/\s/g, '').toUpperCase() || null, notiz: g('notiz') || null,
     }
+    if (g('name') && k.vorname && !k.nachname) FIRMA.test(g('name')) ? (k.firmenname ||= g('name')) : (k.nachname = g('name'))
     if (g('name') && !k.nachname && !k.firmenname) Object.assign(k, Object.fromEntries(Object.entries(teileName(g('name'))).filter(([, v]) => v)))
+    if (k.nachname && !k.firmenname && FIRMA.test(k.nachname)) { k.firmenname = k.nachname; k.nachname = null }
     if (g('hausnr') && k.strasse && !/\d/.test(k.strasse)) k.strasse = `${k.strasse} ${g('hausnr')}`
     if (g('plz_ort') && !k.plz) {
       const m = g('plz_ort').match(/^(?:D-)?(\d{4,5})\s+(.+)$/)

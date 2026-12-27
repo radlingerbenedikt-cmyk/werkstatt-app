@@ -266,6 +266,16 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 561 – Prüfbefunde vom 27.12.2026
+
+- **Eingaben** (`src/lib/gueltig.js`, rein und getestet): E-Mail, PLZ, Telefon, IBAN, BIC, USt-IdNr., Kennzeichen, EAN, DOT, km und Zahlenbereiche. `In` nimmt `pruefe` und meldet am Feld; `pruefen([[Name, neu, Prüfung, alt]])` stoppt das Speichern. Ein unveränderter Altwert blockiert nie.
+- **Migration 114** (nur Neues, mehrfach ausführbar): dieselben Grenzen in der Datenbank (`trg_moeglich`), `lieferant.iban/bic`, Rückgabe-km am Leihwagen berichtigen (alter Wert in der Notiz) und `unbenutzt_loeschen` für Fahrzeug, Artikel, Lieferant, Leihwagen, Aktionstag und offene Zählung. Hängt etwas daran, lehnt die Datenbank ab. Ohne 114 läuft die App weiter; nur Löschen, Berichtigen und die IBAN am Lieferanten melden dann einen Fehler.
+- **Zahlungen** (`src/lib/offen.js`): eine Rechnung für Liste, Bank, Übersicht und Assistent. Zu viel bezahlt wird nachgefragt und als Guthaben gezeigt, falsche Zahlungen bekommen eine Gegenbuchung.
+- **Abmelden** gilt nur für dieses Gerät; alle Geräte beendet weiter „Überall abmelden“.
+- **Rechte in der Anzeige** bleiben bei unbekanntem Stand offen (Demo, ohne Netz). Durchgesetzt werden sie in der Datenbank, geprüft in `test_096` und den Praxis-Tests.
+- **Stempeluhr**: „In Arbeit“ startet die Uhr nur, wenn es am Gerät eingeschaltet ist (`uhrLaeuftMit`). Weniger als 10 % der berechneten Zeit gilt in der Nachkalkulation als nicht gestempelt.
+- **Tablet hochkant**: Handy-Aufteilung jetzt bis 899 px.
+
 ## Stand 560 – Ampel, Stempeln auf Arbeiten, Wareneingang neben dem Auftrag
 
 - **Migration 113** (nur Neues, mehrfach ausführbar): `auftrag_zeit.position_id` und `arbeit` (Name wird mitgeschrieben und bleibt, wenn die Position gelöscht wird), `zeit_start_arbeit`. `zeit_start` ist unverändert. Ohne 113 stempelt die App wie bisher auf den Auftrag.

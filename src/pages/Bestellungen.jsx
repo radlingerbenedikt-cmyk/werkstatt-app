@@ -38,11 +38,11 @@ function Vorschlag() {
     ;(m[k] ||= { id: r.lieferant_id, name: r.lieferant || 'Ohne Lieferant', email: r.lieferant_email, rows: [] }).rows.push(r)
     return m
   }, {}))
-  const wert = (r) => zahlOder(mengen[r.artikel_id] ?? Number(r.vorschlag), 0)
+  const wert = (r) => Math.max(0, zahlOder(mengen[r.artikel_id] ?? Number(r.vorschlag), 0))
 
   const anlegen = (g) => run(async () => {
     if (!g.id) throw new Error('Diesen Artikeln ist kein Lieferant zugeordnet – bitte im Artikelstamm eintragen.')
-    for (const r of g.rows) if (!aus[r.artikel_id]) zahlLesen(mengen[r.artikel_id])   // Tippfehler melden statt weglassen
+    for (const r of g.rows) if (!aus[r.artikel_id]) if (zahlLesen(mengen[r.artikel_id]) < 0) throw new Error(`${r.bezeichnung}: Die Menge kann nicht negativ sein.`)   // Tippfehler melden statt weglassen
     const pos = g.rows.filter((r) => !aus[r.artikel_id] && wert(r) > 0)
     if (!pos.length) throw new Error('Keine Position ausgewählt')
     const id = await rpc('bestellung_anlegen', { p_lieferant: g.id, p_positionen: pos.map((r) => ({ artikel_id: r.artikel_id, bezeichnung: r.bezeichnung, artikelnr: r.artikelnr, menge: wert(r), einheit: r.einheit, ek_netto: r.ek_netto })) })
@@ -144,7 +144,9 @@ export function BestellungDetail() {
   }, msg)
   const posAendern = (p, eingabe) => run(async () => {
     const m = zahlLesen(eingabe)
-    if (!(m > 0)) await q(supabase.from('bestellposition').delete().eq('id', p.id))
+    if (m < 0) throw new Error('Die Menge kann nicht negativ sein.')
+    if (!m && !(await dialog.confirm(`„${p.bezeichnung}“ aus der Bestellung nehmen?`, { ok: 'Entfernen' }))) return false
+    if (!m) await q(supabase.from('bestellposition').delete().eq('id', p.id))
     else await q(supabase.from('bestellposition').update({ menge: m }).eq('id', p.id))
     state.reload()
     return true

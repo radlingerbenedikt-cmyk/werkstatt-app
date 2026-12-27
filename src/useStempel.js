@@ -3,7 +3,7 @@ import { supabase, q, rpc } from './supabase'
 
 /** Ein gemeinsamer Stand für Leiste, Übersicht, Tafel und Stempeluhr. Aktualisiert sich alle 30 Sekunden und nach jedem Stempeln. */
 let stand = { liste: [], auftraege: {}, geladen: false }
-let holt = null, nochmal = false
+let holt = null, nochmal = null
 const hoerer = new Set()
 const setzen = (n) => { stand = n; hoerer.forEach((f) => f()) }
 
@@ -18,9 +18,9 @@ async function holen() {
   setzen({ liste, auftraege: Object.fromEntries(l.map((a) => [a.id, a])), geladen: true })
 }
 export function stempelLaden() {
-  if (holt) { nochmal = true; return holt }
+  if (holt) return nochmal ||= holt.then(() => { nochmal = null; return stempelLaden() })   // der laufende Abruf kennt die neue Buchung vielleicht noch nicht: auf den nächsten warten
   // Ohne Netz oder vor Migration 098 bleibt der letzte Stand stehen
-  holt = holen().catch(() => {}).finally(() => { holt = null; if (nochmal) { nochmal = false; stempelLaden() } })
+  holt = holen().catch(() => {}).finally(() => { holt = null })
   return holt
 }
 

@@ -1,3 +1,4 @@
+import LoeschKnopf from '../LoeschKnopf'
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import { neuesTicket } from '../lib/tickets'
@@ -15,6 +16,7 @@ import { signatur } from '../MailVersand'
 import { TYPEN, anrede, portalLink } from '../lib/kundentexte'
 import { portalAktiv } from '../lib/kundenlink'
 import { datumPflicht, finHinweis, finKern, finPruefziffer, huVorbei, monatText } from '../lib/eingabe'
+import { emailFehler, kennzeichenFehler, kennzeichenUeblich, kmFehler, plzFehler, pruefen, telefonFehler, ustIdFehler, zwischen } from '../lib/gueltig'
 import DatumEin from '../DatumEin'
 import { portalLinkFuer } from '../lib/portallink'
 import ChatThread from '../ChatThread'
@@ -49,11 +51,11 @@ export default function Kunden() {
       <Card>
         <Loading state={state} />
         <Table rows={state.data} empty={term.trim() ? 'Kein Kunde gefunden. Andere Schreibweise oder Telefonnummer versuchen.' : <>Noch keine Kunden. Den ersten legst du oben mit „+ Neuer Kunde“ oder direkt beim <Link to="/checkin">Check-in</Link> an.{darf('einstellungen') && <> Eine Liste aus dem alten Programm liest die <Link to="/datenuebernahme">Datenübernahme</Link> ein.</>}</>} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
-          { key: 'kundennr', handy: 'r1', label: 'Nr.' },
-          { key: 'anzeigename', handy: 'l1', label: 'Name', render: (k) => <>{k.anzeigename} {k.aktiv === false && <Badge>stillgelegt</Badge>} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
-          { key: 'typ', handy: 'weg', label: 'Typ', render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
+          { key: 'kundennr', handy: 'r1', label: 'Nr.', sort: (k) => k.kundennr },
+          { key: 'anzeigename', handy: 'l1', label: 'Name', sort: (k) => k.anzeigename, start: true, render: (k) => <>{k.anzeigename} {k.aktiv === false && <Badge>stillgelegt</Badge>} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
+          { key: 'typ', handy: 'weg', label: 'Typ', sort: (k) => k.typ, render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
           { key: 'autos', handy: 'l3', label: 'Autos', render: (k) => { const l = (k.fahrzeug || []).filter((f) => f.aktiv && f.kennzeichen); return <span className="muted">{l.slice(0, 3).map((f) => f.kennzeichen).join(', ')}{l.length > 3 && ` +${l.length - 3}`}</span> } },
-          { key: 'ort', handy: 'l2', label: 'Ort', render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
+          { key: 'ort', handy: 'l2', label: 'Ort', sort: (k) => k.ort, render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
           { key: 'telefon', handy: 'r2', label: 'Telefon', render: (k) => k.mobil || k.telefon },
         ]} />
         {state.data?.length >= max && <div className="hinweis" style={{ marginTop: 12 }}>Hier stehen die ersten {max} Kunden nach Alphabet. Die Suche geht über alle. <Btn onClick={() => setMax(max * 4)}>Mehr laden</Btn></div>}
@@ -96,7 +98,10 @@ export function KundeForm({ kunde, onClose, onSaved }) {
   const [f, set] = useForm(kunde || { typ: 'privat', land: 'DE', aktiv: true })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
-    if (!f.nachname && !f.firmenname) throw new Error('Name oder Firmenname angeben')
+    if (!f.nachname?.trim() && !f.firmenname?.trim()) throw new Error('Name oder Firmenname angeben')
+    const alt = (k) => (kunde ? kunde[k] ?? '' : undefined)
+    pruefen([['PLZ', f.plz, (v) => plzFehler(v, f.land), alt('plz')], ['Telefon', f.telefon, telefonFehler, alt('telefon')], ['Mobil', f.mobil, telefonFehler, alt('mobil')], ['E-Mail', f.email, emailFehler, alt('email')],
+      ['USt-IdNr.', f.ust_id, ustIdFehler, alt('ust_id')], ['Zahlungsziel', f.zahlungsziel_tage, zwischen(0, 365), alt('zahlungsziel_tage')], ['Aufschlag', f.aufschlag_prozent, zwischen(-100, 1000), alt('aufschlag_prozent')]])
     const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
     const r = kunde
       ? await aendern('kunde', d)
@@ -115,16 +120,16 @@ export function KundeForm({ kunde, onClose, onSaved }) {
         <In f={f} set={set} k="vorname" label="Vorname" />
         <In f={f} set={set} k="nachname" label="Nachname" />
         <In f={f} set={set} k="strasse" label="Straße" />
-        <In f={f} set={set} k="plz" label="PLZ" />
+        <In f={f} set={set} k="plz" label="PLZ" inputMode="numeric" pruefe={(v) => plzFehler(v, f.land)} />
         <In f={f} set={set} k="ort" label="Ort" />
-        <In f={f} set={set} k="telefon" label="Telefon" />
-        <In f={f} set={set} k="mobil" label="Mobil" />
-        <In f={f} set={set} k="email" label="E-Mail" type="email" />
-        <In f={f} set={set} k="ust_id" label="USt-IdNr." />
+        <In f={f} set={set} k="telefon" label="Telefon" type="tel" pruefe={telefonFehler} />
+        <In f={f} set={set} k="mobil" label="Mobil" type="tel" pruefe={telefonFehler} />
+        <In f={f} set={set} k="email" label="E-Mail" type="email" pruefe={emailFehler} />
+        <In f={f} set={set} k="ust_id" label="USt-IdNr." pruefe={ustIdFehler} />
         <In f={f} set={set} k="leitweg_id" label="Leitweg-ID" hint="Nur für Behörden-Rechnungen" />
         <In f={f} set={set} k="alt_nr" label="Alte Kundennr." hint="Aus dem bisherigen Programm" />
-        <In f={f} set={set} k="zahlungsziel_tage" label="Zahlungsziel (Tage)" hint="Leer = Standard" />
-        <In f={f} set={set} k="aufschlag_prozent" label="Eigener Aufschlag (%)" hint="Leer = Standard" />
+        <In f={f} set={set} k="zahlungsziel_tage" label="Zahlungsziel (Tage)" inputMode="numeric" pruefe={zwischen(0, 365)} hint="Leer = Standard" />
+        <In f={f} set={set} k="aufschlag_prozent" label="Eigener Aufschlag (%)" inputMode="decimal" pruefe={zwischen(-100, 1000)} hint="Leer = Standard" />
         <In f={f} set={set} k="ist_kooperationspartner" type="checkbox" label="Kooperationspartner" />
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
         <Txt f={f} set={set} k="notiz" label="Notiz" />
@@ -140,11 +145,13 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   const aendern = useAendern(fahrzeug)
   const [f, set] = useForm(fahrzeug || { kunde_id: kundeId, aktiv: true })
   const [run, busy] = useAction()
-  const toast = useToast()
+  const toast = useToast(), dialog = useDialog()
   const wartung = useLoad(() => fahrzeug ? q(supabase.from('wartungsintervall').select('arbeit, faellig_am, erstellt_am').eq('fahrzeug_id', fahrzeug.id)).catch(() => []) : Promise.resolve([]), [fahrzeug?.id])
   const [bremse, setBremse] = useState(null)      // null: nicht angefasst
   const bremseAlt = bremseTermin(wartung.data || []) || ''
   const speichern = () => run(async () => {
+    pruefen([['Kennzeichen', f.kennzeichen, kennzeichenFehler, fahrzeug ? fahrzeug.kennzeichen ?? '' : undefined], ['km-Stand', f.km_stand, kmFehler]])
+    if (!f.kennzeichen?.trim() && !f.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
     const bremseNeu = bremse == null || bremse === bremseAlt ? null : datumPflicht(bremse, 'Bremsflüssigkeit fällig')
     if (bremse === '' && bremseAlt) throw new Error('Der Termin für die Bremsflüssigkeit lässt sich ändern, aber nicht leeren.')
     const d = clean(pick(f, FAHRZEUG_FELDER), ['km_stand'])
@@ -154,6 +161,8 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
     if (d.fin && d.fin !== fahrzeug?.fin && !finPruefziffer(d.fin)) throw new Error(finHinweis(d.fin))
     for (const [k, n] of [['erstzulassung', 'Erstzulassung'], ['naechste_hu', 'Nächste HU'], ['km_datum', 'km-Stand vom']]) d[k] = datumPflicht(d[k], n)
     if (d.km_stand != null && d.km_stand !== (fahrzeug?.km_stand ?? null) && (d.km_datum || null) === (fahrzeug?.km_datum || null)) d.km_datum = isoDatum()
+    const km = Number(d.km_stand), vorher = Number(fahrzeug?.km_stand)
+    if (d.km_stand != null && fahrzeug?.km_stand != null && km < vorher && !(await dialog.confirm(`Der km-Stand sinkt von ${vorher.toLocaleString('de-DE')} auf ${km.toLocaleString('de-DE')} km. Stimmt das?`, { title: 'Weniger Kilometer', ok: 'Ja, stimmt', abbruch: 'Ändern' }))) return false
     const r = fahrzeug
       ? await aendern('fahrzeug', d)
       : await q(supabase.from('fahrzeug').insert(d).select().single())
@@ -165,9 +174,9 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   }, 'Fahrzeug gespeichert')
   return (
     <Modal title={fahrzeug ? 'Fahrzeug bearbeiten' : 'Neues Fahrzeug'} onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      footer={<>{fahrzeug && <LoeschKnopf art="fahrzeug" id={fahrzeug.id} name={fahrzeug.kennzeichen || 'Fahrzeug'} onWeg={() => { onSaved?.(null); onClose() }} />}<Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
       <div className="form">
-        <In f={f} set={set} k="kennzeichen" label="Kennzeichen" autoFocus />
+        <In f={f} set={set} k="kennzeichen" label="Kennzeichen *" autoFocus autoCapitalize="characters" pruefe={kennzeichenFehler} hint={f.kennzeichen && !kennzeichenUeblich(f.kennzeichen) ? 'Kein übliches deutsches Kennzeichen, bitte kurz prüfen' : ''} />
         <In f={f} set={set} k="marke" label="Marke" />
         <In f={f} set={set} k="modell" label="Modell" />
         <In f={f} set={set} k="fin" label="FIN" maxLength={25} autoCapitalize="characters" hint={finHinweis(f.fin)} />
@@ -178,7 +187,7 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
         <Field label="Erstzulassung"><DatumEin value={f.erstzulassung} onChange={set('erstzulassung')} /></Field>
         <Field label="Nächste HU"><DatumEin monat value={f.naechste_hu} onChange={set('naechste_hu')} /></Field>
         <Field label="Bremsflüssigkeit fällig"><DatumEin monat value={bremse ?? bremseAlt} onChange={(e) => setBremse(e.target.value)} /></Field>
-        <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" />
+        <In f={f} set={set} k="km_stand" label="km-Stand" inputMode="numeric" pruefe={kmFehler} />
         <Field label="km-Stand vom" hint="Bei neuem km-Stand von selbst heute"><DatumEin value={f.km_datum} onChange={set('km_datum')} /></Field>
         <In f={f} set={set} k="aktiv" type="checkbox" label="Aktiv" />
         <Txt f={f} set={set} k="notiz" label="Notiz" />

@@ -56,7 +56,7 @@ set local role authenticated;
 do $$ declare f text; h text; begin
   if not ist_chef() then raise exception 'TEST: Chef ausgesperrt'; end if;
   foreach f in array array['select zugang_rolle(''00000000-0000-0000-0000-0000000069b2'', true)', 'select zugang_setzen(''00000000-0000-0000-0000-0000000069b2'', false)', 'select count(*) from sicherung_tabellen()',
-      'update firma set iban = ''DE00NEU''', 'select kunde_anonymisieren(gen_random_uuid(), ''x'')', 'select sitzung_beenden(''00000000-0000-0000-0069-0000000000b2'')'] loop
+      'update firma set iban = ''DE02120300000000202051''', 'select kunde_anonymisieren(gen_random_uuid(), ''x'')', 'select sitzung_beenden(''00000000-0000-0000-0069-0000000000b2'')'] loop
     begin execute f; raise exception 'TEST: ohne frische Anmeldung erlaubt: %', f;
     exception when insufficient_privilege then get stacked diagnostics h = pg_exception_hint; if h is distinct from 'ANMELDUNG_ERNEUERN' then raise exception 'TEST: Hinweis fehlt bei %', f; end if; end;
   end loop;
@@ -66,7 +66,7 @@ reset role;
 select set_config('request.jwt.claims', format('{"sub":"00000000-0000-0000-0000-0000000069a1","role":"authenticated","aal":"aal1","session_id":"00000000-0000-0000-0069-0000000000a1","amr":[{"method":"password","timestamp":%s},{"method":"totp","timestamp":%s}]}', extract(epoch from now() - interval '2 hours')::bigint, extract(epoch from now() - interval '1 minute')::bigint), true);
 set local role authenticated;
 do $$ declare t text; begin
-  update firma set iban = 'DE00NEU';
+  update firma set iban = 'DE02120300000000202051';
   perform zugang_rolle('00000000-0000-0000-0000-0000000069b2', true);
   perform sitzung_beenden('00000000-0000-0000-0069-0000000000b4');
   if (select count(*) from sicherung_tabellen()) < 10 then raise exception 'TEST: Sicherung'; end if;

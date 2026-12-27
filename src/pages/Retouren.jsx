@@ -34,7 +34,7 @@ export default function Retouren() {
     const geaendert = await q(supabase.from('retourenfall').update({ status }).eq('id', r.id).eq('status', r.status).select('id'))
     if (!geaendert?.length) throw new Error('Status inzwischen geändert. Bitte aktualisieren.')
     state.reload()
-  }, `Gespeichert: ${STATUS[status][0]}`)
+  }, { text: `Gespeichert: ${STATUS[status][0]}`, zurueck: () => run(async () => { await q(supabase.from('retourenfall').update({ status: r.status }).eq('id', r.id).eq('status', status)); state.reload() }, `Wieder ${STATUS[r.status][0]}`) })
   const pfand = (r) => run(async () => {
     const stueck = Number(r.menge) > 1 ? ` für alle ${Number(r.menge)} Stück` : ''
     const v = await dialog.prompt(`Pfand netto${stueck} in Euro (steht auf dem Lieferschein oder der Rechnung). Die App merkt sich den Betrag für dieses Teil.`,

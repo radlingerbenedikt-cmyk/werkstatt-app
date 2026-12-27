@@ -143,3 +143,6 @@ export const anredeBrief = (K) => {
   const n = [K.vorname, K.nachname].filter(Boolean).join(' ')
   return n ? `Guten Tag ${n},` : 'Sehr geehrte Damen und Herren,'
 }
+
+/** Seit wann gilt der aktuelle Basiszinssatz? Er wird zum 1. Januar und 1. Juli neu festgelegt (§ 247 BGB) */
+export const basiszinsStand = (heute = new Date()) => `1.${heute.getMonth() < 6 ? 1 : 7}.${heute.getFullYear()}`

@@ -1,3 +1,4 @@
+import LoeschKnopf from '../LoeschKnopf'
 import { zahlFeld, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
 import { useState } from 'react'
@@ -10,7 +11,7 @@ import Scanner, { artikelZuCode } from '../Scanner'
 
 export default function Inventuren() {
   const nav = useNavigate()
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), dialog = useDialog()
   const state = useLoad(async () => {
     // Positionen getrennt lesen: eingebettet schneidet der Server nach 1000 gezählten Artikeln ab
     const [liste, pos] = await Promise.all([
@@ -20,8 +21,14 @@ export default function Inventuren() {
     const je = Map.groupBy ? Map.groupBy(pos, (p) => p.inventur_id) : pos.reduce((m, p) => m.set(p.inventur_id, [...(m.get(p.inventur_id) || []), p]), new Map())
     return liste.map((i) => ({ ...i, inventur_position: je.get(i.id) || [] }))
   }, [])
-  const neu = () => run(async () => {
-    const i = await q(supabase.from('inventur').insert({ bezeichnung: `Inventur ${datum(new Date())}`, stichtag: isoDatum() }).select().single())
+  const neu = async () => {
+    const da = (state.data || []).find((i) => i.status === 'offen')
+    const name = await dialog.prompt(da ? `„${da.bezeichnung}“ ist noch offen. Trotzdem eine weitere Zählung beginnen?` : 'Neue Zählung beginnen. Gezählt wird mit dem Bestand von heute.', { label: 'Name, z. B. Regal A oder Jahresende', title: 'Neue Zählung', value: `Inventur ${datum(new Date())}${da ? ' (2)' : ''}`, ok: 'Beginnen' })
+    if (!name?.trim()) return false
+    return anlegen(name.trim())
+  }
+  const anlegen = (name) => run(async () => {
+    const i = await q(supabase.from('inventur').insert({ bezeichnung: name, stichtag: isoDatum() }).select().single())
     nav(`/inventur/${i.id}`)
   })
   return (
@@ -43,7 +50,7 @@ export default function Inventuren() {
 }
 
 export function InventurDetail() {
-  const { id } = useParams()
+  const { id } = useParams(), nav = useNavigate()
   const dialog = useDialog()
   const [run, busy] = useAction()
   const [akt, setAkt] = useState(null)        // gerade zu zählender Artikel
@@ -94,7 +101,7 @@ export function InventurDetail() {
 
   return (
     <Page title={i.bezeichnung} back="/inventur" sub={offen ? 'Zählung läuft' : `gebucht ${datumZeit(i.gebucht_am)} von ${i.gebucht_von}`}
-      actions={offen && <Btn variant="primary" onClick={buchen} disabled={busy || !pos.length}>Inventur buchen</Btn>}>
+      actions={offen && <><LoeschKnopf art="inventur" id={id} name={`Zählung „${i.bezeichnung}“`} text="Verwerfen" onWeg={() => nav('/inventur')} /><Btn variant="primary" onClick={buchen} disabled={busy || !pos.length}>Inventur buchen</Btn></>}>
       <div className="stats">
         <Stat label="Gezählt" value={pos.length} sub={`von ${bestand.length} Lagerartikeln`} />
         <Stat label="Abweichungen" value={diff.length} color={diff.length ? 'warn' : 'gut'} />

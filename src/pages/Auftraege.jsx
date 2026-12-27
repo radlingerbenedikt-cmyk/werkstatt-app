@@ -1,3 +1,4 @@
+import { uhrLaeuftMit } from '../lib/stempel'
 import AuftragZusammen from '../AuftragZusammen'
 import Ampel from '../Ampel'
 import { prozess } from '../lib/prozess'
@@ -167,7 +168,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
         </Field>
         <Field label="Dauer">
           <select value={f.dauer_min} onChange={set('dauer_min')}>
-            {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => <option key={m} value={m}>{m < 60 ? `${m} Min.` : `${m / 60} Std.`}</option>)}
+            {[15, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => <option key={m} value={m}>{m < 60 ? `${m} Min.` : `${num(m / 60)} Std.`}</option>)}
           </select>
         </Field>
         <Txt f={f} set={set} k="kundenwunsch" label="Kundenwunsch / Auftrag" />
@@ -235,12 +236,14 @@ export function AuftragDetail() {
     return true
   })
 
+  const nochAngebot = () => istAngebot(a) && dialog.confirm('Der Kunde hat das Angebot noch nicht zugesagt. Trotzdem weitermachen?', { title: 'Angebot noch offen', ok: 'Trotzdem weiter' })
   const status = (s) => run(async () => {
+    if (s === 'in_arbeit' && istAngebot(a) && !(await nochAngebot())) return false
     const upd = { status: s }
     if (s === 'fertig' && !a.fertig_am) upd.fertig_am = new Date().toISOString()
     await q(supabase.from('auftrag').update(upd).eq('id', id).eq('status', a.status)).catch((e) => { state.reload(); throw e })   // nur, wenn kein anderes Gerät schneller war
     let uhr
-    if (s === 'in_arbeit') await rpc('zeit_start', { p_auftrag: id }).catch((e) => { uhr = e })
+    if (s === 'in_arbeit' && uhrLaeuftMit()) await rpc('zeit_start', { p_auftrag: id }).catch((e) => { uhr = e })
     if (s === 'fertig' || s === 'storniert') await rpc('zeit_stopp', { p_auftrag: id }).catch((e) => { uhr = e })
     setUhrKey((k) => k + 1)
     state.reload()
@@ -258,6 +261,7 @@ export function AuftragDetail() {
 
   const rechnungErstellen = () => run(async () => {
     if (!pos.length) throw new Error('Auftrag hat keine Positionen')
+    if (istAngebot(a) && !(await nochAngebot())) return false
     const fehlt = await nichtGeliefert()
     if (fehlt.length && !(await dialog.confirm(`Bestellt, aber noch nicht geliefert: ${fehlt.map((p) => p.bezeichnung).join(', ')}. Trotzdem abrechnen?`, { ok: 'Rechnung erstellen' }))) return false
     if (a.status !== 'fertig') await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id))
@@ -286,7 +290,7 @@ export function AuftragDetail() {
 
   return (
     <Page title={istAngebot(a) ? `Angebot ${angebotsnr(a)}` : `Auftrag ${a.auftragsnr}`} back={istAngebot(a) ? '/vorgaenge?art=angebote' : '/vorgaenge'}
-      sub={<><Badge color={st.color}>{st.label}</Badge> · angenommen {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
+      sub={<><Badge color={st.color}>{st.label}</Badge> · seit {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
       actions={<>
         {haupt}
         {a.status === 'angenommen' && weg.aktion !== 'beginnen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}

@@ -27,12 +27,12 @@ export function angebotText(e, liste, firma) {
   return `${anredeKurz({ anrede: e.anrede, vorname: e.vorname, nachname: e.nachname, firmenname: e.firmenname })}\n\nbei Ihren bei uns eingelagerten ${e.saison === 'winter' ? 'Winter' : e.saison === 'sommer' ? 'Sommer' : ''}reifen (${e.dimension}${e.kennzeichen ? `, ${e.kennzeichen}` : ''}) ist uns aufgefallen: ${e.grund}.\n${Number(e.profil_min) < (e.saison === 'sommer' ? 3 : 4) ? 'Bei dieser Profiltiefe lassen Bremsweg und Haftung bei Nässe deutlich nach.\n' : ''}${Number(e.dot_jahre) >= 6 ? 'Mit zunehmendem Alter härtet das Gummi aus – auch bei gutem Profil.\n' : ''}\nWir empfehlen, die Reifen beim nächsten Wechsel zu erneuern.${zeilen.length ? `\n\nUnser Angebot:\n${zeilen.join('\n')}` : ''}\n\nSagen Sie einfach kurz Bescheid, dann bestellen wir die Reifen rechtzeitig zum Wechseltermin.\n\n${signatur(firma)}`
 }
 
-export default function ReifenAngebote({ kompakt }) {
+export default function ReifenAngebote({ kompakt, stand }) {
   const { firma } = useFirma()
   const [run] = useAction()
   const [alle, setAlle] = useState(false)
   const [mail, setMail] = useState(null)
-  const state = useLoad(() => q(supabase.from('v_reifen_angebot').select('*').order('dringend', { ascending: false }).order('profil_min')).then(nurAktive), [])
+  const state = useLoad(() => q(supabase.from('v_reifen_angebot').select('*').order('dringend', { ascending: false }).order('profil_min')).then(nurAktive), [stand])
   const liste = (state.data || []).filter((e) => alle || !e.angebot_am)
 
   const vorbereiten = (e, weg) => run(async () => {
@@ -59,7 +59,7 @@ export default function ReifenAngebote({ kompakt }) {
   return (
     <Card title={state.data ? `Neue Reifen anbieten (${liste.length})` : 'Neue Reifen anbieten'} actions={!kompakt && <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={alle} onChange={(x) => setAlle(x.target.checked)} /><span>auch schon angeboten</span></label>}>
       <Loading state={state} />
-      {state.data && !liste.length && <p className="muted" style={{ margin: 0 }}>Alle eingelagerten Reifen sind in Ordnung.</p>}
+      {state.data && !liste.length && <p className="muted" style={{ margin: 0 }}>{state.data.length ? `Allen Kunden mit abgefahrenen oder alten Reifen ist schon etwas angeboten (${state.data.length}). Oben „alle“ ankreuzen, um sie zu sehen.` : 'Alle eingelagerten Reifen sind in Ordnung.'}</p>}
       <KurzListe liste={kompakt ? liste.slice(0, 5) : liste} erste={kompakt ? 5 : 3} name="Vorschläge">{(e) => (
         <div key={e.id} className="freigabe-zeile">
           <div style={{ flex: 1, minWidth: 200 }}>

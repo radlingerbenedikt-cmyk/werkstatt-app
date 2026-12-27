@@ -97,7 +97,7 @@ export default function Halle() {
     <div className="halle">
       <div className="halle-kopf">
         <div className="halle-titel">
-          <b>{firma?.name || 'Werkstatt'}</b>
+          <h1>{firma?.name || 'Werkstatt'}</h1>
           <span className="muted">{zeitText(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
         <span className="actions">
@@ -243,7 +243,7 @@ export function HalleAuftrag() {
     <div className="halle">
       <div className="halle-kopf">
         <button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button>
-        <b>{a.auftragsnr}</b>
+        <h1>{a.auftragsnr}</h1>
         <button className="link" onClick={() => nav(`/auftraege/${id}`)}>Büro</button>
       </div>
       {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {uhr(offlineStand)} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}

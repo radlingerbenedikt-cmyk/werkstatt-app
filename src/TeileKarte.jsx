@@ -96,7 +96,7 @@ function WarenkorbModal({ auftrag, lieferanten, onClose, onDone }) {
   return (
     <Modal title="Warenkorb übernehmen" onClose={onClose} wide footer={<>
       <Btn onClick={tab ? () => setTab(null) : onClose}>{tab ? 'Zurück' : 'Abbrechen'}</Btn>
-      {tab ? <Btn variant="primary" onClick={uebernehmen} disabled={busy || !gewaehlt.length}>{gewaehlt.length} Positionen übernehmen</Btn>
+      {tab ? <Btn variant="primary" onClick={uebernehmen} disabled={busy || !gewaehlt.length}>{gewaehlt.length} {gewaehlt.length === 1 ? 'Position' : 'Positionen'} übernehmen</Btn>
         : <Btn variant="primary" onClick={() => lesen(text)} disabled={busy || !text.trim()}>Weiter</Btn>}
     </>}>
       {!tab ? <>

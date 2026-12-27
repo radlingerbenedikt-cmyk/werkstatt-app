@@ -43,6 +43,7 @@ function Vorgaenge() {
   const neu = (art) => setOffen({ art, betreff: '', notiz: '', eingang: lokalInput(new Date()), ergebnis: '' })
   const speichern = (erledigt) => run(async () => {
     const o = offen
+    if (new Date(ausLokal(o.eingang)) > new Date(Date.now() + 60000)) throw new Error('Der Eingang kann nicht in der Zukunft liegen. Davon hängt die Frist ab.')
     const werte = { betreff: o.betreff.trim(), notiz: o.notiz || null, eingang_am: new Date(ausLokal(o.eingang)).toISOString() }
     if (o.id) { if (!(await aendern('datenschutz_vorgang', { ...werte, ergebnis: o.ergebnis || null, status: erledigt ? 'erledigt' : 'offen' }, undefined, state.data.find((x) => x.id === o.id)))) return false }
     else await q(supabase.from('datenschutz_vorgang').insert({ ...werte, art: o.art }))

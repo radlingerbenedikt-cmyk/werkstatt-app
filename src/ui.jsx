@@ -37,10 +37,20 @@ export function lesbar(t) {
   if (/eingaben_gueltig/.test(t)) return 'Eine Eingabe ist ungültig: Text zu lang, Bildformat nicht erlaubt, Datum unmöglich oder unsichtbare Zeichen in der E-Mail-Adresse.'
   if (/update or delete on table .* violates foreign key/.test(t)) return 'Das wird an anderer Stelle noch verwendet und kann deshalb nicht gelöscht werden.'
   if (/violates foreign key/.test(t)) return 'Ein Eintrag, der dazugehört (z. B. Kunde oder Fahrzeug), wurde inzwischen gelöscht. Bitte Seite neu laden und neu auswählen.'
+  if (/violates not-null constraint/.test(t)) return `${feldName(t.match(/column "(\w+)"/)?.[1])} fehlt. Bitte ausfüllen.`
+  if (/violates check constraint/.test(t)) return `${feldName(t.match(/constraint "(\w+)"/)?.[1])}: Dieser Wert ist nicht möglich. Bitte die Eingabe prüfen.`
+  if (/duplicate key value/.test(t)) return 'Das gibt es schon. Bitte die Liste neu laden und nachsehen.'
+  if (/numeric field overflow|out of range for type/.test(t)) return 'Eine Zahl ist zu groß. Bitte das Komma prüfen.'
+  if (/invalid input syntax for type|date\/time field value out of range/.test(t)) return 'Eine Zahl oder ein Datum ist ungültig. Bitte die Eingabe prüfen.'
   if (/firma_bewertung_link_https/.test(t)) return 'Der Bewertungslink muss mit https:// beginnen.'
   if (/firma_kunden_url_https/.test(t)) return 'Die Adresse der App muss mit https:// beginnen.'
   return t
 }
+
+/** Aus einem Spalten- oder Regelnamen der Datenbank das, was in der Maske steht. Unbekanntes wird nicht gezeigt */
+const FELDNAMEN = [[/rabatt/, 'Rabatt'], [/menge/, 'Menge'], [/datum/, 'Datum'], [/selbstbeteiligung/, 'Selbstbeteiligung'], [/km_frei/, 'Freikilometer'], [/km/, 'km-Stand'], [/verlaengert|_bis|aktionstag_check/, 'Zeitraum (Ende muss nach dem Beginn liegen)'],
+  [/raster/, 'Abstand der Termine'], [/plaetze/, 'Plätze'], [/preis|betrag|_netto|_brutto/, 'Betrag'], [/skonto/, 'Skonto'], [/name|titel|bezeichnung/, 'Name'], [/leistung/, 'Leistung'], [/kunde/, 'Kunde'], [/lagerplatz/, 'Lagerplatz']]
+const feldName = (n) => FELDNAMEN.find(([r]) => r.test(n || ''))?.[1] || 'Eine Angabe'
 
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([])
@@ -328,9 +338,26 @@ export function In({ f, set, k, label, wide, hint, ...p }) {
     )
   }
   if (p.type === 'datetime-local') return <Field label={label} wide={wide} hint={hint}><ZeitpunktEin value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} /></Field>
+  if (p.pruefe) return <Geprueft f={f} set={set} k={k} label={label} wide={wide} hint={hint} {...p} />
   return (
     <Field label={label} wide={wide} hint={hint}>
       <input value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} />
+    </Field>
+  )
+}
+
+/** Meldung direkt am Feld: nach dem Verlassen, beim Speichern und bei einem alten Wert, der schon nicht stimmt */
+export function useFeldFehler(wert, pruefe) {
+  const [zeigen, setZeigen] = useState(() => !!pruefe(wert))
+  useEffect(() => { const an = () => setZeigen(true); window.addEventListener('felder-pruefen', an); return () => window.removeEventListener('felder-pruefen', an) }, [])
+  return [zeigen ? pruefe(wert) : '', () => setZeigen(true)]
+}
+function Geprueft({ f, set, k, label, wide, hint, pruefe, onBlur, ...p }) {
+  const [fehler, zeigen] = useFeldFehler(f[k], pruefe), id = useId()
+  return (
+    <Field label={label} wide={wide} hint={fehler ? '' : hint}>
+      <input value={f[k] ?? ''} onChange={set(k)} aria-label={label} {...p} aria-invalid={fehler ? true : undefined} aria-describedby={fehler ? id : undefined} onBlur={(e) => { zeigen(); onBlur?.(e) }} />
+      {fehler && <small id={id} className="fehler-text" role="alert">{fehler}</small>}
     </Field>
   )
 }
@@ -373,17 +400,19 @@ export function Stueckweise({ liste, erste = 20, als: Als = Fragment, children }
 const ERSTE_ZEILEN = 30
 /** kurz={15}: erst 15 Zeilen, der Rest auf Knopfdruck. handy an einer Spalte ('l1'…'l4' links, 'r1'…'r4' rechts, 'unten' über die ganze Breite, 'weg') zeigt die Tabelle am Handy als Karten statt abgeschnitten */
 export function Table({ cols, rows, onRow, empty = 'Keine Einträge', foot, zeile, art, kurz: erste }) {
-  const [zeigen, setZeigen] = useState(erste || ERSTE_ZEILEN)
+  const [zeigen, setZeigen] = useState(erste || ERSTE_ZEILEN), [ord, setOrd] = useState(null)   // ord: angetippte Überschrift, nur bei Spalten mit sort
   // Nur Übersichten, aus denen man eine Zeile öffnet, werden gekürzt. Positionen und Listen zum Ausfüllen stehen immer ganz da
   const kurz = !!erste || (!!onRow && !art && !foot)
   const karten = cols.some((c) => c.handy)
   const beschriftet = !karten && !art && cols.length > 3   // lange Tabelle ohne eigene Handy-Anordnung: am Handy jede Angabe mit Überschrift
   if (!rows) return null
+  const nach = ord && cols.find((c) => c.key === ord.key)?.sort
+  if (nach) rows = [...rows].sort((a, b) => String(nach(a) ?? '').localeCompare(String(nach(b) ?? ''), 'de', { numeric: true, sensitivity: 'base' }) * ord.r)
   return <>
     <div className={`table-wrap ${karten ? 'karten' : beschriftet ? 'beschriftet' : art || ''}`} tabIndex={onRow && rows.length ? undefined : 0}>
       <table>
         <thead>
-          <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align}>{c.label}</th>)}</tr>
+          <tr>{cols.map((c) => <th key={c.key || c.label} className={c.align} aria-sort={ord?.key === c.key ? (ord.r > 0 ? 'ascending' : 'descending') : undefined}>{c.sort ? <button type="button" className="link sortieren" onClick={() => setOrd((o) => ({ key: c.key, r: (o || { key: 'anzeigename', r: 1 }).key === c.key ? -(o?.r || 1) : 1 }))}>{c.label}{(ord || { key: c.start ? c.key : '' }).key === c.key ? (ord?.r < 0 ? ' ▼' : ' ▲') : ''}</button> : c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows.length === 0 && (
@@ -490,7 +519,7 @@ export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', searc
           ref={inputRef}
           aria-label={label}
           value={offen ? term : value ? render(value) : term}
-          data-taste={kuerzel} placeholder={placeholder}
+          data-taste={kuerzel} placeholder={value ? render(value) : placeholder}
           autoFocus={autoFocus}
           onFocus={() => { clearTimeout(zu.current); setOffen(true); setTerm('') }}
           onBlur={() => { zu.current = setTimeout(() => setOffen(false), 150) }}

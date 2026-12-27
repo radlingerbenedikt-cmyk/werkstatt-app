@@ -86,7 +86,7 @@ export function KartenPreise({ pakete, onClose, onSaved }) {
         <div className="preis-werkzeug">
           <label>Um <input inputMode="text" aria-label="Prozent" value={prozent} placeholder="5" onChange={(e) => setProzent(e.target.value)} style={{ width: 80 }} /> %</label>
           <label className="field check"><input type="checkbox" checked={rund} onChange={(e) => setRund(e.target.checked)} /><span>auf ganze Euro</span></label>
-          <Btn onClick={alleAendern}>Auf {num(zeigen.filter((p) => wert(p).trim()).length)} Preise anwenden</Btn>
+          <Btn onClick={alleAendern}>{zeigen.filter((p) => wert(p).trim()).length === 1 ? 'Auf einen Preis' : `Auf ${num(zeigen.filter((p) => wert(p).trim()).length)} Preise`} anwenden</Btn>
         </div>
         <p className="muted">Gilt für die Preise in der Liste unten. Erst mit „Speichern“ wird es übernommen.</p>
       </details>

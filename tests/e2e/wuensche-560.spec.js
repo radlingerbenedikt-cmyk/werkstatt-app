@@ -35,7 +35,7 @@ test('Stempeluhr: vorher auf eine Arbeit, wechseln, nachher zuordnen', async ({ 
   await zeile.getByRole('button', { name: /^Woran genau/ }).click(); await zeile.getByRole('button', { name: /Bremsen E2E/ }).click()
   await expect(page.locator('.stempel-leiste')).toContainText('Bremsen E2E'); await expect(zeile.getByRole('button', { name: /Klima E2E/ })).toBeEnabled(); await bild(page, 'stempeln-arbeit')
   await zeile.getByRole('button', { name: /Klima E2E/ }).click(); await expect(page.locator('.stempel-leiste')).toContainText('Klima E2E')
-  await zeile.getByRole('button', { name: /Ganzer Auftrag/ }).click(); await expect(page.locator('.stempel-leiste')).not.toContainText('E2E')
+  await zeile.getByRole('button', { name: /Ganzer Auftrag/ }).click(); await expect(page.locator('.stempel-leiste')).not.toContainText('E2E'); await page.waitForTimeout(900)   // Schutz vor Doppeltippen abwarten
   await zeile.getByRole('button', { name: /Bremsen E2E/ }).click(); await expect(page.locator('.stempel-leiste')).toContainText('Bremsen E2E')   // läuft ohne Zuordnung: gilt nachträglich
   await schmal(page); await bild(page, 'stempeln-handy'); await page.setViewportSize({ width: 1440, height: 1000 })
   await gehe(page, '#/auftraege/' + id); const zeit = page.locator('[data-block="zeit"]'); await expect(zeit.locator('.je-arbeit')).toContainText('Bremsen E2E'); await expect(zeit.locator('.je-arbeit')).toContainText('Klima E2E'); await bild(page, 'zeit-je-arbeit')
@@ -59,7 +59,7 @@ test('Check-in: alle Pakete nach Kapiteln wählbar, Favoriten stehen vorne', asy
   await start(page); await gehe(page, '#/pakete'); await page.getByRole('button', { name: /übernehmen/i }).first().click()
   const ja = page.getByRole('dialog').getByRole('button').last(); if (await ja.isVisible().catch(() => false)) await ja.click()
   await expect(page.getByText(/ist bereit/)).toHaveCount(0, { timeout: 90000 }); await gehe(page, '#/checkin'); const weiter = () => page.getByRole('button', { name: 'Weiter →' }).click()
-  await page.getByLabel('Kennzeichen oder Name').fill('RO-AB 456'); await page.locator('.trefferliste button').first().click(); await expect(page.getByRole('button', { name: 'ändern' })).toBeVisible(); await weiter(); await weiter(); await weiter()
+  await page.getByLabel('Kennzeichen oder Name').fill('RO-AB 456'); await page.locator('.trefferliste button').first().click(); await expect(page.getByRole('button', { name: 'ändern' })).toBeVisible(); await weiter(); await page.getByLabel(/^km-Stand/).fill('250000'); await weiter(); await weiter()
   const mehr = page.getByRole('button', { name: /^\+ \d+ weitere Pakete$/ }); await expect(mehr).toBeVisible(); expect(Number((await mehr.innerText()).match(/\d+/)[0])).toBeGreaterThan(100); await mehr.click()
   const kap = page.locator('.paket-kapitel details'); await expect(kap.nth(10)).toBeVisible(); await kap.nth(5).locator('summary').click(); const eins = kap.nth(5).getByRole('button').nth(2), name = (await eins.innerText()).trim()
   await eins.click(); await expect(eins).toHaveAttribute('aria-pressed', 'true'); await bild(page, 'checkin-pakete')

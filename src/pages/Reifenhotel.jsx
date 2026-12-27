@@ -1,3 +1,4 @@
+import { dotFehler, pruefen, zwischen } from '../lib/gueltig'
 import { PROFIL_ROT } from '../lib/durchsicht'
 import { ReifenEtiketten } from '../Etiketten'
 import { zahlOder } from '../lib/zahl'
@@ -14,6 +15,8 @@ const FELDER = ['kunde_id', 'fahrzeug_id', 'lagerplatz', 'saison', 'hersteller',
   'profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'mit_felge', 'felgen_info', 'runflat', 'rdks', 'zustand_notiz',
   'eingelagert_am', 'preis_saison_netto']
 const ZAHLEN = ['profil_vl', 'profil_vr', 'profil_hl', 'profil_hr', 'preis_saison_netto']
+
+const PROFIL = zwischen(0, 20)
 
 const minProfil = (e) => Math.min(...[e.profil_vl, e.profil_vr, e.profil_hl, e.profil_hr].filter((x) => x != null).map(Number))
 
@@ -40,7 +43,7 @@ export default function Reifenhotel() {
         <Stat label="davon Sommer / Winter" value={state.data ? `${eingelagert.filter((e) => e.saison === 'sommer').length} / ${eingelagert.filter((e) => e.saison === 'winter').length}` : '–'} />
         <Stat label="Profil knapp (Verkaufschance)" value={state.data ? abgefahren : '–'} sub="< 3 mm Sommer / < 4 mm Winter" color={abgefahren ? 'warn' : ''} />
       </div>
-      <ReifenAngebote />
+      <ReifenAngebote stand={state.data} />
       <div className="toolbar">
         <input placeholder="Lagerplatz, Kunde, Kennzeichen, Dimension …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
         <label className="field check" style={{ padding: 0 }}><input type="checkbox" checked={nurEingelagert} onChange={(e) => setNur(e.target.checked)} /><span>nur eingelagerte</span></label>
@@ -76,7 +79,8 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
 
   const speichern = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
-    if (!f.lagerplatz) throw new Error('Lagerplatz angeben')
+    if (!f.lagerplatz?.trim()) throw new Error('Lagerplatz angeben')
+    pruefen([...['vl', 'vr', 'hl', 'hr'].map((x) => [`Profil ${x.toUpperCase()}`, f[`profil_${x}`], PROFIL, eintrag?.[`profil_${x}`]]), ['Preis', f.preis_saison_netto, zwischen(0, 10000), eintrag?.preis_saison_netto], ['DOT', f.dot, dotFehler, eintrag?.dot]])
     const d = clean(pick({ ...f, kunde_id: kunde.id }, FELDER), ZAHLEN)
     if (eintrag) { if (!(await aendern('reifeneinlagerung', d))) return false }
     else await q(supabase.from('reifeneinlagerung').insert(d))
@@ -115,11 +119,11 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
         <In f={f} set={set} k="li_si" label="LI/SI" placeholder="94W" />
         <In f={f} set={set} k="hersteller" label="Hersteller" />
         <In f={f} set={set} k="profil" label="Profil/Modell" />
-        <In f={f} set={set} k="dot" label="DOT" placeholder="2423" />
-        <In f={f} set={set} k="profil_vl" label="Profil VL (mm)" inputMode="decimal" />
-        <In f={f} set={set} k="profil_vr" label="Profil VR (mm)" inputMode="decimal" />
-        <In f={f} set={set} k="profil_hl" label="Profil HL (mm)" inputMode="decimal" />
-        <In f={f} set={set} k="profil_hr" label="Profil HR (mm)" inputMode="decimal" />
+        <In f={f} set={set} k="dot" label="DOT" placeholder="2423" pruefe={dotFehler} />
+        <In f={f} set={set} k="profil_vl" label="Profil VL (mm)" inputMode="decimal" pruefe={PROFIL} />
+        <In f={f} set={set} k="profil_vr" label="Profil VR (mm)" inputMode="decimal" pruefe={PROFIL} />
+        <In f={f} set={set} k="profil_hl" label="Profil HL (mm)" inputMode="decimal" pruefe={PROFIL} />
+        <In f={f} set={set} k="profil_hr" label="Profil HR (mm)" inputMode="decimal" pruefe={PROFIL} />
         <In f={f} set={set} k="mit_felge" type="checkbox" label="Mit Felge" />
         <In f={f} set={set} k="rdks" type="checkbox" label="RDKS-Sensoren" />
         <In f={f} set={set} k="runflat" type="checkbox" label="Runflat" />

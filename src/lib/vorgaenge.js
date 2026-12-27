@@ -8,6 +8,7 @@ export function zahlstatus(r, storniert) {
   if (storniert) return { label: 'Storniert', color: 'grau', key: 'storniert' }
   const bezahlt = (r.zahlung || []).reduce((s, z) => s + Number(z.betrag), 0)
   const offen = Math.round((Number(r.summe_brutto) - bezahlt) * 100) / 100
+  if (offen < 0) return { label: 'Bezahlt, Guthaben', color: 'gelb', key: 'bezahlt', offen: 0, zuviel: -offen }
   if (offen <= 0) return { label: 'Bezahlt', color: 'gruen', key: 'bezahlt', offen: 0 }
   if (r.zahlungsziel && r.zahlungsziel < isoDatum()) return { label: 'Überfällig', color: 'rot', key: 'ueberfaellig', offen }
   return { label: bezahlt > 0 ? 'Teilbezahlt' : 'Offen', color: 'blau', key: 'offen', offen }

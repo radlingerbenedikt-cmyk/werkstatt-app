@@ -3,6 +3,7 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datum, eur } from '../lib/format'
 import { leseKontoauszug, vorschlaegeAusgang, vorschlaegeEingang, sichereZuordnungen } from '../lib/bankimport'
+import { anzahl, offeneListe } from '../lib/offen'
 import { passt } from '../lib/suchtext'
 
 async function laden(max) {
@@ -14,7 +15,8 @@ async function laden(max) {
     q(supabase.from('v_skonto').select('id, zahlbetrag')).catch(() => []),
   ])
   const sk = new Map(skonto.map((x) => [x.id, x.zahlbetrag]))
-  return { umsaetze, offene, eingang: eingang.map((e) => ({ ...e, skonto_zahlbetrag: sk.get(e.id) ?? null })) }
+  const op = offeneListe(offene)
+  return { umsaetze, offene: op.offen, op, eingang: eingang.map((e) => ({ ...e, skonto_zahlbetrag: sk.get(e.id) ?? null })) }
 }
 
 export default function Bank() {
@@ -117,8 +119,8 @@ export default function Bank() {
         <div className="stats">
           <Stat label="Offene Eingänge" value={offenEin.length} sub={eur(offenEin.reduce((s, u) => s + Number(u.betrag), 0))} color={offenEin.length ? 'warn' : ''} />
           <Stat label="Offene Ausgänge" value={offenAus.length} sub={eur(offenAus.reduce((s, u) => s + Number(u.betrag), 0))} />
-          <Stat label="Offene Kundenrechnungen" value={eur(d.offene.reduce((s, o) => s + Number(o.offen), 0))} sub={`${d.offene.length} Rechnungen`} />
-          <Stat label="Unbezahlte Lieferantenrechnungen" value={eur(d.eingang.reduce((s, e) => s + Number(e.beleg_brutto || 0), 0))} sub={`${d.eingang.length} Rechnungen`} />
+          <Stat label="Offene Kundenrechnungen" value={eur(d.op.summe)} sub={anzahl(d.offene.length, 'Rechnung', 'Rechnungen') + (d.op.guthaben ? `, dazu ${eur(d.op.guthaben)} Guthaben von Kunden` : '')} />
+          <Stat label="Unbezahlte Lieferantenrechnungen" value={eur(d.eingang.reduce((s, e) => s + Number(e.beleg_brutto || 0), 0))} sub={anzahl(d.eingang.length, 'Rechnung', 'Rechnungen') + (d.eingang.some((e) => e.beleg_brutto == null) ? `, davon ${d.eingang.filter((e) => e.beleg_brutto == null).length} ohne Betrag` : '')} />
         </div>
 
         {sicher.length > 0 && (

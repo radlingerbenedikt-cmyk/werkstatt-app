@@ -1,6 +1,8 @@
 import { useLive } from '../Fenster'
 import { UhrEin, ZeitpunktEin } from '../ZeitEin'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
+import { pruefen, zwischen } from '../lib/gueltig'
+import LoeschKnopf from '../LoeschKnopf'
 import Icon from '../Icon'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useRechte } from '../Rechte'
@@ -202,14 +204,16 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   }
   const neuAm = (t) => {
     const z = firma?.termin_zeiten?.[String(((wochentag(t) + 6) % 7) + 1)]
-    setNeu({ termin: zeitAmTag(t, z ? minuten(z[0]) : 480), buehne_id: platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id })
+    setNeu({ termin: zeitAmTag(t, z ? minuten(z[0]) : 480), buehne_id: platz && platz !== 'ohne' ? platz : null })
   }
   const zumTag = (t) => { setTag(t); setAnsicht('tag') }
   const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, zug, ziehen, onNeu: neuAm }
   const rasterWerte = { fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage,
-    onLeer: (s, min) => setNeu({ termin: zeitAmTag(s.tag, min), buehne_id: s.buehne || (platz && platz !== 'ohne' ? platz : roh?.buehnen[0]?.id) }) }
+    onLeer: (s, min) => setNeu({ termin: zeitAmTag(s.tag, min), buehne_id: s.buehne || (platz && platz !== 'ohne' ? platz : null) }) }
   // Autos, die noch auf keiner Bühne stehen: von hier in den Plan ziehen
-  const wartet = (d?.ohne || []).filter((a) => ansicht === 'tag' || !a.termin || new Date(a.termin) < von)
+  // Am Tag auch fertige oder kurzfristig angelegte Termine ohne Platz zeigen: Sonst fehlen sie in der Bühnenansicht ganz
+  const nurHier = ansicht === 'tag' && platz !== 'ohne' ? (roh?.auftraege || []).filter((a) => !a.buehne_id && !(d?.ohne || []).some((x) => x.id === a.id)) : []
+  const wartet = [...nurHier, ...(d?.ohne || [])].filter((a) => ansicht === 'tag' || !a.termin || new Date(a.termin) < von)
   const ohnePlatz = d && (ansicht === 'tag' || wartet.length > 0) && (
     <div data-ziel="ohne" className={`plan-ohne-huelle ${zug?.ziel?.id === 'ohne' ? 'ueber' : ''}`}><Card title={`${ansicht === 'tag' ? 'Ohne Platz' : 'Noch nicht eingeplant'} (${wartet.length})`} className="plan-ohne">
       <p className="muted">In den Plan ziehen oder antippen. Mit dem Finger kurz halten, dann ziehen.<span className="nur-maus"> Tastatur: Leertaste, Pfeile, Enter.</span></p>
@@ -336,7 +340,7 @@ function WannDialog({ a, tag, name, platzName, zeiten, raster, belegt, onClose, 
 
 function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
   const [termin, setTermin] = useState(lokalInput(a.termin))
-  const [platz, setPlatz] = useState(a.buehne_id || buehnen[0]?.id || '')
+  const [platz, setPlatz] = useState(a.buehne_id || '')
   const [dauer, setDauer] = useState(a.dauer_min || 60)
   return (
     <Modal title={`${a.fahrzeug?.kennzeichen || a.auftragsnr} · ${a.kunde?.anzeigename || ''}`} onClose={onClose}
@@ -472,7 +476,7 @@ function AntwortSenden({ t, ja, firma, onClose, onOpen, onCheckin, auftragId }) 
 /* =====================================================================
    Aktionstage
    ===================================================================== */
-const LEER_AKTION = { titel: 'Ölwechsel-Freitag', leistung: 'Ölwechsel inkl. bis 5 l Markenöl, Filter und Entsorgung', von: '08:00', bis: '16:00', raster_min: 30, plaetze_je_slot: 1, festpreis_brutto: '', beschreibung: '', oeffentlich: true }
+const LEER_AKTION = { titel: 'Ölwechsel-Freitag', leistung: 'Ölwechsel inkl. bis 5 l Markenöl, Filter und Entsorgung', von: '08:00', bis: '16:00', raster_min: 30, plaetze_je_slot: 1, festpreis_brutto: '', beschreibung: '', oeffentlich: false }
 
 function Aktionstage() {
   const darf = useRechte()
@@ -500,6 +504,8 @@ function Aktionstage() {
   const speichern = () => run(async () => {
     const f = form
     if (!f.titel || !f.datum || !f.leistung) throw new Error('Titel, Datum und Leistung ausfüllen')
+    if (!(f.von < f.bis)) throw new Error('Die Endzeit muss nach dem Beginn liegen.')
+    pruefen([['Abstand der Termine (Minuten)', f.raster_min, zwischen(10, 240)], ['Plätze', f.plaetze_je_slot, zwischen(1, 10)], ['Festpreis', f.festpreis_brutto, zwischen(0, 100000)]])
     const row = { titel: f.titel, datum: f.datum, von: f.von, bis: f.bis, raster_min: Number(f.raster_min), plaetze_je_slot: Number(f.plaetze_je_slot),
       leistung: f.leistung, festpreis_brutto: zahlLesen(f.festpreis_brutto), beschreibung: f.beschreibung || null, oeffentlich: !!f.oeffentlich }
     if (f.id) { if (!(await aendern('aktionstag', row, undefined, state.data.find((x) => x.id === f.id)))) return false }
@@ -555,7 +561,7 @@ function Aktionstage() {
       </div>
       {form && (
         <Modal title={form.id ? 'Aktionstag bearbeiten' : 'Neuer Aktionstag'} onClose={() => setForm(null)} wide
-          footer={<><Btn onClick={() => setForm(null)}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+          footer={<>{form.id && <LoeschKnopf art="aktionstag" id={form.id} name={`Aktionstag „${form.titel}“`} onWeg={() => { setForm(null); state.reload() }} />}<Btn onClick={() => setForm(null)}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
           <div className="form">
             {[['titel', 'Titel', 'text'], ['datum', 'Datum', 'date'], ['von', 'Von', 'time'], ['bis', 'Bis', 'time']].map(([k, l, t]) =>
               <Field key={k} label={l}><input type={t} value={form[k] || ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></Field>)}
@@ -564,7 +570,7 @@ function Aktionstage() {
             <Field label="Festpreis brutto (€)"><input inputMode="decimal" value={form.festpreis_brutto} onChange={(e) => setForm({ ...form, festpreis_brutto: e.target.value })} placeholder="z. B. 79" /></Field>
             <Field label="Leistung" wide><input value={form.leistung} onChange={(e) => setForm({ ...form, leistung: e.target.value })} /></Field>
             <Field label="Beschreibung (optional)" wide><textarea rows={2} value={form.beschreibung || ''} onChange={(e) => setForm({ ...form, beschreibung: e.target.value })} /></Field>
-            <label className="field check"><input type="checkbox" checked={!!form.oeffentlich} onChange={(e) => setForm({ ...form, oeffentlich: e.target.checked })} /> Online buchbar</label>
+            <label className="field check"><input type="checkbox" checked={!!form.oeffentlich} onChange={(e) => setForm({ ...form, oeffentlich: e.target.checked })} /> Online buchbar (sofort für Kunden sichtbar)</label>
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>{Math.max(0, Math.floor((minuten(form.bis) - minuten(form.von)) / Number(form.raster_min)) * Number(form.plaetze_je_slot))} Plätze an dem Tag.</p>
         </Modal>
@@ -573,7 +579,7 @@ function Aktionstage() {
     </>
   )
 }
-function naechsterFreitag() { const d = tagStart(new Date()); return plusTage(d, ((5 - wochentag(d) + 7) % 7) || 7) }
+function naechsterFreitag() { let d = plusTage(tagStart(new Date()), ((5 - wochentag(new Date()) + 7) % 7) || 7); for (let i = 0; i < 8 && feiertag(d); i++) d = plusTage(d, 7); return d }
 
 /* =====================================================================
    Buchung einrichten
@@ -597,6 +603,7 @@ function BuchungEinrichten() {
   })
   const speichern = () => run(async () => {
     const vorlauf = ganzeZahl(f.termin_vorlauf_std, 'Vorlauf in Stunden', 0, 2160), tage = ganzeZahl(f.termin_tage, 'Tage im Voraus', 1, 730)
+    for (const [t, z] of Object.entries(f.termin_zeiten)) if (!(z?.[0] < z?.[1])) throw new Error(`${TAGE[t - 1]}: „bis“ muss nach „von“ liegen.`)
     if (vorlauf === null || tage === null) throw new Error('Bitte Vorlauf und Tage im Voraus eintragen')
     if (!(await firmaAendern('firma', { ...f, termin_raster: Number(f.termin_raster), termin_vorlauf_std: vorlauf, termin_tage: tage, termin_hinweis: f.termin_hinweis || null }))) return false
     await reload()   // erst die neuen Werte, dann „gespeichert“

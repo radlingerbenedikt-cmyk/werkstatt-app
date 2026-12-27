@@ -4,7 +4,7 @@ import { supabase, q, rpc } from './supabase'
 import { lesbar, useToast } from './ui'
 import { mitCache, versuche } from './lib/offline'
 import './lib/offline-jobs'
-import { aktuellesAuto, autoFinden, codeLesen, scannerErkennung } from './lib/speisekarte'
+import { aktuellesAuto, autoFinden, codeLesen, preisOffen, scannerErkennung } from './lib/speisekarte'
 import { fahrzeugZuCode, offenerAuftrag } from './lib/fahrzeugcode'
 import { laufende } from './lib/stempel'
 import useStempel from './useStempel'
@@ -27,6 +27,14 @@ function piep(gut) {
     o.frequency.value = gut ? 1180 : 220; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + (gut ? .12 : .4))
     o.connect(g).connect(ton.destination); o.start(t); o.stop(t + (gut ? .13 : .42))
   } catch { /* ohne Ton geht es auch */ }
+}
+
+/** Gibt es diese Nummer überhaupt? Sonst wartet ein Tippfehler auf ein Auto und fällt erst später auf */
+async function karteZu(nr) { return (await q(supabase.from('paket').select('id, name, festpreis_netto').eq('nr', nr).eq('aktiv', true).limit(1)))[0] }
+async function codeBekannt(c) {
+  if (c.art === 'karte' && await karteZu(c.nr)) return true
+  for (const feld of ['ean', 'artikelnr', 'herstellernr']) if ((await q(supabase.from('artikel').select('id').ilike(feld, c.code.replace(/[%_\\]/g, '\\$&')).limit(1))).length) return true
+  return c.art !== 'karte' && c.art !== 'artikel'
 }
 
 export default function ScanAnbieter({ children }) {
@@ -84,7 +92,8 @@ export default function ScanAnbieter({ children }) {
     const r = await versuche('scan', { id: bid, auftrag_id: a.id, code }, `${kz}: Scan ${code}`)
     if (stand.current.gescannt?.id === a.id) waehlen(a.id)   // Frist beginnt neu
     letzteBuchung.current = r.offline ? null : bid
-    sagen(true, r.offline ? `${kz}: ${code} gemerkt, wird mit Netz gebucht` : `${kz}: ${r.wert.text}`, r.offline ? null : () => zurueck(bid))
+    const c = codeLesen(code), ohnePreis = !r.offline && c?.art === 'karte' && preisOffen(await karteZu(c.nr).catch(() => null) || {})
+    sagen(true, r.offline ? `${kz}: ${code} gemerkt, wird mit Netz gebucht` : `${kz}: ${r.wert.text}${ohnePreis ? '. Preis fehlt noch, bitte im Auftrag eintragen' : ''}`, r.offline ? null : () => zurueck(bid))
     fertig(a.id)
     return true
   }
@@ -112,6 +121,7 @@ export default function ScanAnbieter({ children }) {
     }
     const g = stand.current.gescannt, w = aktuellesAuto({ gescannt: g, seite: seite.current, stempel: stand.current.wahl?.quelle === 'eingestempelt' ? stand.current.wahl.id : null })
     const a = w && autos.find((x) => x.id === w.id)
+    if (!a && navigator.onLine && !(await codeBekannt(c))) throw new Error(`„${c.code}“ steht weder auf der Speisekarte noch im Lager. Bitte noch einmal scannen oder eintippen.`)
     if (!a) { merken([...wartend.current, c.code]); sagen(false, 'Gemerkt. Jetzt noch die Bühne oder den Auftrag scannen.'); return true }
     return buchen(a, c.code)
   }

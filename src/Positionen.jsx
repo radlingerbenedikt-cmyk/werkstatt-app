@@ -76,6 +76,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
     } else if (['menge', 'einzelpreis_netto', 'rabatt_prozent', 'ust_satz'].includes(feld)) {
       v = zahlLesen(wert) ?? 0
       if (feld === 'menge' && v === 0) throw new Error('Menge darf nicht 0 sein')
+      if (feld === 'rabatt_prozent' && !(v >= 0 && v <= 100)) throw new Error('Der Rabatt muss zwischen 0 und 100 % liegen')
     }
     const gut = await sicher(table, { [feld]: v }, undefined, vorher === undefined ? p : { ...p, [feld]: vorher })
     onChange()
@@ -203,7 +204,7 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
                   onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>
             : p.einheit !== 'Std' && altteilPauschal(p) !== 0 && <button className="link" style={{ fontSize: '.8rem' }} title="Altteil zurückgenommen: Wert mit 10 % vorschlagen (danach änderbar)" onClick={() => altteil(p, altteilPauschal(p))}>+ Altteil</button>)}
           </div>) },
-        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
+        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{!locked && !Number(p.einzelpreis_netto) && <small className="preis-fehlt">Preis fehlt</small>}{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <HaltBtn className="small danger" onHalten={() => loeschen(p)} disabled={busy} title="Position löschen: gedrückt halten">✕</HaltBtn> },
       ]} />
       <ZugSchild zug={zug} />

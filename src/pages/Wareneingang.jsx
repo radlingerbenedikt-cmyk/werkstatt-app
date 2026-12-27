@@ -73,6 +73,7 @@ function NeuModal({ onClose, onSaved }) {
   const lieferanten = useLoad(() => q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')))
   const [run, busy] = useAction()
   const anlegen = () => run(async () => {
+    if (!f.datum) throw new Error('Bitte das Datum eintragen.')
     const w = await q(supabase.from('wareneingang').insert(clean(pick(f, ['lieferant_id', 'lieferschein_nr', 'datum']))).select().single())
     onSaved(w)
   })
@@ -155,6 +156,8 @@ export function WareneingangDetail() {
 
   const posAendern = (p, feld, wert) => run(async () => {
     const v = zahlLesen(wert) ?? 0
+    if (feld === 'menge' && !(v > 0)) throw new Error('Die Menge muss größer als 0 sein. Zum Entfernen die Position löschen.')
+    if (feld === 'ek_netto' && v < 0 && Number(p.ek_netto) >= 0) throw new Error('Der Einkaufspreis kann nicht negativ sein.')
     const gut = await aendern('wareneingang_position', { [feld]: v }, undefined, p)
     state.reload()
     return !!gut
@@ -166,7 +169,7 @@ export function WareneingangDetail() {
   })
 
   const buchen = async () => {
-    if (!(await dialog.confirm(`Wareneingang mit ${pos.length} Positionen ins Lager buchen?\nDanach ist er nicht mehr änderbar.`, { ok: 'Buchen' }))) return false
+    if (!(await dialog.confirm(`Wareneingang mit ${pos.length === 1 ? 'einer Position' : `${pos.length} Positionen`} ins Lager buchen?\nDanach ist er nicht mehr änderbar.`, { ok: 'Buchen' }))) return false
     run(async () => { await rpc('wareneingang_buchen', { p_id: id }); state.reload() }, 'Wareneingang gebucht – Bestand aktualisiert')
   }
 
@@ -234,9 +237,13 @@ export function WareneingangDetail() {
       )}
       {postPdf && <PdfViewer bytes={postPdf} titel="Beleg" onClose={() => setPostPdf(null)} />}
 
-      {(w.beleg_brutto != null || w.rechnung_lieferant_nr) && (
+      {(w.beleg_brutto != null || w.rechnung_lieferant_nr || w.status === 'gebucht') && (
         <Card title="Zahlung & Skonto">
+          {w.beleg_brutto == null && <div className="hinweis">Ohne Rechnungsbetrag fehlt diese Rechnung in der Bank und im Skonto-Wächter.</div>}
           <div className="form">
+            {!w.beleg_xml && (w.beleg_brutto == null || w.status !== 'gebucht') && <Field label="Rechnungsbetrag brutto (€)" hint={summe > 0 ? `Positionen: ${eur(summe)} netto, mit 19 % USt ${eur(summe * 1.19)}` : ''}>
+              <input key={w.beleg_brutto} defaultValue={preisFeld(w.beleg_brutto)} inputMode="decimal" aria-label="Rechnungsbetrag brutto" onBlur={(e) => feldSpeichern(e, w.beleg_brutto, (t) => kopfSpeichern('beleg_brutto', t))} />
+            </Field>}
             <Field label="Skonto (%)" hint={w.lieferant?.skonto_prozent ? `Lieferant: ${String(w.lieferant.skonto_prozent).replace('.', ',')} % in ${w.lieferant.skonto_tage} Tagen` : 'leer = Vorgabe des Lieferanten'}>
               <input defaultValue={zahlFeld(w.skonto_prozent)} inputMode="decimal" aria-label="Skonto Prozent" onBlur={(e) => feldSpeichern(e, w.skonto_prozent, (t) => kopfSpeichern('skonto_prozent', t))} />
             </Field>

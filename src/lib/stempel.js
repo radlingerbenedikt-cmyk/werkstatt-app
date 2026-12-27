@@ -55,3 +55,8 @@ export function jeArbeit(zeiten, jetzt) {
   for (const z of zeiten) m.set(z.arbeit || '', (m.get(z.arbeit || '') || 0) + minuten(z, jetzt))
   return [...m].map(([name, min]) => ({ name: name || 'Ganzer Auftrag', minuten: min, ohne: !name })).sort((a, b) => a.ohne - b.ohne || b.minuten - a.minuten)
 }
+
+/** Startet „In Arbeit“ am Auftrag gleich die eigene Uhr? Pro Gerät abschaltbar, denn im Büro arbeitet meist jemand anderes am Auto */
+const MIT = 'werkstatt-uhr-mit-status'
+export const uhrLaeuftMit = () => { try { return localStorage.getItem(MIT) !== '0' } catch { return true } }
+export const setUhrLaeuftMit = (an) => { try { localStorage.setItem(MIT, an ? '1' : '0') } catch { /* Speicher gesperrt */ } }

@@ -1,7 +1,9 @@
+import { teamText } from '../lib/team'
 import { useLive } from '../Fenster'
 import { kmLesen, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
-import { rechnungsAngabenFehlen } from '../lib/freigabe'
+import { rechnungsAngabenFalsch, rechnungsAngabenFehlen } from '../lib/freigabe'
+import { offeneListe, stornierbar, stornoText } from '../lib/offen'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -53,7 +55,7 @@ export default function Rechnungen() {
     .filter((r) => filter === 'alle' || r.zs.key === filter || (filter === 'offen' && r.zs.key === 'ueberfaellig'))
     .filter((r) => passt(t, [r.rechnungsnr, r.kunde?.anzeigename, r.kunde?.kundennr]))
 
-  const offenSumme = rows.reduce((s, r) => s + (r.zs.offen || 0), 0)
+  const { summe: offenSumme, guthaben } = offeneListe(rows.map((r) => ({ offen: r.zs.offen || -(r.zs.zuviel || 0) })))
 
   return (
     <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
@@ -69,7 +71,8 @@ export default function Rechnungen() {
         </select>
         <input type="month" aria-label="Monat" value={monat} onChange={(e) => setMonat(e.target.value)} style={{ minWidth: 0 }} />
         <input placeholder="Nr., Kunde …" value={term} onChange={(e) => setTerm(e.target.value)} />
-        {offenSumme > 0 && <span className="muted">Offen in Auswahl: <b>{eur(offenSumme)}</b></span>}
+        {offenSumme > 0 && <span className="muted auswahl-summe">Offen in Auswahl: <b>{eur(offenSumme)}</b></span>}
+        {guthaben > 0 && <span className="muted">Guthaben von Kunden: <b>{eur(guthaben)}</b></span>}
       </div>
       <Card>
         <Loading state={state} />
@@ -181,6 +184,7 @@ export function RechnungDetail() {
     { firma, kunde: r.kunde, fahrzeug: r.fahrzeug, original })
   const bezahlt = zahlungen.reduce((s, z) => s + Number(z.betrag), 0)
   const offen = Math.round((daten.brutto - bezahlt) * 100) / 100
+  const zuviel = storno ? Math.max(0, Math.round(bezahlt * 100) / 100) : Math.max(0, -offen)   // was der Kunde zurückbekommt
   const titel = r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung'
   const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
 
@@ -190,13 +194,28 @@ export function RechnungDetail() {
     return !!gut
   })
 
+  const kannWeg = stornierbar(zahlungen)
+  const zahlungStornieren = async (z) => {
+    const grund = await dialog.prompt(`Zahlung über ${eur(z.betrag)} vom ${datum(z.datum)} stornieren. Beide Buchungen bleiben sichtbar.`, { label: 'Grund', title: 'Zahlung stornieren', ok: 'Stornieren' })
+    if (!grund) return false
+    run(async () => {
+      const jetzt = await q(supabase.from('zahlung').select('id, betrag, bemerkung').eq('rechnung_id', id))
+      if (!stornierbar(jetzt).has(z.id)) { state.reload(); throw new Error('Diese Zahlung ist schon storniert.') }
+      await q(supabase.from('zahlung').insert({ rechnung_id: id, betrag: -z.betrag, art: z.art, datum: isoDatum(), bemerkung: stornoText(z.id, grund) }))
+      state.reload()
+    }, 'Zahlung storniert')
+  }
+
   const plausi = fest ? [] : pruefeRechnung({ pos, auftragPos, rechnung: r, kunde: r.kunde, zeitMinuten: zeit, stundensatz: Number(firma?.stundensatz_netto) || null })
   const warnungen = plausi.filter((h) => h.stufe === 'warn')
 
   const angabenFehlen = fest || r.typ === 'storno' ? [] : rechnungsAngabenFehlen(firma)
+  const angabenFalsch = fest || r.typ === 'storno' ? [] : rechnungsAngabenFalsch(firma)
   const festschreiben = async () => {
     if (!pos.length) return run(async () => { throw new Error('Keine Positionen') })
     if (angabenFehlen.length) return run(async () => { throw new Error(`Noch nicht möglich. In den Einstellungen fehlt: ${angabenFehlen.join(', ')}`) })
+    if (angabenFalsch.length) return run(async () => { throw new Error(`Noch nicht möglich. In den Einstellungen stimmt nicht: ${angabenFalsch.join(', ')}`) })
+    if (r.typ === 'rechnung' && !r.leistungsdatum) return run(async () => { throw new Error('Das Leistungsdatum fehlt. Es ist auf jeder Rechnung Pflicht.') })
     // Während die Rechnung offen war, kann in der Halle etwas dazugekommen sein
     if (r.auftrag_id && r.typ === 'rechnung') {
       const jetzt = await run(() => q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)))
@@ -248,7 +267,7 @@ export function RechnungDetail() {
     <Page back="/rechnungen"
       title={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf`}
       sub={fest
-        ? <>{datum(r.rechnungsdatum)} · {r.kunde.anzeigename} · festgeschrieben {datumZeit(r.festgeschrieben_am)} von {r.festgeschrieben_von}{r.auftrag && <> · <a href={`#/auftraege/${r.auftrag_id}`}>Auftrag {r.auftrag.auftragsnr}</a></>}</>
+        ? <>{datum(r.rechnungsdatum)} · {r.kunde.anzeigename} · festgeschrieben {datumZeit(r.festgeschrieben_am)} von {teamText(r.festgeschrieben_von)}{r.auftrag && <> · <a href={`#/auftraege/${r.auftrag_id}`}>Auftrag {r.auftrag.auftragsnr}</a></>}</>
         : <>{r.kunde.anzeigename}{r.auftrag && <> · aus <a href={`#/auftraege/${r.auftrag_id}`}>Auftrag {r.auftrag.auftragsnr}</a></>}</>}
       actions={<>
         <Btn onClick={() => pdf(true)} disabled={busy}>{fest ? 'PDF ansehen' : 'Vorschau'}</Btn>
@@ -259,7 +278,8 @@ export function RechnungDetail() {
           <Btn onClick={xml} disabled={busy || xmlFehlt.length > 0} title={xmlFehlt.length ? 'Fehlt: ' + xmlFehlt.join(', ') : ''}>E-Rechnung (XML)</Btn>
           {r.typ === 'rechnung' && !storno && <Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn>}
         </WeitereAktionen>}
-        {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn variant="primary" onClick={() => setZahlung(true)}>Zahlung erfassen</Btn>}
+        {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn variant="primary" onClick={() => setZahlung(offen)}>Zahlung erfassen</Btn>}
+        {fest && r.typ === 'rechnung' && zuviel > 0 && <Btn onClick={() => setZahlung(-zuviel)}>Rückzahlung erfassen</Btn>}
         {!fest && <Btn variant="danger" onClick={loeschen} disabled={busy}>Entwurf löschen</Btn>}
         {!fest && <Btn variant="primary" onClick={festschreiben} disabled={busy || !pos.length}>Festschreiben</Btn>}
       </>}>
@@ -281,11 +301,12 @@ export function RechnungDetail() {
         <div className="stats">
           <Stat label={r.typ === 'storno' ? 'Gutschrift' : 'Rechnungsbetrag'} value={eur(daten.brutto)} sub={`netto ${eur(daten.netto)}`} />
           {r.typ === 'rechnung' && !storno && <Stat label="Bezahlt" value={eur(bezahlt)} color={offen <= 0 ? 'gut' : ''} />}
-          {r.typ === 'rechnung' && !storno && <Stat label="Offen" value={eur(offen)} sub={`fällig ${datum(r.zahlungsziel)}`}
+          {r.typ === 'rechnung' && !storno && <Stat label="Offen" value={eur(Math.max(0, offen))} sub={zuviel ? `Guthaben ${eur(zuviel)}` : `fällig ${datum(r.zahlungsziel)}`}
             color={offen > 0 && r.zahlungsziel < isoDatum() ? 'warn' : ''} />}
         </div>
       )}
 
+      {firma && angabenFalsch.length > 0 && <div className="hinweis">Diese Angaben deiner Werkstatt stimmen nicht: <b>{angabenFalsch.join(', ')}</b>. Erst berichtigen, dann festschreiben. <a href="#/einstellungen?b=firma">Zu den Einstellungen</a></div>}
       {firma && angabenFehlen.length > 0 && <div className="hinweis">Diese Angaben deiner Werkstatt müssen auf jeder Rechnung stehen und fehlen noch: <b>{angabenFehlen.join(', ')}</b>. <a href="#/einstellungen?b=firma">In den Einstellungen eintragen</a>, dann festschreiben.</div>}
       {!fest && plausi.length > 0 && (
         <Card title={`Plausi-Wächter · ${plausi.length} ${plausi.length === 1 ? 'Hinweis' : 'Hinweise'}`}>
@@ -315,8 +336,8 @@ export function RechnungDetail() {
               {r.km_stand && <><dt>km-Stand</dt><dd>{r.km_stand}</dd></>}
               {r.kopftext && <><dt>Kopftext</dt><dd>{r.kopftext}</dd></>}
               {r.fusstext && <><dt>Fußtext</dt><dd>{r.fusstext}</dd></>}
-              <dt>PDF-Archiv</dt><dd>{archivStatus(r)} {r.pdf_pfad && <span className="mono">{r.pdf_pfad}</span>} <Btn disabled={busy || archivStatus(r) !== 'Metadaten vorhanden – ungeprüft'} onClick={() => run(async () => { if (!await ladeArchivOriginal(r)) throw new Error('Kein Archivoriginal') }, 'Archivoriginal: SHA-256 stimmt überein')}>Original prüfen</Btn></dd>
-              <dt>Hash</dt><dd className="mono" title={r.hash}>{r.hash?.slice(0, 24)}…</dd>
+              <dt>Gespeichertes PDF</dt><dd title={r.pdf_pfad || ''}>{archivStatus(r) === 'Metadaten vorhanden – ungeprüft' ? 'vorhanden' : archivStatus(r)} <Btn disabled={busy || archivStatus(r) !== 'Metadaten vorhanden – ungeprüft'} onClick={() => run(async () => { if (!await ladeArchivOriginal(r)) throw new Error('Kein Archivoriginal') }, 'Das gespeicherte PDF ist unverändert')}>Original prüfen</Btn></dd>
+              <dt>Echtheit</dt><dd><details><summary>Prüfnummer zeigen</summary><span className="mono" style={{ overflowWrap: 'anywhere' }}>{r.hash}</span></details></dd>
             </dl>
           ) : (
             <div className="form">
@@ -340,8 +361,9 @@ export function RechnungDetail() {
             { key: 'bemerkung', label: 'Bemerkung' },
             { key: 'erstellt_von', label: 'Erfasst von' },
             { key: 'betrag', label: 'Betrag', align: 'r', render: (z) => <b style={{ color: z.betrag < 0 ? 'var(--rot)' : '' }}>{eur(z.betrag)}</b> },
+            { key: 'weg', label: '', align: 'r', render: (z) => (kannWeg.has(z.id) ? <Btn className="small" aria-label={`Zahlung über ${eur(z.betrag)} stornieren`} onClick={() => zahlungStornieren(z)} disabled={busy}>Stornieren</Btn> : /^Bank: /.test(z.bemerkung || '') && z.betrag > 0 ? <a href="#/bank">über Bank</a> : null) },
           ]} />
-          {zahlungen.length > 0 && <p className="muted" style={{ marginBottom: 0 }}>Falsch erfasst? Gegenbuchung mit negativem Betrag.</p>}
+          {zuviel > 0 && <div className="hinweis" style={{ margin: '12px 0 0' }}>{storno ? `Die Rechnung ist storniert, der Kunde hat aber ${eur(zuviel)} bezahlt.` : `Der Kunde hat ${eur(zuviel)} zu viel bezahlt.`} Zurückzahlen und oben „Rückzahlung erfassen“ antippen. War der Betrag nur vertippt, die Zahlung hier stornieren.</div>}
         </Card>
       )}
 
@@ -362,7 +384,7 @@ export function RechnungDetail() {
       {vorschau && <PdfViewer bytes={vorschau} titel={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf (Vorschau)`}
         onClose={() => setVorschau(null)} onSave={fest ? () => pdf(false) : null} />}
       {xmlText && <XmlModal xml={xmlText} dateiname={`${dateiname}_xrechnung.xml`} onClose={() => setXmlText(null)} />}
-      {zahlung && <ZahlungModal rechnungId={id} offen={offen} onClose={() => setZahlung(false)} onSaved={state.reload} />}
+      {zahlung && <ZahlungModal rechnungId={id} offen={storno ? -zuviel : offen} vorschlag={zahlung} onClose={() => setZahlung(false)} onSaved={state.reload} />}
     </Page>
   )
 }
@@ -400,21 +422,25 @@ function XmlModal({ xml, dateiname, onClose }) {
   )
 }
 
-function ZahlungModal({ rechnungId, offen, onClose, onSaved }) {
-  const [f, set] = useForm({ betrag: String(offen).replace('.', ','), art: 'ueberweisung', datum: isoDatum() })
+function ZahlungModal({ rechnungId, offen, vorschlag, onClose, onSaved }) {
+  const dialog = useDialog(), zurueck = vorschlag < 0
+  const [f, set] = useForm({ betrag: String(vorschlag).replace('.', ','), art: 'ueberweisung', datum: isoDatum() })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     const betrag = zahlLesen(f.betrag)
     if (!betrag) throw new Error('Betrag angeben')
+    const mehr = Math.round((betrag - Math.max(0, offen)) * 100) / 100
+    if (betrag > 0 && mehr > 0 && !(await dialog.confirm(`Offen sind ${eur(Math.max(0, offen))}, du buchst ${eur(betrag)}. Das sind ${eur(mehr)} zu viel.\n\nHat der Kunde wirklich so viel bezahlt, bleibt der Rest als Guthaben stehen, bis du die Rückzahlung erfasst.`, { title: 'Mehr als offen', ok: 'Als Guthaben buchen', abbruch: 'Betrag ändern' }))) return false
+    if (betrag < 0 && !zurueck) throw new Error('Eine Rückzahlung geht über „Rückzahlung erfassen“, eine falsche Buchung über „Stornieren“ in der Liste der Zahlungen.')
     await q(supabase.from('zahlung').insert({ rechnung_id: rechnungId, betrag, art: f.art, datum: f.datum, bemerkung: f.bemerkung || null }))
     onSaved()
     onClose()
   }, 'Zahlung erfasst')
   return (
-    <Modal title="Zahlung erfassen" onClose={onClose}
+    <Modal title={zurueck ? 'Rückzahlung erfassen' : 'Zahlung erfassen'} onClose={onClose}
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
       <div className="form">
-        <In f={f} set={set} k="betrag" label="Betrag (€)" inputMode="decimal" autoFocus />
+        <In f={f} set={set} k="betrag" label={zurueck ? 'Betrag (€), mit Minus' : 'Betrag (€)'} inputMode="decimal" autoFocus />
         <Field label="Art">
           <select value={f.art} onChange={set('art')}>
             <option value="ueberweisung">Überweisung</option>
