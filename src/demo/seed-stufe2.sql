@@ -97,3 +97,16 @@ begin
            gesendet_an = (select email from lieferant l where l.id = bestellung.lieferant_id) where id = ak;
   end if;
 end $$;
+
+-- Google Kalender (nur Beispiel, in der Demo wird nichts abgerufen)
+do $$
+declare k uuid; heute timestamptz := date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin';
+begin
+  insert into werkstatt_intern.kalender_quelle (name, adresse, sperrt, versucht_am, geholt_am) values ('Büro (Google)', 'https://calendar.google.com/calendar/ical/demo%40example.org/private-demodemodemo/basic.ics', true, now(), now())
+    on conflict (adresse) do nothing returning id into k;
+  if k is null then return; end if;
+  perform kalender_ablegen(k, jsonb_build_array(
+    jsonb_build_object('schluessel', 'd1', 'start', heute + interval '12 hours', 'ende', heute + interval '13 hours', 'titel', 'Steuerberater anrufen', 'belegt', false),
+    jsonb_build_object('schluessel', 'd2', 'start', heute + interval '1 day 15 hours', 'ende', heute + interval '1 day 16 hours 30 minutes', 'titel', 'Prüfer Hebebühnen', 'ort', 'Halle', 'belegt', true),
+    jsonb_build_object('schluessel', 'd3', 'start', heute + interval '3 days', 'ende', heute + interval '5 days', 'ganztags', true, 'titel', 'Schulung Hochvolt', 'ort', 'München', 'belegt', false)));
+end $$;

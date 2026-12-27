@@ -448,6 +448,13 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '114_plausibel_korrigieren.sql (erneut) ausführen' end;
   return next;
+  nr := 60; pruefung := '115 Portal-Ansichten und Google Kalender';
+  ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_aussehen(uuid)'), 'execute'), false)
+        and not coalesce(has_function_privilege('authenticated', to_regprocedure('public.kalender_faellig(int)'), 'execute'), true)
+        and coalesce(pg_get_functiondef(to_regprocedure('public.termin_frei(timestamptz, int, text, uuid)')) ~ 'kalender_gesperrt', false);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '115_portal_kalender.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';

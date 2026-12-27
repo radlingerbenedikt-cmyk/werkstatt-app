@@ -15,6 +15,7 @@ import Selbst from '../Selbst'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr, zeitText } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
+import { GoogleStand, GoogleTermin, useGoogle } from '../GoogleKalender'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
 import Zeitraster, { PPM, STATUS_TEXT, hm, istHeute, minuten } from '../Zeitraster'
@@ -27,6 +28,7 @@ import { waNr } from '../lib/kontakt'
 import { freieTermine } from '../lib/terminoptimierung'
 import { SammelVersand } from './Kundenbindung'
 
+const GoogleEinrichten = lazy(() => import('../GoogleKalender').then((m) => ({ default: m.GoogleEinrichten })))
 const Plaetze = lazy(() => import('../WerkstattEinrichten').then((m) => ({ default: m.Plaetze })))
 
 export const terminLink = () => `${window.location.origin}${window.location.pathname}#/termin`
@@ -34,12 +36,13 @@ const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const tagText = (d) => d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' })
 const tel = (x) => String(x || '').replace(/[^0-9+]/g, '')
 const ANSICHTEN = [['tag', 'Bühnen'], ['liste', 'Liste'], ['woche', 'Woche'], ['monat', 'Monat'], ['agenda', 'Agenda']]
+const KEINE = []
 const KAL_KEY = 'werkstatt.kalender.v2'
 /** Zuletzt benutzte Ansicht dieses Geräts, sonst der Bühnenplan */
 function gemerkt() {
   let g = {}
   try { g = JSON.parse(localStorage.getItem(KAL_KEY)) || {} } catch { /* Standard nehmen */ }
-  return { ansicht: ANSICHTEN.some(([k]) => k === g.ansicht) ? g.ansicht : 'tag', extra: g.extra !== false }
+  return { ansicht: ANSICHTEN.some(([k]) => k === g.ansicht) ? g.ansicht : 'tag', extra: g.extra !== false, google: g.google !== false }
 }
 
 export default function Plan() {
@@ -73,18 +76,20 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const [tag, setTag] = useState(tagStart(new Date()))
   const [ansicht, setAnsicht] = useState(() => gemerkt().ansicht)
   const [extra, setExtra] = useState(() => gemerkt().extra)   // Leihwagen und Abholungen mit anzeigen
+  const [zeigGoogle, setZeigGoogle] = useState(() => gemerkt().google), [fremd, setFremd] = useState(null)
   const [platzWahl, setPlatz] = useState('')                   // '' = alle, 'ohne', sonst Bühnen-ID
   const platz = ansicht === 'tag' ? '' : platzWahl             // der Bühnenplan zeigt immer alle Plätze
   const dialog = useDialog()
   const [wann, setWann] = useState(null)                       // auf einen Tag gelegt: Uhrzeit fehlt noch
   const [frisch, setFrisch] = useState(null)
-  useEffect(() => { try { localStorage.setItem(KAL_KEY, JSON.stringify({ ansicht, extra })) } catch { /* nur Komfort */ } }, [ansicht, extra])
+  useEffect(() => { try { localStorage.setItem(KAL_KEY, JSON.stringify({ ansicht, extra, google: zeigGoogle })) } catch { /* nur Komfort */ } }, [ansicht, extra, zeigGoogle])
   const [bearbeiten, setBearbeiten] = useState(null)
   const [neu, setNeu] = useState(null)
   const [anfrage, setAnfrage] = useState(null)
   const [suchdauer, setSuchdauer] = useState(60)
   const [suchpuffer, setSuchpuffer] = useState(15)
   const { von, bis } = zeitraum(ansicht, tag)
+  const g = useGoogle(von, bis), google = zeigGoogle && !platz ? g.termine : KEINE
 
   useLive(() => state.reload())
   const state = useLoad(async () => {
@@ -109,7 +114,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   // Platzfilter wirkt auf alle Ansichten; Konflikte und freie Termine rechnen immer mit allen Plätzen
   const d = useMemo(() => roh && (platz ? { ...roh, buehnen: platz === 'ohne' ? roh.buehnen : roh.buehnen.filter((b) => b.id === platz),
     auftraege: roh.auftraege.filter((a) => (platz === 'ohne' ? !a.buehne_id : a.buehne_id === platz)) } : roh), [roh, platz])
-  const jeTag = useMemo(() => d ? eintraegeJeTag({ auftraege: d.auftraege, anfragen: d.anfragen, ...(extra && !platz ? { leih: d.leih, abholungen: d.abholungen } : {}) }, von, bis) : {}, [d, extra, platz, von.getTime(), bis.getTime()])
+  const jeTag = useMemo(() => d ? eintraegeJeTag({ auftraege: d.auftraege, anfragen: d.anfragen, google, ...(extra && !platz ? { leih: d.leih, abholungen: d.abholungen } : {}) }, von, bis) : {}, [d, extra, platz, google, von.getTime(), bis.getTime()])
   const aktuell = roh && roh.von === von.getTime() && roh.bis === bis.getTime()
   // Tagesfenster: Öffnungszeit, erweitert um alle Termine
   const fenster = useMemo(() => {
@@ -118,8 +123,11 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       const t = new Date(x.termin); const m = minutenAmTag(t)
       a = Math.min(a, m); b = Math.max(b, m + (x.dauer_min || 60))
     }
-    return [Math.floor(a / 60) * 60, Math.ceil(b / 60) * 60]
-  }, [d, zeiten])
+    for (const l of Object.values(jeTag)) for (const e of l) if (e.art === 'google' && !e.ganz) { const m = minutenAmTag(e.zeit); a = Math.min(a, m); b = Math.max(b, Math.min(1440, m + (e.ende - e.zeit) / 60000)) }
+    return [Math.floor(a / 60) * 60, Math.min(1440, Math.ceil(b / 60) * 60)]
+  }, [d, zeiten, jeTag])
+
+  const heuteGoogle = (jeTag[isoDatum(tag)] || []).filter((e) => e.art === 'google')
 
   const setzen = (auftrag, upd, text) => run(async () => {
     await q(supabase.from('auftrag').update(upd).eq('id', auftrag.id))
@@ -200,6 +208,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const oeffnen = (x) => {
     if (x.art === 'termin') setBearbeiten(x.daten)
     else if (x.art === 'anfrage') setAnfrage(x.daten)
+    else if (x.art === 'google') setFremd(x.daten)
     else nav(x.art === 'abholung' ? `/auftraege/${x.daten.id}` : '/leihwagen')
   }
   const neuAm = (t) => {
@@ -208,7 +217,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   }
   const zumTag = (t) => { setTag(t); setAnsicht('tag') }
   const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, zug, ziehen, onNeu: neuAm }
-  const rasterWerte = { fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage,
+  const rasterWerte = { fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage, onGoogle: oeffnen,
     onLeer: (s, min) => setNeu({ termin: zeitAmTag(s.tag, min), buehne_id: s.buehne || (platz && platz !== 'ohne' ? platz : null) }) }
   // Autos, die noch auf keiner Bühne stehen: von hier in den Plan ziehen
   // Am Tag auch fertige oder kurzfristig angelegte Termine ohne Platz zeigen: Sonst fehlen sie in der Bühnenansicht ganz
@@ -253,8 +262,9 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
             return <button key={b.id} type="button" data-ziel={`platz:${b.id}`} className={zug?.ziel?.id === `platz:${b.id}` ? 'ueber' : ''} aria-pressed={platz === b.id} onClick={() => setPlatz(platz === b.id ? '' : b.id)}><b>{b.name}</b> <small>{n}</small></button>
           })}
         </div>}
+        {g.aktiv.length > 0 && <label><input type="checkbox" checked={zeigGoogle} disabled={Boolean(platz)} onChange={(e) => setZeigGoogle(e.target.checked)} /> Google Kalender</label>}
         {!['tag', 'liste'].includes(ansicht) && <label><input type="checkbox" checked={extra} disabled={Boolean(platz)} onChange={(e) => setExtra(e.target.checked)} /> Leihwagen und Abholungen</label>}
-        {!['tag', 'liste'].includes(ansicht) && <span className="kal-legende"><i className="st-angenommen" />geplant <i className="st-in_arbeit" />in Arbeit <i className="st-fertig" />fertig <i className="art-anfrage" />Anfrage</span>}
+        {!['tag', 'liste'].includes(ansicht) && <span className="kal-legende"><i className="st-angenommen" />geplant <i className="st-in_arbeit" />in Arbeit <i className="st-fertig" />fertig <i className="art-anfrage" />Anfrage{g.aktiv.length > 0 && <> <i className="art-google" />Google</>}</span>}
       </div>}
       {(anfragenZahl > 0 || konflikte.size > 0) && <div className="kal-hinweise">
         {anfragenZahl > 0 && <button type="button" className="kal-hinweis" onClick={zuAnfragen}>{anfragenZahl} neue Online-{anfragenZahl === 1 ? 'Anfrage' : 'Anfragen'} bestätigen ›</button>}
@@ -268,6 +278,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       {d && ansicht === 'liste' && (
         <Card title={`Termine am Tag (${d.auftraege.length + d.anfragen.length})`}>
           <div className="agenda-liste">
+            {heuteGoogle.map((e) => <button key={e.schluessel} type="button" className="agenda-zeile" onClick={() => oeffnen(e)}><span className="mono">{e.ganz ? 'Tag' : uhr(e.zeit)}</span><span><b>{e.titel}</b>{e.sub && <small>{e.sub}</small>}</span><span>Google</span></button>)}
             {[...d.auftraege.map(a => ({ a, zeit: a.termin })), ...d.anfragen.map(t => ({ t, zeit: t.start }))].sort((a,b) => new Date(a.zeit) - new Date(b.zeit)).map(({a,t,zeit}) => (
               <button key={a ? `a-${a.id}` : `t-${t.id}`} className={`agenda-zeile ziehbar ${a && konflikte.has(a.id) ? 'konflikt' : ''} ${zug && zug.id === (a ? a.id : `anfrage:${t.id}`) ? 'weg' : ''}`}
                 onPointerDown={!a || a.status !== 'abgerechnet' ? (e) => ziehen(e, a ? a.id : `anfrage:${t.id}`, a ? kz(a) : t.kennzeichen || t.name) : undefined} onClick={() => a ? setBearbeiten(a) : setAnfrage(t)}>
@@ -287,10 +298,13 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
             ...d.buehnen.map((b) => ({ ziel: `buehne:${b.id}`, tag, buehne: b.id, zeiten, heute: istHeute(tag), anfragen: [], auftraege: d.auftraege.filter((a) => a.buehne_id === b.id),
               kopf: <><b>{b.name}</b><span className="muted"> · {d.auftraege.filter((a) => a.buehne_id === b.id).length}</span></> })),
             ...(d.anfragen.length ? [{ ziel: 'anfragen', zu: true, tag, auftraege: [], anfragen: d.anfragen, kopf: <b>Anfragen</b> }] : []),
+            ...(heuteGoogle.length ? [{ ziel: 'google', zu: true, tag, auftraege: [], anfragen: [], fremd: heuteGoogle.filter((e) => !e.ganz),
+              kopf: <><b>Google</b>{heuteGoogle.filter((e) => e.ganz).map((e) => <button key={e.schluessel} type="button" className="kal-eintrag art-google" onClick={() => oeffnen(e)}><b>{e.titel}</b></button>)}</> }] : []),
           ]} />
           {!d.buehnen.length && <p className="hinweis">Noch keine Bühne angelegt. {zuEinrichten ? <Btn onClick={zuEinrichten}>Bühnen einrichten</Btn> : 'Das macht ein Chef unter Terminplan → Buchung einrichten.'}</p>}
         </div>
       )}
+      <GoogleStand g={g} />{/* unter dem Plan: Sie kommt etwas später und darf ihn nicht verschieben */}
       <ZugSchild zug={zug} />
       {d && !state.loading && !state.error && ['tag', 'liste'].includes(ansicht) && <details className="card aufklapp"><summary>Freie Termine finden</summary>
         <div className="form">
@@ -298,7 +312,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
           <label className="field">Puffer (Min.)<input type="number" min="0" max="120" value={suchpuffer} onChange={e => setSuchpuffer(Number(e.target.value))}/></label>
         </div>
         {!zeiten ? <p className="muted">Keine Öffnungszeiten für diesen Tag hinterlegt.</p> : (() => {
-          const belegt = [...roh.auftraege.map(a => ({ buehne_id:a.buehne_id, start:minutenAmTag(new Date(a.termin)), ende:minutenAmTag(new Date(a.termin))+Number(a.dauer_min || 60) })), ...d.anfragen.map(a => ({ start:minutenAmTag(new Date(a.start)), ende:minutenAmTag(new Date(a.start))+Number(a.dauer_min || 60) }))]
+          const belegt = [...heuteGoogle.filter((e) => e.daten.sperrt && e.daten.belegt).map((e) => ({ start: minutenAmTag(e.zeit), ende: minutenAmTag(e.zeit) + Math.ceil((e.ende - e.zeit) / 60000) })), ...roh.auftraege.map(a => ({ buehne_id:a.buehne_id, start:minutenAmTag(new Date(a.termin)), ende:minutenAmTag(new Date(a.termin))+Number(a.dauer_min || 60) })), ...d.anfragen.map(a => ({ start:minutenAmTag(new Date(a.start)), ende:minutenAmTag(new Date(a.start))+Number(a.dauer_min || 60) }))]
           const slots = freieTermine({beginn:minuten(zeiten[0]), ende:minuten(zeiten[1]), dauer:suchdauer, puffer:suchpuffer, raster:Number(raster), buehnen:roh.buehnen, belegt, fruehestens:isoDatum(tag) < isoDatum(new Date()) ? 1440 : isoDatum(tag) === isoDatum(new Date()) ? minutenAmTag(new Date())+1 : 0})
           return <><p className="muted">Unverbindliche Vorschläge aus geladenen Terminen. Unzugeordnete Aufträge und Online-Anfragen blockieren vorsorglich alle Bühnen. Vor Buchung erneut prüfen.</p>{!slots.length ? <p>Kein passendes Zeitfenster gefunden.</p> : <div className="chips">{slots.slice(0,12).map(s => <button key={`${s.buehne_id}-${s.start}`} className="chip" onClick={() => setNeu({termin:zeitAmTag(tag,s.start),buehne_id:s.buehne_id,dauer_min:suchdauer})}>{hm(s.start)}–{hm(s.ende)} · {s.name}</button>)}</div>}</>
         })()}
@@ -315,6 +329,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       {wann && <WannDialog {...wann} name={name(wann.a)} platzName={wann.platz && platzName(wann.platz)} zeiten={firma?.termin_zeiten?.[String(((wochentag(wann.tag) + 6) % 7) + 1)]} raster={raster}
         belegt={wann.platz ? (roh?.auftraege || []).filter((x) => x.id !== wann.a.id && x.buehne_id === wann.platz && isoDatum(new Date(x.termin)) === isoDatum(wann.tag)).map((x) => { const v = minutenAmTag(new Date(x.termin)); return { von: v, bis: v + Number(x.dauer_min || 60) } }) : []}
         onClose={() => setWann(null)} onWahl={(min) => { setWann(null); hinlegen(wann.a, { ...wann, min }) }} />}
+      {fremd && <GoogleTermin t={fremd} onClose={() => setFremd(null)} />}
       {neu && <NeuerAuftrag vorgabe={neu} onClose={() => setNeu(null)} onSaved={() => { setNeu(null); state.reload() }} />}
     </>
   )
@@ -668,6 +683,7 @@ function BuchungEinrichten() {
           </div>
         </Card>
       </div>
+      <Suspense fallback={<div className="laden">Lädt …</div>}><GoogleEinrichten /></Suspense>
       <Loading state={daten} />
       {daten.data && <>
         <Card title="Buchbare Leistungen" actions={<Btn disabled={busy} className="small" onClick={() => zeileSpeichern('termin_leistung', { name: `Neue Leistung ${daten.data.leistungen.length + 1}`, dauer_min: 60, platz_art: 'buehne', sort: daten.data.leistungen.length + 1, aktiv: false }, ['name', 'dauer_min', 'platz_art', 'sort', 'aktiv'])}>+ Leistung</Btn>}>

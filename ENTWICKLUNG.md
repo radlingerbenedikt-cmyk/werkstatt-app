@@ -16,6 +16,12 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 567 – Kundenportal in vier Ansichten, Google Kalender
+- **Portal-Ansichten:** `firma.portal_stil` (klassisch, kacheln, schlicht, markant), eingestellt unter Einstellungen → Kunden und E-Mail (`src/PortalAussehen.jsx`). Der Inhalt ist derselbe, der Unterschied liegt fast nur im CSS (`.stil-…`). `portal_aussehen(token)` liefert nur die Ansicht. `?ansicht=kacheln` am Link probiert eine Ansicht aus.
+- **Google Kalender:** `src/GoogleKalender.jsx`, Edge Function `kalender-abrufen`. Gelesen wird die „Privatadresse im iCal-Format“; der eigene Leser `ics.js` rechnet Serien aus. Die Adresse ist geheim: Sie liegt in `werkstatt_intern.kalender_quelle`, keine Funktion gibt sie an die App zurück, und der Server fragt nur `calendar.google.com` ab, ohne Umleitungen zu folgen.
+- **Online-Buchung sperren:** `termin_frei` meldet 0, solange ein belegter Termin eines sperrenden Kalenders läuft. Aktionstage haben eigene Plätze und bleiben davon unberührt.
+- **Migration 115** (nur Neues, mehrfach ausführbar). Ohne sie bleibt das Portal klassisch und der Terminplan ohne Google.
+
 ## Stand 566 – Lager, Online-Termin im Portal, enge Positionen
 - **`/lager`** (`src/pages/Lager.jsx`, Filter in `src/lib/lager.js`): Bestand mit Platz, Zu- und Abgänge, Auswertung (Ladenhüter und Lagercontrolling, vorher unter Artikel). Artikel heißt jetzt „Artikel & Preise“. Im Menü sind „Lager“ und „Einkauf“ zwei Gruppen.
 - **Terminauswahl** (`src/TerminWahl.jsx`): Tag und Uhrzeit antippen, gemeinsam für die Buchungsseite `#/termin` und das Kundenportal. Anfragen laufen unverändert über `termin_buchen` und `portal_termin_buchen`.

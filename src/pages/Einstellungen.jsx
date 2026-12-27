@@ -19,6 +19,7 @@ import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
 import AppFehler from '../AppFehler'
+import PortalAussehen from '../PortalAussehen'
 import Zugaenge from '../Zugaenge'
 import { ThemeSchalter } from '../Icon'
 import { saetzeLesen, ustSaetze } from '../lib/steuer'
@@ -53,7 +54,7 @@ const GRUPPEN = [
   ['Team und Sicherheit', [['sicherheit', 'Zugänge und Rechte'], ['sicherung', 'Datensicherung'], ['pruefung', 'Prüfung und Protokoll']]],
   ['Für dich', [['menue', 'Menü ordnen'], ['geraet', 'Dieses Gerät']]],
 ]
-const WOANDERS = [['/plan?r=einstellungen', 'Online-Termine'], ['/pakete', 'Speisekarte und Pakete'], ['/datenschutz', 'Datenschutz']]
+const WOANDERS = [['/plan?r=einstellungen', 'Online-Termine und Google Kalender'], ['/pakete', 'Speisekarte und Pakete'], ['/datenschutz', 'Datenschutz']]
 const Gewaehlt = createContext('firma')
 
 export default function Einstellungen() {
@@ -181,6 +182,7 @@ export default function Einstellungen() {
           <In f={f} set={set} k="bewertung_nach_tage" pruefe={grenze('bewertung_nach_tage')} label="Bewertung fragen nach (Tagen)" inputMode="numeric" />
         </div>
       </Card>
+      <PortalAussehen />
       <Card title="E-Mail-Versand" actions={firma && <TestMailButton />}>
         <div className="form">
           <label className="field wide"><span>E-Mail-Signatur (unter jeder Rechnungs-Mail)</span>

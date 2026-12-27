@@ -9,7 +9,7 @@ const wt = (t) => TAGE[(wochentag(t) + 6) % 7]
 const heute = (t) => isoDatum(t) === isoDatum()
 const kurz = (t) => `${Number(isoDatum(t).slice(8))}.${Number(isoDatum(t).slice(5, 7))}.`
 const tageVon = (von, bis) => { const l = []; for (let t = von; t < bis; t = plusTage(t, 1)) l.push(t); return l }
-export const ART = { termin: 'Termin', anfrage: 'Online-Anfrage', ausgabe: 'Leihwagen Ausgabe', rueckgabe: 'Leihwagen Rückgabe', abholung: 'Abholung' }
+export const ART = { termin: 'Termin', anfrage: 'Online-Anfrage', ausgabe: 'Leihwagen Ausgabe', rueckgabe: 'Leihwagen Rückgabe', abholung: 'Abholung', google: 'Google Kalender' }
 const ZEICHEN = { anfrage: '?', ausgabe: '↗', rueckgabe: '↙', abholung: '✓' }
 const zugId = (e) => (e.art === 'anfrage' ? `anfrage:${e.daten.id}` : e.daten.id)
 const ziehbar = (e) => e.art === 'anfrage' || e.art === 'termin' && ['angenommen', 'in_arbeit', 'fertig'].includes(e.daten.status)
@@ -20,10 +20,10 @@ function Eintrag({ e, konflikte, onClick, lang, platz, ziehen, zug }) {
   return (
     <button type="button" className={`kal-eintrag art-${e.art} ${status} ${konflikte.has(e.daten.id) && e.art === 'termin' ? 'konflikt' : ''} ${lang ? 'lang' : ''} ${ziehen && ziehbar(e) ? 'ziehbar' : ''} ${zug && zug.id === zugId(e) ? 'weg' : ''}`}
       onPointerDown={ziehen && ziehbar(e) ? (ev) => ziehen(ev, zugId(e), e.titel) : undefined}
-      onClick={() => onClick(e)} title={`${uhr(e.zeit)} ${ART[e.art]}: ${e.titel} ${e.sub}`}>
-      <span className="mono">{uhr(e.zeit)}</span>
+      onClick={() => onClick(e)} title={`${e.ganz ? 'Ganztägig' : uhr(e.zeit)} ${ART[e.art]}: ${e.titel} ${e.sub}`}>
+      {!e.ganz && <span className="mono">{uhr(e.zeit)}</span>}
       <b>{ZEICHEN[e.art] && <i aria-hidden="true">{ZEICHEN[e.art]} </i>}{e.titel}</b>
-      {lang && <span className="kal-sub">{[e.art === 'anfrage' && 'Online-Anfrage', e.sub, e.art === 'termin' && e.daten.kunde?.anzeigename, platz].filter(Boolean).join(' · ')}</span>}
+      {lang && <span className="kal-sub">{[e.art === 'anfrage' && 'Online-Anfrage', e.art === 'google' && (e.ganz ? `${e.daten.kalender}, ganztägig` : e.daten.kalender), e.sub, e.art === 'termin' && e.daten.kunde?.anzeigename, platz].filter(Boolean).join(' · ')}</span>}
     </button>
   )
 }
@@ -81,12 +81,13 @@ export function WocheAnsicht({ von, bis, jeTag, auftraege, buehnen, zeiten, konf
       return {
         ziel: `woche:${k}`, tag: t, zeiten: zeiten?.[String(((wochentag(t) + 6) % 7) + 1)], geschlossen: p == null, heute: heute(t), rollHierher: heute(t),
         auftraege: l.filter((e) => e.art === 'termin').map((e) => e.daten), anfragen: l.filter((e) => e.art === 'anfrage').map((e) => e.daten),
+        fremd: l.filter((e) => e.art === 'google' && !e.ganz),
         platz: (a) => buehnen.find((b) => b.id === a.buehne_id)?.name || 'ohne Platz',
         kopf: <>
           <div className="woche-kopf"><button type="button" className="plan-tag-kopf" onClick={() => onTag(t)} title="Bühnenplan dieses Tages öffnen"><b>{wt(t)} {kurz(t)}</b></button>
             <button type="button" className="kal-plus" aria-label={`Neuer Termin am ${kurz(t)}`} onClick={() => onNeu(t)}>+</button></div>
           <small className="muted">{feiertag(t) || (p == null ? 'geschlossen' : `${p} % belegt`)}</small><Balken p={p} />
-          {l.filter((e) => !['termin', 'anfrage'].includes(e.art)).map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} />)}
+          {l.filter((e) => !['termin', 'anfrage'].includes(e.art) && (e.art !== 'google' || e.ganz)).map((e) => <Eintrag key={e.schluessel} e={e} konflikte={konflikte} onClick={onEintrag} />)}
         </>,
       }
     })} />

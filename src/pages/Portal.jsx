@@ -20,6 +20,7 @@ import { reifenProfil } from "../lib/portalreifen"
 import { geraeteHinweis } from '../Meldungen'
 import { hinweisStand, neueVonWerkstatt } from '../lib/portalhinweis'
 import PortalTermine from "./PortalTermine"
+import { portalStil, stilAusLink } from '../lib/portalstil'
 import { portalHistorie } from '../lib/portalhistorie'
 import { portalGarage } from '../lib/portalgarage'
 import { portalStatus, portalAbholung } from '../lib/portalstatus'
@@ -35,7 +36,9 @@ function PortalSeite({ token }) {
   const takt = useTakt(30000)
   const state = useFrisch(holen('portal_lesen'), takt)
   const angebote = useFrisch(() => falls(rpc('portal_angebote', { p_token: token }), null), takt)
-  const d = state.data
+  const aussehen = useFrisch(() => falls(rpc('portal_aussehen', { p_token: token }), null).catch(() => null), 0)   // nur Optik: fehlt sie, bleibt es klassisch
+  const [mehr, setMehr] = useState(false)
+  const d = state.data, stil = stilAusLink(window.location.hash) || portalStil(aussehen.data), alles = stil !== 'schlicht' || mehr
   // Seltener gebraucht und größer (Fotos): alle fünf Minuten, und sofort, wenn sich am Auto etwas getan hat
   const stand = d ? JSON.stringify([d.auftraege, d.freigaben, d.rechnungen, angebote.data?.angebote?.map((n) => n.status)]) : ''
   const lang = `${Math.floor(takt / 10)}|${stand}`
@@ -64,7 +67,7 @@ function PortalSeite({ token }) {
   const erinnerungen = (ok) => run(async () => { await rpc('portal_erinnerungen', { p_token: token, p_ok: ok }); state.reload() },
     ok ? 'Erinnerungen wieder eingeschaltet' : 'Sie bekommen keine Erinnerungen mehr')
 
-  if (state.loading && !d) return <div className="freigabe-seite"><div className="freigabe-box laden">Lädt …</div></div>
+  if (!d && state.loading || aussehen.data === undefined) return <div className="freigabe-seite"><div className="freigabe-box laden">Lädt …</div></div>
   if (state.error && !d) return <div className="freigabe-seite"><div className="freigabe-box"><h1>Verbindung nicht verfügbar</h1><p>Der aktuelle Status konnte nicht geladen werden.</p><button className="btn primary" onClick={state.reload}>Erneut versuchen</button></div></div>
   if (!d) return <div className="freigabe-seite"><div className="freigabe-box"><h1>Link ungültig</h1><p>Dieser Link ist nicht (mehr) gültig. Bitte fragen Sie in der Werkstatt nach einem neuen.</p></div></div>
   const F = d.firma || {}
@@ -77,7 +80,7 @@ function PortalSeite({ token }) {
   return (
     <div className="freigabe-seite">
       {demoMode && <div className="demo-leiste"><span><b>Demo</b> · So sieht dein Kunde sein Portal.</span><button className="link" onClick={() => window.history.back()}>← zurück zur App</button></div>}
-      <div className="freigabe-box portal">
+      <div className={`freigabe-box portal stil-${stil}`}>
         <header className="portal-kopf">
           <div className="portal-firma">{F.name}</div>
           <h1>Hallo {d.kunde.anzeigename}</h1>
@@ -112,9 +115,9 @@ function PortalSeite({ token }) {
           </section>
         )}
 
-        <PortalChat token={token} firma={F.name} />
+        <PortalChat token={token} firma={F.name} offen={!['kacheln', 'schlicht'].includes(stil)} />
 
-        {alte.length > 0 && <Klapp icon="auftrag" titel="Frühere Angebote" kurz={alte.length}>{alte.map(angebot)}</Klapp>}
+        {alles && alte.length > 0 && <Klapp icon="auftrag" titel="Frühere Angebote" kurz={alte.length}>{alte.map(angebot)}</Klapp>}
 
         <Klapp icon="rechnung" titel="Rechnungen" kurz={offen.length ? `${eur(offeneSumme(offen))} offen` : d.rechnungen.length || 'keine'} offen={offen.length > 0}>
           <Fehlt von={zahlungen} was="Offene Beträge sind" />
@@ -132,7 +135,8 @@ function PortalSeite({ token }) {
 
         <PortalTermine innen={termine} token={token} takt={takt} fahrzeuge={d.fahrzeuge} />
 
-        <Klapp icon="pkw" titel="Meine Fahrzeuge" kurz={hu ? 'HU beachten' : garage.length || 'keine'}>
+        {!alles && <button type="button" className="btn gross voll portal-mehr" onClick={() => setMehr(true)}>Mehr: Fahrzeuge, Arbeiten, Fotos</button>}
+        {alles && <Klapp icon="pkw" titel="Meine Fahrzeuge" kurz={hu ? 'HU beachten' : garage.length || 'keine'}>
           {!garage.length && <p className="muted">Noch keine Fahrzeuge hinterlegt.</p>}
           {garage.map((f, i) => (
             <article key={`${f.kennzeichen}-${i}`} className="portal-status-auftrag">
@@ -142,9 +146,9 @@ function PortalSeite({ token }) {
             </article>
           ))}
           <p className="muted">Stand laut Werkstatt. Änderungen bitte der Werkstatt mitteilen.</p>
-        </Klapp>
+        </Klapp>}
 
-        {(arbeiten.length > 0 || historie.error) && <Klapp icon="uhr" titel="Bisherige Arbeiten" kurz={arbeiten.length || null}>
+        {alles && (arbeiten.length > 0 || historie.error) && <Klapp icon="uhr" titel="Bisherige Arbeiten" kurz={arbeiten.length || null}>
           <Fehlt von={historie} was="Bisherige Arbeiten sind" />
           {arbeiten.map(r => <article key={r.id} className="portal-status-auftrag">
             <h3>{r.kennzeichen} · {r.datum ? datum(r.datum) : 'Datum unbekannt'}</h3>
@@ -155,7 +159,7 @@ function PortalSeite({ token }) {
           <p className="muted">Abgerechnete Arbeiten der letzten drei Jahre. Kein Serviceheft des Herstellers.</p>
         </Klapp>}
 
-        {((freigaben.data || []).length > 0 || freigaben.error) && <Klapp icon="checkin" titel="Ihre Freigaben" kurz={freigaben.data?.length || null}>
+        {alles && ((freigaben.data || []).length > 0 || freigaben.error) && <Klapp icon="checkin" titel="Ihre Freigaben" kurz={freigaben.data?.length || null}>
           <Fehlt von={freigaben} was="Freigaben sind" />
           {(freigaben.data || []).map(f => <div key={f.id} className="portal-status-auftrag">
             <b>{f.text}</b><div>{eur(f.brutto)} inkl. MwSt. · {freigabeStatus(f)}</div>
@@ -163,12 +167,12 @@ function PortalSeite({ token }) {
           </div>)}
         </Klapp>}
 
-        {(bilder.length > 0 || fotos.error) && <Klapp icon="kamera" titel="Fotos" kurz={bilder.length || null}>
+        {alles && (bilder.length > 0 || fotos.error) && <Klapp icon="kamera" titel="Fotos" kurz={bilder.length || null}>
           <Fehlt von={fotos} was="Fotos sind" />
           {bilder.map(f => <article key={f.id} className="portal-status-auftrag"><b>{fotoArt(f.art)}</b><p className="muted">Auftrag {f.auftragsnr} · {datum(f.erstellt_am)}</p><img src={f.bild} alt={fotoArt(f.art)} loading="lazy" style={{width:'100%',maxHeight:420,objectFit:'contain'}} /></article>)}
         </Klapp>}
 
-        {((reifen.data || []).length > 0 || reifen.error) && <Klapp icon="reifen" titel="Eingelagerte Reifen" kurz={reifen.data?.length || null}>
+        {alles && ((reifen.data || []).length > 0 || reifen.error) && <Klapp icon="reifen" titel="Eingelagerte Reifen" kurz={reifen.data?.length || null}>
           <Fehlt von={reifen} was="Reifendaten sind" />
           {(reifen.data || []).map(r => { const p = reifenProfil(r); return <article className="portal-status-auftrag" key={r.id}>
             <b>{({sommer:'Sommerreifen',winter:'Winterreifen',ganzjahr:'Ganzjahresreifen'})[r.saison] || 'Radsatz'} · {r.kennzeichen || 'Ohne Fahrzeugzuordnung'}</b>
@@ -180,11 +184,11 @@ function PortalSeite({ token }) {
           <p className="muted">Gespeicherte Messwerte, keine aktuelle Sicherheitsprüfung. Empfehlung: 3 mm Sommer, 4 mm Winter/Ganzjahr.</p>
         </Klapp>}
 
-        {(uebergaben.data || []).length > 0 && <Klapp icon="schluessel" titel="Fahrzeugübergaben" kurz={uebergaben.data.length}>
+        {alles && (uebergaben.data || []).length > 0 && <Klapp icon="schluessel" titel="Fahrzeugübergaben" kurz={uebergaben.data.length}>
           {uebergaben.data.map(u => <p key={u.auftragsnr}>Auftrag {u.auftragsnr} · Übergeben am {new Date(u.erstellt_am).toLocaleString("de-DE",{timeZone:"Europe/Berlin"})}</p>)}
         </Klapp>}
 
-        {bonus.data?.aktiv && <Klapp icon="herz" titel="Mein Kundenbonus" kurz={`${bonus.data.punkte} Punkte`}><p>Einlösung und Teilnahmebedingungen bitte mit der Werkstatt klären.</p></Klapp>}
+        {alles && bonus.data?.aktiv && <Klapp icon="herz" titel="Mein Kundenbonus" kurz={`${bonus.data.punkte} Punkte`}><p>Einlösung und Teilnahmebedingungen bitte mit der Werkstatt klären.</p></Klapp>}
 
         <section className="portal-karte">
           <h2>Kontakt</h2>
@@ -223,7 +227,7 @@ function PortalSeite({ token }) {
 }
 
 
-function PortalChat({ token, firma }) {
+function PortalChat({ token, firma, offen }) {
   const [run, busy] = useAction()
   const [liste, setListe] = useState([])
   const [text, setText] = useState('')
@@ -257,9 +261,9 @@ function PortalChat({ token, firma }) {
     await laden()
   })
   return (
-    <div onPointerDown={gelesen} onFocus={gelesen}>
+    <div className="portal-chat" onPointerDown={gelesen} onFocus={gelesen}>
       {ungesehen > 0 && <button type="button" className="btn primary portal-neu" onClick={() => { if (ort.current) ort.current.open = true; ort.current?.scrollIntoView({ block: 'center' }); gelesen() }}>{ungesehen === 1 ? 'Neue Nachricht' : `${ungesehen} neue Nachrichten`} von {wer}</button>}
-      <Klapp icon="chat" titel={`Nachricht an ${firma || 'die Werkstatt'}`} kurz={liste.length || null} offen innen={ort}>
+      <Klapp icon="chat" titel={`Nachricht an ${firma || 'die Werkstatt'}`} kurz={liste.length || null} offen={offen} innen={ort}>
       {liste.length > 0 && (
         <div className="chat-verlauf" ref={box} style={{ maxHeight: 300 }}>
           {liste.map((n) => (

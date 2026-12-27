@@ -52,7 +52,7 @@ export function feiertag(d) {
 }
 
 /** Alles, was im Kalender steht, als einheitliche Einträge – nach Uhrzeit sortiert, gruppiert je Tag (YYYY-MM-DD) */
-export function eintraegeJeTag({ auftraege = [], anfragen = [], leih = [], abholungen = [] }, von, bis) {
+export function eintraegeJeTag({ auftraege = [], anfragen = [], leih = [], abholungen = [], google = [] }, von, bis) {
   const l = []
   const neu = (art, id, zeit, titel, sub, daten) => {
     const t = new Date(zeit)
@@ -66,6 +66,14 @@ export function eintraegeJeTag({ auftraege = [], anfragen = [], leih = [], abhol
     if (['reserviert', 'ausgegeben'].includes(v.status)) neu('rueckgabe', v.id, v.verlaengert_bis || v.bis, wagen, `Leihwagen zurück von ${v.kunde?.anzeigename || 'Kunde'}`, v)
   }
   for (const a of abholungen) neu('abholung', a.id, a.abholung, a.fahrzeug?.kennzeichen || a.auftragsnr, `Abholung ${a.kunde?.anzeigename || ''}`.trim(), a)
+  // Google: ein Eintrag je Tag, den der Termin berührt
+  for (const t of google) {
+    const start = new Date(t.start), ende = new Date(t.ende)
+    for (let d = tagStart(start < von ? von : start), erster = true; d < bis && (erster || d < ende); d = plusTage(d, 1), erster = false) {
+      const morgen = plusTage(d, 1)
+      l.push({ art: 'google', schluessel: `google-${t.id}-${isoDatum(d)}`, zeit: start > d ? start : d, ende: ende < morgen ? ende : morgen, ganz: t.ganztags || (start <= d && ende >= morgen), titel: t.titel, sub: t.ort || '', daten: t })
+    }
+  }
   l.sort((x, y) => x.zeit - y.zeit || x.schluessel.localeCompare(y.schluessel))
   const tage = {}
   for (const e of l) (tage[isoDatum(e.zeit)] ||= []).push(e)

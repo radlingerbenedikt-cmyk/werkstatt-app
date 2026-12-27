@@ -84,6 +84,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `112_ordnung.sql` | Einstellungen → Menü ordnen: Punkt verschieben, auf einem zweiten Gerät mit demselben Konto neu laden, die Reihenfolge ist gleich |
 | `113_zeit_je_arbeit.sql` | Stempeluhr → „Woran?“ antippen und eine Arbeit wählen; im Auftrag unter „Arbeitszeit“ steht die Zeit bei dieser Arbeit |
 | `114_plausibel_korrigieren.sql` | Leihwagen → zurückgegebener Vertrag → „Rückgabe berichtigen“; unter Inventur lässt sich eine leere Zählung verwerfen |
+| `115_portal_kalender.sql` | Einstellungen → Kunden und E-Mail: „Aussehen des Kundenportals“ umstellen und als Kunde ansehen; Terminplan → Buchung einrichten: Karte „Google Kalender“ ist da |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

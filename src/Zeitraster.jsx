@@ -14,7 +14,7 @@ export const STATUS_TEXT = { angenommen: 'geplant', in_arbeit: 'in Arbeit', fert
  * Stundenraster mit beliebigen Spalten: im Bühnenplan je Platz eine, in der Woche je Tag eine.
  * spalten = [{ ziel, kopf, tag, zeiten, heute, auftraege, anfragen, zu }], hier = { ziel, von, bis } zeigt, wo der gezogene Termin landet.
  */
-export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer, onTermin, onAnfrage, onLeer, breite, name }) {
+export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer, onTermin, onAnfrage, onGoogle, onLeer, breite, name }) {
   const rahmen = useRef()
   const heute = spalten.findIndex((s) => s.rollHierher)
   // Am Handy passt nicht alles nebeneinander: mit dem heutigen Tag beginnen
@@ -28,7 +28,8 @@ export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, z
           {Array.from({ length: (fenster[1] - fenster[0]) / 60 + 1 }, (_, i) => <span key={i} style={{ top: i * 60 * PPM }}>{hm(fenster[0] + i * 60)}</span>)}
         </div>
         {spalten.map((s) => {
-          const plaetze = bahnen([...s.auftraege.map((a) => ({ id: a.id, ...lage(a.termin, a.dauer_min) })), ...s.anfragen.map((t) => ({ id: t.id, ...lage(t.start, t.dauer_min) }))])
+          const fremd = (s.fremd || []).map((e) => { const a = minutenAmTag(e.zeit); return { e, id: e.schluessel, von: a, bis: a + Math.max(15, (e.ende - e.zeit) / 60000) } })
+          const plaetze = bahnen([...fremd, ...s.auftraege.map((a) => ({ id: a.id, ...lage(a.termin, a.dauer_min) })), ...s.anfragen.map((t) => ({ id: t.id, ...lage(t.start, t.dauer_min) }))])
           const x = (id) => { const [i, n] = plaetze[id]; return n > 1 ? { left: `calc(${(100 * i) / n}% + 3px)`, right: `calc(${(100 * (n - 1 - i)) / n}% + 2px)` } : {} }
           return (
             <div key={s.ziel} data-ziel={s.zu ? undefined : s.ziel} className={`plan-spalte ${s.zu ? 'anfragen' : zug ? 'ziel' : ''} ${zug?.ziel?.id === s.ziel ? 'ueber' : ''}`}
@@ -48,6 +49,11 @@ export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, z
                   <b>{t.kennzeichen || t.name}</b><span>{uhr(t.start)} · {t.leistung}</span>
                 </button>
               ))}
+              {fremd.map(({ e, id, von, bis }) => {   // nur ansehen: Geändert wird in Google
+                const oben = Math.max(von, fenster[0]), unten = Math.min(bis, fenster[1])
+                return unten > oben && <button key={id} type="button" className="plan-block google" style={{ top: (oben - fenster[0]) * PPM, height: Math.max(26, (unten - oben) * PPM - 2), ...x(id) }} onClick={() => onGoogle(e)}
+                  title={`Google Kalender: ${e.titel}`}><b>{e.titel}</b><span>{uhr(e.zeit)}{e.sub && ` · ${e.sub}`}</span></button>
+              })}
               {hier?.ziel === s.ziel && <div className="plan-hier" style={{ top: (hier.von - fenster[0]) * PPM, height: Math.max(26, (hier.bis - hier.von) * PPM - 2) }}><b>{hm(hier.von)}–{hm(hier.bis)}</b></div>}
               {s.heute && <JetztLinie fenster={fenster} />}
             </div>

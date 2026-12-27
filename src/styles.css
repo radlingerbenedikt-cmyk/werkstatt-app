@@ -1052,6 +1052,10 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .kal-legende i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; background: var(--kal, var(--info)); }
 .st-angenommen { --kal: var(--info); --kal-soft: var(--info-soft); } .st-in_arbeit { --kal: var(--accent); --kal-soft: var(--accent-soft); }
 .st-fertig { --kal: var(--ok); --kal-soft: var(--ok-soft); } .st-abgerechnet { --kal: var(--faint); --kal-soft: var(--surface-3); }
+.art-google { --kal: var(--accent-2); --kal-soft: color-mix(in srgb, var(--accent-2) 14%, var(--surface)); }
+.kal-google { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0 0 12px; color: var(--muted); font-size: .86rem; } .kal-google i { width: 10px; height: 10px; border-radius: 3px; background: var(--kal); } .kal-fehler { color: var(--err-text); }
+.plan-block.google { cursor: pointer; border-left-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 14%, var(--surface)); }
+.google-quelle { display: grid; justify-items: start; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); } .google-quelle .field.check { padding: 0; } .google-schritte { margin: 0 0 12px; padding-left: 1.3em; line-height: 1.6; }
 .art-anfrage { --kal: var(--warn); --kal-soft: var(--warn-soft); } .art-ausgabe, .art-rueckgabe, .art-abholung { --kal: var(--line-strong); --kal-soft: var(--surface-2); }
 .kal-eintrag { display: flex; gap: 6px; align-items: baseline; width: 100%; min-width: 0; padding: 3px 7px; border: 0; border-left: 3px solid var(--kal); border-radius: 5px; background: var(--kal-soft); color: var(--text); font: inherit; font-size: .78rem; text-align: left; cursor: pointer; overflow: hidden; }
 .kal-eintrag:hover { box-shadow: inset 0 0 0 1px var(--kal); }
@@ -1894,3 +1898,31 @@ small.art-marke { margin: 3px 6px 0 0; padding: 1px 7px; font-size: .74rem; font
 .pos-hinweis { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; } .pos-hinweis.warn { color: var(--art-pruefen-text); font-weight: 600; }
 @container positionen (max-width: 700px) { .positionen-liste tbody tr[class*='art-'] { padding-left: 14px; } .positionen-liste td.f-pos { padding-left: 0; } }
 @media (max-width: 760px) { .karten .vorgang-beleg .mono { display: none; } .karten .vorgang-beleg { padding-right: 0; } }
+
+/* ---------- Kundenportal: Ansichten (Einstellungen → Kunden und E-Mail) ---------- */
+.stil-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; grid-auto-flow: dense; }
+.stil-kacheln > * { grid-column: 1 / -1; min-width: 0; margin-block: 0; } .stil-kacheln > .portal-chat { display: contents; } .stil-kacheln .portal-neu { grid-column: 1 / -1; margin: 0; }
+.stil-kacheln > .portal-klapp:not([open]), .stil-kacheln > .portal-chat > .portal-klapp:not([open]) { grid-column: auto; margin: 0; }
+.stil-kacheln > .portal-klapp[open], .stil-kacheln > .portal-chat > .portal-klapp[open] { grid-column: 1 / -1; margin: 0; }
+.stil-kacheln .portal-klapp:not([open]) > summary { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 124px; padding: 14px; }
+.stil-kacheln .portal-klapp:not([open]) > summary::after { display: none; } .stil-kacheln .portal-klapp:not([open]) > summary svg { width: 28px; height: 28px; }
+.stil-kacheln .portal-klapp:not([open]) > summary h2 { margin: auto 0 0; hyphens: auto; } .stil-kacheln .portal-klapp:not([open]) > summary .portal-kurz { margin: 0; text-align: left; }
+@media (min-width: 720px) { .freigabe-box.stil-kacheln { max-width: 760px; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.stil-schlicht .portal-karte { border-width: 0 0 1px; border-radius: 0; background: none; box-shadow: none; padding-inline: 2px; margin-bottom: 0; }
+.stil-schlicht .portal-karte.portal-klapp { padding: 0; } .stil-schlicht .portal-klapp > summary { padding-inline: 2px; border-radius: 0; } .stil-schlicht .portal-klapp > .portal-inhalt { padding-inline: 2px; }
+.stil-schlicht .portal-karte.achtung { padding: 16px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); margin-bottom: 12px; } .stil-schlicht .portal-mehr { margin: 16px 0; }
+
+.stil-markant .portal-kopf { margin: -24px -18px 16px; padding: 32px 18px 26px; background: var(--side); color: var(--side-text); } .stil-markant .portal-kopf :is(h1, .portal-firma) { color: var(--side-strong); }
+.stil-markant .portal-firma { font-size: 1.7rem; font-weight: 750; line-height: 1.15; } .stil-markant .portal-kopf h1 { font-size: 1.1rem; font-weight: 500; } .stil-markant .portal-kopf p { color: var(--side-text); }
+.stil-markant .portal-status-auftrag > b { font-size: 1.35rem; } .stil-markant .portal-status-stufen li { border-top-width: 10px; } .stil-markant .portal-karte { border-radius: 6px; } .stil-markant .portal-klapp > summary { border-radius: 6px; min-height: 62px; }
+@media (min-width: 720px) { .stil-markant .portal-kopf { border-radius: 0 0 6px 6px; } }
+
+.stil-wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.stil-wahl > button { display: grid; justify-items: start; align-content: start; gap: 6px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .88rem; text-align: left; cursor: pointer; }
+.stil-wahl > button[aria-checked=true] { border-color: var(--accent); background: var(--accent-soft); } .stil-wahl > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .stil-wahl b { font-size: 1rem; }
+.stil-bild { display: grid; gap: 4px; width: 100%; height: 96px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; } .stil-bild i { border-radius: 3px; background: var(--line-strong); }
+.bild-klassisch { grid-template-rows: 8px 1.6fr 1fr 1fr 1fr; } .bild-klassisch i:first-child { width: 50%; background: var(--accent); }
+.bild-kacheln { grid-template: 8px 1fr 1fr / 1fr 1fr; } .bild-kacheln i:first-child { grid-column: 1 / -1; width: 50%; background: var(--accent); }
+.bild-schlicht { grid-template-rows: 8px 2px 2px 2px 2px; align-content: space-evenly; } .bild-schlicht i:first-child { width: 50%; background: var(--accent); }
+.bild-markant { grid-template-rows: 32px 1.4fr 1fr 0 0; padding: 0; } .bild-markant i { margin-inline: 8px; } .bild-markant i:first-child { margin: 0; border-radius: 0; background: var(--side); } .bild-markant i:nth-child(3) { margin-bottom: 8px; }

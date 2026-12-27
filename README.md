@@ -101,7 +101,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `114_plausibel_korrigieren.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `115_portal_kalender.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -306,6 +306,18 @@ Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter 
 5. Lieferanten die neue Adresse für Rechnungen mitteilen.
 
 **Sicherheit der Edge Functions (ab Stand 419):** `mail-senden`, `lieferschein-lesen`, `postfach-abrufen` und `push-senden` prüfen selbst, ob ein echter Benutzer angemeldet ist (Cron/Webhook: Service-Schlüssel). Vorher genügte der öffentliche anon-Schlüssel aus dem Frontend – damit hätte jeder Mails über das Firmenpostfach verschicken können. **Bestehende Installationen: alle Funktionen neu bereitstellen** (`supabase functions deploy mail-senden lieferschein-lesen postfach-abrufen push-senden`) und Cron/Webhook wie oben mit Service-Schlüssel versehen.
+
+**Google Kalender im Terminplan einrichten:**
+1. Migration 115 einspielen, dann `supabase functions deploy kalender-abrufen --no-verify-jwt` (die Funktion prüft selbst, wer aufruft; eigene Secrets braucht sie nicht).
+2. In der App: Terminplan → Buchung einrichten → Google Kalender → „+ Kalender verbinden“ und die „Privatadresse im iCal-Format“ aus den Google-Einstellungen einfügen. Die Adresse gilt wie ein Passwort und wird danach nirgends mehr angezeigt.
+3. Die App holt neue Termine, wenn jemand den Terminplan öffnet (höchstens alle zehn Minuten). Soll der Kalender auch ohne offene App die Online-Buchung sperren, zusätzlich alle 15 Minuten abrufen. Voraussetzung ist `dienst_url` im Vault wie bei den Push-Nachrichten:
+   ```sql
+   select cron.schedule('kalender', '*/15 * * * *', $$
+     select net.http_post(url := werkstatt_intern.dienst_geheimnis('dienst_url') || '/kalender-abrufen', body := '{}'::jsonb,
+       headers := jsonb_build_object('content-type', 'application/json', 'x-dienst-key', werkstatt_intern.dienst_geheimnis('dienst_key')), timeout_milliseconds := 30000)
+     where exists (select 1 from werkstatt_intern.kalender_quelle where aktiv)
+   $$);
+   ```
 
 **KI-Assistent einrichten:** braucht nur den Claude-Schlüssel, der für das Lieferschein-Auslesen ohnehin gesetzt ist (`ANTHROPIC_API_KEY`). Dann `supabase functions deploy assistent` – fertig.
 
