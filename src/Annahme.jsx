@@ -318,7 +318,9 @@ function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
   const satz = firma?.kleinunternehmer ? 0 : Number(firma?.standard_ust ?? 19)
   const [text, setText] = useState(vorlage.text || '')
   const [betrag, setBetrag] = useState(vorlage.betrag_netto ? String(vorlage.betrag_netto).replace('.', ',') : '')
-  const karte = useLoad(() => q(supabase.from('paket').select('*, paket_position(menge, einheit, einzelpreis_netto, artikel_id)').eq('aktiv', true).order('nr', { nullsFirst: false }).order('name')), [])
+  // Die Suche wartet auf die Speisekarte: Wer das Feld antippt, bevor sie da ist, sähe sonst eine leere Liste. Nach einer Störung lädt sie neu
+  const karteRef = useRef(null)
+  const karte = () => (karteRef.current ||= q(supabase.from('paket').select('*, paket_position(menge, einheit, einzelpreis_netto, artikel_id)').eq('aktiv', true).order('nr', { nullsFirst: false }).order('name')).catch((e) => { karteRef.current = null; throw e }))
   const [aus, setAus] = useState([]), [suchKey, setSuchKey] = useState(0)   // gewählte Arbeiten der Speisekarte
   const summe = kartenSumme(aus, Number(firma?.stundensatz_netto) || null), auto = useRef('')
   // Den Preis nur weiterzählen, solange ihn niemand von Hand geändert hat
@@ -352,7 +354,7 @@ function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Anfrage erstellen</Btn></>}>
       <div className="form">
         <div className="wide"><SearchSelect key={suchKey} label="Aus der Speisekarte" placeholder="Nummer oder Arbeit, z. B. Bremse" value={null} onSelect={kartenArbeit}
-          search={async (t) => kartenSuche(karte.data || [], t)} render={(p) => `${p.nr ? `${p.nr} · ` : ''}${p.name} · ${kartenPreis(p, Number(firma?.stundensatz_netto) || null) == null ? 'Preis offen' : `${eur(bruttoAus(kartenPreis(p, Number(firma?.stundensatz_netto) || null), satz))} brutto`}`} /></div>
+          search={async (t) => kartenSuche(await karte(), t)} render={(p) => `${p.nr ? `${p.nr} · ` : ''}${p.name} · ${kartenPreis(p, Number(firma?.stundensatz_netto) || null) == null ? 'Preis offen' : `${eur(bruttoAus(kartenPreis(p, Number(firma?.stundensatz_netto) || null), satz))} brutto`}`} /></div>
         {summe.offen.length > 0 && <p className="hinweis wide" role="status" style={{ margin: 0 }}>Ohne Preis auf der Speisekarte: {summe.offen.join(', ')}. Bitte unten selbst dazurechnen.</p>}
         <Field label="Befund aus der Durchsicht" wide><select value="" onChange={(e) => baustein(e.target.value)}><option value="">Auswählen und einfügen …</option>{Object.entries(ANGEBOTE).filter(([, a]) => a.arbeit).map(([k, a]) => <option key={k} value={k}>{a.name}</option>)}</select></Field>
         <Field label="Was ist zu tun?" wide><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Bremsscheiben und -beläge hinten erneuern, Verschleißgrenze erreicht" /></Field>

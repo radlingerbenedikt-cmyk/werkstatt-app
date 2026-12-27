@@ -144,3 +144,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-561` | Prüfbefunde vom 27.12.2026: Eingaben geprüft, Korrigieren und Löschen, Guthaben, Abmelden nur am Gerät, Tablet-Ansicht (Migration 114, eingespielt am 27.12.2026) |
 | `stand-562` | Browserprüfung auf GitHub in drei statt zwei Teilen, damit sie in der Zeit bleibt |
 | `stand-563` | „Nachtschicht“ ist das Standard-Aussehen, hell oder dunkel wie das Gerät. Wer schon gewählt hat, behält seine Wahl |
+| `stand-564` | Freigabe: Die Auswahl „Aus der Speisekarte“ wartet, bis die Speisekarte geladen ist, statt leer zu bleiben |
