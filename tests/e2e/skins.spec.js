@@ -61,7 +61,7 @@ for (const teil of [0, 1]) {
 }
 
 test('Skin wählen: wirkt sofort und bleibt nach dem Neuladen', async ({ page }) => {
-  await page.goto('/#/einstellungen')
+  await page.goto('/#/einstellungen?b=geraet')
   const html = page.locator('html')
   await page.getByText('Rennsportgrün').click({ timeout: 120000 })
   await expect(html).toHaveAttribute('data-skin', 'rennsport')

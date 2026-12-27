@@ -1201,6 +1201,13 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .rechte-zeile { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; cursor: pointer; }
 .rechte-zeile input { width: 22px; height: 22px; flex: none; }
 .rechte-zeile small { display: block; color: var(--muted); }
+.rechte-tabelle { overflow-x: auto; margin: 10px 0; }
+.rechte-tabelle table { border-collapse: collapse; }
+.rechte-tabelle :is(th, td) { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.rechte-tabelle th:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.rechte-tabelle td label { display: inline-grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.rechte-tabelle input { width: 22px; height: 22px; }
+.rechte-tabelle td.neu { background: var(--accent-soft); }
 .rechte-wahl .btn[aria-pressed="true"] { border-color: var(--accent); }
 
 .sicherheits-check { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin-bottom: 16px; }
@@ -1487,8 +1494,20 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 @media (max-width: 720px) { .zusatz-ertrag .karten td:is(.h-l2, .h-l3) { text-align: left; } }
 
 .mehr-zeigen { display: flex; justify-content: center; padding: 14px 0 2px; } .nur-eins .teil-karte ~ .mehr-zeigen { display: none; }
-/* Einstellungen: am Handy Bereiche zum Aufklappen, am PC alles offen */
+/* Einstellungen: am Handy Bereiche zum Aufklappen, am PC Menü links und der gewählte Bereich rechts */
+.einst-menue { display: none; }
 .bereich-knopf { display: none; }
+@media (min-width: 761px) {
+  .einst-raster { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .einst-menue { display: block; position: sticky; top: 16px; }
+  .einst-menue input { width: 100%; box-sizing: border-box; min-width: 0; }
+  .einst-menue h3 { margin: 16px 0 4px; font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .einst-menue :is(button, a) { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+  .einst-menue :is(button, a):hover { background: var(--accent-soft); }
+  .einst-menue button[aria-current] { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+  .bereich:not(.gewaehlt) { display: none; }
+}
+@media print { .einst-menue { display: none; } }
 @media (max-width: 760px) {
   .bereich-knopf { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 0 6px; width: 100%; min-height: 60px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
   .bereich-knopf::before { content: '▸'; content: '▸' / ''; grid-row: 1 / 3; font-size: 1.3rem; line-height: 1; color: var(--muted); }

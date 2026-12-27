@@ -7,8 +7,8 @@ import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
 import { csvExport } from '../lib/csv'
-import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
@@ -34,8 +34,20 @@ const FELDER = ['name', 'inhaber', 'geschaeftsfuehrer', 'strasse', 'plz', 'ort',
 const ZAHLEN = ['standard_ust', 'standard_zahlungsziel_tage', 'stundensatz_netto', 'aufschlag_teile_prozent', 'aufschlag_kooperation_prozent',
   'mahn_frist_tage', 'mahn_gebuehr_2', 'mahn_gebuehr_3', 'basiszinssatz', 'erinnerung_hu_tage', 'bewertung_nach_tage', 'kostensatz_stunde', 'sicherung_tage', 'ziel_umsatz_tag', 'ziel_rohertrag_monat', 'ziel_stunden_tag', ...ARBEITSFELDER, ...PLANFELDER]
 
+/** Gliederung am PC: links die Bereiche, rechts der gewählte. Am Handy klappen dieselben Bereiche auf */
+const GRUPPEN = [
+  ['Betrieb', [['firma', 'Firma'], ['preise', 'Preise und Steuern'], ['werkstatt', 'Werkstatt einrichten'], ['planung', 'Arbeitszeit und Planung']]],
+  ['Kunden', [['kunden', 'Kunden und E-Mail'], ['mahnung', 'Mahnungen']]],
+  ['Team und Sicherheit', [['sicherheit', 'Zugänge und Rechte'], ['sicherung', 'Datensicherung'], ['pruefung', 'Prüfung und Protokoll']]],
+  ['Für dich', [['geraet', 'Dieses Gerät']]],
+]
+const WOANDERS = [['/plan?r=einstellungen', 'Online-Termine'], ['/pakete', 'Speisekarte und Pakete'], ['/datenschutz', 'Datenschutz']]
+const Gewaehlt = createContext('firma')
+
 export default function Einstellungen() {
   const darf = useRechte()
+  const [params, setParams] = useSearchParams(), wunsch = params.get('b')
+  const gewaehlt = GRUPPEN.some(([, l]) => l.some(([k]) => k === wunsch)) ? wunsch : 'firma'
   const { firma, reloadFirma } = useFirma()
   const merk = useMerkForm('einstellungen', firma || {
     standard_ust: 19, standard_zahlungsziel_tage: 14, aufschlag_teile_prozent: 30, aufschlag_kooperation_prozent: 15,
@@ -81,11 +93,15 @@ export default function Einstellungen() {
   }
 
   return (
+    <Gewaehlt.Provider value={gewaehlt}>
     <Page title="Einstellungen" sub="Firmendaten erscheinen auf jeder Rechnung">
       {!firma && <div className="hinweis">Willkommen! Bitte zuerst die Firmendaten eintragen.</div>}
       <Ungespeichert {...merk} speichern={speichern} busy={busy} />
       <Einrichtung punkte={einrichtungsCheck(firma || {})} />
-      <Bereich id="firma" titel="Firma, Preise und Steuern" text="Anschrift, Bank, Stundensatz, Ziele" auf={!firma}>
+      <div className="einst-raster">
+      <Menue gewaehlt={gewaehlt} firma={firma} waehlen={(b) => setParams({ b }, { replace: true })} />
+      <div>
+      <Bereich id="firma" titel="Firma" text="Anschrift, Steuernummer, Bank" auf={!firma}>
       <Card title="Firma" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="name" label="Firmenname *" />
@@ -105,7 +121,9 @@ export default function Einstellungen() {
           <In f={f} set={set} k="bank" label="Bank" />
         </div>
       </Card>
-      <Card title="Preise & Steuern">
+      </Bereich>
+      <Bereich id="preise" titel="Preise und Steuern" text="Stundensatz, Aufschläge, Ziele">
+      <Card title="Preise & Steuern" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="stundensatz_netto" label="Stundensatz netto (€)" inputMode="decimal" />
           <In f={f} set={set} k="kostensatz_stunde" label="Eigene Kosten je Stunde (€)" inputMode="decimal" hint="Für die Nachkalkulation: was dich eine Arbeitsstunde kostet (Lohn/Unternehmerlohn, Miete, Werkzeug …)" />
@@ -139,22 +157,13 @@ export default function Einstellungen() {
       {darstellung}
       {firma && <PushEinstellungen />}
       </Bereich>
-      <Bereich id="kunden" titel="Kunden, Mahnungen und E-Mail" text="Erinnerungen, Gebühren, Signatur">
+      <Bereich id="kunden" titel="Kunden und E-Mail" text="Erinnerungen, Bewertungen, Signatur">
       <Card title="Kunden binden" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
         <div className="form">
           <In f={f} set={set} k="bewertung_link" label="Google-Bewertungslink" wide hint="Google Unternehmensprofil → „Bewertungen erhalten“ → Link kopieren" />
           <In f={f} set={set} k="oeffnungszeiten" label="Öffnungszeiten (für Mails & Portal)" wide hint="z. B. Mo–Fr 7:30–17:00, Sa 8–12" />
           <In f={f} set={set} k="erinnerung_hu_tage" label="HU-Erinnerung (Tage vorher)" inputMode="numeric" />
           <In f={f} set={set} k="bewertung_nach_tage" label="Bewertung fragen nach (Tagen)" inputMode="numeric" />
-        </div>
-      </Card>
-      <Card title="Mahnwesen" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
-        <div className="form">
-          <In f={f} set={set} k="mahn_frist_tage" label="Zahlungsfrist je Schreiben (Tage)" inputMode="numeric" />
-          <In f={f} set={set} k="mahn_gebuehr_2" label="Gebühr 1. Mahnung (€)" inputMode="decimal" hint="Privatkunden: nur echte Kosten, üblich 2–5 €" />
-          <In f={f} set={set} k="mahn_gebuehr_3" label="Gebühr letzte Mahnung (€)" inputMode="decimal" />
-          <In f={f} set={set} k="basiszinssatz" label="Basiszinssatz § 247 BGB (%)" inputMode="decimal" hint="seit 1.7.2026: 1,52 % – ändert sich zum 1.1. und 1.7. (bundesbank.de)" />
-          <In f={f} set={set} k="mahn_pauschale_b2b" type="checkbox" label="40 € Verzugspauschale bei Geschäftskunden (§ 288 Abs. 5 BGB)" />
         </div>
       </Card>
       <Card title="E-Mail-Versand" actions={firma && <TestMailButton />}>
@@ -169,9 +178,22 @@ export default function Einstellungen() {
         </p>
       </Card>
       </Bereich>
-      {firma && <Bereich id="sicherheit" titel="Sicherheit und Zugänge" text="Datensicherung, Konten, App-Fehler">
-      <Datensicherung />
+      <Bereich id="mahnung" titel="Mahnungen" text="Fristen, Gebühren, Zinsen">
+      <Card title="Mahnwesen" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
+        <div className="form">
+          <In f={f} set={set} k="mahn_frist_tage" label="Zahlungsfrist je Schreiben (Tage)" inputMode="numeric" />
+          <In f={f} set={set} k="mahn_gebuehr_2" label="Gebühr 1. Mahnung (€)" inputMode="decimal" hint="Privatkunden: nur echte Kosten, üblich 2–5 €" />
+          <In f={f} set={set} k="mahn_gebuehr_3" label="Gebühr letzte Mahnung (€)" inputMode="decimal" />
+          <In f={f} set={set} k="basiszinssatz" label="Basiszinssatz § 247 BGB (%)" inputMode="decimal" hint="seit 1.7.2026: 1,52 % – ändert sich zum 1.1. und 1.7. (bundesbank.de)" />
+          <In f={f} set={set} k="mahn_pauschale_b2b" type="checkbox" label="40 € Verzugspauschale bei Geschäftskunden (§ 288 Abs. 5 BGB)" />
+        </div>
+      </Card>
+      </Bereich>
+      {firma && <Bereich id="sicherheit" titel="Zugänge und Rechte" text="Konten, Rechte, Zwei-Faktor, Geräte">
       <Zugaenge />
+      </Bereich>}
+      {firma && <Bereich id="sicherung" titel="Datensicherung" text="Sicherung erstellen, App-Fehler">
+      <Datensicherung />
       <AppFehler />
       </Bereich>}
       {firma && <Bereich id="pruefung" titel="Prüfung und Protokoll" text="Hash-Kette, Export, letzte Änderungen">
@@ -179,19 +201,38 @@ export default function Einstellungen() {
       {darf('rechnungen') && <Export />}
       <AuditLog />
       </Bereich>}
+      </div>
+      </div>
     </Page>
+    </Gewaehlt.Provider>
   )
 }
 
-/** Am Handy ein Bereich zum Aufklappen, am PC steht alles offen da. Der Inhalt bleibt immer bestehen, damit Eingaben beim Zuklappen nicht verloren gehen.
+/** Suche liest die Beschriftungen der Bereiche selbst, sie muss also nie nachgepflegt werden */
+function Menue({ gewaehlt, firma, waehlen }) {
+  const [suche, setSuche] = useState(''), wort = suche.trim().toLocaleLowerCase('de-DE')
+  const text = (k) => document.getElementById(`bereich-${k}`)?.textContent.toLocaleLowerCase('de-DE') || ''
+  const passt = ([k, l]) => (firma || !['werkstatt', 'sicherheit', 'sicherung', 'pruefung'].includes(k)) && (!wort || l.toLocaleLowerCase('de-DE').includes(wort) || text(k).includes(wort))
+  const gruppen = GRUPPEN.map(([g, l]) => [g, l.filter(passt)]).filter(([, l]) => l.length)
+  return (
+    <nav className="einst-menue" aria-label="Bereiche der Einstellungen">
+      <input type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Einstellung suchen" aria-label="Einstellung suchen" />
+      {gruppen.map(([g, l]) => <div key={g}><h3>{g}</h3>{l.map(([k, n]) => <button key={k} type="button" aria-current={k === gewaehlt ? 'true' : undefined} onClick={() => waehlen(k)}>{n}</button>)}</div>)}
+      {!gruppen.length && <p className="muted">Dazu gibt es hier nichts.</p>}
+      {!wort && <div><h3>Auf eigenen Seiten</h3>{WOANDERS.map(([to, n]) => <Link key={to} to={to}>{n}</Link>)}</div>}
+    </nav>
+  )
+}
+
+/** Am Handy ein Bereich zum Aufklappen, am PC der im Menü gewählte. Der Inhalt bleibt immer bestehen, damit Eingaben beim Zuklappen nicht verloren gehen.
     Mit /einstellungen?b=<id> führt ein Link direkt hierher. */
 function Bereich({ id, titel, text, auf = false, children }) {
-  const [params] = useSearchParams(), ziel = params.get('b') === id
+  const [params] = useSearchParams(), ziel = params.get('b') === id, gewaehlt = useContext(Gewaehlt) === id
   const [offen, setOffen] = useState(auf || ziel)
   const ref = useRef(null)
-  useEffect(() => { if (ziel) { setOffen(true); ref.current?.scrollIntoView({ block: 'start' }) } }, [ziel])
+  useEffect(() => { if (ziel) { setOffen(true); if (window.innerWidth <= 760) ref.current?.scrollIntoView({ block: 'start' }) } }, [ziel])
   return (
-    <div className={`bereich ${offen ? 'offen' : ''}`} ref={ref}>
+    <div className={`bereich ${offen ? 'offen' : ''} ${gewaehlt ? 'gewaehlt' : ''}`} ref={ref}>
       <button type="button" className="bereich-knopf" aria-expanded={offen} aria-controls={`bereich-${id}`} onClick={() => setOffen(!offen)}><b>{titel}</b><small>{text}</small></button>
       <div className="bereich-inhalt" id={`bereich-${id}`}>{children}</div>
     </div>

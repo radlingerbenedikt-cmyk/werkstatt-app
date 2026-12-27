@@ -4,7 +4,7 @@ import { Badge, Btn, Card, Loading, NeuVersuchen, Table, lesbar, useAction, useD
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
-import { RechteWaehlen } from './Rechte'
+import { RechteTabelle, RechteWaehlen } from './Rechte'
 import { InhaberSchutz, NotfallCodes, schutzStand } from './Notfall'
 import { useFirma } from './App'
 import { useTeam } from './Team'
@@ -111,6 +111,14 @@ export default function Zugaenge() {
             : <Btn className="small" variant="primary" disabled={busy} onClick={() => setzen(k, true)}>Freischalten</Btn> },
         ]} />
       )}
+      {chef && daten?.konten && <RechteTabelle konten={daten.konten} busy={busy} speichern={(l) => run(async () => {
+        for (const [k, p_rechte] of l) {
+          const { data, error } = await supabase.rpc('zugang_rechte', { p_user: k.id, p_rechte })
+          if (error) throw new Error(`${k.email}: ${error.message}`)
+          setStand(data)
+        }
+        return true
+      }, 'Rechte gespeichert')} />}
       {waehlen && <RechteWaehlen key={waehlen.id} konto={waehlen} busy={busy} schliessen={() => setWahl(null)}
         speichern={async (p_rechte) => { if ((await aendern('zugang_rechte', { p_user: waehlen.id, p_rechte }, null, 'Rechte gespeichert')) === true) setWahl(null) }} />}
       {mitRollen && <Geraete />}

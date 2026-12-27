@@ -80,6 +80,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `108_werkstatt_einrichten.sql` | Einstellungen → Werkstatt einrichten: Platz und Mitarbeiter anlegen; der Name steht am festen Platz in der Halle und beim Auftrag zur Auswahl. Ohne Recht „Einstellungen“ abgelehnt |
 | `109_positionen_ordnen.sql` | Auftrag: Position mit der Maus an eine andere Stelle ziehen, Seite neu laden, die Reihenfolge stimmt |
 | `110_portal_angebote.sql` | Angebot „Ins Kundenportal stellen“, Link als Kunde öffnen, bestätigen: Der Auftrag steht auf „zugesagt“, erst jetzt sieht der Kunde ihn unter „In der Werkstatt“ |
+| `111_rechte_vorlagen.sql` | Einstellungen → Zugänge und Rechte: Rechte eines Mitarbeiters ändern, „Als Vorlage merken“; die Vorlage steht danach bei jedem Konto zur Wahl |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

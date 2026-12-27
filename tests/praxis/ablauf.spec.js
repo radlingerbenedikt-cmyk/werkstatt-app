@@ -265,7 +265,7 @@ test('B7 Teilzahlung, Rest und Storno', async () => {
 })
 
 test('B8 Prüfung der Rechnungskette und Export', async () => {
-  await gehe(seite, '/einstellungen')
+  await gehe(seite, '/einstellungen?b=pruefung')
   await knopf(seite, 'Hash-Kette prüfen').click()
   await expect(seite.getByText('Keine Abweichung in der gespeicherten Hash-Kette')).toBeVisible()
   const laden = seite.waitForEvent('download')
@@ -330,7 +330,7 @@ test('C1 Neues Konto sieht nichts, bis der Chef es freischaltet', async ({ brows
   await anmelden(wert.g.p, MIT)
   await expect(wert.g.p.getByText(/nicht freigeschaltet|wartet/i).first()).toBeVisible()
   await expect(wert.g.p.getByText('Aufträge')).toHaveCount(0)
-  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen')
+  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen?b=sicherheit')
   await seite.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: 'Freischalten' }).click()
   await expect(seite.locator('.toast.ok', { hasText: 'Konto freigeschaltet' })).toBeVisible()
   // Neue Konten beginnen ohne Rechte, die Auswahl geht gleich auf. Für die nächsten Fälle: alles
@@ -382,7 +382,7 @@ test('C4 Heikle Aktion nach 30 Minuten fragt erneut nach dem Passwort', async ({
   await anmelden(h.p, CHEF)
   await expect(h.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
   s.steuerung.anmeldungVor = 0
-  await gehe(h.p, '/einstellungen')
+  await gehe(h.p, '/einstellungen?b=sicherheit')
   await h.p.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: /^Sperren$/ }).click()
   await knopf(dialog(h.p), 'Sperren').click()
   await expect(h.p.getByRole('dialog', { name: 'Bist du es?' })).toBeVisible()
@@ -396,7 +396,7 @@ test('C4 Heikle Aktion nach 30 Minuten fragt erneut nach dem Passwort', async ({
 test('C5 Gesperrter Mitarbeiter kommt sofort an nichts mehr', async () => {
   await wert.g.p.reload()
   await expect(wert.g.p.getByText(/nicht freigeschaltet|wartet/i).first()).toBeVisible()
-  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen')
+  await gehe(seite, '/kunden'); await gehe(seite, '/einstellungen?b=sicherheit')
   await seite.locator('tr', { hasText: MIT[0] }).getByRole('button', { name: 'Freischalten' }).click()
   await expect(seite.locator('.toast.ok', { hasText: 'Konto freigeschaltet' })).toBeVisible()
 })
@@ -421,7 +421,7 @@ test('C7 Zwei-Faktor einrichten und beim nächsten Anmelden abfragen', async ({ 
   await wert.g.k.close()
   const h = await neuesGeraet(browser)
   await anmelden(h.p, MIT)
-  await gehe(h.p, '/einstellungen')
+  await gehe(h.p, '/einstellungen?b=sicherheit')
   await h.p.getByRole('button', { name: /einrichten/i }).first().click()
   await h.p.getByText('Scannen geht nicht?').click()
   const geheim = (await h.p.locator('details p.mono').innerText()).trim()
@@ -466,7 +466,7 @@ test('D1 Kunde gibt ohne Anmeldung frei, sieht aber sonst nichts', async ({ brow
 })
 
 test('D2 Datensicherung mit Passwort: laden, wieder einlesen, vollständig', async () => {
-  await gehe(seite, '/einstellungen')
+  await gehe(seite, '/einstellungen?b=sicherung')
   await seite.getByLabel(/^Passwort \(empfohlen\)/).fill('Sicherung-Testwort-1')
   const laden = seite.waitForEvent('download')
   await seite.getByRole('button', { name: /Sicherung jetzt erstellen/ }).click()
@@ -837,7 +837,7 @@ test('E8 Passwort vergessen und ändern: Link gilt, alte Geräte fliegen raus', 
   await expect(alt.p.locator('.fehler')).toHaveText('E-Mail oder Passwort falsch.')
 
   // In den Einstellungen ändern: nur mit dem bisherigen Passwort
-  await gehe(g.p, '/einstellungen')
+  await gehe(g.p, '/einstellungen?b=sicherheit')
   await knopf(g.p, 'Passwort ändern').click()
   await setze(NEU2, NEU2, 'Passwort speichern')
   await g.p.getByLabel('Passwort für passwort@test.example').fill('falsch'); await knopf(g.p, 'Bestätigen').click()
@@ -862,7 +862,7 @@ test('E9 Absturz einer Seite: Meldung statt weißer Seite, Chef sieht ihn ohne N
   await g.p.unroute(/rest\/v1\/lieferant\?/)
   await g.p.evaluate(() => { setTimeout(() => { throw new Error('Kaputt bei „Max Huber“ RO-AB 1234') }, 0) })
   await expect.poll(async () => (await s.sql('select count(*)::int n from werkstatt_intern.app_fehler'))[0].n).toBe(2)
-  await gehe(g.p, '/einstellungen')
+  await gehe(g.p, '/einstellungen?b=sicherung')
   await expect(g.p.getByText('Kaputt bei … …')).toBeVisible()
   for (let i = 1; i >= 0; i--) { await knopf(g.p, 'Erledigt').first().click(); await expect(knopf(g.p, 'Erledigt')).toHaveCount(i) }
 
@@ -888,7 +888,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await s.kontoAnlegen(...R)
   const c = await neuesGeraet(browser), g = await neuesGeraet(browser)
   await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
-  await gehe(c.p, '/einstellungen')
+  await gehe(c.p, '/einstellungen?b=sicherheit')
   const zeile = c.p.locator('tr', { hasText: R[0] }).first(), wahl = c.p.getByRole('group', { name: 'Rechte von ' + R[0] })   // weiter unten nennen auch Geräte und Protokoll das Konto
   await expect(c.p.locator('.sicherheits-check')).toContainText('Offen: Sicherung liegt auch außer Haus')
   await zeile.getByRole('button', { name: 'Freischalten' }).click()
@@ -925,7 +925,7 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   }
   await gehe(g.p, '/plan?r=einstellungen'); await expect(g.p.getByText('Die Buchung einrichten kann nur')).toBeVisible()
   await s.sql("delete from aktionstag where titel = 'Rechteprobe'")
-  await gehe(c.p, '/einstellungen'); await gehe(g.p, '/einstellungen')
+  await gehe(c.p, '/einstellungen?b=sicherheit'); await gehe(g.p, '/einstellungen')
   await expect(g.p.getByLabel('IBAN', { exact: true })).toHaveCount(0)
   await expect(knopf(g.p, 'Passwort ändern')).toBeVisible()
   await expect(g.p.locator('.sicherheits-check')).toHaveCount(0)
@@ -1266,7 +1266,7 @@ test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell 
   await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, da_seit) values ('${A}', '00000000-0000-0000-00e1-000000000001', '${F}', 'E23', now())`)
   const c = await neuesGeraet(browser)
   await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
-  await gehe(c.p, '/einstellungen')
+  await gehe(c.p, '/einstellungen?b=sicherheit')
   const zeile = c.p.locator('tr', { hasText: K[0] }).first()
   await c.p.getByRole('button', { name: `Namen von ${K[0]} ändern` }).click()
   await dialog(c.p).getByLabel('Name').fill('Resi Annahme'); await knopf(dialog(c.p), 'Speichern').click(); await expect(zeile).toContainText('Resi Annahme')
@@ -1319,14 +1319,14 @@ test('E25 Inhaber-Schutz und Notzugang: anderer Chef kann nicht sperren, verlore
   const h = await neuesGeraet(browser)
   await h.k.addInitScript(() => { window.print = () => { window.__druck = document.querySelector('.druck-notfall')?.textContent } })
   await anmelden(h.p, INH); await expect(h.p.getByRole('link', { name: 'Vorgänge' }).first()).toBeVisible()
-  await gehe(h.p, '/einstellungen')
+  await gehe(h.p, '/einstellungen?b=sicherheit')
   await expect(h.p.getByText('Deine Notfall-Codes')).toHaveCount(0)            // erst mit Zwei-Faktor sinnvoll
   await knopf(h.p, 'Mein Konto schützen').click(); await dialog(h.p).getByRole('button', { name: 'Mein Konto schützen' }).click()
   await expect(h.p.getByText('Dein Konto kann niemand sperren')).toBeVisible()
 
   // Der andere Chef sieht es und hat keinen Knopf; auch direkt an der Datenbank geht es nicht
   const c = await neuesGeraet(browser)
-  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/einstellungen')
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/einstellungen?b=sicherheit')
   const zeile = c.p.locator('tr', { hasText: INH[0] }).first()
   await expect(zeile).toContainText('Inhaber'); await expect(zeile.getByRole('button', { name: 'Abmelden' })).toBeVisible()
   await expect(zeile.getByRole('button', { name: 'Sperren' })).toHaveCount(0); await expect(zeile.getByRole('combobox')).toHaveCount(0)
@@ -1356,12 +1356,12 @@ test('E25 Inhaber-Schutz und Notzugang: anderer Chef kann nicht sperren, verlore
   await feld.fill(codes[0].toLowerCase().replaceAll('-', ' ')); await expect(feld).toHaveValue(codes[0]); await los.click()
   await expect(n.p.getByText(/Noch 7 Notfall-Codes übrig/).first()).toBeVisible()
   await expect(n.p.getByText('Heute zu tun').first()).toBeVisible()
-  await n.p.setViewportSize({ width: 1280, height: 800 }); await gehe(n.p, '/einstellungen')
+  await n.p.setViewportSize({ width: 1280, height: 800 }); await gehe(n.p, '/einstellungen?b=sicherheit')
   await expect(knopf(n.p, 'Zwei-Faktor einrichten')).toBeVisible()             // alte Code-App ist weg
 
   // Das alte Gerät ist draußen, der andere Chef sieht es im Protokoll
   await h.p.reload(); await expect(h.p.getByLabel('Passwort')).toBeVisible()
-  await knopf(c.p, 'Aktualisieren').first().click(); await c.p.reload(); await gehe(c.p, '/einstellungen')
+  await knopf(c.p, 'Aktualisieren').first().click(); await c.p.reload(); await gehe(c.p, '/einstellungen?b=sicherheit')
   await expect(c.p.getByText(`Anmeldung mit Notfall-Code: ${INH[0]}`).first()).toBeVisible()
   expect(n.f).toEqual([]); expect(c.f).toEqual([])
   // Aufräumen, damit andere Fälle ihre Ausgangslage behalten

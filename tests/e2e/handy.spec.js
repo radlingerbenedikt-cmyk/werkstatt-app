@@ -73,19 +73,23 @@ test('Handy: Einstellungen in Bereichen, Eingaben bleiben beim Zuklappen, Links 
   await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
   await page.evaluate(() => { location.hash = '#/einstellungen' })
   const karte = (n) => page.locator('.page .card h2', { hasText: n }).first(), alle = ['Firma', 'Arbeitszeit pro Woche', 'Darstellung', 'Mahnwesen', 'Datensicherung', 'Änderungsprotokoll']
-  for (const n of alle) await expect(karte(n)).toBeVisible()          // PC: alles offen
+  // PC: links das Menü, rechts nur der gewählte Bereich; die Suche findet auch Beschriftungen in den Bereichen
+  const menue = page.getByRole('navigation', { name: 'Bereiche der Einstellungen' }); await expect(karte('Firma')).toBeVisible(); await expect(karte('Mahnwesen')).toBeHidden()
+  await menue.getByLabel('Einstellung suchen').fill('basiszins'); await expect(menue.getByRole('button')).toHaveCount(1); await menue.getByRole('button', { name: 'Mahnungen' }).click(); await expect(karte('Mahnwesen')).toBeVisible(); await expect(karte('Firma')).toBeHidden()
+  await menue.getByLabel('Einstellung suchen').fill(''); for (const [b, n] of [['Datensicherung', 'Datensicherung'], ['Prüfung und Protokoll', 'Änderungsprotokoll'], ['Firma', 'Firma']]) { await menue.getByRole('button', { name: b }).click(); await expect(karte(n)).toBeVisible() }
+  await page.evaluate(() => { location.hash = '#/kunden' }); await page.evaluate(() => { location.hash = '#/einstellungen' })
   await expect(page.locator('.bereich-knopf').first()).toBeHidden()
   await page.setViewportSize({ width: 360, height: 780 })
   for (const n of alle) await expect(karte(n)).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1600)
-  const firma = page.getByRole('button', { name: /^Firma, Preise und Steuern/ })
+  const firma = page.getByRole('button', { name: /^Firma Anschrift/ })
   await firma.click()
   await page.getByLabel('Website').fill('www.beispiel.test')
   await firma.click(); await expect(karte('Firma')).toBeHidden(); await firma.click()
   await expect(page.getByLabel('Website')).toHaveValue('www.beispiel.test')
   await page.evaluate(() => { location.hash = '#/kunden' })
   await expect(page.getByRole('heading', { name: 'Kunden', level: 1 })).toBeVisible()
-  await page.evaluate(() => { location.hash = '#/einstellungen?b=sicherheit' })
+  await page.evaluate(() => { location.hash = '#/einstellungen?b=sicherung' })
   await expect(karte('Datensicherung')).toBeInViewport()
   await expect(karte('Firma')).toBeHidden()
 })

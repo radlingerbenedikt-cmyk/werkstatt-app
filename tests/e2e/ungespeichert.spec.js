@@ -18,7 +18,7 @@ test('Einstellungen: Angefangenes bleibt beim Seitenwechsel, Verwerfen und Speic
   await hinweis.getByRole('button', { name: 'Verwerfen' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Verwerfen' }).click()
   await expect(inhaber).toHaveValue(vorher); await expect(hinweis).toHaveCount(0)
 
-  await inhaber.fill('Max Muster'); await page.getByLabel('Stundensatz netto (€)').fill('95,50'); await expect(hinweis).toContainText('2 Änderungen')
+  await inhaber.fill('Max Muster'); await page.getByRole('navigation', { name: 'Bereiche der Einstellungen' }).getByRole('button', { name: 'Preise und Steuern' }).click(); await page.getByLabel('Stundensatz netto (€)').fill('95,50'); await expect(hinweis).toContainText('2 Änderungen')
   await hinweis.getByRole('button', { name: 'Jetzt speichern' }).click(); await expect(page.locator('.toast.ok')).toContainText('Firmendaten gespeichert'); await expect(hinweis).toHaveCount(0)
   await zu('#/kunden'); await expect(page).toHaveURL(/kunden/); await zu('#/einstellungen'); await expect(inhaber).toHaveValue('Max Muster'); await expect(hinweis).toHaveCount(0)
 })

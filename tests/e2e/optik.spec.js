@@ -11,7 +11,7 @@ test('Optik: Stufen, eigene Mischung und Firmenfarbe wirken und bleiben gespeich
   await expect(html(page)).toHaveAttribute('data-skin', 'terminal')
   await expect(html(page)).toHaveAttribute('data-glas', '')
   await expect(html(page)).not.toHaveAttribute('data-verlauf')
-  await zu(page, '#/einstellungen')
+  await zu(page, '#/einstellungen?b=geraet')
   await page.getByRole('button', { name: 'Voll', exact: true }).click()
   for (const a of ['data-bewegung', 'data-glas', 'data-verlauf', 'data-tiefe']) await expect(html(page)).toHaveAttribute(a, '')
   await page.getByRole('checkbox', { name: /Farbverlauf/ }).uncheck()
@@ -64,7 +64,7 @@ test('Halten: kurz antippen löscht nichts, Halten löscht, auch mit der Tastatu
 
 test('Glas: Hinter dem Fenster ist es verschwommen, alles bleibt lesbar', async ({ page }) => {
   await start(page)
-  await zu(page, '#/einstellungen')
+  await zu(page, '#/einstellungen?b=geraet')
   await page.getByRole('button', { name: 'Voll', exact: true }).click()
   await zu(page, '#/auftraege')
   await page.getByRole('button', { name: /Neuer Auftrag/ }).first().click()
@@ -108,7 +108,7 @@ test('Altes Programm: ist der Standard, lässt sich einstellen, Kundenseiten ble
   expect(await wert('--text')).toBe('#111')
   expect(await page.evaluate(() => getComputedStyle(document.body).textShadow)).toBe('none')
   await page.emulateMedia({ media: 'screen' })
-  await zu(page, '#/einstellungen')
+  await zu(page, '#/einstellungen?b=geraet')
   await page.getByRole('button', { name: 'Bernstein' }).click()
   await page.getByRole('button', { name: 'Mehrfarbig' }).click()
   await page.getByRole('button', { name: 'Groß', exact: true }).click()

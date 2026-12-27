@@ -427,6 +427,11 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '110_portal_angebote.sql (erneut) ausführen' end;
   return next;
+  nr := 56; pruefung := '111 Eigene Vorlagen für Rechte';
+  ok := to_regprocedure('public.rechte_vorlagen()') is not null and not coalesce(has_function_privilege('anon', to_regprocedure('public.rechte_vorlage_setzen(text, text[])'), 'execute'), true);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '111_rechte_vorlagen.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
