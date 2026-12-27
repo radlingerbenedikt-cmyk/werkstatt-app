@@ -1,4 +1,5 @@
 import KontaktKnoepfe from '../KontaktKnoepfe'
+import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import { neuesTicket } from '../lib/tickets'
 import { fahrzeugCode } from '../lib/etiketten'
 import { qrDataUrl } from '../lib/girocode'
@@ -186,7 +187,13 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   )
 }
 
+const KUNDE_BLOECKE = [
+  ['kontakt', 'Kontakt', 6, true], ['fahrzeuge', 'Fahrzeuge', 6], ['auftraege', 'Aufträge', 6], ['rechnungen', 'Rechnungen', 6], ['technikakte', 'Technische Fahrzeugakte', 12], ['wartung', 'Wartungsintervalle', 12], ['maintenance', 'Wartungsplan', 12],
+  ['stoffe', 'Betriebsstoffe', 12], ['archiv', 'Technisches Archiv', 12], ['portal', 'Kundenportal, Erinnerungen und Nachrichten', 12], ['datenschutz', 'Datenschutz', 12], ['chat', 'Chat mit dem Kunden', 12], ['reifen', 'Eingelagerte Reifen', 12],
+].map(([id, name, g, fest]) => ({ id, name, g, fest }))
+
 export function KundeDetail() {
+  const ordnung = useOrdnung('kunde', KUNDE_BLOECKE)
   const { id } = useParams()
   const nav = useNavigate()
   const [edit, setEdit] = useState(false)
@@ -217,15 +224,14 @@ export function KundeDetail() {
   return (
     <Page title={k.anzeigename} sub={`${k.kundennr} · ${k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat'}${k.ist_kooperationspartner ? ' · Kooperationspartner' : ''}`}
       back="/kunden"
-      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn>{k.aktiv && <Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn>}</>}>
+      actions={<><Btn onClick={() => setEdit(true)}>Bearbeiten</Btn><OrdnenKnopf o={ordnung} /><Btn onClick={() => nav(neuesTicket({ kunde: k.id, art: 'anfrage' }))}>+ Ticket</Btn>{k.aktiv && <Btn variant="primary" onClick={() => neuerAuftrag()}>+ Auftrag</Btn>}</>}>
       {!k.aktiv && !k.anonymisiert_am && <div className="hinweis zeile-zwischen"><span>Dieser Kunde ist stillgelegt: keine Auswahl bei neuen Aufträgen, keine Erinnerungen. Alles Bisherige bleibt lesbar.</span>
         <Btn disabled={busy} onClick={() => run(async () => { await q(supabase.from('kunde').update({ aktiv: true }).eq('id', k.id)); await state.reload() }, 'Kunde ist wieder aktiv')}>Wieder aktivieren</Btn></div>}
       <div className="auftrag-reiter drei" role="group" aria-label="Bereich">
         {[['akte', 'Akte'], ['technik', 'Technik'], ['nachrichten', 'Nachrichten']].map(([k2, l]) => <button key={k2} type="button" aria-pressed={reiter === k2} onClick={() => setReiter(k2)}>{l}</button>)}
       </div>
-      <div className="auftrag-teile" data-reiter={reiter}>
-      <div className="grid2 ab-akte">
-        <Card title="Kontakt">
+      <Ordnen o={ordnung} className="auftrag-teile" data-reiter={reiter} teile={[
+        { id: 'kontakt', klasse: 'ab-akte', el: <Card title="Kontakt">
           <dl className="kv">
             <dt>Adresse</dt><dd>{[k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '–'}</dd>
             <dt>Telefon</dt><dd className="nummern">{[k.telefon, k.mobil].filter(Boolean).map((n) => <a key={n} href={`tel:${n.replace(/[^0-9+]/g, '')}`}>{n}</a>)}{!k.telefon && !k.mobil && '–'}</dd>
@@ -235,8 +241,8 @@ export function KundeDetail() {
             {k.notiz && <><dt>Notiz</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{k.notiz}</dd></>}
           </dl>
           <KontaktKnoepfe K={k} />
-        </Card>
-        <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
+        </Card> },
+        { id: 'fahrzeuge', klasse: 'ab-akte', el: <Card title="Fahrzeuge" actions={<Btn className="small" onClick={() => setFz('neu')}>+ Fahrzeug</Btn>}>
           <Table rows={fahrzeuge} empty="Noch kein Fahrzeug" onRow={(x) => setFz(x)} cols={[
             { key: 'kennzeichen', handy: 'l1', label: 'Kennzeichen', render: (x) => <><Kennzeichen kz={x.kennzeichen} />{!x.aktiv && <div className="muted">nicht mehr aktiv</div>}</> },
             { key: 'modell', handy: 'l2', label: 'Fahrzeug', render: (x) => [x.marke, x.modell].filter(Boolean).join(' ') },
@@ -244,10 +250,8 @@ export function KundeDetail() {
             { key: 'hu', handy: 'l4', label: 'HU', render: (x) => x.naechste_hu ? <><span className="nur-handy">HU </span><span style={{ color: huVorbei(x.naechste_hu) ? 'var(--rot)' : '' }}>{monatText(x.naechste_hu)}</span></> : <><span className="nur-handy">HU </span>–</> },
             { key: 'a', handy: 'unten', label: '', align: 'r', render: (x) => <span className="zeilen-knoepfe"><Btn className="small" onClick={(e) => { e.stopPropagation(); nav(`/fahrzeug/${x.id}`) }}>Historie</Btn><Btn className="small" onClick={(e) => { e.stopPropagation(); setSchein(x) }}>Schein</Btn><Btn className="small" onClick={async e=>{e.stopPropagation(); try { setQr(await qrDataUrl(fahrzeugCode(x.id))) } catch { setQr('fehler') }}}>QR</Btn>{x.aktiv && k.aktiv && <Btn className="small" onClick={(e) => { e.stopPropagation(); neuerAuftrag(x.id) }}>Auftrag</Btn>}</span> },
           ]} />
-        </Card>
-      </div>
-      <div className="grid2 ab-akte">
-        <Card title="Aufträge">
+        </Card> },
+        { id: 'auftraege', klasse: 'ab-akte', el: <Card title="Aufträge">
           <Table rows={auftraege} empty="Keine Aufträge" onRow={(a) => nav(`/auftraege/${a.id}`)} cols={[
             { key: 'auftragsnr', handy: 'l1', label: 'Nr.' },
             { key: 'annahme_am', handy: 'l2', label: 'Datum', render: (a) => datum(a.annahme_am) },
@@ -255,8 +259,8 @@ export function KundeDetail() {
             { key: 'status', handy: 'r1', label: 'Status', render: (a) => <Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge> },
           ]} />
           <AeltereLaden anzahl={auftraege.length} max={max} setMax={setMax} was="Aufträge" />
-        </Card>
-        {darf('rechnungen') && <Card title="Rechnungen">
+        </Card> },
+        { id: 'rechnungen', klasse: 'ab-akte', el: darf('rechnungen') && <Card title="Rechnungen">
           <Table rows={rechnungen} empty="Keine Rechnungen" onRow={(r) => nav(`/rechnungen/${r.id}`)} cols={[
             { key: 'rechnungsnr', handy: 'l1', label: 'Nr.', render: (r) => r.rechnungsnr || <Badge>Entwurf</Badge> },
             { key: 'rechnungsdatum', handy: 'l2', label: 'Datum', render: (r) => datum(r.rechnungsdatum) },
@@ -264,31 +268,24 @@ export function KundeDetail() {
             { key: 'summe_brutto', handy: 'r1', label: 'Brutto', align: 'r', render: (r) => eur(r.summe_brutto) },
           ]} />
           <AeltereLaden anzahl={rechnungen.length} max={max} setMax={setMax} was="Rechnungen" />
-        </Card>}
-      </div>
-      <div className="ab-technik">
-      <Fahrzeugtechnik fahrzeuge={fahrzeuge} />
-      <Wartungsintervalle fahrzeuge={fahrzeuge} />
-      <MaintenancePro key={k.id} fahrzeuge={fahrzeuge} />
-      <Betriebsstoffe fahrzeuge={fahrzeuge} />
-      <Technikarchiv fahrzeuge={fahrzeuge} />
-      </div>
-      <div className="ab-nachrichten">
-      <KundePortal k={k} onChange={state.reload} />
-      <KundeDatenschutz k={k} onChange={state.reload} />
-      <Card title="💬 Chat mit dem Kunden" actions={<a className="btn small" href={`#/chat?kunde=${k.id}`}>Groß öffnen</a>}><ChatThread kanal="kunde" kunde={k} hoehe={280} /></Card>
-      </div>
-      {reifen.length > 0 && (
-        <Card title="Eingelagerte Reifen" className="ab-akte">
+        </Card> },
+        { id: 'technikakte', klasse: 'ab-technik', el: <Fahrzeugtechnik fahrzeuge={fahrzeuge} /> },
+        { id: 'wartung', klasse: 'ab-technik', el: <Wartungsintervalle fahrzeuge={fahrzeuge} /> },
+        { id: 'maintenance', klasse: 'ab-technik', el: <MaintenancePro key={k.id} fahrzeuge={fahrzeuge} /> },
+        { id: 'stoffe', klasse: 'ab-technik', el: <Betriebsstoffe fahrzeuge={fahrzeuge} /> },
+        { id: 'archiv', klasse: 'ab-technik', el: <Technikarchiv fahrzeuge={fahrzeuge} /> },
+        { id: 'portal', klasse: 'ab-nachrichten', el: <KundePortal k={k} onChange={state.reload} /> },
+        { id: 'datenschutz', klasse: 'ab-nachrichten', el: <KundeDatenschutz k={k} onChange={state.reload} /> },
+        { id: 'chat', klasse: 'ab-nachrichten', el: <Card title="💬 Chat mit dem Kunden" actions={<a className="btn small" href={`#/chat?kunde=${k.id}`}>Groß öffnen</a>}><ChatThread kanal="kunde" kunde={k} hoehe={280} /></Card> },
+        { id: 'reifen', klasse: 'ab-akte', el: reifen.length > 0 && <Card title="Eingelagerte Reifen">
           <Table rows={reifen} onRow={() => nav('/reifenhotel')} cols={[
             { key: 'einlagerungsnr', label: 'Nr.' },
             { key: 'lagerplatz', label: 'Lagerplatz' },
             { key: 'saison', label: 'Saison' },
             { key: 'dimension', label: 'Dimension' },
           ]} />
-        </Card>
-      )}
-      </div>
+        </Card> },
+      ]} />
       {edit && <KundeForm kunde={k} onClose={() => setEdit(false)} onSaved={state.reload} />}
       {qr && <Modal title="Interner Fahrzeugcode" onClose={()=>setQr(null)}>{qr==='fehler'? <p>QR-Code konnte nicht erstellt werden.</p>:<><img src={qr} alt="Interner Fahrzeugcode" style={{maxWidth:'100%'}}/><p>Nur für die interne Nutzung. Kein öffentlicher Zugriff.</p></>}</Modal>}
       {schein && <ScheinFenster fahrzeug={schein} kunde={k} onClose={() => setSchein(null)} onSaved={state.reload} />}

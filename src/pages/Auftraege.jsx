@@ -35,6 +35,7 @@ import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
 import { useGebucht } from '../ScanAnbieter'
 import AuftragsTafel from '../AuftragsTafel'
 import AngebotKarte from '../Angebot'
+import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import ZeitUhr from '../ZeitUhr'
 import { NachkalkKarte } from './Nachkalkulation'
 import { ja, TANK, zustandErfasst } from '../lib/annahme-werte'
@@ -179,7 +180,14 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   )
 }
 
+const AUFTRAG_BLOECKE = [
+  ['kunde', 'Kunde und Fahrzeug', 6], ['auftrag', 'Auftrag', 6], ['angebot', 'Angebot', 12, true], ['annahme', 'Fahrzeugannahme', 12], ['uebergabe', 'Fahrzeugübergabe', 12], ['unfall', 'Unfall und Versicherung', 6], ['leihwagen', 'Leihwagen', 6],
+  ['durchsicht', 'Durchsicht', 12], ['positionen', 'Positionen', 12, true], ['zusatz', 'War noch was?', 12], ['teile', 'Teile bestellen', 12], ['freigabe', 'Zusatzarbeiten und Freigaben', 6], ['zeit', 'Arbeitszeit', 6], ['nachkalk', 'Nachkalkulation', 6],
+  ['chat', 'Team-Chat', 12], ['fotos', 'Fotos', 12],
+].map(([id, name, g, fest]) => ({ id, name, g, fest }))
+
 export function AuftragDetail() {
+  const ordnung = useOrdnung('auftrag', AUFTRAG_BLOECKE)
   const { id } = useParams()
   const nav = useNavigate()
   const dialog = useDialog()
@@ -280,6 +288,7 @@ export function AuftragDetail() {
         <WeitereAktionen>
           {!gesperrt && !a.angebot && a.status !== 'fertig' && <Btn onClick={() => feld('angebot', 'offen')}>Angebot nötig</Btn>}
           {a.status === 'angenommen' && !a.da_seit && !unterschrieben && <Btn onClick={() => feld('da_seit', new Date().toISOString())}>Auto steht auf dem Hof</Btn>}
+          <OrdnenKnopf o={ordnung} />
           <Btn onClick={() => nav(neuesTicket({ auftrag: id, kunde: a.kunde_id }))}>+ Ticket</Btn>
           {!gesperrt && !entwurf && weg.aktion !== 'abrechnen' && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Rechnung erstellen</Btn>}
           {OFFEN.includes(a.status) && !rechnungen.length &&
@@ -298,9 +307,8 @@ export function AuftragDetail() {
       <div className="auftrag-reiter" role="group" aria-label="Bereich">
         {[['arbeit', 'Arbeit'], ['auto', 'Auto & Kunde'], ['teile', 'Teile'], ['fotos', 'Fotos & Chat']].map(([k, l]) => <button key={k} type="button" aria-pressed={reiter === k} onClick={() => setReiter(k)}>{l}</button>)}
       </div>
-      <div className="auftrag-teile" data-reiter={reiter}>
-      <div className="grid2 ab-auto">
-        <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" data-taste="e" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" data-taste="h" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
+      <Ordnen o={ordnung} className="auftrag-teile" data-reiter={reiter} teile={[
+        { id: 'kunde', klasse: 'ab-auto', el: <Card title="Kunde & Fahrzeug" actions={a.fahrzeug && <><Btn className="small" data-taste="e" onClick={() => setEtikett(true)}>Etikett</Btn><Btn className="small" data-taste="h" onClick={() => nav(`/fahrzeug/${a.fahrzeug.id}`)}>Historie</Btn></>}>
           {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
           <dl className="kv">
             <dt>Kunde</dt><dd><a href={`#/kunden/${a.kunde.id}`}>{a.kunde.anzeigename}</a> ({a.kunde.kundennr})</dd>
@@ -311,8 +319,8 @@ export function AuftragDetail() {
             {a.fahrzeug?.motorcode && <><dt>Motor</dt><dd>{a.fahrzeug.motorcode}</dd></>}
           </dl>
           <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
-        </Card>
-        <Card title="Auftrag">
+        </Card> },
+        { id: 'auftrag', klasse: 'ab-auto', el: <Card title="Auftrag">
           <div className="form">
             <Field label="km-Stand"><Selbst key={`k${a.id}`} wert={String(a.km_stand ?? '')} disabled={gesperrt || unterschrieben} inputMode="numeric" speichern={(t, alt) => feld('km_stand', t, alt)} /></Field>
             <Field label="Termin"><Selbst type="datetime-local" key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>
@@ -323,10 +331,9 @@ export function AuftragDetail() {
             <Field label="Kundenwunsch" wide><Selbst als="textarea" rows={2} key={`w${a.id}`} wert={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} speichern={(t, alt) => feld('kundenwunsch', t, alt)} /></Field>
             <Field label="Interne Notiz (nicht auf Rechnung)" wide><Selbst als="textarea" rows={2} key={`n${a.id}`} wert={a.interne_notiz || ''} speichern={(t, alt) => feld('interne_notiz', t, alt)} /></Field>
           </div>
-        </Card>
-      </div>
-      {a.angebot && <div id="angebot" className="ab-arbeit"><AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert')} /></div>}
-      <Card className="ab-auto" title="Fahrzeugannahme" actions={unterschrieben
+        </Card> },
+        { id: 'angebot', klasse: 'ab-arbeit', anker: 'angebot', el: a.angebot && <AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert')} /> },
+        { id: 'annahme', klasse: 'ab-auto', el: <Card title="Fahrzeugannahme" actions={unterschrieben
         ? <ProtokollKnopf auftrag={a} />
         : !gesperrt && a.status !== 'angenommen' && <Btn onClick={() => nav(`/checkin?auftrag=${id}`)}><Icon name="pkw" /> Check-in durchführen</Btn>}>
         {unterschrieben ? (
@@ -341,24 +348,20 @@ export function AuftragDetail() {
             {a.kontakt_weg && <><dt>Kontakt</dt><dd>{kontaktText(a.kontakt_weg)}</dd></>}
           </dl>
         ) : <p className="muted" style={{ margin: 0 }}>Noch kein Annahmeprotokoll. Beim Check-in entstehen Fotos, Tacho, Vorschäden und die Unterschrift des Kunden.</p>}
-      </Card>
-      <div className="ab-auto"><Uebergabe key={`uebergabe-${id}`} auftrag={a} /></div>
-      <div className="grid2 ab-auto">
-        <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} />
-        <LeihwagenKarte key={`leih-${id}`} auftrag={a} />
-      </div>
-      {a.fahrzeug && <div className="ab-arbeit nachher"><DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /></div>}
-      <div id="positionen" className="ab-arbeit"><Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} pruefen={{ zeitMinuten: Number(zeit) }} onChange={state.reload} /></div>
-      {['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <div className="ab-arbeit"><ZusatzKarte auftrag={a} positionen={pos} /></div>}
-      <div className="ab-teile"><TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /></div>
-      <div className="grid2 ab-arbeit">
-        <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} />
-        <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} />
-        {a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} />}
-      </div>
-      <Card className="ab-fotos nachher" title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card>
-      <div className="ab-fotos"><FotoKarte auftragId={id} /></div>
-      </div>
+      </Card> },
+        { id: 'uebergabe', klasse: 'ab-auto', el: <Uebergabe key={`uebergabe-${id}`} auftrag={a} /> },
+        { id: 'unfall', klasse: 'ab-auto', el: <Unfallakte key={`unfall-${id}`} auftrag={a} positionen={pos} /> },
+        { id: 'leihwagen', klasse: 'ab-auto', el: <LeihwagenKarte key={`leih-${id}`} auftrag={a} /> },
+        { id: 'durchsicht', klasse: 'ab-arbeit nachher', el: a.fahrzeug && <DurchsichtKarte key={`durchsicht-${id}`} auftrag={a} gesperrt={gesperrt} onChange={() => { setFrKey((k) => k + 1); state.reload() }} /> },
+        { id: 'positionen', klasse: 'ab-arbeit', anker: 'positionen', el: <Positionen table="auftragsposition" fk="auftrag_id" parentId={id} kundeId={a.kunde_id} rows={pos} locked={gesperrt} pruefen={{ zeitMinuten: Number(zeit) }} onChange={state.reload} /> },
+        { id: 'zusatz', klasse: 'ab-arbeit', el: ['angenommen', 'in_arbeit', 'fertig'].includes(a.status) && <ZusatzKarte auftrag={a} positionen={pos} /> },
+        { id: 'teile', klasse: 'ab-teile', el: <TeileKarte key={`teile-${id}`} auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} /> },
+        { id: 'freigabe', klasse: 'ab-arbeit', el: <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} /> },
+        { id: 'zeit', klasse: 'ab-arbeit', el: <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={gesperrt} /> },
+        { id: 'nachkalk', klasse: 'ab-arbeit', el: a.status === 'abgerechnet' && <NachkalkKarte auftragId={id} /> },
+        { id: 'chat', klasse: 'ab-fotos nachher', el: <Card title="👥 Team-Chat zum Auftrag"><ChatThread kanal="team" auftragId={id} hoehe={240} /></Card> },
+        { id: 'fotos', klasse: 'ab-fotos', el: <FotoKarte auftragId={id} /> },
+      ]} />
       {mail && <NachrichtModal titel="Kunde informieren: abholbereit" kunde={a.kunde} art="abholbereit" auftragId={id} an={a.kunde.email || ''}
         betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`}
         text={`${anredeKurz(a.kunde)}\n\nIhr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist fertig und kann abgeholt werden.\n\n${signatur(firma)}`}

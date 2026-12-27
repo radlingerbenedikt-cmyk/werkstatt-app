@@ -1,4 +1,5 @@
 import { datumPflicht, monatText } from '../lib/eingabe'
+import { OrdnenFenster, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import DatumEin from '../DatumEin'
 import { kmLesen } from '../lib/zahl'
 import { useState } from 'react'
@@ -26,9 +27,12 @@ function StatusBadge({ v }) {
   return ueberfaellig(v) ? <Badge color="rot">überfällig</Badge> : <Badge color={STATUS[v.status][0]}>{STATUS[v.status][1]}</Badge>
 }
 
+const REITER = [['uebersicht', 'Übersicht', true], ['vertraege', 'Verträge'], ['flotte', 'Wagen'], ['vorlagen', 'Bedingungen']].map(([id, name, fest]) => ({ id, name, fest }))
+
 export default function Leihwagen() {
+  const ordnung = useOrdnung('leihwagen', REITER)
   const [params, setParams] = useSearchParams()
-  const reiter = params.get('r') || 'uebersicht'
+  const reiter = params.get('r') || ordnung.liste.find((x) => !x.weg).id
   const [vertrag, setVertrag] = useState(null)
   const [neu, setNeu] = useState(null)
   const [wagen, setWagen] = useState(null)
@@ -42,10 +46,11 @@ export default function Leihwagen() {
   const d = state.data
   return (
     <Page title="Leihwagen" sub="Werkstattersatzwagen und Mietwagen"
-      actions={<><Btn onClick={() => setWagen({})}>+ Wagen</Btn><Btn variant="primary" disabled={!d?.flotte.some((w) => w.aktiv)} onClick={() => setNeu({})}>+ Reservieren / ausgeben</Btn></>}>
+      actions={<><OrdnenKnopf o={ordnung}>Reiter ordnen</OrdnenKnopf><Btn onClick={() => setWagen({})}>+ Wagen</Btn><Btn variant="primary" disabled={!d?.flotte.some((w) => w.aktiv)} onClick={() => setNeu({})}>+ Reservieren / ausgeben</Btn></>}>
+      <OrdnenFenster o={ordnung} titel="Reiter ordnen" text="Der oberste Reiter ist beim Öffnen gewählt." />
       <div className="reiter">
-        {[['uebersicht', 'Übersicht'], ['vertraege', 'Verträge'], ['flotte', 'Wagen'], ['vorlagen', 'Bedingungen']].map(([k, l]) =>
-          <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setParams(k === 'uebersicht' ? {} : { r: k })}>{l}</button>)}
+        {ordnung.liste.filter((x) => !x.weg).map(({ id: k, name: l }) =>
+          <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setParams({ r: k })}>{l}</button>)}
       </div>
       {!d ? <Loading state={state} /> : <>
         {reiter === 'uebersicht' && <Uebersicht d={d} onVertrag={setVertrag} onNeu={setNeu} onWagen={setWagen} />}

@@ -432,6 +432,11 @@ begin
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '111_rechte_vorlagen.sql (erneut) ausführen' end;
   return next;
+  nr := 57; pruefung := '112 Menü und Seiten ordnen';
+  ok := to_regprocedure('public.ordnung_lesen()') is not null and not coalesce(has_function_privilege('anon', to_regprocedure('public.ordnung_speichern(jsonb)'), 'execute'), true);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '112_ordnung.sql (erneut) ausführen' end;
+  return next;
 
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';

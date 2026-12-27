@@ -139,3 +139,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-556` | Stempeluhr: Karte „Arbeitszeit“ vervielfachte sich, solange die Uhr lief |
 | `stand-557` | Werkstatt frei einrichten (Migration 108, eingespielt am 26.12.2026), dritter Bildschirm für Eingaben, Vorgänge in einem Reiter, Positionen farbig und frei ziehbar |
 | `stand-558` | Positionen ziehen: eine Anfrage, alles oder nichts (Migration 109, eingespielt am 26.12.2026); alte offene Vorgänge immer in der Liste |
+| `stand-559` | Angebot sichern und im Kundenportal bestätigen, Portal aufklappbar, Einstellungen gegliedert, eigene Rechte-Vorlagen, Menü und Seiten frei ordnen (Migrationen 110 bis 112, noch nicht eingespielt) |

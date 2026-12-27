@@ -266,6 +266,14 @@ Bisher durfte jedes angemeldete Supabase-Konto alles; einziger Schutz war die ab
 - Geprüft unter dem Unterpfad mit Chromium (Android-Ansicht) und WebKit (iPhone-Ansicht, Desktop).
 - **Migration 059:** „FIN passt“ auf „Teile zuordnen“ nur noch bei genau einem offenen Auftrag des Fahrzeugs (vorher wurde bei mehreren ein beliebiger vorgeschlagen); `test_059.sql`, Gegenprobe ohne 059 rot. Demo: Beispielfahrzeuge bekommen keinen zufälligen zweiten Auftrag mehr.
 
+## Stand 559 – Wünsche vom 27.12.: Angebot, Kundenportal, Einstellungen, freies Ordnen
+
+- **Migrationen 110 bis 112** (nur Neues, mehrfach ausführbar). 110: `angebot` ist ein fester Abzug des Angebots, Antwort läuft über `freigabe`; `portal_lesen` zeigt einen Auftrag erst nach der Zusage. 111: eigene Rechte-Vorlagen. 112: `uebersicht.ordnung` je Konto. Fehlt eine Migration, bleibt alles Übrige benutzbar.
+- **Angebot** wird beim Schließen gesichert; Neukunde direkt im neuen Auftrag; Zahlenfelder überschreiben beim Antippen (`src/lib/felder.js`); Vorgangsnummern (`src/lib/vorgaenge.js`).
+- **Portal** (`src/pages/Portal.jsx`, `PortalTeil`, `PortalAngebote`): aufklappbar, holt alle 30 s Neues, behält ohne Netz den letzten Stand mit Uhrzeit.
+- **Einstellungen**: Bereiche mit Suche, Adresse `?b=<bereich>`; „Wer darf was?“ stellt alle Konten nebeneinander.
+- **Freies Ordnen** (`src/lib/ordnung.js` rein und getestet, `src/ordnungStand.js` Speicher, `src/Ordnen.jsx`, Werkzeug erst bei Bedarf geladen): Menü samt Leiste am Handy, Auftrag, Kundenakte, Stempeluhr, Spalten der Vorgänge, Reiter der Leihwagen. Gemerkt wird je Konto; neue Blöcke erscheinen von selbst hinter ihrem Vorgänger; Wichtiges (`fest`) lässt sich nicht ausblenden. Ausblenden ist kein Recht.
+
 ## Stand 558 – Ziehen in einem Schritt, alte offene Vorgänge vollständig
 
 - Migration 109 `positionen_ordnen`: Die ganze Reihenfolge geht mit einer Anfrage in die Datenbank, alles oder nichts. Vorher war jeder Tausch mit dem

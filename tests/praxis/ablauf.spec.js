@@ -61,7 +61,9 @@ test('A2 Erstes Konto ist Chef und wird zu den Firmendaten geführt', async () =
 })
 
 test('A3 Firmendaten speichern', async () => {
-  for (const [l, w] of [['Firmenname *', 'Testwerkstatt'], ['Inhaber', 'Toni Test'], ['Straße', 'Teststr. 1'], ['PLZ', '83022'], ['Ort', 'Teststadt'], ['Telefon', '08031 000000'], ['E-Mail', 'werkstatt@test.example'], ['Steuernummer', '156/000/00000'], ['IBAN', 'DE02120300000000202051'], ['Stundensatz netto (€)', '95,50']]) await seite.getByLabel(l, { exact: true }).fill(w)
+  for (const [l, w] of [['Firmenname *', 'Testwerkstatt'], ['Inhaber', 'Toni Test'], ['Straße', 'Teststr. 1'], ['PLZ', '83022'], ['Ort', 'Teststadt'], ['Telefon', '08031 000000'], ['E-Mail', 'werkstatt@test.example'], ['Steuernummer', '156/000/00000'], ['IBAN', 'DE02120300000000202051']]) await seite.getByLabel(l, { exact: true }).fill(w)
+  // Eingetipptes bleibt beim Wechsel des Bereichs stehen, gespeichert wird alles zusammen
+  await seite.getByRole('navigation', { name: 'Bereiche der Einstellungen' }).getByRole('button', { name: 'Preise und Steuern' }).click(); await seite.getByLabel('Stundensatz netto (€)', { exact: true }).fill('95,50')
   await knopf(seite, 'Speichern').first().click()
   await expect(seite.getByText('Firmendaten gespeichert')).toBeVisible()
   const [f] = await s.sql('select name, stundensatz_netto, iban from firma')
@@ -1418,4 +1420,44 @@ test('E27 Vorgänge: alte offene Rechnung bleibt sichtbar; Ziehen speichert die 
   await expect(c.p.locator('#positionen .btn', { hasText: '+ Arbeitszeit' })).toBeEnabled(); await ziehen(0, 1)
   await expect(c.p.getByText('Die Positionen haben sich geändert').first()).toBeVisible(); expect(await reihe()).toBe(neu + '|Neu'); await expect(zeilen).toHaveCount(6)
   await c.k.close()
+})
+
+test('E28 Eigene Rechte-Vorlage und Übersicht, Menü folgt dem Konto auf ein zweites Gerät, Angebot im Kundenportal auch ohne Netz', async ({ browser }) => {
+  const L = [['ruth.muster@test.example', 'Ruth-Testwort-28'], ['timo.muster@test.example', 'Timo-Testwort-28']]
+  for (const x of L) { await s.kontoAnlegen(...x); await s.sql("insert into mitarbeiter_zugang (user_id, email, rolle) select id, email, 'mitarbeiter' from auth.users where email = $1 on conflict (user_id) do nothing", [x[0]]) }
+  const c = await neuesGeraet(browser), g = await neuesGeraet(browser), h = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
+  await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible(); await gehe(c.p, '/einstellungen?b=sicherheit')
+  const wahl = (n) => c.p.getByRole('group', { name: 'Rechte von ' + L[n][0] }), aendern = (n) => c.p.getByRole('button', { name: `Rechte von ${L[n][0]} ändern` }).first().click()
+  const rechte = async (n) => (await s.sql('select rechte from mitarbeiter_zugang where email = $1', [L[n][0]]))[0].rechte
+  // Vorlage beim einen merken, beim anderen verwenden
+  await aendern(0); for (const b of await wahl(0).getByRole('checkbox', { checked: true }).all()) await b.uncheck().catch(() => {})
+  await wahl(0).getByRole('checkbox', { name: /^Lager/ }).check(); await wahl(0).getByRole('button', { name: 'Als Vorlage merken' }).click()
+  await dialog(c.p).getByRole('textbox').fill('Aushilfe'); await dialog(c.p).getByRole('button', { name: 'Merken' }).click(); await expect(wahl(0).getByRole('button', { name: 'Aushilfe', exact: true })).toBeVisible()
+  await knopf(c.p, 'Rechte speichern').click(); await expect.poll(async () => (await rechte(0)).includes('lager')).toBe(true)
+  await aendern(1); await wahl(1).getByRole('button', { name: 'Aushilfe', exact: true }).click(); await knopf(c.p, 'Rechte speichern').click(); await expect.poll(async () => String(await rechte(1))).toBe(String(await rechte(0)))
+  // Alle nebeneinander, gemeinsam gespeichert
+  await c.p.getByText('Wer darf was? Alle nebeneinander').click(); const t = c.p.locator('.rechte-tabelle')
+  for (const x of L) { const spalte = await t.locator('thead th').evaluateAll((l, m) => l.findIndex((e) => e.title === m), x[0]); await t.locator('tbody tr', { hasText: 'Rechnungen' }).first().locator('td').nth(spalte - 1).getByRole('checkbox').check() }
+  await knopf(c.p, 'Rechte für 2 Konten speichern').click(); for (const n of [0, 1]) await expect.poll(async () => (await rechte(n)).includes('rechnungen')).toBe(true)
+
+  // Menü: am PC geordnet, am Handy desselben Kontos gleich, beim Kollegen unverändert
+  await anmelden(g.p, L[0]); await expect(g.p.getByText('Heute zu tun')).toBeVisible(); await gehe(g.p, '/einstellungen?b=menue')
+  await g.p.getByRole('checkbox', { name: 'Leihwagen zeigen' }).uncheck(); await g.p.getByLabel('Platz 3').selectOption({ label: 'Chat' })
+  await expect.poll(async () => (await s.sql('select ordnung from uebersicht where ordnung is not null')).length).toBe(1)
+  await anmelden(h.p, L[0]); await expect(h.p.locator('.mobil-leiste a').nth(2)).toHaveText(/Chat/)
+  const fremd = await neuesGeraet(browser); await anmelden(fremd.p, L[1]); await expect(fremd.p.locator('.side').getByRole('link', { name: 'Leihwagen' })).toBeVisible(); await expect(g.p.locator('.side').getByRole('link', { name: 'Leihwagen' })).toHaveCount(0)
+  await gehe(g.p, '/leihwagen'); await expect(g.p.getByRole('heading', { name: 'Leihwagen', exact: true })).toBeVisible()      // ausgeblendet ist nicht gesperrt
+
+  // Angebot ins Portal; bricht das Netz ab, bleibt der letzte Stand stehen
+  const A = '00000000-0000-0000-0e28-0000000000a1'
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch, angebot) values ('${A}', '${wert.kunde}', 'E28 Zahnriemen', 'offen')`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, einzelpreis_netto) values ('${A}', 1, 'Zahnriemen E28', 100)`)
+  await gehe(c.p, '/auftraege/' + A); await c.p.getByRole('button', { name: 'Ins Kundenportal stellen' }).click(); await expect.poll(async () => (await s.sql(`select count(*)::int n from angebot where auftrag_id = '${A}'`))[0].n).toBe(1)
+  await expect(dialog(c.p)).toContainText('Jetzt noch den Link schicken')
+  const [{ token }] = await s.sql(`select portal_token token from kunde where id = '${wert.kunde}'`), gast = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
+  await gast.p.goto(`/#/portal/${token}`); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
+  await gast.p.route('**/rest/v1/**', (r) => r.abort()); await gast.p.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(gast.p.getByText('Keine Verbindung. Sie sehen den Stand von').first()).toBeVisible(); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
+  await gast.p.unroute('**/rest/v1/**'); await gast.p.evaluate(() => window.dispatchEvent(new Event('online'))); await expect(gast.p.getByText('Keine Verbindung.')).toHaveCount(0)
+  for (const x of [c, g, h, fremd, gast]) await x.k.close()
 })

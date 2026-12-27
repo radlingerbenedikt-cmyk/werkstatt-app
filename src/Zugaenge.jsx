@@ -4,7 +4,7 @@ import { Badge, Btn, Card, Loading, NeuVersuchen, Table, lesbar, useAction, useD
 import { datumZeit } from './lib/format'
 import { ZweiFaktorEigen } from './ZweiFaktor'
 import { PasswortAendern } from './Passwort'
-import { RechteTabelle, RechteWaehlen } from './Rechte'
+import { RechteTabelle, RechteWaehlen } from './RechteWaehlen'
 import { InhaberSchutz, NotfallCodes, schutzStand } from './Notfall'
 import { useFirma } from './App'
 import { useTeam } from './Team'

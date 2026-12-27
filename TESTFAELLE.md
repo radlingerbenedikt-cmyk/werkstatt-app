@@ -42,6 +42,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E8 | Passwort vergessen (auch mit unbekannter Adresse), Link öffnen, neu laden, zu kurzes und altes Passwort; Passwort in den Einstellungen ändern | Gleiche Antwort für jede Adresse; ohne neues Passwort geht es nicht weiter; andere Geräte sind abgemeldet |
 | E9 | Eine Seite stürzt ab; falscher Link; langsames Netz mit Doppeltipp | Meldung statt weißer Seite, Chef sieht den Fehler ohne Namen; „Seite nicht gefunden“; nur ein Eintrag |
 | E10 | Konto freischalten, Rechte ankreuzen („Nur Werkstatt“, dann „Bank“ dazu) | Mitarbeiter sieht nur seine Bereiche, der Rest läuft ohne Fehler; Bank bringt Rechnungen mit |
+| E28 | Rechte-Vorlage merken und beim zweiten Konto verwenden, Menü am PC ordnen, Angebot ins Kundenportal stellen, Netz weg | Beide Konten haben dieselben Rechte, Menü am Handy desselben Kontos gleich und beim Kollegen unverändert, Portal zeigt den letzten Stand mit Uhrzeit |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.
 

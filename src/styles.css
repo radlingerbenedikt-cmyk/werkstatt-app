@@ -1432,7 +1432,7 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
   .auftrag-reiter { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1.45fr; gap: 4px; position: sticky; top: 0; z-index: 4; margin: 0 -4px 12px; padding: 4px; border-radius: 12px; background: var(--surface-3); }
   .auftrag-reiter button { min-height: 44px; min-width: 0; padding: 4px 2px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: inherit; font-size: .84rem; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
   .auftrag-reiter button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
-  .auftrag-teile { display: flex; flex-direction: column; } .auftrag-teile > * { min-width: 0; } .auftrag-teile > .nachher { order: 1; }
+  .auftrag-teile { display: flex; flex-direction: column; } .auftrag-teile > * { min-width: 0; } .auftrag-teile:not(.eigen) > .nachher { order: 1; }
   .auftrag-teile[data-reiter='arbeit'] > :not(.ab-arbeit), .auftrag-teile[data-reiter='auto'] > :not(.ab-auto),
   .auftrag-teile[data-reiter='teile'] > :not(.ab-teile), .auftrag-teile[data-reiter='fotos'] > :not(.ab-fotos),
   .auftrag-teile[data-reiter='akte'] > :not(.ab-akte), .auftrag-teile[data-reiter='technik'] > :not(.ab-technik), .auftrag-teile[data-reiter='nachrichten'] > :not(.ab-nachrichten) { display: none; }
@@ -1494,6 +1494,27 @@ body.zieht .buehnen-brett > section { border-color: var(--accent); }
 @media (max-width: 720px) { .zusatz-ertrag .karten td:is(.h-l2, .h-l3) { text-align: left; } }
 
 .mehr-zeigen { display: flex; justify-content: center; padding: 14px 0 2px; } .nur-eins .teil-karte ~ .mehr-zeigen { display: none; }
+/* Frei geordnete Seiten */
+.ordnen-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.ordnen-raster > section { min-width: 0; grid-column: span 2; }
+.ordnen-raster > .o6 { grid-column: span 1; }
+.ordnen-raster > section:not(.weg):has(> .ordnen-inhalt:only-child:empty) { display: none; }
+.ordnen-inhalt { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; min-width: 0; }
+.ordnen-inhalt > * { min-width: 0; flex: 0 0 auto; }
+.ordnen-inhalt > .card:only-child { flex: 1 0 auto; }
+.ordnen-raster.umbau-raster .ordnen-inhalt { height: auto; }
+.ordnen-leiste { position: sticky; top: 8px; z-index: 5; }
+@media (max-width: 1000px) { .ordnen-raster > .o6 { grid-column: span 2; } }
+.ordnen-liste ul { list-style: none; margin: 0; padding: 0; }
+.ordnen-liste h3 { margin: 14px 0 4px; font-size: .9rem; color: var(--muted); } .ordnen-liste h3.ueber { color: var(--accent-text); }
+.ordnen-liste li { display: flex; align-items: center; gap: 6px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.ordnen-liste li.aus .ordnen-griff { color: var(--muted); text-decoration: line-through; }
+.ordnen-liste li.weg { opacity: .35; } .ordnen-liste li.einf-vor { box-shadow: inset 0 3px 0 0 var(--accent); } .ordnen-liste li.einf-nach { box-shadow: inset 0 -3px 0 0 var(--accent); }
+.ordnen-griff { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; overflow-wrap: anywhere; }
+.ordnen-griff .icon { stroke-width: 3; color: var(--muted); flex: none; }
+.ordnen-liste button { width: 44px; height: 44px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; } .ordnen-liste button:disabled { opacity: .4; }
+.ordnen-liste label { display: grid; place-items: center; width: 44px; height: 44px; flex: none; } .ordnen-liste label input { width: 22px; height: 22px; }
+
 /* Einstellungen: am Handy Bereiche zum Aufklappen, am PC Menü links und der gewählte Bereich rechts */
 .einst-menue { display: none; }
 .bereich-knopf { display: none; }

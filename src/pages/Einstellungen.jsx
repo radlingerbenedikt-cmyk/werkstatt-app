@@ -3,6 +3,7 @@ import IbanEin from '../IbanEin'
 import { ibanGueltig } from '../lib/portalzahlung'
 import { Mitarbeiter, Plaetze } from '../WerkstattEinrichten'
 import SkinWahl from '../SkinWahl'
+import MenueOrdnen from '../MenueOrdnen'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { useRechte } from '../Rechte'
 import { zahlOder } from '../lib/zahl'
@@ -39,7 +40,7 @@ const GRUPPEN = [
   ['Betrieb', [['firma', 'Firma'], ['preise', 'Preise und Steuern'], ['werkstatt', 'Werkstatt einrichten'], ['planung', 'Arbeitszeit und Planung']]],
   ['Kunden', [['kunden', 'Kunden und E-Mail'], ['mahnung', 'Mahnungen']]],
   ['Team und Sicherheit', [['sicherheit', 'Zugänge und Rechte'], ['sicherung', 'Datensicherung'], ['pruefung', 'Prüfung und Protokoll']]],
-  ['Für dich', [['geraet', 'Dieses Gerät']]],
+  ['Für dich', [['menue', 'Menü ordnen'], ['geraet', 'Dieses Gerät']]],
 ]
 const WOANDERS = [['/plan?r=einstellungen', 'Online-Termine'], ['/pakete', 'Speisekarte und Pakete'], ['/datenschutz', 'Datenschutz']]
 const Gewaehlt = createContext('firma')
@@ -89,7 +90,7 @@ export default function Einstellungen() {
     </Card>
   )
   if (firma && !darf('einstellungen')) {
-    return <Page title="Einstellungen" sub="Dein Konto und dieses Gerät"><Zugaenge />{darstellung}<PushEinstellungen /></Page>
+    return <Page title="Einstellungen" sub="Dein Konto und dieses Gerät"><Zugaenge /><MenueOrdnen />{darstellung}<PushEinstellungen /></Page>
   }
 
   return (
@@ -152,6 +153,9 @@ export default function Einstellungen() {
         <p className="muted">Fixkosten ohne separat kalkulierten Unternehmerlohn. Leer = nicht festgelegt.</p>
         <div className="form">{PLANFELDER.map((k,i)=><In key={k} f={f} set={set} k={k} label={['Fixkosten pro Monat (€)','Unternehmerlohn je Anwesenheitsstunde (€)','Gewünschter Überschuss pro Monat (€)','Arbeitswochen pro Jahr'][i]} inputMode="decimal" />)}</div>
       </Card>
+      </Bereich>
+      <Bereich id="menue" titel="Menü ordnen" text="Reihenfolge, Gruppen, Leiste am Handy">
+      <MenueOrdnen />
       </Bereich>
       <Bereich id="geraet" titel="Dieses Gerät" text="Aussehen, hell und dunkel, Push-Nachrichten">
       {darstellung}

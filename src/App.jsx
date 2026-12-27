@@ -3,6 +3,8 @@ import { StempelLeiste } from './Stempel'
 import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
+import { navFuer, untenFuer } from './lib/menue'
+import { ordnungStart, useOrdnungStand } from './ordnungStand'
 import { useTagWechsel } from './useTagWechsel'
 import { Suspense, lazy, Fragment, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -30,7 +32,6 @@ import Kunden, { KundeDetail } from './pages/Kunden'
 import Auftraege, { AuftragDetail } from './pages/Auftraege'
 import Rechnungen, { RechnungDetail } from './pages/Rechnungen'
 import Halle, { HalleAuftrag } from './pages/Halle'
-import Leitstand from './pages/Leitstand'
 import CheckIn from './pages/CheckIn'
 import Plan from './pages/Plan'
 import Kurzbefehle from './Kurzbefehle'
@@ -42,6 +43,7 @@ import { useZugang, Gesperrt, NichtFreigeschaltet } from './ZugangWache'
 import Chat from './pages/Chat'
 import { useNeues, zahlFuer, zahlText } from './lib/neues'
 
+const Leitstand = lazy(() => import('./pages/Leitstand'))
 const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))
 const Fahrzeughistorie = lazy(() => import('./pages/Fahrzeughistorie'))
@@ -218,19 +220,6 @@ function Angemeldet({ session, demo }) {
   return <><Shell session={session} demo={demo} />{echt && <AnmeldungBestaetigen email={session.user?.email} />}</>
 }
 
-/** Navigation – eine Quelle für Seitenleiste (PC) und „Mehr“-Seite (Handy) */
-const NAV = [
-  { links: [['/', 'home', 'Übersicht'], ['/neues', 'glocke', 'Neuigkeiten'], ['/stempeluhr', 'uhr', 'Stempeluhr'], ['/scannen', 'barcode', 'Scannen'], ['/halle', 'handy', 'Halle'], ['/mobil', 'handy', 'Mobil-Cockpit'], ['/leitstand', 'auftrag', 'Leitstand'], ['/plan', 'plan', 'Terminplan'], ['/checkin', 'checkin', 'Check-in'], ['/vorgaenge', 'rechnung', 'Vorgänge', 'Angebote Aufträge Rechnungen'], ['/leihwagen', 'lkw', 'Leihwagen'], ['/dokumente', 'inventur', 'Dokumente'], ['/chat', 'chat', 'Chat'], ['/tickets', 'ticket', 'Tickets']] },
-  { gruppe: 'Kunden', links: [['/kunden', 'kunden', 'Kunden & Fahrzeuge'], ['/reifenhotel', 'reifen', 'Reifenhotel'], ['/kundenbindung', 'herz', 'Kunden binden']] },
-  { gruppe: 'Geld', links: [['/bank', 'bank', 'Bank'], ['/mahnwesen', 'mahnung', 'Mahnwesen'], ['/nachkalkulation', 'kalk', 'Nachkalkulation'], ['/kooperation', 'koop', 'Kooperation'], ['/hu', 'hu', 'HU-Abrechnung']] },
-  { gruppe: 'Lager & Einkauf', links: [['/artikel', 'artikel', 'Artikel & Lager'], ['/bestellungen', 'bestellung', 'Bestellungen'], ['/retouren', 'bestellung', 'Retouren & Altteilpfand'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/inventur', 'inventur', 'Inventur'], ['/pakete', 'paket', 'Speisekarte & Pakete']] },
-  { gruppe: 'System', links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/datenschutz', 'hu', 'Datenschutz'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
-]
-const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
-
-/** Menü ohne Bereiche, für die das Recht fehlt */
-const navFuer = (darf) => NAV.map((g) => ({ ...g, links: g.links.filter(([to]) => darf(seitenRecht(to))) })).filter((g) => g.links.length)
-
 /** Zahl neben einem Menüpunkt */
 /** Markierung im Menü: gleitet zum aktiven Punkt. Misst nach jedem Zeichnen, weil Punkte je nach Rechten fehlen */
 function MenuMarke() {
@@ -264,8 +253,8 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
     return () => window.removeEventListener('keydown', esc)
   }, [offen])
   const aktiv = (to) => navAktiv(loc.pathname, to)
-  const darf = useRechte(), nav = navFuer(darf)
-  const unten = UNTEN.map((l) => (darf(seitenRecht(l[0])) ? l : ['/stempeluhr', 'uhr', 'Stempeluhr']))
+  const darf = useRechte(), { menue } = useOrdnungStand(), nav = navFuer(darf, menue)
+  const unten = untenFuer(darf, menue)
   const gruppen = navFiltern(nav, navSuche)
   const inMehr = !unten.some(([to]) => aktiv(to))
   const verborgen = nav.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !unten.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
@@ -330,6 +319,8 @@ function Shell({ session, demo }) {
   const tagRunde = useTagWechsel(loc)
   const neues = useNeues(loc.pathname)
   const darf = useRechte(), fehlt = darf(seitenRecht(loc.pathname)) ? null : seitenRecht(loc.pathname)
+  const { menue } = useOrdnungStand()
+  useEffect(() => ordnungStart(session.user?.id || 'demo'), [session.user?.id])
   const [suche, setSuche] = useState(false)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
@@ -365,7 +356,7 @@ function Shell({ session, demo }) {
             <span>{firma?.name || 'Werkstatt'}<small>{(mail && (team.namen[mail.toLowerCase()] ? autorName(mail) : mail)) || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
           <SucheKnopf onClick={() => setSuche(true)} />
-          {navFuer(darf).map((g) => (
+          {navFuer(darf, menue).map((g) => (
             <Fragment key={g.gruppe || 'start'}>
               {g.gruppe && <div className="gruppe">{g.gruppe}</div>}
               {g.links.map(([to, icon, text]) => (

@@ -1,4 +1,5 @@
 import { supabase, q } from '../supabase'
+import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
 import { Btn, Card, Kennzeichen, Loading, Page, useAction, useLoad } from '../ui'
 import { useRechte } from '../Rechte'
 import { autorName } from '../ChatThread'
@@ -11,7 +12,10 @@ import useStempel, { stempelLaden } from '../useStempel'
 import { WerArbeitet, useAusstempeln } from '../Stempel'
 
 /** Stempeluhr: ein Tipp aufs Auto genügt. Wer umsteigt, wird beim vorigen Auto automatisch ausgestempelt. */
+const BLOECKE = [{ id: 'autos', name: 'Woran arbeitest du?', g: 12, fest: true }, { id: 'zeiten', name: 'Deine Zeiten', g: 12 }, { id: 'team', name: 'Wer arbeitet gerade', g: 12 }]
+
 export default function Stempeluhr() {
+  const ordnung = useOrdnung('stempeluhr', BLOECKE)
   const s = useStempel(), darf = useRechte()
   const [run, busy] = useAction()
   const [aus, stoppt] = useAusstempeln()
@@ -27,8 +31,9 @@ export default function Stempeluhr() {
   }, `Eingestempelt: ${a.fahrzeug?.kennzeichen || a.auftragsnr}`)
 
   return (
-    <Page title="Stempeluhr" sub="Auf ein Auto einstempeln. Beim Wechsel endet die vorige Zeit von selbst.">
-      <Card title="Woran arbeitest du?">
+    <Page title="Stempeluhr" sub="Auf ein Auto einstempeln. Beim Wechsel endet die vorige Zeit von selbst." actions={<OrdnenKnopf o={ordnung} />}>
+      <Ordnen o={ordnung} teile={[
+        { id: 'autos', el: <Card title="Woran arbeitest du?">
         <Loading state={state} />
         <ul className="stempel-liste autos-liste">
           {autos.map((a) => {
@@ -44,12 +49,13 @@ export default function Stempeluhr() {
           })}
         </ul>
         {state.data && !autos.length && <p className="muted">Kein Auto auf dem Hof und heute kein Termin.</p>}
-      </Card>
-      <Card title={`Deine Zeiten heute: ${s.geladen ? dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0)) : '–'}`}>
+      </Card> },
+        { id: 'zeiten', el: <Card title={`Deine Zeiten heute: ${s.geladen ? dauer(heute.reduce((n, z) => n + minuten(z, s.jetzt), 0)) : '–'}`}>
         {heute.length ? <ul className="zeitliste">{heute.map((z) => <li key={z.id}><span>{uhr(z.start)}–{z.ende ? uhr(z.ende) : 'läuft'} · <a href={`#/auftraege/${z.auftrag_id}`}>{s.auftraege[z.auftrag_id]?.fahrzeug?.kennzeichen || s.auftraege[z.auftrag_id]?.auftragsnr}</a></span><span>{dauer(minuten(z, s.jetzt))}</span></li>)}</ul>
           : <p className="muted" style={{ margin: 0 }}>{s.geladen ? 'Heute noch nichts gestempelt.' : 'Noch nicht geladen.'}</p>}
-      </Card>
-      {darf('chef') && <WerArbeitet auftraege={state.data || []} alle />}
+      </Card> },
+        { id: 'team', el: darf('chef') && <WerArbeitet auftraege={state.data || []} alle /> },
+      ]} />
     </Page>
   )
 }
