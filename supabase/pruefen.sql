@@ -466,6 +466,14 @@ begin
   hinweis := case when ok then '' else '116_endkontrolle_erinnerung.sql (erneut) ausführen' end;
   return next;
 
+  nr := 62; pruefung := '117 Team und Pflichten';
+  ok := (select count(*) from pg_policies where schemaname = 'public' and tablename in ('arbeitszeit', 'mitarbeiter_soll', 'abwesenheit') and policyname in ('nur_eigene', 'nur_chef_schreibt', 'nur_chef_aendert')) = 9
+        and coalesce(has_function_privilege('authenticated', to_regprocedure('public.arbeit_stempeln(text, timestamptz, int)'), 'execute'), false)
+        and exists (select 1 from pg_trigger where tgname = 'ac_unterweisung' and tgrelid = to_regclass('public.unterweisung_teilnahme') and tgenabled <> 'D');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '117_team_pflichten.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

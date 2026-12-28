@@ -62,7 +62,15 @@ Etappe 1, täglicher Ablauf (Start freigegeben):
 - [x] 30 Tagesabschluss
 - [x] 7 Terminerinnerung am Vortag
 
-Etappe 2, Team und Pflichten: 8 Abwesenheit im Plan (ohne Grund, nur „nicht da“), 10 Arbeitszeitkonto, 20 Geräteprüfungen, 21 Unterweisungen, 22 Hochvolt- und Klima-Nachweis, 23 Entsorgungsnachweise, 24 Werkzeugausgabe. Braucht: Wochenstunden, Geräteliste
+Etappe 2, Team und Pflichten (Start freigegeben). Wochenstunden und Geräteliste trägt der Betrieb selbst ein:
+- [x] 8 Abwesenheit im Plan (ohne Grund, nur „nicht da“)
+- [x] 10 Arbeitszeitkonto, am Anfang ausgeschaltet
+- [x] 20 Geräteprüfungen
+- [x] 21 Unterweisungen mit Unterschrift
+- [x] 22 Hochvolt- und Klima-Nachweis
+- [x] 23 Entsorgungsnachweise und Kältemittel
+- [x] 24 Werkzeugausgabe
+
 Etappe 3, Kunden und Lager: 6 Warteliste, 13 Reklamation am alten Auftrag, 25 Seriennummern, 26 Preisvergleich der Händler, 27 Zufriedenheitsfrage, 18 Hol- und Bringservice, 19 Warteraum-Bildschirm ohne Namen
 Etappe 4, Annahme ohne dich: 16 Nachtannahme, 12 Schadensvideo. Braucht: geprüften Auftragstext, mehr Speicher
 Etappe 5, Geld (erst nach Freigabe durch den Steuerberater): 5 Monatsrechnung, 3 Ratenzahlung, 1 Anzahlung, 28 Gutscheine, 29 Wartungsvertrag, 4 Lastschrift (Gläubiger-ID), 2 online bezahlen (Zahlungsanbieter)
@@ -180,3 +188,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-580` | Etappe 1: Tagesabschluss auf einer Seite, druckbar |
 | `stand-581` | Etappe 1: Kunden an den Termin erinnern, auf Wunsch automatisch per E-Mail |
 | `stand-582` | „Weiter“ im Check-in wartet auf die Kundensuche; Zieh-Test berichtigt (GitHub war bei 581 rot) |
+| `stand-583` | Etappe 2: nicht da im Plan, Arbeitszeitkonto, Geräteprüfungen, Werkzeugausgabe, Unterweisungen, Nachweise, Entsorgung, Migration 117 |

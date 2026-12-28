@@ -161,11 +161,13 @@ import migration113 from "../../supabase/migrations/113_zeit_je_arbeit.sql?raw"
 import migration114 from "../../supabase/migrations/114_plausibel_korrigieren.sql?raw"
 import migration115 from "../../supabase/migrations/115_portal_kalender.sql?raw"
 import migration116 from "../../supabase/migrations/116_endkontrolle_erinnerung.sql?raw"
+import migration117 from "../../supabase/migrations/117_team_pflichten.sql?raw"
 import seedSpeisekarte from "./seed-speisekarte.sql?raw"
 import seedWoche from "./seed-woche.sql?raw"
 import seedDurchsicht from "./seed-durchsicht.sql?raw"
+import seedTeam from "./seed-team.sql?raw"
 import seedTickets from "./seed-tickets.sql?raw"
-const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070, migration071, migration072, migration073, migration074, migration075, migration076, migration077, migration078, migration079, migration080, migration081, migration082, migration083, migration084, migration085, migration086, migration087, migration088, migration089, migration090, migration091, migration092, migration093, migration094, migration095, migration096, migration097, migration098, migration099, migration100, migration101, migration102, migration103, migration104, migration105, migration106, migration107, migration108, migration109, migration110, migration111, migration112, migration113, migration114, migration115, migration116]
+const MIGRATIONEN = () => [migration003, migration004, migration005, migration006, migration007, migration008, migration009, migration010, migration011, migration012, migration013, migration014, migration015, migration016, migration017, migration018, migration019, migration020, migration021, migration022, migration023, migration024, migration025, migration026, migration027, migration028, migration029, migration030, migration031, migration032, migration033, migration034, migration035, migration036, migration037, migration038, migration039, migration040, migration041, migration042, migration043, migration044, migration045, migration046, migration047, migration048, migration049, migration050, migration051, migration052, migration053, migration054, migration055, migration056, migration057, migration058, migration059, migration060, migration061, migration062, migration063, migration064, migration065, migration066, migration067, migration068, migration069, migration070, migration071, migration072, migration073, migration074, migration075, migration076, migration077, migration078, migration079, migration080, migration081, migration082, migration083, migration084, migration085, migration086, migration087, migration088, migration089, migration090, migration091, migration092, migration093, migration094, migration095, migration096, migration097, migration098, migration099, migration100, migration101, migration102, migration103, migration104, migration105, migration106, migration107, migration108, migration109, migration110, migration111, migration112, migration113, migration114, migration115, migration116, migration117]
 async function migrieren(db) { for (const m of MIGRATIONEN()) await db.exec(m) }
 /** Neu aufbauen: Schema → Erweiterungen → 1 Jahr Betrieb → Beispielfälle von heute */
 const DEMO_STAND = 'werkstatt-demo v44 (Kleinigkeiten auf Rechnungen)'
@@ -193,6 +195,7 @@ async function aufbauen(db, mitBeispiel) {
   await db.exec(seedDurchsicht)
   await db.exec(seedWoche)
   await db.exec(seedSpeisekarte)
+  await db.exec(seedTeam)
   await db.exec('reset timezone')
   // Eine ungelesene Rechnung im Posteingang, damit der Zähler im Menü zu sehen ist
   const { beispielERechnung } = await import('./beispiel-erechnung.js')

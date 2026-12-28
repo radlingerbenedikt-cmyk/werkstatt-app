@@ -46,6 +46,6 @@ test('Vorgänge: Spalten; Leihwagen: Reiter; Stempeluhr: Blöcke', async ({ page
   const k = await koepfe(); expect(k.indexOf('Netto')).toBeLessThan(k.indexOf('Rechnung')); expect(k).not.toContain('Arbeit')
   await gehe(page, '#/leihwagen'); await page.getByRole('button', { name: 'Reiter ordnen' }).click(); const g = page.getByRole('dialog', { name: 'Reiter ordnen' }); await g.getByRole('button', { name: 'Verträge nach oben' }).click(); await g.getByRole('button', { name: 'Fertig' }).click()
   await expect(page.locator('.reiter button').first()).toHaveText('Verträge'); await expect(page.locator('.reiter button.an')).toHaveText('Verträge')
-  await gehe(page, '#/stempeluhr'); await page.getByRole('button', { name: 'Seite umbauen' }).click(); await page.getByRole('button', { name: 'Wer arbeitet gerade nach vorne' }).click(); await page.getByRole('button', { name: 'Umbauen beenden' }).click(); expect((await bloecke(page))[1]).toBe('team')
+  await gehe(page, '#/stempeluhr'); await page.getByRole('button', { name: 'Seite umbauen' }).click(); await page.getByRole('button', { name: 'Wer arbeitet gerade nach vorne' }).click(); await page.getByRole('button', { name: 'Umbauen beenden' }).click(); expect((await bloecke(page)).slice(0, 3)).toEqual(['arbeitstag', 'autos', 'team'])
   await gehe(page, '#/kunden'); await page.locator('tbody tr.klick').first().click(); await expect(page.locator('[data-block="kontakt"]')).toBeVisible(); await bild(page, 'kunde-ordnen')
 })

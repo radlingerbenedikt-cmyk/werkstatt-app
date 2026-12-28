@@ -16,6 +16,15 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 583 – Etappe 2: Team und Pflichten
+- Büro → Team → „Nicht da“: Chefs tragen ein, wer wann fehlt. Der Terminplan zeigt es allen in jeder Ansicht. Einen Grund gibt es in der Datenbank nicht einmal als Feld.
+- Büro → Team → Arbeitszeit: am Anfang aus. Eingeschaltet stempelt jeder in der Stempeluhr Kommen, Gehen und Pause, auch ohne Netz. Sollstunden je Wochentag, Feiertage, Betriebsruhe und freie Tage zählen ohne Soll, Überstunden abbauen läuft übers Konto. Jeder sieht nur sein eigenes Konto, Chefs alle; das setzt die Datenbank durch.
+- Büro → Nachweise: Geräteprüfungen mit Frist und Verlauf (ein Mangel sperrt das Gerät), Werkzeugausgabe, Unterweisungen mit Unterschrift, Nachweise der Mitarbeiter, Entsorgung und Kältemittel mit Jahressummen, Druck und Tabelle.
+- Fällige Prüfungen und Nachweise stehen unter „Heute zu tun“. Bei Elektro- und Hybridautos zeigt der Auftrag, wer einen gültigen Hochvolt-Nachweis hat, sobald der Betrieb Nachweise pflegt.
+- Gelöscht wird nichts: Falsches wird storniert. Unterschriebene Unterweisungen, Prüfungen und Entsorgungseinträge lassen sich nicht mehr ändern.
+- Fristen und Pflichten legt der Betrieb fest. Die App schlägt Namen vor, aber keine gesetzlichen Abstände.
+- Migration 117. Ohne sie zeigen Team und Nachweise einen Hinweis, alles andere bleibt wie bisher.
+
 ## Stand 582 – Check-in: „Weiter“ wartet auf die Kundensuche
 - Während die App nach ähnlichen Kunden sucht, ist „Weiter“ gesperrt. Vorher ging ein schneller zweiter Tipp verloren.
 - Der Zieh-Test prüft immer den gerade gebauten Stand und beantwortet die Endkontrolle.

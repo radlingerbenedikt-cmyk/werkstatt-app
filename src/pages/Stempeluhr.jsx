@@ -10,15 +10,19 @@ import { aufteilen } from '../lib/autos'
 import { isoDatum, uhr } from '../lib/format'
 import { laufende, minuten, werIstDran } from '../lib/stempel'
 import useStempel, { stempelLaden } from '../useStempel'
+import { Arbeitstag } from '../Arbeitszeit'
+import { useFirma } from '../App'
 import { WerArbeitet, useAusstempeln } from '../Stempel'
 import ArbeitWahl, { ArbeitFuer, arbeitenLaden } from '../ArbeitWahl'
 import { useState } from 'react'
 
 /** Stempeluhr: ein Tipp aufs Auto genügt. Wer umsteigt, wird beim vorigen Auto automatisch ausgestempelt. */
+const ARBEITSTAG = { id: 'arbeitstag', name: 'Dein Arbeitstag', g: 12 }
 const BLOECKE = [{ id: 'autos', name: 'Woran arbeitest du?', g: 12, fest: true }, { id: 'zeiten', name: 'Deine Zeiten', g: 12 }, { id: 'team', name: 'Wer arbeitet gerade', g: 12 }]
 
 export default function Stempeluhr() {
-  const ordnung = useOrdnung('stempeluhr', BLOECKE)
+  const { firma } = useFirma(), mitZeit = !!firma?.arbeitszeit_an
+  const ordnung = useOrdnung('stempeluhr', mitZeit ? [ARBEITSTAG, ...BLOECKE] : BLOECKE)   // ausgeschaltet taucht der Block auch beim Umbauen nicht auf
   const s = useStempel(), darf = useRechte(), [auf, setAuf] = useState(null)
   const [run, busy] = useAction()
   const [aus, stoppt] = useAusstempeln()
@@ -40,6 +44,7 @@ export default function Stempeluhr() {
   return (
     <Page title="Stempeluhr" sub="Auf ein Auto einstempeln. Beim Wechsel endet die vorige Zeit von selbst." actions={<OrdnenKnopf o={ordnung} />}>
       <Ordnen o={ordnung} teile={[
+        { id: 'arbeitstag', el: mitZeit && <Arbeitstag /> },
         { id: 'autos', el: <Card title="Woran arbeitest du?">
         <Loading state={state} />
         {(andere.length > 0 || autos.length > 6) && <input type="search" aria-label="Auto suchen" placeholder="Kennzeichen, Kunde oder Auftrag suchen" value={suche} onChange={(e) => setSuche(e.target.value)} style={{ marginBottom: 10 }} />}

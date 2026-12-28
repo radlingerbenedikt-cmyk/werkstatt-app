@@ -5,7 +5,7 @@ import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
 import { seitenRecht } from '../../src/lib/rechte.js'
 
 const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
-const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/plan?r=erinnern', '/tagesabschluss', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
+const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/plan?r=erinnern', '/tagesabschluss', '/team', '/nachweise', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
   '/bank', '/mahnwesen', '/nachkalkulation', '/kooperation', '/hu', '/artikel', '/lager', '/bestellungen', '/retouren', '/wareneingang', '/teile-zuordnen', '/posteingang', '/lieferanten', '/inventur', '/pakete',
   '/steuerberater', '/datenuebernahme', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/einstellungen']
 // 1×1-Pixel-JPEG reicht als Foto nicht (App verkleinert es), darum ein kleines PNG
@@ -1732,5 +1732,34 @@ test('E39 An den Termin erinnern und Tagesabschluss', async ({ browser }) => {
   const NEU = ['e39@test.example', 'Neununddreissig-Testwort-1'], neu = await s.kontoAnlegen(...NEU); await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) values ('${neu}', '${NEU[0]}', 'mitarbeiter', '{}') on conflict (user_id) do update set rolle = 'mitarbeiter', rechte = '{}'`)
   await anmelden(g.p, NEU); await expect(g.p.locator('nav').first()).toBeVisible(); await gehe(g.p, '/tagesabschluss'); await expect(g.p.getByText('Vor Feierabend')).toBeVisible(); await expect(g.p.getByText('Rechnungen heute')).toHaveCount(0); await expect(g.p.getByText('Noch zu bekommen')).toHaveCount(0)
   await s.sql(`update auftrag set status = 'storniert' where id = '${A}'`)
+  for (const x of [c, g]) await x.k.close()
+})
+
+test('E40 Team: Arbeitszeit, nicht da und Nachweise mit echten Rechten', async ({ browser }) => {
+  const c = await neuesGeraet(browser), g = await neuesGeraet(browser), p = c.p, m = g.p, M1 = '00000000-0000-0000-0e40-0000000000a1', M2 = '00000000-0000-0000-0e40-0000000000a2'
+  const NEU = ['e40@test.example', 'Vierzig-Testwort-1'], neu = await s.kontoAnlegen(...NEU)
+  await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) values ('${neu}', '${NEU[0]}', 'mitarbeiter', '{}') on conflict (user_id) do update set rolle = 'mitarbeiter', rechte = '{}'`)
+  await s.db.exec(`insert into werkstatt_mitarbeiter (id, name, email) values ('${M1}', 'Vroni E40', '${NEU[0]}'), ('${M2}', 'Xaver E40', null); update firma set arbeitszeit_an = false`)
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  // Chef: einschalten, Sollstunden, nachtragen, nicht da
+  await gehe(p, '/team?r=zeit'); await knopf(p, 'Arbeitszeit einschalten').click(); await p.getByRole('button', { name: /^Xaver E40/ }).click(); await knopf(p, 'Sollstunden').click()
+  for (const t of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) await dialog(p).getByLabel(t, { exact: true }).fill('7,5')
+  await knopf(dialog(p), 'Speichern').click(); await expect(p.getByText(/52,5 Stunden pro Woche/)).toBeVisible()
+  await gehe(p, '/team'); await knopf(p, '+ Eintragen').click(); await dialog(p).getByLabel('Mitarbeiter').selectOption({ label: 'Xaver E40' }); await knopf(dialog(p), 'Eintragen').click(); await expect(p.getByRole('button', { name: /^Stornieren: Xaver E40/ })).toBeVisible()
+  // Mitarbeiter: stempelt, sieht nur sich, sieht „nicht da“ ohne ändern zu können
+  await anmelden(m, NEU); await expect(m.locator('nav').first()).toBeVisible(); await gehe(m, '/stempeluhr'); await knopf(m, 'Kommen').click(); await expect(m.getByText(/Du bist da seit/)).toBeVisible()
+  await knopf(m, 'Gehen').click(); await expect(m.getByText('Du bist gerade nicht eingetragen.')).toBeVisible()
+  const z = await s.sql(`select count(*)::int as n, count(gehen)::int as g, min(erfasst_von) as von from arbeitszeit where mitarbeiter_id = '${M1}'`); expect(z[0]).toEqual({ n: 1, g: 1, von: NEU[0] })
+  await gehe(m, '/team?r=zeit'); await expect(m.getByText('Dein Arbeitszeitkonto')).toBeVisible(); await expect(m.getByRole('button', { name: /^Vroni E40/ })).toBeVisible(); await expect(m.getByText('Xaver E40')).toHaveCount(0); await expect(knopf(m, '+ Zeit')).toHaveCount(0)
+  await gehe(m, '/team'); await expect(m.getByText('Xaver E40')).toBeVisible(); await expect(m.getByRole('button', { name: /^Stornieren/ })).toHaveCount(0)
+  await gehe(m, '/plan'); await expect(m.locator('.nicht-da')).toContainText('Xaver E40')
+  // Unterweisung anlegen darf nur, wer Einstellungen darf; unterschreiben jeder für sich
+  await gehe(p, '/nachweise?r=unterweisung'); await knopf(p, '+ Unterweisung').click(); await dialog(p).getByLabel('Thema').fill('Hebebühne E40'); await dialog(p).getByLabel('Unterwiesen durch').fill('Chef'); await dialog(p).getByLabel('Vroni E40').check(); await dialog(p).getByLabel('Xaver E40').check(); await knopf(dialog(p), 'Anlegen').click(); await expect(knopf(p, 'Xaver E40 unterschreibt')).toBeVisible()
+  await gehe(m, '/nachweise?r=unterweisung'); await expect(knopf(m, 'Vroni E40 unterschreibt')).toBeVisible(); await expect(knopf(m, 'Xaver E40 unterschreibt')).toHaveCount(0); await expect(knopf(m, '+ Unterweisung')).toHaveCount(0)
+  await knopf(m, 'Vroni E40 unterschreibt').click(); const f = dialog(m).locator('canvas'); await f.scrollIntoViewIfNeeded(); const b = await f.boundingBox(); await m.mouse.move(b.x + 40, b.y + 60); await m.mouse.down(); await m.mouse.move(b.x + 150, b.y + 90, { steps: 5 }); await m.mouse.up(); await knopf(dialog(m), 'Unterschrift speichern').click(); await expect(m.getByText('✓ Vroni E40')).toBeVisible()
+  // Gerät mit Mangel ist gesperrt
+  await gehe(p, '/nachweise'); await knopf(p, '+ Gerät').click(); await dialog(p).getByLabel('Gerät').fill('Bühne E40'); await dialog(p).getByLabel('Monate zwischen Prüfungen').fill('12'); await knopf(dialog(p), 'Speichern').click()
+  await gehe(m, '/nachweise'); await expect(knopf(m, '+ Gerät')).toHaveCount(0); await knopf(m, 'Prüfung eintragen: Bühne E40').click(); await dialog(m).getByLabel('Ergebnis').selectOption('mangel'); await dialog(m).getByLabel('Geprüft von').fill('Vroni'); await dialog(m).getByLabel('Welcher Mangel?').fill('Seil'); await knopf(dialog(m), 'Eintragen').click(); await expect(m.getByText('gesperrt: Mangel')).toBeVisible()
+  await s.db.exec(`update firma set arbeitszeit_an = false; update abwesenheit set storniert = true where mitarbeiter_id = '${M2}'; update geraet set aktiv = false where name = 'Bühne E40'; update werkstatt_mitarbeiter set aktiv = false where id in ('${M1}', '${M2}')`)
   for (const x of [c, g]) await x.k.close()
 })

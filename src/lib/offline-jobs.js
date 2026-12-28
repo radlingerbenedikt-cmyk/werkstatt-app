@@ -31,4 +31,5 @@ registriere('zeit_start', ({ auftrag_id, zeit, position_id, arbeit }) => {
     throw e
   }) : einfach()
 })
+registriere('arbeit', ({ was, zeit, pause }) => rpc('arbeit_stempeln', { p_was: was, p_zeit: zeit, p_pause: pause }))   // Kommen und Gehen, zweimal gesendet zählt einmal (117)
 registriere('zeit_stopp', ({ auftrag_id, zeit }) => rpc('zeit_stopp', { p_auftrag: auftrag_id, p_zeit: zeit }))

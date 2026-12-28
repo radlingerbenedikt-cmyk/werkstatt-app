@@ -56,6 +56,8 @@ const Tickets = lazy(() => import('./pages/Tickets'))
 const Scannen = lazy(() => import('./pages/Scannen'))
 const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
 const Tagesabschluss = lazy(() => import('./pages/Tagesabschluss'))
+const Nachweise = lazy(() => import('./pages/Nachweise'))
+const Team = lazy(() => import('./pages/Team'))
 const Neues = lazy(() => import('./pages/Neues'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
@@ -399,6 +401,8 @@ function Shell({ session, demo }) {
               <Route path="/tickets" element={<Tickets />} />
               <Route path="/stempeluhr" element={<Stempeluhr />} />
               <Route path="/tagesabschluss" element={<Tagesabschluss />} />
+              <Route path="/team" element={<Team />} />
+              <Route path="/nachweise" element={<Nachweise />} />
               <Route path="/scannen" element={<Scannen />} />
               <Route path="/neues" element={<Neues />} />
               <Route path="/chat" element={<Chat />} />

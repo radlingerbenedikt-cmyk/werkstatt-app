@@ -23,6 +23,7 @@ import { Ungespeichert, useMerkForm } from '../useMerkForm'
 import { ausLokal, datum, eur, isoDatum, lokalInput, uhr, zeitText } from '../lib/format'
 import { mitLuecken } from '../lib/ladefehler'
 import { GoogleStand, GoogleTermin, useGoogle } from '../GoogleKalender'
+import { nichtDa } from '../lib/arbeitszeit'
 import { tagStart, plusTage, wochentag, minutenAmTag, zeitAmTag, zeitraum, blaettern, kalenderwoche, feiertag, eintraegeJeTag, uhrzeiten } from '../lib/kalender'
 import { AgendaAnsicht, MonatAnsicht, WocheAnsicht } from '../KalenderAnsichten'
 import Zeitraster, { PPM, STATUS_TEXT, hm, istHeute, minuten } from '../Zeitraster'
@@ -103,7 +104,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
-    const [buehnen, auftraege, ohne, anfragen, leih, abholungen, teile] = await Promise.all([
+    const [buehnen, auftraege, ohne, anfragen, leih, abholungen, teile, abwesend] = await Promise.all([
       q(supabase.from('hebebuehne').select('*').eq('aktiv', true).order('sort')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, quelle, aktionstag_id, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
         .gte('termin', von.toISOString()).lt('termin', bis.toISOString()).neq('status', 'storniert').order('termin').limit(1000)),
@@ -114,8 +115,9 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       holen(q(supabase.from('auftrag').select('id, auftragsnr, abholung, kunde(anzeigename), fahrzeug(kennzeichen)').gte('abholung', von.toISOString()).lt('abholung', bis.toISOString())
         .in('status', ['angenommen', 'in_arbeit', 'fertig']).limit(500)), [], 'Abholungen'),
       holen(bedarfLaden().then((b) => teileAmpel(b.zeilen)), new Map(), 'Teile'),
+      holen(rpc('abwesend', { p_von: isoDatum(von), p_bis: isoDatum(plusTage(bis, -1)) }), [], 'Abwesenheit'),
     ])
-    return { fehlt, teile, buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
+    return { fehlt, teile, abwesend: nichtDa(abwesend, isoDatum(von), isoDatum(plusTage(bis, -1))), buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
   }, [von.getTime(), bis.getTime()])
 
   const raster = firma?.termin_raster || 30
@@ -282,6 +284,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
           {roh.auftraege.filter((a) => konflikte.has(a.id)).map((a) => <button key={a.id} type="button" className="link" onClick={() => setBearbeiten(a)}>{a.fahrzeug?.kennzeichen || a.auftragsnr} · {datum(a.termin)}, {uhr(a.termin)}</button>)}
         </details>}
       </div>}
+      {aktuell && roh.abwesend.length > 0 && <p className="nicht-da"><b>Nicht da:</b> {roh.abwesend.map((a) => <span key={a.name}>{a.name}{a.wann && <small> {a.wann}</small>}</span>)}</p>}
       <Loading state={state} />
       <Luecken fehlt={roh?.fehlt} nochmal={state.reload} />
       {ansicht !== 'tag' && ohnePlatz}

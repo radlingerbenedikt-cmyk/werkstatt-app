@@ -38,6 +38,7 @@ import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import { kmAnsFahrzeug } from '../kmStand'
 import { kmFragen, terminFragen } from '../rueckfragen'
+import HochvoltHinweis from '../HochvoltHinweis'
 import { FachHinweis } from '../Schluessel'
 import { kontrolleText, pruefen as endkontrolle } from '../lib/endkontrolle'
 import { autorName } from '../lib/team'
@@ -357,6 +358,7 @@ export function AuftragDetail() {
             {a.fahrzeug?.hsn && <><dt>HSN/TSN</dt><dd className="mono">{a.fahrzeug.hsn} / {a.fahrzeug.tsn}</dd></>}
             {a.fahrzeug?.motorcode && <><dt>Motor</dt><dd>{a.fahrzeug.motorcode}</dd></>}
           </dl>
+          <HochvoltHinweis kraftstoff={a.fahrzeug?.kraftstoff} />
           <KontaktKnoepfe K={a.kunde} wunsch={a.kontakt_weg} auftragId={a.id} betreff={`Auftrag ${a.auftragsnr}`} />
         </Card> },
         { id: 'auftrag', klasse: 'ab-auto auch-arbeit', el: <Card title="Auftrag">
