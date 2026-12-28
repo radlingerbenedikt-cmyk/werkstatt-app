@@ -1530,3 +1530,37 @@ test('E30 Inventur und Abrechnen, während ein Kollege arbeitet: Bestand stimmt,
   await knopf(dialog(p), 'Trotzdem abrechnen').click(); await expect(p.getByText('inzwischen auf einem anderen Gerät geändert').first()).toBeVisible(); expect(await stand()).toEqual({ status: 'storniert', n: 0 })
   for (const x of [c, g]) await x.k.close()
 })
+
+test('E31 Veraltete Seite überschreibt nichts: km-Stand, Angebot, Termin, Mahnung', async ({ browser }) => {
+  const nr = (n) => `00000000-0000-0000-0e31-0000000000a${n}`, A = nr(1), B = nr(2), C = nr(3), R = nr(4)
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, km_stand) values ('${wert.kunde}', 'RO-EE 31', 'VW', 'Golf', 90000) returning id`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, angebot, termin) values ('${A}', '${wert.kunde}', '${F}', 'E31 alt', null, null), ('${B}', '${wert.kunde}', '${F}', 'E31 Angebot', 'offen', null),
+    ('${C}', '${wert.kunde}', '${F}', 'E31 Termin', null, (current_date + time '12:00') at time zone 'Europe/Berlin')`)
+  const eins = async (sql) => Object.values((await s.sql(sql))[0])[0], c = await neuesGeraet(browser), p = c.p, schneller = p.getByText('inzwischen auf einem anderen Gerät geändert').first()
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+
+  // Alter Auftrag dreht den Tacho nicht zurück, ein Tippfehler lässt sich trotzdem beheben
+  const km = async (n) => { const feld = p.getByLabel('km-Stand', { exact: true }); await feld.fill(String(n)); await feld.blur(); await expect.poll(() => eins(`select km_stand from auftrag where id = '${A}'`)).toBe(n) }, tacho = () => eins(`select km_stand from fahrzeug where id = '${F}'`)
+  await gehe(p, '/auftraege/' + A); await p.getByRole('button', { name: 'Alles', exact: true }).click()
+  await km(80000); await p.waitForTimeout(400); expect(await tacho()).toBe(90000)
+  await km(955000); await expect.poll(tacho).toBe(955000); await expect(p.getByLabel('km-Stand', { exact: true })).toHaveValue('955000'); await p.waitForTimeout(400); await km(95500); await expect.poll(tacho).toBe(95500)
+
+  // Der Kunde hat zugesagt, während die Seite offen war: Die Zusage bleibt
+  await gehe(p, '/auftraege/' + B); const knopfB = p.getByRole('button', { name: 'Schon verschickt' }); await expect(knopfB).toBeVisible(); await s.sql(`update auftrag set angebot = 'zugesagt' where id = '${B}'`)
+  await knopfB.click(); await expect(schneller).toBeVisible(); expect(await eins(`select angebot from auftrag where id = '${B}'`)).toBe('zugesagt'); await expect(knopfB).toHaveCount(0)
+
+  // Ein Kollege hat den Termin verlegt: Ziehen auf der alten Ansicht verlegt ihn nicht noch einmal
+  await gehe(p, '/plan'); await p.getByRole('group', { name: 'Kalenderansicht' }).getByRole('button', { name: 'Woche', exact: true }).click(); const block = p.locator('.plan-block', { hasText: 'RO-EE 31' }).first(); await expect(block).toBeVisible(); await block.scrollIntoViewIfNeeded()
+  await s.sql(`update auftrag set termin = termin + interval '1 day' where id = '${C}'`); const soll = String(await eins(`select termin::text from auftrag where id = '${C}'`)), r = await block.boundingBox()
+  await expect(schneller).toHaveCount(0, { timeout: 15000 })
+  await p.mouse.move(r.x + 20, r.y + 10); await p.mouse.down(); await p.mouse.move(r.x + 20, r.y + 90, { steps: 8 }); await p.mouse.up()
+  await expect(schneller).toBeVisible(); expect(String(await eins(`select termin::text from auftrag where id = '${C}'`))).toBe(soll)
+
+  // Inzwischen bezahlt: keine Mahnung mehr
+  await s.db.exec(`set session_replication_role = replica; insert into rechnung (id, kunde_id, typ, status, rechnungsnr, rechnungsdatum, leistungsdatum, zahlungsziel, summe_netto, summe_ust, summe_brutto, kunde_snapshot)
+    values ('${R}', '${wert.kunde}', 'rechnung', 'festgeschrieben', 'E31-1', current_date - 60, current_date - 60, current_date - 40, 100, 19, 119, '{"anzeigename":"E31 Kunde"}'); set session_replication_role = origin`)
+  await gehe(p, '/mahnwesen'); await p.locator('tr', { hasText: 'E31-1' }).getByRole('button', { name: /erstellen/ }).click(); await expect(dialog(p)).toContainText('E31-1')
+  await s.sql(`insert into zahlung (rechnung_id, betrag, art) values ('${R}', 119, 'bar')`)
+  await dialog(p).getByRole('button', { name: /erstellen/ }).click(); await expect(p.getByText('inzwischen bezahlt').first()).toBeVisible(); expect(await eins(`select count(*)::int from mahnung where rechnung_id = '${R}'`)).toBe(0)
+  await c.k.close()
+})

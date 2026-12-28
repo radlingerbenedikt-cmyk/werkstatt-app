@@ -22,7 +22,7 @@ import { Suspense, lazy, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
-import { ausLokal, clean, datum, datumZeit, eur, isoDatum, lokalInput, num } from '../lib/format'
+import { ausLokal, clean, datum, datumZeit, eur, lokalInput, num } from '../lib/format'
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import BetragLeiste from '../BetragLeiste'
 import Positionen from '../Positionen'
@@ -35,6 +35,7 @@ import { useFirma } from '../App'
 import { Chips, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../Annahme'
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ablauf'
+import { kmAnsFahrzeug } from '../kmStand'
 import { nichtGeliefert as teileFehlen, rechnungAusAuftrag } from '../lib/abrechnen'
 import AblaufLeiste from '../AblaufLeiste'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
@@ -153,7 +154,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
-    if (fz && f.km_stand) await q(supabase.from('fahrzeug').update({ km_stand: kmLesen(f.km_stand), km_datum: isoDatum() }).eq('id', fz.id))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
+    if (fz && f.km_stand) await kmAnsFahrzeug(fz.id, kmLesen(f.km_stand))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
     const a = await q(supabase.from('auftrag').insert({
       kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
       dauer_min: Number(f.dauer_min) || 60, ...(f.angebot ? { angebot: 'offen' } : {}),
@@ -251,7 +252,7 @@ export function AuftragDetail() {
   const feld = (k, v, vorher) => run(async () => {
     if (k === 'km_stand') v = kmLesen(v)
     if (!(await aendern('auftrag', { [k]: v === '' ? null : v }, undefined, vorher === undefined ? a : { ...a, [k]: vorher }))) { state.reload(); return false }
-    if (k === 'km_stand' && a.fahrzeug_id && v) await q(supabase.from('fahrzeug').update({ km_stand: v, km_datum: isoDatum() }).eq('id', a.fahrzeug_id))
+    if (k === 'km_stand' && a.fahrzeug_id && v) await kmAnsFahrzeug(a.fahrzeug_id, v, a.km_stand)
     state.reload()
     return true
   })

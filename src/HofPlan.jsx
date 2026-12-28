@@ -1,3 +1,4 @@
+import { nurWenn } from './lib/nurwenn'
 import { supabase, q } from './supabase'
 import { Btn, Kennzeichen, useAction } from './ui'
 import BuehnenBrett from './BuehnenBrett'
@@ -18,11 +19,11 @@ export default function HofPlan({ buehnen, auftraege, onChange, onOeffnen, hinwe
   const aufHof = jeAuto(auftraege.filter((a) => a.status === 'in_arbeit' || (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit))).sort((x, y) => !!y.buehne_id - !!x.buehne_id))
   const ohneBuehne = aufHof.filter((a) => !plan.plaetze.some((p) => p.id === a.buehne_id))
   const konflikt = plan.plaetze.filter((p) => p.status === 'konflikt')
-  const stellen = (a, b, text) => run(async () => { await q(supabase.from('auftrag').update({ buehne_id: b }).eq('id', a.id)); onChange() }, text)
+  const stellen = (a, von, b, text) => run(() => q(nurWenn(supabase.from('auftrag').update({ buehne_id: b }).eq('id', a.id), { buehne_id: von })).finally(onChange), text)
   const [zug, ziehen] = useZiehen((id, z) => {
     const a = auftraege.find((x) => x.id === id), b = z.id === 'ohne' ? null : z.id.slice(7)
     if (!a || (a.buehne_id || null) === b) return
-    stellen(a, b, { text: `${kzVon(a)} → ${b ? plan.plaetze.find((p) => p.id === b)?.name : 'ohne Bühne'}`, zurueck: () => stellen(a, a.buehne_id, `${kzVon(a)}: wieder wie vorher`) })
+    stellen(a, a.buehne_id, b, { text: `${kzVon(a)} → ${b ? plan.plaetze.find((p) => p.id === b)?.name : 'ohne Bühne'}`, zurueck: () => stellen(a, b, a.buehne_id || null, `${kzVon(a)}: wieder wie vorher`) })
   })
   return (
     <section className="hallenplan">

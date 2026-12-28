@@ -16,6 +16,13 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 572 – Veraltete Seiten überschreiben nichts
+Alle Speicherstellen der App durchgesehen: Wo wird gespeichert, ohne zu prüfen, ob das Angezeigte noch stimmt?
+- **km-Stand:** Ein alter Auftrag dreht den Tacho am Fahrzeug nicht mehr zurück. Steht am Fahrzeug genau der Wert, der gerade berichtigt wird, geht der richtige mit (`src/kmStand.js`). Der Check-in vergleicht mit dem Stand von jetzt, auch wenn er offline entstand.
+- **Angebot:** Sagt der Kunde im Portal zu, während die Seite offen ist, setzt „Schon verschickt“ die Zusage nicht mehr zurück.
+- **Terminplan und Bühnenplan:** Ziehen und „Rückgängig“ greifen nur, wenn der Termin noch dort liegt, wo er zu sehen war. Sonst kommt eine Meldung, und die Ansicht lädt neu.
+- **Mahnung:** Vor dem Erstellen wird noch einmal nachgesehen: keine Mahnung für inzwischen Bezahltes, keine doppelte Stufe, kein alter Betrag.
+
 ## Stand 571 – Inventur und Abrechnen, wenn mehrere zugleich arbeiten
 - **Lager, Bestand anpassen:** Die Differenz wird gegen den Bestand im Augenblick des Buchens gerechnet. Vorher galt der Stand vom Laden der Liste: War inzwischen etwas verbaut, stand danach ein falscher Bestand da. Gilt auch für inaktive Artikel, bei denen vorher mit 0 gerechnet wurde. Ein gezählter Bestand unter 0 wird abgelehnt.
 - **Inventur, zweites Zählen:** Die Differenz galt weiter gegen den Bestand der ersten Zählung, dazwischen Verbautes wurde beim Buchen doppelt abgezogen. Jetzt zählt der Bestand beim zweiten Mal, und die App fragt nach, wenn er sich geändert hat.

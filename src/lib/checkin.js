@@ -1,5 +1,5 @@
+import { kmAnsFahrzeug } from '../kmStand'
 import { supabase, q, rpc } from '../supabase'
-import { isoDatum } from './format'
 import { finKern } from './eingabe'
 import { scheinDaten } from './scheinfelder'
 import { scheinSichern } from './scheinspeicher'
@@ -63,6 +63,6 @@ export async function speichereCheckin(p) {
     freigaben = await q(supabase.from('freigabe').select('*').eq('auftrag_id', a.id).eq('status', 'offen'))
   }
   a = await q(supabase.from('auftrag').update({ unterschrift: p.sig, unterschrift_name: p.sigName, unterschrieben_am: p.zeit }).eq('id', a.id).select().single())
-  if (p.kmZahl && (!FZ.km_stand || p.kmZahl >= FZ.km_stand)) await q(supabase.from('fahrzeug').update({ km_stand: p.kmZahl, km_datum: isoDatum() }).eq('id', FZ.id))
+  if (p.kmZahl) await kmAnsFahrzeug(FZ.id, p.kmZahl)
   return { auftrag: a, K, FZ, freigaben }
 }

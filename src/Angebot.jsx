@@ -39,8 +39,7 @@ export default function AngebotKarte({ auftrag: a, positionen, gesperrt, onChang
       positionen.map((p) => ({ ...p, ust_satz: p.ust_satz ?? firma.standard_ust })), { firma, kunde: a.kunde, fahrzeug: a.fahrzeug }))
   }
   const setzen = (angebot, text) => run(async () => {
-    await q(supabase.from('auftrag').update({ angebot, angebot_am: angebot === 'offen' ? null : new Date().toISOString() }).eq('id', a.id))
-    onChange()
+    await q(supabase.from('auftrag').update({ angebot, angebot_am: angebot === 'offen' ? null : new Date().toISOString() }).eq('id', a.id).eq('angebot', a.angebot)).finally(onChange)   // hat der Kunde inzwischen im Portal zugesagt, bleibt es dabei
   }, text)
   const [text, farbe] = STAND[a.angebot]
   return (

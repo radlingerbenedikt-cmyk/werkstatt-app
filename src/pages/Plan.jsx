@@ -1,3 +1,4 @@
+import { nurWenn } from '../lib/nurwenn'
 import { useLive } from '../Fenster'
 import { UhrEin, ZeitpunktEin } from '../ZeitEin'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
@@ -129,14 +130,14 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
 
   const heuteGoogle = (jeTag[isoDatum(tag)] || []).filter((e) => e.art === 'google')
 
-  const setzen = (auftrag, upd, text) => run(async () => {
-    await q(supabase.from('auftrag').update(upd).eq('id', auftrag.id))
-    state.reload()
-    setFrisch(auftrag.id); setTimeout(() => setFrisch((x) => (x === auftrag.id ? null : x)), 2500)
-  }, { text, zurueck: () => run(async () => {
-    await q(supabase.from('auftrag').update(Object.fromEntries(Object.keys(upd).map((k) => [k, auftrag[k]]))).eq('id', auftrag.id))
-    state.reload()
-  }, 'Termin ist wieder wie vorher') })
+  const setzen = (auftrag, upd, text) => {
+    const vorher = Object.fromEntries(Object.keys(upd).map((k) => [k, auftrag[k] ?? null]))
+    return run(async () => {
+      // Nur, wenn der Termin noch dort liegt, wo er hier zu sehen war. Zurück genauso: nicht über die Änderung eines Kollegen hinweg
+      await q(nurWenn(supabase.from('auftrag').update(upd).eq('id', auftrag.id), vorher)).finally(state.reload)
+      setFrisch(auftrag.id); setTimeout(() => setFrisch((x) => (x === auftrag.id ? null : x)), 2500)
+    }, { text, zurueck: () => run(() => q(nurWenn(supabase.from('auftrag').update(vorher).eq('id', auftrag.id), upd)).finally(state.reload), 'Termin ist wieder wie vorher') })
+  }
   const kz = (a) => a.fahrzeug?.kennzeichen || a.auftragsnr
   const verschieben = (a, termin, buehneId, dauer) => setzen(a, { termin: termin.toISOString(), buehne_id: buehneId, ...(dauer ? { dauer_min: dauer } : {}) }, `${kz(a)} → ${datum(termin)}, ${uhr(termin)} Uhr`)
 

@@ -107,6 +107,11 @@ function MahnungModal({ v, onClose, onDone }) {
 
   const pdfErzeugen = (m) => mahnungPdf({ m: { ...m, bisher: c.bisher }, v, K, F, text: txt, anrede: anredeBrief(K) })
   const speichern = () => run(async () => {
+    // Die Liste kann länger offen sein: Wer inzwischen gezahlt hat oder schon gemahnt ist, bekommt kein Schreiben
+    const [jetzt] = await q(supabase.from('v_mahnwesen').select('offen, naechste_stufe').eq('rechnung_id', v.rechnung_id))
+    const grund = !jetzt ? 'Diese Rechnung ist inzwischen bezahlt, storniert oder nicht mehr überfällig.' : jetzt.naechste_stufe !== stufe ? 'Dieses Schreiben hat inzwischen schon jemand erstellt.'
+      : Number(jetzt.offen) !== Number(v.offen) ? `Der offene Betrag hat sich geändert: ${eur(v.offen)} → ${eur(jetzt.offen)}.` : ''
+    if (grund) { onDone(); throw new Error(`Nicht erstellt. ${grund} Bitte das Fenster schließen und in der Liste neu ansehen.`) }
     const m = await q(supabase.from('mahnung').insert({
       rechnung_id: v.rechnung_id, stufe, offen: v.offen, gebuehr: c.gebuehr, zinsen: c.zinsen, zinssatz: c.zinssatz, pauschale: c.pauschale, frist_bis: c.frist_bis, text: txt,
     }).select().single())
