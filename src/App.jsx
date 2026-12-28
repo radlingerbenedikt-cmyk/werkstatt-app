@@ -56,6 +56,7 @@ const Tickets = lazy(() => import('./pages/Tickets'))
 const Scannen = lazy(() => import('./pages/Scannen'))
 const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
 const Tagesabschluss = lazy(() => import('./pages/Tagesabschluss'))
+const AblageLauf = lazy(() => import('./RechnungsAblage'))
 const Nachweise = lazy(() => import('./pages/Nachweise'))
 const Team = lazy(() => import('./pages/Team'))
 const Neues = lazy(() => import('./pages/Neues'))
@@ -362,6 +363,7 @@ function Shell({ session, demo }) {
         {suche && <Suche onClose={() => setSuche(false)} />}
         <main className="main" id="hauptinhalt" tabIndex={-1}>
           <FensterVerbindung />
+          <Suspense fallback={null}><AblageLauf /></Suspense>
           <StempelLeiste />
           <OfflineLeiste />
           <SicherheitsWarnung />

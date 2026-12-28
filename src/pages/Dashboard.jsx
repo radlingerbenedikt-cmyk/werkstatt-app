@@ -1,3 +1,4 @@
+import { AblageHinweis } from '../RechnungsAblage'
 import { pflichtenLaden } from '../pflichtenLaden'
 import { erinnernLaden, nochErinnern } from '../TerminErinnerung'
 import { anzahl, offeneListe } from '../lib/offen'
@@ -252,7 +253,7 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
         {stand.ansichten.map((a) => <button key={a.id} type="button" aria-pressed={a.id === stand.aktiv} onClick={() => setStand((s) => ({ ...s, aktiv: a.id }))}>{a.name}</button>)}
       </div>}
       {edit ? <Suspense fallback={<div className="laden">Lädt …</div>}><Umbau stand={stand} setStand={setStand} zeigen={zeigen} fertig={() => setEdit(false)} /></Suspense>
-        : <><Luecken fehlt={d.fehlt} nochmal={state.reload} /><div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div></>}
+        : <><AblageHinweis /><Luecken fehlt={d.fehlt} nochmal={state.reload} /><div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div></>}
       {!edit && !ansicht.b.length && <Card><p>Diese Ansicht ist noch leer.</p><Btn variant="primary" onClick={() => setEdit(true)}>Bausteine hinzufügen</Btn></Card>}
     </Page>
   )

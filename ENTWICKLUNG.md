@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 585 – Ausgangsrechnungen automatisch im eigenen Ordner und in Google Drive
+- Einstellungen → Datensicherung → „Ausgangsrechnungen automatisch ablegen“: am Computer in Chrome oder Edge einmal je einen Ordner wählen, einen auf dem Computer und einen im Google-Drive-Ordner. Das Programm „Google Drive für den Desktop“ lädt den zweiten von selbst hoch. In der App liegt dafür kein Google-Schlüssel.
+- Jede festgeschriebene Rechnung und jedes Storno liegt danach als PDF (dasselbe Original wie im Archiv) und, wenn alle Angaben da sind, als E-Rechnung im XML-Format unter Jahr/Monat. Alte Rechnungen werden beim Einrichten nachgeholt.
+- Abgeglichen wird nach dem Festschreiben, beim Öffnen der App und alle zehn Minuten. So kommen auch Rechnungen vom Handy an.
+- Im Ordner wird nie überschrieben oder gelöscht. Fehlendes wird ergänzt, „Alles prüfen“ vergleicht jedes PDF mit dem Original und meldet Verändertes.
+- Fehlt die Freigabe des Browsers oder ist der Ordner weg, steht das auf der Übersicht und bei den Rechnungen.
+- Keine Datenbankänderung.
+
 ## Stand 584 – Etappe 2 gehärtet
 - Arbeitszeitkonto rechnet in einem Rutsch: acht Mitarbeiter mit fünf Jahren Daten 0,04 statt 5 Sekunden. Ein Test vergleicht das Ergebnis mit der Rechnung Tag für Tag.
 - Vergessenes Gehen vom Vortag blockiert den neuen Tag nicht mehr. Doppelt gesendetes Gehen bleibt auch dann ohne Folgen, wenn die Uhr am Gerät falsch geht.

@@ -20,6 +20,7 @@ import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
 import PushEinstellungen from '../PushEinstellungen'
 import Datensicherung from '../Datensicherung'
+import { RechnungsAblage } from '../RechnungsAblage'
 import AppFehler from '../AppFehler'
 import PortalAussehen from '../PortalAussehen'
 import Zugaenge from '../Zugaenge'
@@ -213,8 +214,9 @@ export default function Einstellungen() {
       {firma && <Bereich id="sicherheit" titel="Zugänge und Rechte" text="Konten, Rechte, Zwei-Faktor, Geräte">
       <Zugaenge />
       </Bereich>}
-      {firma && <Bereich id="sicherung" titel="Datensicherung" text="Sicherung erstellen, App-Fehler">
+      {firma && <Bereich id="sicherung" titel="Datensicherung" text="Sicherung erstellen, Rechnungen in Ordner und Google Drive ablegen, App-Fehler">
       <Datensicherung />
+      <RechnungsAblage />
       <AppFehler />
       </Bereich>}
       {firma && <Bereich id="pruefung" titel="Prüfung und Protokoll" text="Hash-Kette, Export, letzte Änderungen">

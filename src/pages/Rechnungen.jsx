@@ -20,6 +20,8 @@ import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/for
 import { falls } from '../lib/ladefehler'
 import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
+import { AblageHinweis } from '../RechnungsAblage'
+import { rechnungFertig } from '../ablage'
 import { archivOriginal, archivStatus, archivAblegen } from '../lib/pdf-archiv'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
@@ -62,6 +64,7 @@ export default function Rechnungen() {
   return (
     <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
       <VorgangsReiter />
+      <AblageHinweis />
       <div className="toolbar">
         <select aria-label="Rechnungen filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>
           <option value="alle">Alle</option>
@@ -235,7 +238,7 @@ export function RechnungDetail() {
       const posNeu = await q(supabase.from('rechnungsposition').select('*').eq('rechnung_id', id))
       try { await pdfBytes(fresh, rechnungsDaten(fresh, posNeu, { original })) }
       catch (e) { throw new Error('Rechnung bereits festgeschrieben; PDF-Archivierung fehlgeschlagen: ' + e.message) }
-      finally { state.reload() }
+      finally { state.reload(); rechnungFertig() }   // zusätzlich in die eigenen Ordner, wenn eingerichtet
       return neu
     }, 'Rechnung festgeschrieben')
   }

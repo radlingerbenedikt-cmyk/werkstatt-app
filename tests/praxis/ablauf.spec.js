@@ -1767,3 +1767,20 @@ test('E40 Team: Arbeitszeit, nicht da und Nachweise mit echten Rechten', async (
   await s.db.exec(`update firma set arbeitszeit_an = false; update abwesenheit set storniert = true where mitarbeiter_id = '${M2}'; update geraet set aktiv = false where name = 'Bühne E40'; update werkstatt_mitarbeiter set aktiv = false where id in ('${M1}', '${M2}')`)
   for (const x of [c, g]) await x.k.close()
 })
+
+test('E41 Rechnungen landen von selbst im Ordner, genau wie das abgelegte Original', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p
+  await p.addInitScript(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Ablage', { create: true }) })
+  const datei = (pfad) => p.evaluate(async (x) => { try { const t = x.split('/'); let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Ablage'); for (const o of t.slice(0, -1)) d = await d.getDirectoryHandle(o); const b = new Uint8Array(await crypto.subtle.digest('SHA-256', await (await (await d.getFileHandle(t.at(-1))).getFile()).arrayBuffer())); return [...b].map((y) => y.toString(16).padStart(2, '0')).join('') } catch { return null } }, pfad)
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible(); await gehe(p, '/einstellungen?b=sicherung'); await p.getByRole('button', { name: 'Ordner wählen: Dieser Computer' }).click()
+  await expect(p.getByText(/Ordner „Ablage“ · \d+ Rechnungen, zuletzt abgeglichen/)).toBeVisible({ timeout: 60000 })
+  // Neue Rechnung: nach dem Festschreiben liegt sie ohne weiteren Klick im Ordner
+  const K = (await s.sql("insert into kunde (typ, nachname, strasse, plz, ort, email) values ('privat', 'Ordner E41', 'Weg 1', '83022', 'Rosenheim', 'e41@example.org') returning id"))[0].id
+  const [r] = await s.sql(`insert into rechnung (kunde_id, leistungsdatum) values ('${K}', current_date) returning id`); await s.sql("insert into rechnungsposition (rechnung_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz) values ($1, 1, 'Ordner', 1, 'Stk', 10, 19)", [r.id])
+  await gehe(p, `/rechnungen/${r.id}`); await knopf(p, 'Festschreiben').click(); await dialog(p).getByRole('button', { name: /estschreiben$/ }).click(HALTEN); await expect(p.getByText('Rechnung festgeschrieben')).toBeVisible()
+  const [n] = await s.sql('select rechnungsnr, rechnungsdatum::text as tag, pdf_sha256 from rechnung where id = $1', [r.id]), ort = `${n.tag.slice(0, 4)}/${n.tag.slice(0, 7)}/${n.rechnungsnr}`
+  await expect.poll(() => datei(`${ort}.pdf`), { timeout: 30000 }).toBe(n.pdf_sha256)
+  // Nach dem Neuladen kennt die App den Ordner noch
+  await p.reload(); await gehe(p, '/einstellungen?b=sicherung'); await expect(p.getByText(/Ordner „Ablage“/)).toBeVisible()
+  await c.k.close()
+})
