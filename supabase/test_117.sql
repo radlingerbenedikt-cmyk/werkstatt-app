@@ -23,6 +23,13 @@ do $$ declare r record; e1 uuid := '00000000-0000-0000-0117-0000000000e1'; begin
   begin insert into arbeitszeit (mitarbeiter_id, kommen, gehen) values (e1, now() + interval '1 day', now() + interval '2 days'); raise exception 'TEST: Zukunft'; exception when check_violation then null; end;
   begin insert into mitarbeiter_soll (mitarbeiter_id, ab, stunden) values (e1, '2025-07-01', '{8,8}'); raise exception 'TEST: halbe Woche'; exception when check_violation then null; end;
   if (select fehlt from arbeitszeit_konto() where mitarbeiter_id = e1) <> 1 or (select count(*) from arbeitszeit_konto() where name like '%117') <> 3 then raise exception 'TEST: Konto'; end if;
+  -- Der schnelle Kontostand muss dasselbe ergeben wie Tag für Tag gerechnet, auch mit neuem Soll, Betriebsruhe und zwei Freigründen am selben Tag
+  insert into mitarbeiter_soll (mitarbeiter_id, ab, stunden) values (e1, '2025-07-01', '{4,4,4,4,4,2.25,0}'), ('00000000-0000-0000-0117-0000000000e2', '2026-01-05', '{7.7,7.7,7.7,7.7,7.7,0,0}');
+  insert into betriebsruhe (von, bis) values ('2025-08-11', '2025-08-22'); insert into abwesenheit (mitarbeiter_id, von, bis, aus_konto) values (e1, '2025-08-20', '2025-09-03', false), (e1, '2025-09-01', '2025-09-10', true);
+  for r in select k.*, (select sum(t.ist_min - t.soll_min) from arbeitszeit_tage(k.mitarbeiter_id, k.seit, least(k.seit + 390, (now() at time zone 'Europe/Berlin')::date - 1)) t) + coalesce((select sum(t.ist_min - t.soll_min) from arbeitszeit_tage(k.mitarbeiter_id, k.seit + 391, least(k.seit + 780, (now() at time zone 'Europe/Berlin')::date - 1)) t), 0)
+      + (select startsaldo * 60 from mitarbeiter_soll x where x.mitarbeiter_id = k.mitarbeiter_id order by ab limit 1) as einzeln from arbeitszeit_konto() k where k.seit is not null and k.name like '%117' and (now() at time zone 'Europe/Berlin')::date <= k.seit + 780 loop
+    if r.saldo_min <> r.einzeln then raise exception 'TEST: Konto % rechnet % statt %', r.name, r.saldo_min, r.einzeln; end if;
+  end loop;
   begin delete from arbeitszeit; raise exception 'TEST: löschbar'; exception when insufficient_privilege then null; end;
   update firma set arbeitszeit_an = true;
 end $$;
@@ -32,6 +39,7 @@ do $$ declare a arbeitszeit; b arbeitszeit; t timestamptz := now() - interval '2
   a := arbeit_stempeln('kommen', t); b := arbeit_stempeln('kommen', t); if a.id <> b.id then raise exception 'TEST: doppelt gekommen'; end if;
   b := arbeit_stempeln('gehen', now(), 15); if b.id <> a.id or b.pause_min <> 15 or b.gehen is null then raise exception 'TEST: gehen'; end if;
   if (arbeit_stempeln('gehen', now(), 15)).id <> a.id then raise exception 'TEST: doppelt gegangen'; end if;
+  if (arbeit_stempeln('gehen', now() - interval '3 minutes', 15)).id <> a.id then raise exception 'TEST: nochmal gesendet mit falscher Uhr'; end if;
   begin perform arbeit_stempeln('gehen', now() - interval '3 days'); raise exception 'TEST: gehen ohne kommen'; exception when raise_exception then if sqlerrm like 'TEST%' then raise; end if; end;
   if exists (select 1 from arbeitszeit where mitarbeiter_id <> e1) or (select count(*) from arbeitszeit_konto()) <> 1 then raise exception 'TEST: sieht Kollegen'; end if;
   begin perform * from arbeitszeit_tage('00000000-0000-0000-0117-0000000000e2', '2025-06-02', '2025-06-03'); raise exception 'TEST: Tage eines Kollegen'; exception when insufficient_privilege then null; end;
@@ -47,6 +55,7 @@ do $$ declare g uuid; u uuid; tn uuid; s uuid; begin
   if exists (select 1 from arbeitszeit) or exists (select 1 from abwesenheit) then raise exception 'TEST: Einstellungen liest Zeiten'; end if;
   begin update werkstatt_mitarbeiter set email = null where name = 'Mit117'; raise exception 'TEST: Konto umgehängt'; exception when insufficient_privilege then null; end;
   begin update werkstatt_mitarbeiter set aktiv = false where name = 'Mit117'; raise exception 'TEST: ausgeblendet'; exception when insufficient_privilege then null; end;
+  begin update firma set arbeitszeit_an = false; raise exception 'TEST: Arbeitszeit ohne Chef ausgeschaltet'; exception when insufficient_privilege then null; end;
   insert into geraet (name, intervall_monate, ausleihbar) values ('Bühne117', 12, true) returning id into g;
   insert into geraet_pruefung (geraet_id, datum, ergebnis, pruefer) values (g, '2025-06-10', 'ok', 'TÜV');
   if (select naechste from geraet where id = g) <> '2026-06-10' then raise exception 'TEST: nächste Prüfung'; end if;
@@ -56,7 +65,8 @@ do $$ declare g uuid; u uuid; tn uuid; s uuid; begin
   insert into geraet_pruefung (geraet_id, datum, ergebnis, pruefer) values (g, '2025-07-11', 'ok', 'TÜV');
   insert into geraet_ausgabe (geraet_id, mitarbeiter_id) values (g, '00000000-0000-0000-0117-0000000000e3');
   begin insert into geraet_ausgabe (geraet_id, mitarbeiter_id) values (g, '00000000-0000-0000-0117-0000000000e1'); raise exception 'TEST: zweimal ausgegeben'; exception when unique_violation then null; end;
-  update geraet_ausgabe set zurueck_am = now() where geraet_id = g;
+  update geraet_ausgabe set zurueck_am = now() - interval '1 day' where geraet_id = g; if (select zurueck_am < ausgegeben_am from geraet_ausgabe where geraet_id = g) then raise exception 'TEST: Uhr am Gerät'; end if;
+  insert into geraet (name, gesperrt) values ('Gesperrt117', true);
   begin update geraet_pruefung set ergebnis = 'ok'; raise exception 'TEST: Prüfung änderbar'; exception when insufficient_privilege then null; end;
   insert into unterweisung (thema, datum, durch) values ('Hebebühne117', '2025-06-02', 'Chef') returning id into u;
   insert into unterweisung_teilnahme (unterweisung_id, mitarbeiter_id) values (u, '00000000-0000-0000-0117-0000000000e1'), (u, '00000000-0000-0000-0117-0000000000e3');
@@ -69,6 +79,8 @@ end $$;
 -- Der Teilnehmer unterschreibt für sich, danach steht alles fest
 select pg_temp.als('b1', 'mit117@example.org');
 do $$ begin
+  begin insert into geraet_pruefung (geraet_id, datum, ergebnis, pruefer) select id, '2025-07-12', 'ok', 'Selbst' from geraet where name = 'Gesperrt117'; raise exception 'TEST: ohne Recht freigegeben'; exception when insufficient_privilege then null; end;
+  insert into geraet_pruefung (geraet_id, datum, ergebnis, pruefer) select id, '2025-07-12', 'mangel', 'Selbst' from geraet where name = 'Gesperrt117';
   if (select count(*) from unterweisung_teilnahme) <> 1 then raise exception 'TEST: fremde Teilnahme sichtbar'; end if;
   update unterweisung_teilnahme set unterschrift = 'data:image/png;base64,iVBORw0KGgo=', unterschrieben_am = '2020-01-01';
   if (select unterschrieben_am from unterweisung_teilnahme) < now() - interval '1 minute' then raise exception 'TEST: Zeitpunkt'; end if;
@@ -77,5 +89,8 @@ end $$;
 select pg_temp.als('b2', 'zwei117@example.org');
 do $$ begin begin update unterweisung set inhalt = 'anders' where thema = 'Hebebühne117'; raise exception 'TEST: Inhalt nach Unterschrift'; exception when check_violation then null; end; update unterweisung set storniert = true where thema = 'Hebebühne117'; end $$;
 reset role;
+do $$ begin
+  if werkstatt_intern.noch_da('2025-06-02 15:30+02', '2025-06-03 07:00+02') or not werkstatt_intern.noch_da('2025-06-02 22:00+02', '2025-06-03 06:30+02') or not werkstatt_intern.noch_da('2025-06-02 05:00+02', '2025-06-02 20:00+02') then raise exception 'TEST: noch da'; end if;
+end $$;
 do $$ begin if has_table_privilege('anon', 'arbeitszeit', 'select') or has_function_privilege('anon', 'public.abwesend(date, date)', 'execute') then raise exception 'TEST: anon'; end if; end $$;
 rollback;

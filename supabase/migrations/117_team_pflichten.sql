@@ -139,13 +139,25 @@ create or replace function werkstatt_intern.trg_konto_umhaengen() returns trigge
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'authenticated' and not public.ist_chef()
-     and (exists (select 1 from arbeitszeit where mitarbeiter_id = new.id) or exists (select 1 from mitarbeiter_soll where mitarbeiter_id = new.id) or exists (select 1 from unterweisung_teilnahme where mitarbeiter_id = new.id)) then
+     and (exists (select 1 from arbeitszeit where mitarbeiter_id = new.id) or exists (select 1 from mitarbeiter_soll where mitarbeiter_id = new.id) or exists (select 1 from abwesenheit where mitarbeiter_id = new.id) or exists (select 1 from unterweisung_teilnahme where mitarbeiter_id = new.id)) then
     raise exception using errcode = '42501', message = 'Dieser Mitarbeiter hat schon Arbeitszeiten oder Unterweisungen. Das Konto ändern kann nur ein Chef.';
   end if;
   return new;
 end $$;
 drop trigger if exists ab_konto_umhaengen on werkstatt_mitarbeiter;
 create trigger ab_konto_umhaengen before update of email, aktiv on werkstatt_mitarbeiter for each row when (old.email is distinct from new.email or old.aktiv is distinct from new.aktiv) execute function werkstatt_intern.trg_konto_umhaengen();
+
+/* Arbeitszeiten der Mitarbeiter ein- oder ausschalten entscheidet ein Chef, das Recht „Einstellungen“ reicht dafür nicht */
+create or replace function werkstatt_intern.trg_arbeitszeit_schalter() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'authenticated' and not public.ist_chef() then
+    raise exception using errcode = '42501', message = 'Die Arbeitszeit ein- oder ausschalten kann nur ein Chef.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists ab_arbeitszeit_schalter on firma;
+create trigger ab_arbeitszeit_schalter before update of arbeitszeit_an on firma for each row when (old.arbeitszeit_an is distinct from new.arbeitszeit_an) execute function werkstatt_intern.trg_arbeitszeit_schalter();
 
 create or replace function werkstatt_intern.trg_arbeitszeit() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -162,6 +174,11 @@ end $$;
 drop trigger if exists ab_arbeitszeit on arbeitszeit;
 create trigger ab_arbeitszeit before insert or update on arbeitszeit for each row execute function werkstatt_intern.trg_arbeitszeit();
 
+/* Noch derselbe Arbeitstag? Gleicher Tag oder Nachtschicht bis zwölf Stunden. Ein vergessenes Gehen von gestern blockiert den neuen Tag nicht */
+create or replace function werkstatt_intern.noch_da(p_kommen timestamptz, p_jetzt timestamptz) returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select p_kommen > p_jetzt - interval '12 hours' or (p_kommen at time zone 'Europe/Berlin')::date = (p_jetzt at time zone 'Europe/Berlin')::date
+$$;
 /* Kommen und Gehen am eigenen Konto. p_zeit: ohne Netz gestempelt, höchstens sieben Tage alt. Zweimal übertragen bucht nichts doppelt */
 create or replace function public.arbeit_stempeln(p_was text, p_zeit timestamptz default null, p_pause int default null) returns arbeitszeit
 language plpgsql volatile security definer set search_path = public, pg_temp as $$
@@ -175,14 +192,17 @@ begin
   if t > now() then t := now(); end if;
   perform pg_advisory_xact_lock(hashtext('arbeitszeit:' || m));
   if p_was = 'kommen' then
-    select * into z from arbeitszeit where mitarbeiter_id = m and not storniert and (kommen = t or (gehen is null and kommen <= t and kommen > t - interval '16 hours')) order by kommen desc limit 1;
+    select * into z from arbeitszeit where mitarbeiter_id = m and not storniert and (kommen = t or (gehen is null and kommen <= t and werkstatt_intern.noch_da(kommen, t))) order by kommen desc limit 1;
     if found then return z; end if;
     insert into arbeitszeit (mitarbeiter_id, kommen) values (m, t) returning * into z;
   elsif p_was = 'gehen' then
     select * into z from arbeitszeit where mitarbeiter_id = m and not storniert and gehen = t;
     if found then return z; end if;
     update arbeitszeit set gehen = greatest(t, kommen + interval '1 minute'), pause_min = case when t - kommen > make_interval(mins => coalesce(p_pause, 0)) then coalesce(p_pause, 0) else 0 end
-     where id = (select id from arbeitszeit where mitarbeiter_id = m and not storniert and gehen is null and kommen <= t and kommen > t - interval '16 hours' order by kommen desc limit 1) returning * into z;
+     where id = (select id from arbeitszeit where mitarbeiter_id = m and not storniert and gehen is null and kommen <= t and werkstatt_intern.noch_da(kommen, t) order by kommen desc limit 1) returning * into z;
+    if found then return z; end if;
+    -- Antwort ging verloren und die App schickt noch einmal: Die gespeicherte Zeit kann leicht abweichen, wenn die Uhr am Gerät vorgeht
+    select * into z from arbeitszeit where mitarbeiter_id = m and not storniert and gehen between t - interval '5 minutes' and t + interval '5 minutes' order by gehen desc limit 1;
     if not found then raise exception 'Heute fehlt das Kommen. Ein Chef kann die Zeit nachtragen.'; end if;
   else raise exception 'Unbekannt: %', p_was; end if;
   return z;
@@ -213,13 +233,20 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare heute date := (now() at time zone 'Europe/Berlin')::date; ich uuid := werkstatt_intern.mein_mitarbeiter();
 begin
   if to_regprocedure('auth.uid()') is not null then perform werkstatt_intern.nur_freigeschaltet(); end if;
-  return query select m.id, m.name, m.id is not distinct from ich, s.ab, (coalesce(s.startsaldo, 0) * 60 + coalesce(k.saldo, 0))::int,
-      (select count(*)::int from arbeitszeit z where z.mitarbeiter_id = m.id and not z.storniert and z.gehen is null and z.kommen <= now() - interval '16 hours'),
-      (select max(z.kommen) from arbeitszeit z where z.mitarbeiter_id = m.id and not z.storniert and z.gehen is null and z.kommen > now() - interval '16 hours')
-    from werkstatt_mitarbeiter m
-    left join lateral (select x.ab, x.startsaldo from mitarbeiter_soll x where x.mitarbeiter_id = m.id order by x.ab limit 1) s on true
-    left join lateral (select sum(t.ist_min - t.soll_min) as saldo from werkstatt_intern.arbeitstage(m.id, s.ab, heute - 1) t where s.ab is not null) k on true
-   where m.aktiv and werkstatt_intern.darf_zeiten(m.id) order by m.sort, m.name;
+  -- In einem Rutsch statt Tag für Tag: Auch nach Jahren bleibt das schnell. Muss dasselbe ergeben wie arbeitstage(), das prüft test_117
+  return query with leute as (select x.* from werkstatt_mitarbeiter x where x.aktiv and werkstatt_intern.darf_zeiten(x.id)),
+    plan as (select x.mitarbeiter_id as mid, x.ab, x.stunden, lead(x.ab, 1, heute) over (partition by x.mitarbeiter_id order by x.ab) as bis from mitarbeiter_soll x join leute on leute.id = x.mitarbeiter_id),
+    beginn as (select distinct on (x.mitarbeiter_id) x.mitarbeiter_id as mid, x.ab, x.startsaldo from mitarbeiter_soll x join leute on leute.id = x.mitarbeiter_id order by x.mitarbeiter_id, x.ab),
+    offene_tage as materialized (select d::date as tag, extract(isodow from d)::int as wt from generate_series((select min(b.ab) from beginn b), heute - 1, interval '1 day') d
+      where feiertag_by(d::date) is null and not exists (select 1 from betriebsruhe r where d::date between r.von and r.bis)),
+    soll as (select p.mid, sum(round(p.stunden[t.wt] * 60)) as min from plan p join offene_tage t on t.tag >= p.ab and t.tag < least(p.bis, heute)
+      where not exists (select 1 from abwesenheit a where a.mitarbeiter_id = p.mid and not a.storniert and not a.aus_konto and t.tag between a.von and a.bis) group by p.mid),
+    ist as (select z.mitarbeiter_id as mid, sum(round(extract(epoch from z.gehen - z.kommen) / 60) - z.pause_min) as min from arbeitszeit z join beginn b on b.mid = z.mitarbeiter_id
+      where not z.storniert and z.gehen is not null and (z.kommen at time zone 'Europe/Berlin')::date between b.ab and heute - 1 group by z.mitarbeiter_id),
+    offen as (select z.mitarbeiter_id as mid, count(*) filter (where not werkstatt_intern.noch_da(z.kommen, now()))::int as fehlt, max(z.kommen) filter (where werkstatt_intern.noch_da(z.kommen, now())) as seit
+      from arbeitszeit z where not z.storniert and z.gehen is null group by z.mitarbeiter_id)
+  select m.id, m.name, m.id is not distinct from ich, b.ab, (coalesce(b.startsaldo, 0) * 60 + coalesce(i.min, 0) - coalesce(s.min, 0))::int, coalesce(o.fehlt, 0), o.seit
+    from leute m left join beginn b on b.mid = m.id left join soll s on s.mid = m.id left join ist i on i.mid = m.id left join offen o on o.mid = m.id order by m.sort, m.name;
 end $$;
 /* Für den Terminplan: nur Name und Zeitraum */
 create or replace function public.abwesend(p_von date, p_bis date) returns table (name text, von date, bis date)
@@ -239,6 +266,9 @@ begin
   n := coalesce(new.naechste, (new.datum + make_interval(months => g.intervall_monate))::date);
   new.naechste := case when new.ergebnis = 'ok' then n end;
   if exists (select 1 from geraet_pruefung p where p.geraet_id = new.geraet_id and p.datum > new.datum) then return new; end if;   -- nachgetragen: Es gilt die neuere
+  if new.ergebnis = 'ok' and g.gesperrt and coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'authenticated' and not public.darf('einstellungen') then
+    raise exception using errcode = '42501', message = 'Das Gerät ist wegen eines Mangels gesperrt. Wieder freigeben kann es nur, wer das Recht „Einstellungen“ hat.';
+  end if;
   if new.ergebnis = 'ok' then update geraet set naechste = n, gesperrt = false where id = g.id; else update geraet set gesperrt = true where id = g.id; end if;
   return new;
 end $$;
@@ -249,7 +279,9 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if tg_op = 'UPDATE' then
     if old.zurueck_am is not null then raise exception 'Diese Ausgabe ist schon abgeschlossen.' using errcode = 'check_violation'; end if;
-    new.geraet_id := old.geraet_id; new.mitarbeiter_id := old.mitarbeiter_id; new.ausgegeben_am := old.ausgegeben_am; return new;
+    new.geraet_id := old.geraet_id; new.mitarbeiter_id := old.mitarbeiter_id; new.ausgegeben_am := old.ausgegeben_am;
+    if new.zurueck_am is not null then new.zurueck_am := greatest(now(), old.ausgegeben_am); end if;   -- Uhrzeit der Datenbank: Die Uhr am Gerät kann falsch gehen
+    return new;
   end if;
   if exists (select 1 from geraet where id = new.geraet_id and (gesperrt or not aktiv)) then raise exception 'Das Gerät ist gesperrt oder ausgeblendet.' using errcode = 'check_violation'; end if;
   return new;

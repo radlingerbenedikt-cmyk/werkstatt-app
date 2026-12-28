@@ -189,3 +189,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-581` | Etappe 1: Kunden an den Termin erinnern, auf Wunsch automatisch per E-Mail |
 | `stand-582` | „Weiter“ im Check-in wartet auf die Kundensuche; Zieh-Test berichtigt (GitHub war bei 581 rot) |
 | `stand-583` | Etappe 2: nicht da im Plan, Arbeitszeitkonto, Geräteprüfungen, Werkzeugausgabe, Unterweisungen, Nachweise, Entsorgung, Migration 117 |
+| `stand-584` | Etappe 2 gehärtet: Arbeitszeitkonto viel schneller, vergessenes Gehen, Rechte beim Freigeben und Einschalten, Werkzeugausgabe vollständig |

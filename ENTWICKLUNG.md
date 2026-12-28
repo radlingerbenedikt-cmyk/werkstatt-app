@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 584 – Etappe 2 gehärtet
+- Arbeitszeitkonto rechnet in einem Rutsch: acht Mitarbeiter mit fünf Jahren Daten 0,04 statt 5 Sekunden. Ein Test vergleicht das Ergebnis mit der Rechnung Tag für Tag.
+- Vergessenes Gehen vom Vortag blockiert den neuen Tag nicht mehr. Doppelt gesendetes Gehen bleibt auch dann ohne Folgen, wenn die Uhr am Gerät falsch geht.
+- Arbeitszeit ein- und ausschalten darf auch in der Datenbank nur ein Chef.
+- Ein wegen Mangel gesperrtes Gerät gibt nur frei, wer das Recht „Einstellungen“ hat. Einen Mangel melden kann weiter jeder.
+- Werkzeugausgabe: Offene Ausgaben werden immer vollständig geladen, auch bei ausgeblendetem Werkzeug. Die Rückgabezeit kommt von der Datenbank.
+- Alles in Migration 117, die live noch nicht eingespielt ist.
+
 ## Stand 583 – Etappe 2: Team und Pflichten
 - Büro → Team → „Nicht da“: Chefs tragen ein, wer wann fehlt. Der Terminplan zeigt es allen in jeder Ansicht. Einen Grund gibt es in der Datenbank nicht einmal als Feld.
 - Büro → Team → Arbeitszeit: am Anfang aus. Eingeschaltet stempelt jeder in der Stempeluhr Kommen, Gehen und Pause, auch ohne Netz. Sollstunden je Wochentag, Feiertage, Betriebsruhe und freie Tage zählen ohne Soll, Überstunden abbauen läuft übers Konto. Jeder sieht nur sein eigenes Konto, Chefs alle; das setzt die Datenbank durch.

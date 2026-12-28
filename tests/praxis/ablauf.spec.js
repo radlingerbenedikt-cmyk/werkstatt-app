@@ -1760,6 +1760,10 @@ test('E40 Team: Arbeitszeit, nicht da und Nachweise mit echten Rechten', async (
   // Gerät mit Mangel ist gesperrt
   await gehe(p, '/nachweise'); await knopf(p, '+ Gerät').click(); await dialog(p).getByLabel('Gerät').fill('Bühne E40'); await dialog(p).getByLabel('Monate zwischen Prüfungen').fill('12'); await knopf(dialog(p), 'Speichern').click()
   await gehe(m, '/nachweise'); await expect(knopf(m, '+ Gerät')).toHaveCount(0); await knopf(m, 'Prüfung eintragen: Bühne E40').click(); await dialog(m).getByLabel('Ergebnis').selectOption('mangel'); await dialog(m).getByLabel('Geprüft von').fill('Vroni'); await dialog(m).getByLabel('Welcher Mangel?').fill('Seil'); await knopf(dialog(m), 'Eintragen').click(); await expect(m.getByText('gesperrt: Mangel')).toBeVisible()
+  await knopf(m, 'Prüfung eintragen: Bühne E40').click(); await expect(dialog(m).getByText(/Freigeben kann es nur/)).toBeVisible(); await expect(dialog(m).getByRole('option', { name: 'In Ordnung' })).toHaveCount(0); await knopf(dialog(m), 'Abbrechen').click()
+  // Lange ausgegeben und inzwischen ausgeblendet: Das Werkzeug bleibt als „bei …“ sichtbar
+  await s.db.exec(`insert into geraet (id, name, ausleihbar, aktiv) values ('00000000-0000-0000-0e40-0000000000b1', 'Tester E40', true, true); insert into geraet_ausgabe (geraet_id, mitarbeiter_id, ausgegeben_am) values ('00000000-0000-0000-0e40-0000000000b1', '${M2}', now() - interval '2 years'); update geraet set aktiv = false where name = 'Tester E40'`)
+  await gehe(p, '/nachweise?r=werkzeug'); await expect(p.getByText('bei Xaver E40')).toBeVisible(); await knopf(p, 'Zurück: Tester E40').click(); await knopf(dialog(p), 'Ja, alles in Ordnung').click(); await expect(p.getByText('bei Xaver E40')).toHaveCount(0)
   await s.db.exec(`update firma set arbeitszeit_an = false; update abwesenheit set storniert = true where mitarbeiter_id = '${M2}'; update geraet set aktiv = false where name = 'Bühne E40'; update werkstatt_mitarbeiter set aktiv = false where id in ('${M1}', '${M2}')`)
   for (const x of [c, g]) await x.k.close()
 })

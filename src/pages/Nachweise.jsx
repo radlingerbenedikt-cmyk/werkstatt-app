@@ -50,7 +50,7 @@ function Geraete() {
         <span className="actions"><Btn className="small" aria-label={`Prüfung eintragen: ${g.name}`} onClick={() => setPruefen(g)}>Prüfung eintragen</Btn>{darf && <Btn className="small" aria-label={`Bearbeiten: ${g.name}`} onClick={() => setForm(g)}>Bearbeiten</Btn>}</span></li>)}</ul>
       {aus > 0 && <button type="button" className="link" onClick={() => setAlle(!alle)}>{alle ? 'Ausgeblendete verbergen' : `${aus} ausgeblendete zeigen`}</button>}
       {form && <GeraetFenster g={form} onClose={() => setForm(null)} fertig={fertig} />}
-      {pruefen && <PruefFenster g={pruefen} onClose={() => setPruefen(null)} fertig={fertig} />}
+      {pruefen && <PruefFenster g={pruefen} frei={darf || !pruefen.gesperrt} onClose={() => setPruefen(null)} fertig={fertig} />}
     </Card>
   )
 }
@@ -72,7 +72,7 @@ function GeraetFenster({ g, onClose, fertig }) {
     </Modal>
   )
 }
-function PruefFenster({ g, onClose, fertig }) {
+function PruefFenster({ g, frei, onClose, fertig }) {
   const [run, busy] = useAction(), [f, set] = useForm({ datum: isoDatum(), ergebnis: '', pruefer: '', bemerkung: '', naechste: '' })
   const los = () => run(async () => {
     if (!f.datum) throw new Error('Bitte das Datum der Prüfung eintragen.')
@@ -84,9 +84,10 @@ function PruefFenster({ g, onClose, fertig }) {
   }, 'Prüfung eingetragen')
   return (
     <Modal title={`Prüfung: ${g.name}`} onClose={onClose} footer={<Fuss onClose={onClose} busy={busy} los={los} text="Eintragen" />}>
-      <div className="form"><In f={f} set={set} k="datum" label="Geprüft am" type="date" max={isoDatum()} /><Sel f={f} set={set} k="ergebnis" label="Ergebnis" leer="Bitte wählen" options={[{ value: 'ok', label: 'In Ordnung' }, { value: 'mangel', label: 'Mangel, Gerät sperren' }]} />
+      <div className="form"><In f={f} set={set} k="datum" label="Geprüft am" type="date" max={isoDatum()} /><Sel f={f} set={set} k="ergebnis" label="Ergebnis" leer="Bitte wählen" options={[...(frei ? [{ value: 'ok', label: 'In Ordnung' }] : []), { value: 'mangel', label: 'Mangel, Gerät sperren' }]} />
         <In f={f} set={set} k="pruefer" label="Geprüft von" maxLength={120} placeholder="Name oder Firma" />{f.ergebnis !== 'mangel' && <In f={f} set={set} k="naechste" label="Nächste Prüfung" type="date" hint={g.intervall_monate ? `Leer: ${g.intervall_monate} Monate nach dieser Prüfung` : 'Leer: kein Termin'} />}
         <Txt f={f} set={set} k="bemerkung" label={f.ergebnis === 'mangel' ? 'Welcher Mangel?' : 'Bemerkung'} rows={2} /></div>
+      {!frei && <p className="hinweis">Das Gerät ist gesperrt. Freigeben kann es nur, wer das Recht „Einstellungen“ hat.</p>}
       <p className="muted">Eine eingetragene Prüfung bleibt stehen und lässt sich nicht mehr ändern. Ist etwas falsch, trag eine neue ein.</p>
     </Modal>
   )
@@ -96,8 +97,10 @@ function PruefFenster({ g, onClose, fertig }) {
 function Werkzeug() {
   const [run, busy] = useAction(), dialog = useDialog(), [wer, setWer] = useState({})
   const state = useLoad(async () => {
-    const [geraete, offen, leute] = await Promise.all([q(supabase.from('geraet').select('*').eq('ausleihbar', true).eq('aktiv', true).order('name')), q(supabase.from('geraet_ausgabe').select('*').order('ausgegeben_am', { ascending: false }).limit(300)), leuteLaden()])
-    return { geraete, offen, leute }
+    // Offene Ausgaben immer vollständig: Sonst stünde ein vor langer Zeit ausgegebenes Werkzeug irgendwann als „da“
+    const [alle, draussen, zurueck, leute] = await Promise.all([q(supabase.from('geraet').select('*').order('name')), q(supabase.from('geraet_ausgabe').select('*').is('zurueck_am', null)), q(supabase.from('geraet_ausgabe').select('*').not('zurueck_am', 'is', null).order('zurueck_am', { ascending: false }).limit(300)), leuteLaden()])
+    const weg = new Set(draussen.map((a) => a.geraet_id))
+    return { geraete: alle.filter((g) => (g.aktiv && g.ausleihbar) || weg.has(g.id)), offen: [...draussen, ...zurueck], leute }
   })
   const d = state.data, name = (id) => d.leute.find((m) => m.id === id)?.name || 'Unbekannt'
   const raus = (g) => run(async () => { await schreiben('geraet_ausgabe', { geraet_id: g.id, mitarbeiter_id: wer[g.id] }).catch((e) => { throw e?.code === '23505' ? new Error('Das hat gerade schon jemand anderes ausgegeben. Bitte neu laden.') : e }); setWer({ ...wer, [g.id]: '' }); state.reload() }, `${g.name} ausgegeben`)

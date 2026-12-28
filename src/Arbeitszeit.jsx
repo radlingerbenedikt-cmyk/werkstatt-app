@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, In, Loading, Modal, Txt, useAction, useDialog, useForm, useLoad } from './ui'
+import { useLive } from './Fenster'
 import { useRechte } from './Rechte'
 import { dauer } from './ZeitUhr'
 import { mitCache, versuche } from './lib/offline'
@@ -17,6 +18,7 @@ const tagText = (iso) => zeitText(iso, { weekday: 'short', day: '2-digit', month
 export function Arbeitstag({ onChange }) {
   const [run, busy] = useAction(), [pause, setPause] = useState(null), [wartet, setWartet] = useState(null)
   const state = useLoad(kontoLaden)
+  useLive(() => state.reload())   // bleibt die Seite über Nacht offen, gilt am Morgen der neue Tag
   const ich = state.data?.l.find((x) => x.eigen)
   const seit = wartet ? (wartet.was === 'kommen' ? wartet.zeit : null) : ich?.da_seit
   const minuten = pause ?? (seit ? pauseVorschlag(seit) : '0')
