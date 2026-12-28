@@ -61,6 +61,7 @@ export default function CheckIn() {
   const [scan, setScan] = useState(false)
   const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
   const [neu, setNeu] = useState(null)            // Formular für Neukunde
+  const [sucht, setSucht] = useState(false)   // solange die Suche läuft, ist „Weiter“ gesperrt: Ein zweiter Tipp ginge sonst verloren
   const [doppelt, setDoppelt] = useState(null), trotzdem = useRef('')   // Kunde ähnlich vorhanden: { treffer, wer }
   const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
   const [z, setZ] = useState({ km: '', tank: null, warn: [], fotos: {}, tacho: null, schaeden: [], fach: '', felgenschloss: null, serviceheft: null, wertsachen: '' })
@@ -246,7 +247,8 @@ export default function CheckIn() {
     if (gut) kmBestaetigt.current = z.km
     return !gut
   }
-  const weiter = async () => {
+  const weiter = async () => { setSucht(true); try { return await weiterGehen() } finally { setSucht(false) } }
+  const weiterGehen = async () => {
     if (schritt === 0) {
       if (schein) return run(async () => { throw new Error('Fahrzeugschein zuerst prüfen oder verwerfen') })
       // Kennzeichen ganz getippt, Vorschlag nicht angetippt: Es ist trotzdem eindeutig dieses Auto
@@ -622,7 +624,7 @@ export default function CheckIn() {
 
       <div className="halle-fuss">
         {schritt < SCHRITTE.length - 1
-          ? <Btn className="gross primary" onClick={weiter} disabled={busy}>Weiter →</Btn>
+          ? <Btn className="gross primary" onClick={weiter} disabled={busy || sucht}>Weiter →</Btn>
           : <Btn className="gross primary" onClick={abschliessen} disabled={busy}>{busy ? 'Speichert …' : '✔ Annehmen & speichern'}</Btn>}
       </div>
       {termin && <Badge>Termin vom {datum(termin.termin || termin.annahme_am)}</Badge>}

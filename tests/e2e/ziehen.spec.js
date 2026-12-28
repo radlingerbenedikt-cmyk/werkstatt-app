@@ -192,8 +192,8 @@ test('Auftrag: Einkaufspreis eintragen und ausblenden, am Handy in Reitern', asy
   await reiter.getByRole('button', { name: 'Alles' }).click(); await expect(annahme).toBeVisible(); await expect(pos).toBeVisible()
 })
 
-test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({ browser }) => {
-  const k = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, baseURL: 'http://localhost:4179' })
+test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({ browser, baseURL }) => {
+  const k = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, baseURL })
   const page = await k.newPage(), cdp = await k.newCDPSession(page)
   const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
   await start(page, '/auftraege')
@@ -209,6 +209,7 @@ test('Mit dem Finger: halten und ziehen verschiebt, wischen blättert', async ({
   await expect(page.locator('.zug-bild')).toBeVisible()
   for (let i = 1; i <= 8; i++) await finger('touchMove', x + (z.x + z.width / 2 - x) * i / 8, y + (z.y + z.height / 2 - y) * i / 8)
   await finger('touchEnd')
+  await page.getByRole('button', { name: 'Alles Offene entfällt' }).click(); await page.getByRole('button', { name: 'Auto ist fertig' }).click()   // Endkontrolle
   await expect.poll(async () => [await zahl(0), await zahl(3)]).toEqual([vorher[0] - 1, vorher[1] + 1])
   await zurueck(page)
   await expect.poll(async () => [await zahl(0), await zahl(3)]).toEqual(vorher)

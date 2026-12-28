@@ -16,6 +16,10 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 582 – Check-in: „Weiter“ wartet auf die Kundensuche
+- Während die App nach ähnlichen Kunden sucht, ist „Weiter“ gesperrt. Vorher ging ein schneller zweiter Tipp verloren.
+- Der Zieh-Test prüft immer den gerade gebauten Stand und beantwortet die Endkontrolle.
+
 ## Stand 581 – Etappe 1: Terminerinnerung
 - **Terminplan → Erinnern:** alle Termine bis zum nächsten Arbeitstag. WhatsApp, SMS, E-Mail oder Anruf mit fertigem Text, danach steht der Vermerk dabei. Wer keine Erinnerungen möchte, bleibt außen vor.
 - **Von selbst per E-Mail:** abschaltbar, am Anfang aus. Braucht Migration 116, das eingerichtete Postfach und den Zeitplan (README). Doppelt verschickt wird nichts.

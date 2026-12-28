@@ -179,3 +179,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-579` | Etappe 1: Endkontrolle vor „Fertig“, Liste in den Einstellungen, Migration 116 |
 | `stand-580` | Etappe 1: Tagesabschluss auf einer Seite, druckbar |
 | `stand-581` | Etappe 1: Kunden an den Termin erinnern, auf Wunsch automatisch per E-Mail |
+| `stand-582` | „Weiter“ im Check-in wartet auf die Kundensuche; Zieh-Test berichtigt (GitHub war bei 581 rot) |
