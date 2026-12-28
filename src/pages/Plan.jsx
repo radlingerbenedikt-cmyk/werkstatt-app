@@ -4,13 +4,16 @@ import { UhrEin, ZeitpunktEin } from '../ZeitEin'
 import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import { pruefen, zwischen } from '../lib/gueltig'
 import LoeschKnopf from '../LoeschKnopf'
+import { terminFragen } from '../rueckfragen'
+import { festpreisPosition } from '../lib/festpreis'
+import { satzVon } from '../Durchsicht'
 import Icon from '../Icon'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useRechte } from '../Rechte'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad } from '../ui'
+import { Badge, Btn, Card, Field, Loading, Luecken, Modal, Page, Table, useAction, useDialog, useLoad, useToast } from '../ui'
 import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
 import { Ungespeichert, useMerkForm } from '../useMerkForm'
@@ -73,7 +76,7 @@ export default function Plan() {
 function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   const nav = useNavigate()
   const { firma } = useFirma()
-  const [run] = useAction()
+  const [run] = useAction(), toast = useToast()
   const [tag, setTag] = useState(tagStart(new Date()))
   const [ansicht, setAnsicht] = useState(() => gemerkt().ansicht)
   const [extra, setExtra] = useState(() => gemerkt().extra)   // Leihwagen und Abholungen mit anzeigen
@@ -177,7 +180,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
     // Online-Anfrage auf einen Platz gezogen: Auftrag anlegen, Zeit übernehmen, dann die Bestätigung an den Kunden anbieten
     if (!(await dialog.confirm(`Anfrage von ${a.anfrage.name} annehmen: ${tagText(neu)}, ${uhr(neu)} Uhr${w.platz ? `, ${platzName(w.platz)}` : ''}?`, { ok: 'Auftrag anlegen', title: 'Termin einplanen' }))) return false
     await run(async () => {
-      const id = await terminZuAuftrag(a.anfrage)
+      const id = await terminZuAuftrag(a.anfrage, firma, toast)
       await q(supabase.from('auftrag').update({ termin: neu.toISOString(), ...(w.platz ? { buehne_id: w.platz } : {}) }).eq('id', id))
       state.reload(); setFrisch(id)
       setAnfrage({ ...a.anfrage, start: neu.toISOString(), auftragId: id })
@@ -358,9 +361,11 @@ function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
   const [termin, setTermin] = useState(lokalInput(a.termin))
   const [platz, setPlatz] = useState(a.buehne_id || '')
   const [dauer, setDauer] = useState(a.dauer_min || 60)
+  const dialog = useDialog()
+  const sichern = async () => { const t = new Date(ausLokal(termin)); if (await terminFragen(dialog, { termin: termin === lokalInput(a.termin) && isoDatum(t) < isoDatum() ? null : t, dauer: Number(dauer), platz, ohne: a.id })) onSave(t, platz || null, Number(dauer)) }
   return (
     <Modal title={`${a.fahrzeug?.kennzeichen || a.auftragsnr} · ${a.kunde?.anzeigename || ''}`} onClose={onClose}
-      footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={() => onSave(new Date(ausLokal(termin)), platz || null, Number(dauer))}>Speichern</Btn></>}>
+      footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={sichern}>Speichern</Btn></>}>
       {a.kundenwunsch && <p className="notizen">{a.kundenwunsch}</p>}
       <div className="form">
         <Field label="Termin"><ZeitpunktEin value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
@@ -392,18 +397,24 @@ export function bestaetigungsText(t, firma, ja = true) {
 }
 
 /** Terminanfrage → Auftrag (Kunde/Fahrzeug werden gefunden oder angelegt, Platz gesucht); liefert die Auftrags-ID */
-async function terminZuAuftrag(t) {
-  const id = await rpc('termin_uebernehmen', { p_anfrage: t.id })
-  return typeof id === 'string' ? id : id?.termin_uebernehmen
+async function terminZuAuftrag(t, firma, toast) {
+  const r = await rpc('termin_uebernehmen', { p_anfrage: t.id }), id = typeof r === 'string' ? r : r?.termin_uebernehmen
+  // Aktionstag: Der Kunde hat zum Festpreis gebucht, also steht genau der im Auftrag. Der Auftrag ist schon angelegt: Fehlt nur der Preis, wird das gemeldet
+  try {
+    const [{ aktionstag: ak }] = await q(supabase.from('termin_anfrage').select('aktionstag(leistung, festpreis_brutto)').eq('id', t.id))
+    const p = festpreisPosition(ak, satzVon(firma), t.id, id)
+    if (p) await q(supabase.from('auftragsposition').insert(p))
+  } catch (e) { toast.err(`Auftrag angelegt, aber der Festpreis fehlt noch. Bitte von Hand eintragen. (${e.message})`) }
+  return id
 }
 
 /** Klick auf eine Anfrage im Plan: mit einem Klick als Auftrag anlegen – Check-in gleich oder später */
 function AnfrageSchnell({ t, firma, onClose, zuAnfragen, onAngelegt }) {
   const nav = useNavigate()
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), toast = useToast()
   const [auftragId, setAuftragId] = useState(t.auftragId || null)   // schon beim Ziehen in den Plan angelegt
   const anlegen = (checkin) => run(async () => {
-    const id = await terminZuAuftrag(t)
+    const id = await terminZuAuftrag(t, firma, toast)
     onAngelegt?.()
     if (checkin && id) { nav(`/checkin?auftrag=${id}`); return }
     setAuftragId(id)
@@ -425,7 +436,7 @@ function AnfrageSchnell({ t, firma, onClose, zuAnfragen, onAngelegt }) {
 function Anfragen({ onChange }) {
   const nav = useNavigate()
   const { firma } = useFirma()
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), toast = useToast()
   const dialog = useDialog()
   const [antwort, setAntwort] = useState(null)
   const [alle, setAlle] = useState(false)
@@ -437,7 +448,7 @@ function Anfragen({ onChange }) {
   }, [alle])
 
   const uebernehmen = (t) => run(async () => {
-    const auftragId = await terminZuAuftrag(t)
+    const auftragId = await terminZuAuftrag(t, firma, toast)
     state.reload(); onChange?.()
     setAntwort({ t, ja: true, auftragId })
   }, 'Termin übernommen – Auftrag angelegt')

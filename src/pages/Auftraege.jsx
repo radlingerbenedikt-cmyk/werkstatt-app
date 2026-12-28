@@ -37,6 +37,7 @@ import { Chips, FotoKarte, FreigabeKarte, NachrichtModal, anredeKurz } from '../
 import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import { kmAnsFahrzeug } from '../kmStand'
+import { kmFragen, terminFragen } from '../rueckfragen'
 import { nichtGeliefert as teileFehlen, rechnungAusAuftrag } from '../lib/abrechnen'
 import AblaufLeiste from '../AblaufLeiste'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
@@ -140,7 +141,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const [kunde, setKunde] = useState(null)
   const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60, angebot: !!angebot })
   const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
-  const [run, busy] = useAction(), speichern = useNeu('auftrag')
+  const [run, busy] = useAction(), speichern = useNeu('auftrag'), dialog = useDialog()
   const [neu, setNeu] = useState(null), [frage, setFrage] = useState(false)   // neu: 'kunde' | 'fahrzeug' anlegen, ohne das Fenster zu verlassen
   const fahrzeuge = useLoad(async () => {
     if (kundeId && !kunde) setKunde(await q(supabase.from('kunde').select('*').eq('id', kundeId).single()))
@@ -155,6 +156,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const fz = (fahrzeuge.data || []).find((x) => x.id === f.fahrzeug_id)
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
+    if (!speichern.laeuft() && !((await kmFragen(dialog, fz?.km_stand, f.km_stand && kmLesen(f.km_stand))) && (await terminFragen(dialog, { termin: ausLokal(f.termin), dauer: Number(f.dauer_min) || 60, platz: f.buehne_id })))) return false
     if (fz && f.km_stand) await kmAnsFahrzeug(fz.id, kmLesen(f.km_stand))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
     const a = await speichern({
       kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
@@ -194,7 +196,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
         <In f={f} set={set} k="angebot" type="checkbox" label="Kunde braucht zuerst ein Angebot" />
         <In f={f} set={set} k="vermittelt" type="checkbox" label="An Kooperationspartner vermittelt" />
       </div>
-      {neu === 'kunde' && <KundeForm onClose={() => setNeu((n) => (n === 'kunde' ? null : n))} onSaved={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })); setNeu('fahrzeug') }} />}
+      {neu === 'kunde' && <KundeForm onClose={() => setNeu((n) => (n === 'kunde' ? null : n))} onSaved={(k, schonDa) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })); setNeu(schonDa ? null : 'fahrzeug') }} />}
       {neu === 'fahrzeug' && <FahrzeugForm kundeId={kunde.id} onClose={() => setNeu(null)} onSaved={(x) => { setF((y) => ({ ...y, fahrzeug_id: x.id })); fahrzeuge.reload() }} />}
       {frage && <Modal title={angebot ? 'Angebot noch nicht gespeichert' : 'Auftrag noch nicht gespeichert'} eingaben={false} onClose={() => setFrage(false)}
         footer={<><Btn onClick={() => setFrage(false)}>Weiter bearbeiten</Btn><Btn variant="danger" onClick={onClose}>Verwerfen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Speichern</Btn></>}>
@@ -252,6 +254,9 @@ export function AuftragDetail() {
 
   const feld = (k, v, vorher) => run(async () => {
     if (k === 'km_stand') v = kmLesen(v)
+    // Steht der eigene Tippfehler schon am Fahrzeug, ist weniger eine Berichtigung: dann ohne Rückfrage
+    if (k === 'km_stand' && Number(a.km_stand) !== Number(a.fahrzeug?.km_stand) && !(await kmFragen(dialog, a.fahrzeug?.km_stand, v))) return false
+    if (k === 'termin' && v && !(await terminFragen(dialog, { termin: v, dauer: a.dauer_min, platz: a.buehne_id, ohne: a.id }))) return false
     if (!(await aendern('auftrag', { [k]: v === '' ? null : v }, undefined, vorher === undefined ? a : { ...a, [k]: vorher }))) { state.reload(); return false }
     if (k === 'km_stand' && a.fahrzeug_id && v) await kmAnsFahrzeug(a.fahrzeug_id, v, a.km_stand)
     state.reload()

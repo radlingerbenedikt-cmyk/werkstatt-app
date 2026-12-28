@@ -12,6 +12,7 @@ import { useFirma } from '../App'
 import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
+import { kmFragen } from '../rueckfragen'
 import PdfViewer from '../PdfViewer'
 import AblaufLeiste from '../AblaufLeiste'
 import MailModal from '../MailVersand'
@@ -190,6 +191,7 @@ export function RechnungDetail() {
   const dateiname = r.rechnungsnr || `Entwurf-${r.id.slice(0, 8)}`
 
   const feld = (k, v, vorher) => run(async () => {
+    if (k === 'km_stand' && !(await kmFragen(dialog, r.fahrzeug?.km_stand, kmLesen(v)))) return false
     const gut = await aendern('rechnung', { [k]: k === 'km_stand' ? kmLesen(v) : v === '' ? null : v }, undefined, vorher === undefined ? r : { ...r, [k]: vorher })
     state.reload()
     return !!gut
@@ -430,6 +432,8 @@ function ZahlungModal({ rechnungId, offen, vorschlag, onClose, onSaved }) {
   const speichern = () => run(async () => {
     const betrag = zahlLesen(f.betrag)
     if (!betrag) throw new Error('Betrag angeben')
+    if (!f.datum) throw new Error('Datum angeben')
+    if (f.datum > isoDatum()) throw new Error('Das Datum liegt in der Zukunft. Eine Zahlung wird erst erfasst, wenn das Geld da ist.')
     const mehr = Math.round((betrag - Math.max(0, offen)) * 100) / 100
     if (betrag > 0 && mehr > 0 && !(await dialog.confirm(`Offen sind ${eur(Math.max(0, offen))}, du buchst ${eur(betrag)}. Das sind ${eur(mehr)} zu viel.\n\nHat der Kunde wirklich so viel bezahlt, bleibt der Rest als Guthaben stehen, bis du die Rückzahlung erfasst.`, { title: 'Mehr als offen', ok: 'Als Guthaben buchen', abbruch: 'Betrag ändern' }))) return false
     if (betrag < 0 && !zurueck) throw new Error('Eine Rückzahlung geht über „Rückzahlung erfassen“, eine falsche Buchung über „Stornieren“ in der Liste der Zahlungen.')
@@ -450,7 +454,7 @@ function ZahlungModal({ rechnungId, offen, vorschlag, onClose, onSaved }) {
             <option value="verrechnung">Verrechnung</option>
           </select>
         </Field>
-        <In f={f} set={set} k="datum" label="Datum" type="date" />
+        <In f={f} set={set} k="datum" label="Datum" type="date" max={isoDatum()} />
         <In f={f} set={set} k="bemerkung" label="Bemerkung" />
       </div>
       {f.art === 'bar' && <div className="hinweis" style={{ marginTop: 12, marginBottom: 0 }}>Barzahlungen gehören zusätzlich ins Kassenbuch. Wird über ein elektronisches Kassensystem kassiert, ist eine TSE Pflicht.</div>}

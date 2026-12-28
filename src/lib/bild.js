@@ -26,7 +26,7 @@ export { dataUrlBytes } from './dataurl.js'
 
 /**
  * Foto per Claude auslesen (Edge Function „lieferschein-lesen“).
- * modus: 'kennzeichen' | 'fahrzeugschein' | 'tacho'
+ * modus: 'kennzeichen' | 'tacho'. Der Fahrzeugschein wird auf dem Gerät gelesen (schein-foto.js)
  */
 export async function kiLesen(modus, dataUrl) {
   if (demoMode) throw new Error('Das Auslesen per KI braucht Supabase – in der Demo bitte von Hand eintragen.')

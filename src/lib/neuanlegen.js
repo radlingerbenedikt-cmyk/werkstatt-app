@@ -6,7 +6,7 @@
  */
 export function neuAnleger(db, kennung = () => crypto.randomUUID()) {
   let id = null
-  return async (werte) => {
+  const anlegen = async (werte) => {
     const nochmal = id !== null
     id ??= kennung()
     const da = nochmal && await db.finden(id)
@@ -14,4 +14,6 @@ export function neuAnleger(db, kennung = () => crypto.randomUUID()) {
     id = null
     return r
   }
+  anlegen.laeuft = () => id !== null   // ein Versuch ist schon hinausgegangen und kann angekommen sein
+  return anlegen
 }

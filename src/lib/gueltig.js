@@ -10,7 +10,9 @@ const t = (v) => String(v ?? '').trim()
 const eng = (v) => t(v).replace(/\s/g, '').toUpperCase()
 
 export const emailFehler = (v) => (!t(v) || /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@.,;<>]{2,}$/.test(t(v)) ? '' : 'Das ist keine vollständige E-Mail-Adresse, z. B. name@firma.de')
-export const plzFehler = (v, land = 'DE') => (!t(v) || (land || 'DE') !== 'DE' || /^\d{5}$/.test(t(v)) ? '' : 'Die Postleitzahl hat fünf Ziffern')
+export { plzFehler } from './land.js'
+/** Lieferanten haben kein eigenes Feld fürs Land: auch ausländische Postleitzahlen durchlassen */
+export const plzWeit = (v) => (!t(v) || /^(?=.*\d)[A-Z\d][A-Z\d -]{2,8}[A-Z\d]$/i.test(t(v)) ? '' : 'Das ist keine Postleitzahl')
 export const telefonFehler = (v) => (!t(v) || (/^\+?[\d\s()/.-]+$/.test(t(v)) && t(v).replace(/\D/g, '').length >= 4) ? '' : 'Bitte nur Ziffern, +, /, - und Leerzeichen')
 export function ustIdFehler(v) {
   const s = eng(v)

@@ -9,6 +9,9 @@ import Technikarchiv from './Technikarchiv'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
+import { laender } from '../lib/land'
+import { gleicheKunden, nummerKern } from '../lib/doppelkunde'
+import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { BREMSE, bremseTermin } from '../lib/bremse'
 import { Field, AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useFirma } from '../App'
@@ -98,12 +101,19 @@ export function KundeForm({ kunde, onClose, onSaved }) {
   const aendern = useAendern(kunde), anlegen = useNeu('kunde')
   const [f, set] = useForm(kunde || { typ: 'privat', land: 'DE', aktiv: true })
   const [run, busy] = useAction()
-  const speichern = () => run(async () => {
+  const [doppelt, setDoppelt] = useState(null)
+  const speichern = (trotzdem) => run(async () => {
     if (!f.nachname?.trim() && !f.firmenname?.trim()) throw new Error('Name oder Firmenname angeben')
     const alt = (k) => (kunde ? kunde[k] ?? '' : undefined)
     pruefen([['PLZ', f.plz, (v) => plzFehler(v, f.land), alt('plz')], ['Telefon', f.telefon, telefonFehler, alt('telefon')], ['Mobil', f.mobil, telefonFehler, alt('mobil')], ['E-Mail', f.email, emailFehler, alt('email')],
       ['USt-IdNr.', f.ust_id, ustIdFehler, alt('ust_id')], ['Zahlungsziel', f.zahlungsziel_tage, zwischen(0, 365), alt('zahlungsziel_tage')], ['Aufschlag', f.aufschlag_prozent, zwischen(-100, 1000), alt('aufschlag_prozent')]])
     const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
+    if (!kunde && !trotzdem && !anlegen.laeuft()) {
+      const suchen = [f.nachname, f.firmenname, f.email, nummerKern(f.telefon), nummerKern(f.mobil)].filter((t) => t?.trim())
+      const l = (await Promise.all(suchen.map((t) => sucheKunden(t.trim(), 100)))).flat()
+      const da = gleicheKunden([...new Map(l.map((k) => [k.id, k])).values()], f)
+      if (da.length) { setDoppelt(da); return false }
+    }
     const r = kunde
       ? await aendern('kunde', d)
       : await anlegen(d)
@@ -113,7 +123,13 @@ export function KundeForm({ kunde, onClose, onSaved }) {
   }, 'Kunde gespeichert')
   return (
     <Modal title={kunde ? 'Kunde bearbeiten' : 'Neuer Kunde'} onClose={onClose} wide
-      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={() => speichern()} disabled={busy}>Speichern</Btn></>}>
+      {doppelt && <Modal title="Diesen Kunden gibt es vielleicht schon" eingaben={false} onClose={() => setDoppelt(null)}
+        footer={<><Btn onClick={() => setDoppelt(null)}>Zurück</Btn><Btn onClick={() => { setDoppelt(null); speichern(true) }} disabled={busy}>Trotzdem neu anlegen</Btn></>}>
+        {doppelt.slice(0, 8).map(({ kunde: k, grund }) => <div key={k.id} className="treffer-zeile">
+          <div><b>{k.anzeigename}</b> <span className="muted">{k.kundennr}</span><div className="muted">{[grund, [k.plz, k.ort].filter(Boolean).join(' '), k.mobil || k.telefon].filter(Boolean).join(' · ')}</div></div>
+          <Btn variant="primary" onClick={() => { onSaved?.(k, true); onClose() }}>Diesen nehmen</Btn></div>)}
+      </Modal>}
       <div className="form">
         <Sel f={f} set={set} k="typ" label="Typ" options={[{ value: 'privat', label: 'Privat' }, { value: 'gewerbe', label: 'Gewerbe' }]} />
         <In f={f} set={set} k="firmenname" label="Firmenname" />
@@ -121,8 +137,9 @@ export function KundeForm({ kunde, onClose, onSaved }) {
         <In f={f} set={set} k="vorname" label="Vorname" />
         <In f={f} set={set} k="nachname" label="Nachname" />
         <In f={f} set={set} k="strasse" label="Straße" />
-        <In f={f} set={set} k="plz" label="PLZ" inputMode="numeric" pruefe={(v) => plzFehler(v, f.land)} />
+        <In f={f} set={set} k="plz" label="PLZ" inputMode={(f.land || 'DE') === 'DE' ? 'numeric' : undefined} pruefe={(v) => plzFehler(v, f.land)} />
         <In f={f} set={set} k="ort" label="Ort" />
+        <Sel f={{ ...f, land: f.land || 'DE' }} set={set} k="land" label="Land" options={laender(f.land)} />
         <In f={f} set={set} k="telefon" label="Telefon" type="tel" pruefe={telefonFehler} />
         <In f={f} set={set} k="mobil" label="Mobil" type="tel" pruefe={telefonFehler} />
         <In f={f} set={set} k="email" label="E-Mail" type="email" pruefe={emailFehler} />
@@ -150,7 +167,9 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   const wartung = useLoad(() => fahrzeug ? q(supabase.from('wartungsintervall').select('arbeit, faellig_am, erstellt_am').eq('fahrzeug_id', fahrzeug.id)).catch(() => []) : Promise.resolve([]), [fahrzeug?.id])
   const [bremse, setBremse] = useState(null)      // null: nicht angefasst
   const bremseAlt = bremseTermin(wartung.data || []) || ''
-  const speichern = () => run(async () => {
+  const [doppelt, setDoppelt] = useState(null)
+  /** wahl: undefined = erst nachsehen, 'dazu' = trotzdem speichern, 'halter' = bei den bisherigen Haltern stilllegen */
+  const speichern = (wahl) => run(async () => {
     pruefen([['Kennzeichen', f.kennzeichen, kennzeichenFehler, fahrzeug ? fahrzeug.kennzeichen ?? '' : undefined], ['km-Stand', f.km_stand, kmFehler]])
     if (!f.kennzeichen?.trim() && !f.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
     const bremseNeu = bremse == null || bremse === bremseAlt ? null : datumPflicht(bremse, 'Bremsflüssigkeit fällig')
@@ -164,10 +183,19 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
     if (d.km_stand != null && d.km_stand !== (fahrzeug?.km_stand ?? null) && (d.km_datum || null) === (fahrzeug?.km_datum || null)) d.km_datum = isoDatum()
     const km = Number(d.km_stand), vorher = Number(fahrzeug?.km_stand)
     if (d.km_stand != null && fahrzeug?.km_stand != null && km < vorher && !(await dialog.confirm(`Der km-Stand sinkt von ${vorher.toLocaleString('de-DE')} auf ${km.toLocaleString('de-DE')} km. Stimmt das?`, { title: 'Weniger Kilometer', ok: 'Ja, stimmt', abbruch: 'Ändern' }))) return false
+    const kzNeu = d.kennzeichen && normKz(d.kennzeichen) !== normKz(fahrzeug?.kennzeichen), finNeu = d.fin && d.fin !== fahrzeug?.fin
+    if (!wahl && d.aktiv !== false && !anlegen.laeuft() && (kzNeu || finNeu)) {
+      const felder = 'id, kennzeichen, fin, aktiv, marke, modell, kunde_id, kunde(anzeigename)'
+      const l = (await Promise.all([kzNeu && d.kennzeichen, finNeu && d.fin].filter(Boolean).map((t) => sucheFahrzeuge(t, { felder, max: 50 })))).flat()
+      const { treffer } = fahrzeugFinden([...new Map(l.map((x) => [x.id, x])).values()].filter((x) => x.id !== fahrzeug?.id), { kennzeichen: kzNeu ? d.kennzeichen : '', fin: finNeu ? d.fin : '' })
+      if (treffer.length) { setDoppelt(treffer); return false }
+    }
     const r = fahrzeug
       ? await aendern('fahrzeug', d)
       : await anlegen(d)
     if (!r) return false
+    if (wahl === 'halter') await q(supabase.from('fahrzeug').update({ aktiv: false }).in('id', doppelt.filter((x) => x.kunde_id !== r.kunde_id).map((x) => x.id)))
+      .catch((e) => toast.err(`Das Auto ist gespeichert, steht aber noch beim bisherigen Halter: ${e.message}`))
     // Das Auto ist schon gespeichert: Geht nur der Termin schief, darf ein zweiter Klick es nicht doppelt anlegen
     if (bremseNeu) await rpc('wartung_erfassen', { p_fahrzeug: r.id, p_arbeit: BREMSE, p_quelle: 'Am Fahrzeug eingetragen', p_faellig_am: bremseNeu, p_faellig_km: null }).catch((e) => toast.err(`Der Termin für die Bremsflüssigkeit wurde nicht gespeichert: ${e.message}`))
     onSaved?.(r)
@@ -175,7 +203,13 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
   }, 'Fahrzeug gespeichert')
   return (
     <Modal title={fahrzeug ? 'Fahrzeug bearbeiten' : 'Neues Fahrzeug'} onClose={onClose} wide
-      footer={<>{fahrzeug && <LoeschKnopf art="fahrzeug" id={fahrzeug.id} name={fahrzeug.kennzeichen || 'Fahrzeug'} onWeg={() => { onSaved?.(null); onClose() }} />}<Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn></>}>
+      footer={<>{fahrzeug && <LoeschKnopf art="fahrzeug" id={fahrzeug.id} name={fahrzeug.kennzeichen || 'Fahrzeug'} onWeg={() => { onSaved?.(null); onClose() }} />}<Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={() => speichern()} disabled={busy}>Speichern</Btn></>}>
+      {doppelt && <Modal title="Dieses Auto gibt es schon" eingaben={false} onClose={() => setDoppelt(null)}
+        footer={<><Btn onClick={() => setDoppelt(null)}>Zurück</Btn><Btn onClick={() => { setDoppelt(null); speichern('dazu') }} disabled={busy}>Trotzdem zusätzlich</Btn>
+          {doppelt.some((x) => x.kunde_id !== (fahrzeug?.kunde_id || kundeId)) && <Btn variant="primary" onClick={() => { setDoppelt(null); speichern('halter') }} disabled={busy}>Halterwechsel</Btn>}</>}>
+        {doppelt.map((x) => <p key={x.id} style={{ marginTop: 0 }}><Kennzeichen kz={x.kennzeichen} ersatz={x.fin} /> {[x.marke, x.modell].filter(Boolean).join(' ')} steht bei <b>{x.kunde_id === (fahrzeug?.kunde_id || kundeId) ? 'diesem Kunden' : x.kunde?.anzeigename}</b>.</p>)}
+        {doppelt.some((x) => x.kunde_id !== (fahrzeug?.kunde_id || kundeId)) && <p className="muted" style={{ marginBottom: 0 }}>Halterwechsel: Beim bisherigen Kunden wird das Auto stillgelegt, seine Aufträge und Rechnungen bleiben dort.</p>}
+      </Modal>}
       <div className="form">
         <In f={f} set={set} k="kennzeichen" label="Kennzeichen *" autoFocus autoCapitalize="characters" pruefe={kennzeichenFehler} hint={f.kennzeichen && !kennzeichenUeblich(f.kennzeichen) ? 'Kein übliches deutsches Kennzeichen, bitte kurz prüfen' : ''} />
         <In f={f} set={set} k="marke" label="Marke" />

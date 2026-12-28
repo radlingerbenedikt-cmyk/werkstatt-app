@@ -17,6 +17,7 @@ import Gewaehlt from '../Gewaehlt'
 import { ScheinMaske } from '../ScheinMaske'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
+import { laender } from '../lib/land'
 import { TANK, zustandErfasst } from '../lib/annahme-werte'
 import { fahrzeugBereich } from '../lib/etiketten'
 import { fahrzeugZuCode } from '../lib/fahrzeugcode'
@@ -252,7 +253,7 @@ export default function CheckIn() {
       if (neu) {
         try {
           if (!neu.kennzeichen?.trim() && !neu.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
-          pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, plzFehler]])
+          pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, (v) => plzFehler(v, neu.land)]])
            datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
       }
       if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
@@ -466,6 +467,7 @@ export default function CheckIn() {
                   <Field key={k} label={l} hint={k === 'fin' ? finHinweis(neu.fin) : ''}><input value={neu[k] || ''} type={t === 'email' || t === 'tel' ? t : 'text'} inputMode={t === 'numeric' ? 'numeric' : undefined}
                     onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field>
                 ))}
+                <Field label="Land"><select value={neu.land || 'DE'} onChange={(e) => setNeu({ ...neu, land: e.target.value })}>{laender(neu.land).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></Field>
               </div>
               {bekannt.treffer.map((f) => (
                 <div key={f.id} className="hw gelb">

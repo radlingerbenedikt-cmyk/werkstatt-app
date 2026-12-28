@@ -1,3 +1,4 @@
+import { landZeile } from './land.js'
 import { ibanText } from './eingabe.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { girocodeFuerRechnung, qrMatrix } from './girocode.js'
@@ -120,7 +121,7 @@ export async function rechnungPdf(d) {
     K.firmenname && (K.vorname || K.nachname) ? `z. Hd. ${[K.vorname, K.nachname].filter(Boolean).join(' ')}` : null,
     K.strasse,
     [K.plz, K.ort].filter(Boolean).join(' '),
-    K.land && K.land !== 'DE' ? K.land : null,
+    landZeile(K.land),
   ].filter(Boolean).flatMap((z) => umbrechen(z, fn, 10.5, ix - L - 10))
   empf.forEach((z, i) => text(z, L, ay - 16 - i * 13, { size: 10.5 }))
 

@@ -1,5 +1,5 @@
 import LoeschKnopf from '../LoeschKnopf'
-import { bicFehler, emailFehler, ibanFehler, plzFehler, pruefen, telefonFehler, ustIdFehler, zwischen } from '../lib/gueltig'
+import { bicFehler, emailFehler, ibanFehler, plzWeit, pruefen, telefonFehler, ustIdFehler, zwischen } from '../lib/gueltig'
 import SupplierPro from './SupplierPro'
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
@@ -36,7 +36,7 @@ export function LieferantForm({ lieferant, onClose, onSaved }) {
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
     if (!f.name?.trim()) throw new Error('Name fehlt')
-    pruefen([['PLZ', f.plz, plzFehler, lieferant?.plz], ['Telefon', f.telefon, telefonFehler, lieferant?.telefon], ['E-Mail', f.email, emailFehler, lieferant?.email], ['IBAN', f.iban, ibanFehler, lieferant?.iban], ['BIC', f.bic, bicFehler, lieferant?.bic], ['USt-IdNr.', f.ust_id, ustIdFehler, lieferant?.ust_id],
+    pruefen([['PLZ', f.plz, plzWeit, lieferant?.plz], ['Telefon', f.telefon, telefonFehler, lieferant?.telefon], ['E-Mail', f.email, emailFehler, lieferant?.email], ['IBAN', f.iban, ibanFehler, lieferant?.iban], ['BIC', f.bic, bicFehler, lieferant?.bic], ['USt-IdNr.', f.ust_id, ustIdFehler, lieferant?.ust_id],
       ['Skonto', f.skonto_prozent, zwischen(0, 50), lieferant?.skonto_prozent], ['Skonto innerhalb', f.skonto_tage, zwischen(0, 365), lieferant?.skonto_tage], ['Zahlungsziel', f.zahlungsziel_tage, zwischen(0, 365), lieferant?.zahlungsziel_tage]])
     if (f.shop_url && !/^https:\/\/\S+$/i.test(f.shop_url.trim())) throw new Error('Die Shop-Adresse muss mit https:// beginnen')
     const d = clean(pick(f, FELDER), ['skonto_prozent', 'skonto_tage', 'zahlungsziel_tage'])
@@ -58,7 +58,7 @@ export function LieferantForm({ lieferant, onClose, onSaved }) {
         <In f={f} set={set} k="name" label="Name *" autoFocus />
         <In f={f} set={set} k="kundennr_bei_lieferant" label="Unsere Kundennr." />
         <In f={f} set={set} k="strasse" label="Straße" />
-        <In f={f} set={set} k="plz" label="PLZ" pruefe={plzFehler} />
+        <In f={f} set={set} k="plz" label="PLZ" pruefe={plzWeit} />
         <In f={f} set={set} k="ort" label="Ort" />
         <In f={f} set={set} k="telefon" label="Telefon" pruefe={telefonFehler} />
         <In f={f} set={set} k="email" label="E-Mail" pruefe={emailFehler} />

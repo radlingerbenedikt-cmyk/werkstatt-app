@@ -1,3 +1,4 @@
+import { landZeile } from './land.js'
 import { ibanText } from './eingabe.js'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { isoDatum } from './format.js'
@@ -87,7 +88,7 @@ export async function mahnungPdf({ m, v, K, F, text, anrede }) {
   const ab = passend([F?.name, F?.strasse, [F?.plz, F?.ort].filter(Boolean).join(' ')].filter(Boolean).join(' · '), fn, 7, R - 62 * MM - L)
   page.drawText(ab.t, { x: L, y: y + 4, size: ab.size, font: fn, color: grau })
   y -= 12
-  const adr = [K.firmenname || [K.anrede, K.vorname, K.nachname].filter(Boolean).join(' ') || K.anzeigename, K.firmenname && [K.vorname, K.nachname].filter(Boolean).join(' '), K.strasse, [K.plz, K.ort].filter(Boolean).join(' ')].filter(Boolean)
+  const adr = [K.firmenname || [K.anrede, K.vorname, K.nachname].filter(Boolean).join(' ') || K.anzeigename, K.firmenname && [K.vorname, K.nachname].filter(Boolean).join(' '), K.strasse, [K.plz, K.ort].filter(Boolean).join(' '), landZeile(K.land)].filter(Boolean)
   adr.flatMap((t) => umbrechen(t, fn, 10.5, R - 62 * MM - L)).forEach((t) => { page.drawText(san(t), { x: L, y, size: 10.5, font: fn, color: schwarz }); y -= 13 })
 
   // Infoblock rechts

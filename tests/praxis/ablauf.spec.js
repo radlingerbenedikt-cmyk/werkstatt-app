@@ -1540,9 +1540,9 @@ test('E31 Veraltete Seite überschreibt nichts: km-Stand, Angebot, Termin, Mahnu
   await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
 
   // Alter Auftrag dreht den Tacho nicht zurück, ein Tippfehler lässt sich trotzdem beheben
-  const km = async (n) => { const feld = p.getByLabel('km-Stand', { exact: true }); await feld.fill(String(n)); await feld.blur(); await expect.poll(() => eins(`select km_stand from auftrag where id = '${A}'`)).toBe(n) }, tacho = () => eins(`select km_stand from fahrzeug where id = '${F}'`)
+  const km = async (n, frage) => { const feld = p.getByLabel('km-Stand', { exact: true }); await feld.fill(String(n)); await feld.blur(); if (frage) await knopf(p, 'Ja, stimmt').click(); await expect.poll(() => eins(`select km_stand from auftrag where id = '${A}'`)).toBe(n) }, tacho = () => eins(`select km_stand from fahrzeug where id = '${F}'`)
   await gehe(p, '/auftraege/' + A); await p.getByRole('button', { name: 'Alles', exact: true }).click()
-  await km(80000); await p.waitForTimeout(400); expect(await tacho()).toBe(90000)
+  await km(80000, true); await p.waitForTimeout(400); expect(await tacho()).toBe(90000)
   await km(955000); await expect.poll(tacho).toBe(955000); await expect(p.getByLabel('km-Stand', { exact: true })).toHaveValue('955000'); await p.waitForTimeout(400); await km(95500); await expect.poll(tacho).toBe(95500)
 
   // Der Kunde hat zugesagt, während die Seite offen war: Die Zusage bleibt
@@ -1595,5 +1595,44 @@ test('E33 Lieferschein auslesen: Netz reißt nach dem Speichern ab, jede Positio
   await d.locator('tr', { hasText: 'Scheibe E33' }).getByRole('textbox').first().fill('3'); await expect(knopf(d, 'Übernehmen')).toBeEnabled(); await p.waitForTimeout(1200)
   await knopf(d, 'Übernehmen').click(); await expect(p.getByRole('dialog')).toHaveCount(0)
   expect(await da()).toEqual([{ bezeichnung: 'Belag E33', menge: 1 }, { bezeichnung: 'Scheibe E33', menge: 3 }])
+  await c.k.close()
+})
+
+test('E34 Testbericht: Festpreis vom Aktionstag, Halterwechsel, Ausland, belegter Platz, Zahlung in der Zukunft', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, K = '00000000-0000-0000-0e34-0000000000a1', T = '00000000-0000-0000-0e34-0000000000a2', AK = '00000000-0000-0000-0e34-0000000000a3', F = '00000000-0000-0000-0e34-0000000000a4'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const eins = async (sql) => Object.values((await s.sql(sql))[0])[0], neu = async (feld, wert, d) => d.getByLabel(feld, { exact: true }).fill(wert)
+  await s.sql(`insert into kunde (id, vorname, nachname, mobil) values ('${K}', 'Erna', 'Halter34', '0171 3434343')`)
+  await s.sql(`insert into fahrzeug (id, kunde_id, kennzeichen, marke, km_stand) values ('${F}', '${K}', 'RO-EH 34', 'VW', 85000)`)
+  await s.sql(`insert into aktionstag (id, titel, datum, von, bis, leistung, festpreis_brutto) values ('${AK}', 'Aktion E34', current_date + 9, '08:00', '16:00', 'Ölwechsel E34', 79)`)
+  await s.sql(`insert into termin_anfrage (id, start, dauer_min, aktionstag_id, leistung, name, telefon, kennzeichen) values ('${T}', (current_date + 9) + time '09:00', 30, '${AK}', 'Ölwechsel E34', 'Erna Halter34', '0171 3434343', 'RO-EH 34')`)
+  await gehe(p, '/plan?r=anfragen'); await p.locator('.card, tr, li', { hasText: 'Erna Halter34' }).getByRole('button', { name: /übernehmen|annehmen/i }).first().click()
+  await expect.poll(() => eins(`select count(*)::int from auftragsposition where id = '${T}'`)).toBe(1)
+  expect(await eins(`select round(einzelpreis_netto * 1.19, 2)::float8 from auftragsposition where id = '${T}'`)).toBe(79)
+  // Kunde aus Salzburg, dann dasselbe Kennzeichen: Halterwechsel
+  await gehe(p, '/kunden'); await knopf(p, '+ Neuer Kunde').click(); let d = dialog(p)
+  for (const [l, w] of [['Vorname', 'Sepp'], ['Nachname', 'Salzburg34'], ['PLZ', '5020'], ['Mobil', '0171 3434343']]) await neu(l, w, d)
+  await knopf(d, 'Speichern').click(); await expect(p.locator('.toast.err')).toContainText('Land umstellen'); await d.getByLabel('Land').selectOption('AT')
+  await knopf(d, 'Speichern').click(); await expect(p.getByText('Diesen Kunden gibt es vielleicht schon')).toBeVisible(); await expect(p.locator('.treffer-zeile')).toContainText('gleiche Telefonnummer')
+  await knopf(p, 'Trotzdem neu anlegen').click(); await expect(p).toHaveURL(/kunden\/[0-9a-f-]{36}/); expect(await eins("select land || plz from kunde where nachname = 'Salzburg34'")).toBe('AT5020')
+  await knopf(p, '+ Fahrzeug').click(); await dialog(p).getByLabel(/^Kennzeichen/).fill('ro eh34'); await knopf(dialog(p), 'Speichern').click()
+  await expect(p.getByText('Dieses Auto gibt es schon')).toBeVisible(); await knopf(p, 'Halterwechsel').click(); await expect(p.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(() => s.sql("select k.nachname, f.aktiv from fahrzeug f join kunde k on k.id = f.kunde_id where replace(replace(f.kennzeichen, '-', ''), ' ', '') = 'ROEH34' order by 1")).toEqual([{ nachname: 'Halter34', aktiv: false }, { nachname: 'Salzburg34', aktiv: true }])
+  // Termin: vorbei, weniger Kilometer und belegter Platz werden einmal nachgefragt
+  await s.sql(`update fahrzeug set aktiv = true where id = '${F}'`); const n = () => eins(`select count(*)::int from auftrag where kunde_id = '${K}'`), vorher = await n()
+  const B = await eins(`select buehne_id::text from auftrag where kunde_id = '${K}' and aktionstag_id = '${AK}'`), tag = await eins("select to_char(current_date + 9, 'YYYY-MM-DD')")
+  await gehe(p, `/auftraege?neu=1&kunde=${K}`); d = p.getByRole('dialog', { name: 'Neuer Auftrag' }); await expect(d.getByLabel('Kunde *')).toHaveValue(/Halter34/)
+  await d.getByLabel('km-Stand').fill('80000'); await d.getByLabel('Platz').selectOption(B)
+  const terminSetzen = async (wo, t) => { await wo.getByLabel('Termin', { exact: true }).fill(t.slice(0, 10)); await wo.getByLabel('Termin: Uhrzeit').selectOption(t.slice(11)) }
+  await terminSetzen(d, `${tag}T09:15`); await knopf(d, 'Auftrag anlegen').click()
+  await expect(p.getByText(/schon 85.000 km/)).toBeVisible(); await knopf(p, 'Ja, stimmt').click()
+  await expect(p.getByText(/steht dann schon/)).toContainText('RO-EH 34'); await knopf(p, 'Ändern').click(); expect(await n()).toBe(vorher)
+  await terminSetzen(d, '2020-01-02T09:00'); await knopf(d, 'Auftrag anlegen').click(); await knopf(p, 'Ja, stimmt').click()
+  await expect(p.getByText('ist schon vorbei')).toBeVisible(); await knopf(p, 'Ja, stimmt').click(); await expect(p).toHaveURL(/auftraege\/[0-9a-f-]{36}/); expect(await n()).toBe(vorher + 1)
+  // Zahlung mit Datum in der Zukunft
+  const R = '00000000-0000-0000-0e34-0000000000b1'
+  await s.db.exec(`set session_replication_role = replica; insert into rechnung (id, kunde_id, typ, status, rechnungsnr, rechnungsdatum, leistungsdatum, zahlungsziel, summe_netto, summe_ust, summe_brutto) values ('${R}', '${K}', 'rechnung', 'festgeschrieben', 'E34-1', current_date, current_date, current_date + 14, 100, 19, 119); set session_replication_role = origin`)
+  await gehe(p, '/rechnungen/' + R); await knopf(p, /Zahlung erfassen/).first().click(); await dialog(p).getByLabel('Datum').fill('2030-01-01'); await knopf(dialog(p), 'Speichern').click()
+  await expect(p.locator('.toast.err')).toContainText('in der Zukunft'); expect(await eins(`select count(*)::int from zahlung where rechnung_id = '${R}'`)).toBe(0)
   await c.k.close()
 })

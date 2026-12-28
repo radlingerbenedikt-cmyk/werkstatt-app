@@ -48,6 +48,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E31 | In einem alten Auftrag einen niedrigeren km-Stand eintragen; während eine Seite offen ist, am zweiten Gerät ein Angebot zusagen, einen Termin verlegen, eine Rechnung bezahlen | Der km-Stand am Fahrzeug bleibt; Zusage und verlegter Termin bleiben, mit Meldung; es entsteht keine Mahnung |
 | E32 | Neuen Kunden und neuen Auftrag speichern, während das Netz genau nach dem Speichern abreißt, dann noch einmal speichern | Es gibt den Kunden und den Auftrag genau einmal, mit der letzten Eingabe |
 | E33 | Lieferschein auslesen, zwei Positionen übernehmen, während das Netz nach dem Speichern abreißt, dann noch einmal übernehmen | Jede Position steht genau einmal da, mit der zuletzt eingegebenen Menge |
+| E34 | Aktionstag online buchen und übernehmen, dasselbe Kennzeichen beim zweiten Kunden anlegen, Halterwechsel wählen | Der Festpreis steht auf den Cent im Auftrag, das Auto ist nur noch beim neuen Halter aktiv |
 | E30 | Kunde mit PLZ „12“, Fahrzeug ohne Kennzeichen, Lieferant mit falscher IBAN, Zahlung über 5.000 € auf eine kleine Rechnung, Leihwagen mit abgelaufener HU ausgeben | Meldung am Feld, Zahlung fragt nach und zeigt Guthaben, Ausgabe gesperrt; ein unbenutztes Fahrzeug lässt sich löschen, eines mit Auftrag nicht |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.

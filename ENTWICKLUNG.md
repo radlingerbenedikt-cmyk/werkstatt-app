@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 575 – Testbericht: Fehler vor dem Start
+- **Aktionstag:** Wer online zum Festpreis bucht, bekommt genau diesen Preis als Position in den Auftrag.
+- **Doppeltes Auto, doppelter Kunde:** Vor dem Anlegen sieht die App nach. Beim Auto bietet sie den Halterwechsel an, beim Kunden den vorhandenen Eintrag (gleiche Nummer, E-Mail oder voller Name). Trotzdem neu anlegen geht weiterhin.
+- **Ausland:** Kunden haben ein Land, die Postleitzahl wird je Land geprüft. Auf Rechnung und Mahnung steht das Land unter der Anschrift.
+- **Zahlung:** Ein Datum in der Zukunft wird abgelehnt.
+- **Datenschutzhinweis:** Der Fahrzeugschein wird auf dem Gerät gelesen und geht nicht an den KI-Dienst. Das steht jetzt überall gleich, und der KI-Dienst nimmt keine Fahrzeugscheine mehr an.
+- **Rückfragen:** Platz schon belegt, Termin in der Vergangenheit, weniger Kilometer als am Fahrzeug.
+
 ## Stand 574 – Importe zählen nichts doppelt
 - **Kontoauszug, Sammelbuchung:** Nennt die Bank bei den Einzelposten keinen Betrag, wurde für jeden Posten die volle Summe eingelesen. Einzelposten zählen jetzt nur, wenn alle einen Betrag haben und zusammen die Buchung ergeben. Sonst bleibt es eine Zeile „Sammelbuchung mit … Posten“. Läuft ein Posten andersherum als die Sammelbuchung, stimmt sein Vorzeichen.
 - **Lieferschein auslesen:** Kam beim Übernehmen nur die Antwort nicht an, legte der zweite Versuch alle Positionen noch einmal an, und beim Buchen wäre der Bestand zu hoch gewesen. Jede Zeile hat jetzt vom Öffnen an ihre Kennung.
