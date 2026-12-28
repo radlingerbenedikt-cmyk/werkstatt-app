@@ -3,7 +3,7 @@ import { isoDatum } from './format.js'
 const mz = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`
 
 /** Aufgabenliste für den Tagesstart: nur was wirklich ansteht, Dringendes zuerst */
-export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, appFehler = 0, datenschutz = 0, widerrufe = 0, erinnerungen = 0, sicherungFaellig = false, nachtsicherung = null, teile = 0 }) {
+export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], ueberfaellig = [], skonto = [], bank = [], nachbestellen = [], hu = [], altteile = 0, appFehler = 0, datenschutz = 0, widerrufe = 0, erinnerungen = 0, terminErinnern = 0, sicherungFaellig = false, nachtsicherung = null, teile = 0 }) {
   const termine = auftraege.filter((a) => a.status === 'angenommen' && a.termin && isoDatum(new Date(a.termin)) === tag).length
   const fertig = auftraege.filter((a) => a.status === 'fertig').length
   const mahnungen = mahn.filter((m) => m.naechste_stufe).length
@@ -18,6 +18,7 @@ export function heuteZuTun({ tag, auftraege = [], anfragen = [], mahn = [], uebe
   neu(widerrufe, 'dringend', 'hu', mz(widerrufe, 'Widerruf', 'Widerrufe') + ' bearbeiten', 'Eingang bestätigen und Arbeit stoppen', '/datenschutz?r=widerruf')
   neu(datenschutz, 'dringend', 'hu', mz(datenschutz, 'Datenschutz-Vorgang', 'Datenschutz-Vorgänge') + ' bearbeiten', 'Frist endet in den nächsten 14 Tagen', '/datenschutz')
   neu(nachtsicherung ? 1 : 0, 'dringend', 'import', 'Nachtsicherung prüfen', nachtsicherung, '/einstellungen?b=sicherung')
+  neu(terminErinnern, 'normal', 'plan', mz(terminErinnern, 'Kunde', 'Kunden') + ' an den Termin erinnern', 'Bis zum nächsten Arbeitstag', '/plan?r=erinnern')
   neu(termine, 'normal', 'checkin', mz(termine, 'Fahrzeug', 'Fahrzeuge') + ' heute annehmen', 'Zum Check-in', '/checkin')
   neu(fertig, 'normal', 'auftrag', mz(fertig, 'Fahrzeug', 'Fahrzeuge') + ' abholbereit', 'Übergeben und abrechnen', '/halle')
   neu(bank.length, 'normal', 'bank', mz(bank.length, 'Bankbuchung', 'Bankbuchungen') + ' zuordnen', 'Zahlungen den Rechnungen zuweisen', '/bank')

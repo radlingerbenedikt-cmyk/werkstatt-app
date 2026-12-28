@@ -58,9 +58,9 @@ Etappe 1, täglicher Ablauf (Start freigegeben):
 - [x] Doppelte Kunden auch im Check-in melden
 - [x] 9 Teile-Ampel am Termin
 - [x] 17 Schlüsselplatz: Fach gab es schon, ergänzt werden Ändern im Auftrag, Warnung bei belegtem Fach und die Übersicht
-- [ ] 11 Endkontrolle vor „Fertig“ (Drehmoment, Probefahrt, Serviceanzeige, Fehlerspeicher; in den Einstellungen änderbar)
-- [ ] 30 Tagesabschluss
-- [ ] 7 Terminerinnerung am Vortag
+- [x] 11 Endkontrolle vor „Fertig“ (Drehmoment, Probefahrt, Serviceanzeige, Fehlerspeicher; in den Einstellungen änderbar)
+- [x] 30 Tagesabschluss
+- [x] 7 Terminerinnerung am Vortag
 
 Etappe 2, Team und Pflichten: 8 Abwesenheit im Plan (ohne Grund, nur „nicht da“), 10 Arbeitszeitkonto, 20 Geräteprüfungen, 21 Unterweisungen, 22 Hochvolt- und Klima-Nachweis, 23 Entsorgungsnachweise, 24 Werkzeugausgabe. Braucht: Wochenstunden, Geräteliste
 Etappe 3, Kunden und Lager: 6 Warteliste, 13 Reklamation am alten Auftrag, 25 Seriennummern, 26 Preisvergleich der Händler, 27 Zufriedenheitsfrage, 18 Hol- und Bringservice, 19 Warteraum-Bildschirm ohne Namen
@@ -176,3 +176,6 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-576` | Testbericht, Teil 2: schnelle Änderungen, Paketwarnung, Meldungen, Handyknopf, Anleitung zum Zurückspielen |
 | `stand-577` | Etappe 1: doppelte Kunden im Check-in, Teile-Ampel am Termin, Ausbauplan eingetragen |
 | `stand-578` | Etappe 1: Schlüsselfach im Auftrag ändern, Warnung bei belegtem Fach, Schlüsselliste in der Halle |
+| `stand-579` | Etappe 1: Endkontrolle vor „Fertig“, Liste in den Einstellungen, Migration 116 |
+| `stand-580` | Etappe 1: Tagesabschluss auf einer Seite, druckbar |
+| `stand-581` | Etappe 1: Kunden an den Termin erinnern, auf Wunsch automatisch per E-Mail |

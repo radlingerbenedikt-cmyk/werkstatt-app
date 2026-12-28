@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase, q, rpc } from './supabase'
-import { Btn, Kennzeichen, Loading, useAction, useLoad, useToast } from './ui'
+import { Btn, Kennzeichen, Loading, useAction, useDialog, useLoad, useToast } from './ui'
 import BuehnenBrett from './BuehnenBrett'
 import { SPALTEN, aufteilen, hinweis, spalte, verschieben, wann } from './lib/autos'
 import { useZiehen } from './lib/ziehen'
@@ -8,11 +8,14 @@ import ZugSchild from './ZugSchild'
 import useStempel from './useStempel'
 import { werIstDran } from './lib/stempel'
 import { autorName } from './ChatThread'
+import { useFirma } from './App'
+import { pruefen as endkontrolle } from './lib/endkontrolle'
 
 /** Alle Autos der Woche auf einen Blick, gebaut für etwa 15 Stück. Ziehen in eine andere Spalte ändert den Stand. */
 export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
   const [run, busy] = useAction()
   const toast = useToast()
+  const dialog = useDialog(), { firma } = useFirma()
   const { liste: stempel } = useStempel()
   const [mehr, setMehr] = useState(false)
   const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
@@ -29,7 +32,9 @@ export default function AuftragsTafel({ auftraege, onOeffnen, onGeaendert }) {
     if (!v) return
     if (v.fehler) throw new Error(v.fehler)
     const vorher = Object.fromEntries(Object.keys(v.upd).map((k) => [k, a[k] ?? null])), neu = { ...a, ...v.upd }
-    await speichern(id, a.status, v.upd)
+    const kontrolle = neu.status === 'fertig' && a.status !== 'fertig' ? await endkontrolle(dialog, firma, a) : undefined
+    if (kontrolle === null) return
+    await speichern(id, a.status, kontrolle ? { ...v.upd, endkontrolle: kontrolle } : v.upd)
     toast.ok({
       text: ziel === 'angebot' && spalte(neu) === 'hof' ? `${kz(a)}: Angebot vorgemerkt, das Auto bleibt auf dem Hof` : `${kz(a)}: ${SPALTEN[spalte(neu)]}${ziel === 'kommt' && !a.termin ? '. Bitte noch einen Termin eintragen' : ''}`,
       zurueck: () => run(() => speichern(id, neu.status, vorher), `${kz(a)}: wieder ${SPALTEN[spalte(a)]}`),

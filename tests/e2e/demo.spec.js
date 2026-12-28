@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 // Hauptseiten aus App.jsx. Neue Seiten hier ergänzen.
 const SEITEN = ['/', '/kunden', '/artikel', '/lager', '/lieferanten', '/wareneingang', '/teile-zuordnen', '/leihwagen', '/dokumente', '/auftraege', '/rechnungen', '/bank',
   '/reifenhotel', '/kooperation', '/hu', '/mobil', '/halle', '/leitstand', '/chat', '/mahnwesen', '/nachkalkulation',
-  '/plan', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
+  '/plan', '/plan?r=erinnern', '/tagesabschluss', '/bestellungen', '/retouren', '/kundenbindung', '/pakete', '/inventur', '/posteingang', '/checkin',
   '/steuerberater', '/datenuebernahme', '/einstellungen', '/neues', '/tickets', '/stempeluhr', '/scannen', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/termin', '/datenschutz-hinweis', '/impressum', '/widerruf']
 
 // Listen, deren erste Zeile zur Detailseite führt

@@ -119,13 +119,15 @@ export function DialogProvider({ children }) {
   const api = useMemo(() => ({
     confirm: (text, opt = {}) => new Promise((res) => setD({ text, opt, res, prompt: false })),
     prompt: (text, opt = {}) => new Promise((res) => { setWert(opt.value || ''); setD({ text, opt, res, prompt: true }) }),
+    kontrolle: (punkte) => new Promise((res) => setD({ punkte, res })),
   }), [])
   const close = (v) => { d.res(v); setD(null) }
-  const abbruch = () => close(d.prompt ? null : false)
+  const abbruch = () => close(d.prompt || d.punkte ? null : false)
   return (
     <DialogCtx.Provider value={api}>
       {children}
-      {d && (
+      {d?.punkte && <Kontrolle punkte={d.punkte} fertig={close} abbruch={abbruch} />}
+      {d && !d.punkte && (
         <Modal title={d.opt.title || 'Bitte bestätigen'} onClose={abbruch} eingaben={false}
           footer={<>
             <Btn onClick={abbruch}>{d.opt.abbruch || 'Abbrechen'}</Btn>
@@ -146,8 +148,24 @@ export function DialogProvider({ children }) {
     </DialogCtx.Provider>
   )
 }
+/** Endkontrolle: jeder Punkt wird bewusst entschieden, nichts ist vorausgewählt */
+function Kontrolle({ punkte, fertig, abbruch }) {
+  const [stand, setStand] = useState({})
+  const offen = punkte.filter((t) => !stand[t]).length
+  const setzen = (t, s) => setStand((x) => ({ ...x, [t]: s }))
+  return (
+    <Modal title="Endkontrolle" onClose={abbruch} footer={<>
+      <Btn onClick={abbruch}>Abbrechen</Btn>
+      <Btn variant="primary" disabled={offen > 0} onClick={() => fertig(punkte.map((text) => ({ text, stand: stand[text] })))}>{offen ? `Noch ${offen} offen` : 'Auto ist fertig'}</Btn>
+    </>}>
+      <div className="kontrolle">{punkte.map((t) => <div key={t} role="group" aria-label={t}><span>{t}</span>
+        {[['ok', '✓ Geprüft'], ['entfaellt', 'Entfällt']].map(([s, l]) => <button key={s} type="button" className={`btn ${s}`} aria-pressed={stand[t] === s} onClick={() => setzen(t, s)}>{l}</button>)}</div>)}</div>
+      {offen > 0 && <button type="button" className="link" onClick={() => setStand((x) => ({ ...Object.fromEntries(punkte.map((t) => [t, 'entfaellt'])), ...x }))}>Alles Offene entfällt</button>}
+    </Modal>
+  )
+}
 /** halten: true = der Bestätigen-Knopf muss gehalten werden (nur für Unumkehrbares).
- *  { confirm(text, {ok, danger, title, halten}) → Promise<bool>, prompt(text, {label}) → Promise<string|null> } */
+ *  { confirm(text, {ok, danger, title, halten}) → Promise<bool>, prompt(text, {label}) → Promise<string|null>, kontrolle(punkte) → Promise<[{text, stand}]|null> } */
 export const useDialog = () => useContext(DialogCtx)
 
 /* ---------- Layout ---------- */

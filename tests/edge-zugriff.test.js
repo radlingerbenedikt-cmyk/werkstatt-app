@@ -30,7 +30,7 @@ test('Fehler bei der Nutzerprüfung führt zur Abweisung', async () => {
 
 test('Alle Edge Functions außer der stillgelegten prüfen den Zugriff', async () => {
   const fs = await import('node:fs')
-  for (const f of ['mail-senden', 'lieferschein-lesen', 'postfach-abrufen', 'push-senden']) {
+  for (const f of ['mail-senden', 'lieferschein-lesen', 'postfach-abrufen', 'push-senden', 'kalender-abrufen', 'termin-erinnern']) {
     const src = fs.readFileSync(`supabase/functions/${f}/index.ts`, 'utf8')
     assert.match(src, /await nurAngemeldet\(req/, f)
   }

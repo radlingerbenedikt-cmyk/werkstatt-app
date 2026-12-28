@@ -5,7 +5,7 @@ import { code2fa, nachbauStarten } from './supabase-nachbau.mjs'
 import { seitenRecht } from '../../src/lib/rechte.js'
 
 const CHEF = ['chef@test.example', 'Chef-Testwort-1'], MIT = ['geselle@test.example', 'Geselle-Testwort-1']
-const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
+const SEITEN = ['/', '/stempeluhr', '/scannen', '/neues', '/halle', '/mobil', '/leitstand', '/plan', '/plan?r=erinnern', '/tagesabschluss', '/checkin', '/auftraege', '/leihwagen', '/dokumente', '/rechnungen', '/chat', '/tickets', '/kunden', '/reifenhotel', '/kundenbindung',
   '/bank', '/mahnwesen', '/nachkalkulation', '/kooperation', '/hu', '/artikel', '/lager', '/bestellungen', '/retouren', '/wareneingang', '/teile-zuordnen', '/posteingang', '/lieferanten', '/inventur', '/pakete',
   '/steuerberater', '/datenuebernahme', '/datenschutz', '/datenschutz?r=fristen', '/datenschutz?r=verzeichnis', '/datenschutz?r=angaben', '/datenschutz?r=widerruf', '/einstellungen']
 // 1×1-Pixel-JPEG reicht als Foto nicht (App verkleinert es), darum ein kleines PNG
@@ -183,7 +183,7 @@ test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(2)
   await expect(knopf(seite, '✔ Fertig')).toBeEnabled()
   await seite.waitForTimeout(700)   // derselbe Knopf wie „In Arbeit“: kurz gesperrt (E14)
-  await knopf(seite, '✔ Fertig').click()
+  await knopf(seite, '✔ Fertig').click(); await seite.getByRole('dialog', { name: 'Endkontrolle' }).getByRole('button', { name: 'Alles Offene entfällt' }).click(); await knopf(seite, 'Auto ist fertig').click()
   await expect(seite.getByText('Kunde: abholbereit')).toBeVisible()
   // Der orange Knopf ist immer der nächste Schritt
   await expect(seite.locator('.ablauf [aria-current=step]')).toHaveText('Rechnung')
@@ -1697,4 +1697,40 @@ test('E37 Schlüsselfach: belegt, freies Fach nehmen, Liste in der Halle', async
   await expect.poll(() => eins(`select schluessel_fach from auftrag where id = '${B}'`)).toMatch(/^[1-6]$/); await expect(p.getByText('Dort liegt schon')).toHaveCount(0)
   await gehe(p, '/halle'); await p.locator('.schluesselbrett summary').click(); await expect(p.locator('.schluesselbrett li', { hasText: 'RO-SF 37' })).toHaveCount(2)
   await c.k.close()
+})
+
+test('E38 Endkontrolle: nichts vorausgewählt, Ergebnis mit Name, abbrechen ändert nichts, abschaltbar', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, A = '00000000-0000-0000-0e38-0000000000a1', B = '00000000-0000-0000-0e38-0000000000a2'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen) values ('${wert.kunde}', 'RO-EK 38') returning id`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, status) values ('${A}', '${wert.kunde}', '${F}', 'E38 eins', 'in_arbeit'), ('${B}', '${wert.kunde}', '${F}', 'E38 zwei', 'in_arbeit')`)
+  const stand = async (id) => (await s.sql(`select status, endkontrolle from auftrag where id = '${id}'`))[0]
+  await gehe(p, '/auftraege/' + A); await knopf(p, '✔ Fertig').click(); await expect(dialog(p)).toContainText('Probefahrt gemacht'); await expect(knopf(p, 'Noch 4 offen')).toBeDisabled()
+  await dialog(p).getByRole('button', { name: 'Abbrechen' }).click(); expect(await stand(A)).toEqual({ status: 'in_arbeit', endkontrolle: null }); await p.waitForTimeout(700)
+  await knopf(p, '✔ Fertig').click(); await dialog(p).getByRole('group', { name: 'Probefahrt gemacht' }).getByRole('button', { name: '✓ Geprüft' }).click(); await dialog(p).getByRole('button', { name: 'Alles Offene entfällt' }).click(); await knopf(p, 'Auto ist fertig').click()
+  await expect.poll(async () => (await stand(A)).status).toBe('fertig'); const k = (await stand(A)).endkontrolle
+  expect(k.von).toBe(CHEF[0]); expect(k.punkte.map((x) => x.stand)).toEqual(['entfaellt', 'ok', 'entfaellt', 'entfaellt'])
+  await p.getByRole('button', { name: 'Alles', exact: true }).click(); await expect(p.locator('.endkontrolle')).toContainText('Probefahrt gemacht ✓')
+  // Liste leeren: Dann fragt niemand mehr, auch nicht in der Halle
+  await gehe(p, '/einstellungen?b=werkstatt'); const feld = p.getByLabel('Ein Punkt je Zeile'); await feld.fill(''); const karte = p.locator('.card', { has: feld }); await karte.getByRole('button', { name: 'Speichern' }).click(); await expect(p.getByText('Endkontrolle gespeichert')).toBeVisible()
+  await gehe(p, '/halle/' + B); await knopf(p, '✔ Fertig').click(); await expect.poll(async () => (await stand(B)).status).toBe('fertig'); expect((await stand(B)).endkontrolle).toBe(null)
+  await s.sql(`update firma set endkontrolle = array['Probefahrt gemacht']`)
+  await c.k.close()
+})
+
+test('E39 An den Termin erinnern und Tagesabschluss', async ({ browser }) => {
+  const c = await neuesGeraet(browser), g = await neuesGeraet(browser), p = c.p, A = '00000000-0000-0000-0e39-0000000000a1', K = '00000000-0000-0000-0e39-0000000000d1'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await s.sql(`insert into kunde (id, nachname, mobil) values ('${K}', 'Erinner E39', '0170 3939393')`)
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch, termin) values ('${A}', '${K}', 'E39', (((now() at time zone 'Europe/Berlin')::date + 1) + time '08:15') at time zone 'Europe/Berlin')`)
+  await gehe(p, '/tagesabschluss'); await expect(p.getByText('Erinner E39')).toBeVisible(); await expect(p.getByText('Rechnungen heute')).toBeVisible()
+  await p.locator('.tag-liste button', { hasText: 'noch nicht an den Termin erinnert' }).click()
+  const z = p.getByRole('group', { name: 'Erinner E39' }); await expect(z.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/491703939393\?text=.*08%3A15/)
+  await z.getByRole('link', { name: 'SMS' }).evaluate((e) => { e.removeAttribute('href'); e.click() }); await z.getByRole('button', { name: 'Ja, verschickt' }).click(); await expect(z).toContainText('per SMS erinnert')
+  const [n] = await s.sql(`select typ, kanal, status, bezug = werkstatt_intern.termin_bezug('${A}', (select termin from auftrag where id = '${A}')) as gleich from kunde_nachricht where kunde_id = '${K}'`); expect(n).toEqual({ typ: 'termin', kanal: 'sms', status: 'gesendet', gleich: true })
+  // Ohne das Recht „Rechnungen“ steht dort kein Geld
+  const NEU = ['e39@test.example', 'Neununddreissig-Testwort-1'], neu = await s.kontoAnlegen(...NEU); await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) values ('${neu}', '${NEU[0]}', 'mitarbeiter', '{}') on conflict (user_id) do update set rolle = 'mitarbeiter', rechte = '{}'`)
+  await anmelden(g.p, NEU); await expect(g.p.locator('nav').first()).toBeVisible(); await gehe(g.p, '/tagesabschluss'); await expect(g.p.getByText('Vor Feierabend')).toBeVisible(); await expect(g.p.getByText('Rechnungen heute')).toHaveCount(0); await expect(g.p.getByText('Noch zu bekommen')).toHaveCount(0)
+  await s.sql(`update auftrag set status = 'storniert' where id = '${A}'`)
+  for (const x of [c, g]) await x.k.close()
 })

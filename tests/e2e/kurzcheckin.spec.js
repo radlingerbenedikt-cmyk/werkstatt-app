@@ -64,6 +64,7 @@ test('Ohne Umwege: Check-in mit Paket, danach mit einem Klick zum Rechnungsentwu
   await page.mouse.move(r.x + 40, r.y + 60); await page.mouse.down(); await page.mouse.move(r.x + 160, r.y + 100); await page.mouse.move(r.x + 220, r.y + 40); await page.mouse.up()
   await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Annehmen/ }).click()
   await page.getByRole('button', { name: 'Schon erledigt: gleich abrechnen' }).click()
+  await page.getByRole('button', { name: 'Alles Offene entfällt' }).click(); await page.getByRole('button', { name: 'Auto ist fertig' }).click()
   await expect(page).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}/); await expect(page.getByRole('heading', { name: 'Rechnung – Entwurf' })).toBeVisible()
   await expect(page.locator('.main').getByLabel('Bezeichnung').first()).toHaveValue(/Räder/); await expect(page.getByText('Preis fehlt')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Festschreiben', exact: true })).toBeVisible()
 })

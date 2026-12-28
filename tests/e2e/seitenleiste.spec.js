@@ -33,6 +33,7 @@ test('Auftrag am Computer: Reiter statt langer Seite, „Alles“ bleibt möglic
 test('Ohne Umwege: vom laufenden Auftrag mit einem Klick zum Rechnungsentwurf, festgeschrieben wird nichts', async ({ page }) => {
   await start(page); await geh(page, '#/auftraege'); await page.locator('tr.klick', { hasText: 'RO-MM 123' }).click()
   await page.getByRole('button', { name: 'Fertig & Rechnung erstellen' }).click()
+  await page.getByRole('button', { name: 'Alles Offene entfällt' }).click(); await page.getByRole('button', { name: 'Auto ist fertig' }).click()
   await expect(page).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}/); await expect(page.getByRole('heading', { name: 'Rechnung – Entwurf' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Festschreiben', exact: true })).toBeVisible()
   await page.getByRole('link', { name: /^Auftrag AU-/ }).first().click(); await expect(page.locator('.page-sub, header, main').first()).toContainText('Fertig')

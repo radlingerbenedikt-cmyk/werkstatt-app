@@ -1,6 +1,7 @@
 import { rpc, supabase, q } from '../supabase'
 import { gueltigeRechnung } from './ablauf'
 import { istAngebot } from './vorgaenge'
+import { pruefen } from './endkontrolle'
 
 /** Bestellte Teile, deren Lieferung weder zugeordnet noch an der Bestellung vermerkt ist */
 export async function nichtGeliefert(id, positionen) {
@@ -18,7 +19,7 @@ export async function nichtGeliefert(id, positionen) {
  */
 export async function rechnungAusAuftrag(id, dialog, warnen = () => {}) {
   const [a, pos, rechnungen, fragen] = await Promise.all([
-    q(supabase.from('auftrag').select('id, status, angebot, fertig_am').eq('id', id).single()),
+    q(supabase.from('auftrag').select('id, status, angebot, fertig_am, fahrzeug_id').eq('id', id).single()),
     q(supabase.from('auftragsposition').select('id, bezeichnung, bestellposition_id, wareneingang_position_id').eq('auftrag_id', id)),
     q(supabase.from('rechnung').select('id, typ, status, storno_von_id').eq('auftrag_id', id).order('erstellt_am')),
     q(supabase.from('freigabe').select('text').eq('auftrag_id', id).eq('status', 'offen').gte('gueltig_bis', new Date().toISOString())),
@@ -33,7 +34,9 @@ export async function rechnungAusAuftrag(id, dialog, warnen = () => {}) {
   const fehlt = await nichtGeliefert(id, pos)
   if (fehlt.length && !(await dialog.confirm(`Bestellt, aber noch nicht geliefert: ${fehlt.map((p) => p.bezeichnung).join(', ')}. Trotzdem abrechnen?`, { ok: 'Rechnung erstellen' }))) return false
   if (a.status !== 'fertig' && a.status !== 'abgerechnet') {
-    await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id).eq('status', a.status))   // nur, wenn ihn niemand gerade storniert oder weitergeschaltet hat
+    const kontrolle = await pruefen(dialog, await q(supabase.from('firma').select('*').limit(1).maybeSingle()), a)
+    if (kontrolle === null) return false
+    await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString(), ...(kontrolle ? { endkontrolle: kontrolle } : {}) }).eq('id', id).eq('status', a.status))   // nur, wenn ihn niemand gerade storniert oder weitergeschaltet hat
     await rpc('zeit_stopp', { p_auftrag: id }).catch(() => warnen('Die Rechnung ist angelegt, aber die Arbeitszeit-Uhr läuft vielleicht noch. Bitte in der Stempeluhr nachsehen.'))
   }
   return rpc('rechnung_aus_auftrag', { p_auftrag: id })

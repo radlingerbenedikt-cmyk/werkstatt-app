@@ -55,6 +55,7 @@ const Vorgaenge = lazy(() => import('./pages/Vorgaenge'))
 const Tickets = lazy(() => import('./pages/Tickets'))
 const Scannen = lazy(() => import('./pages/Scannen'))
 const Stempeluhr = lazy(() => import('./pages/Stempeluhr'))
+const Tagesabschluss = lazy(() => import('./pages/Tagesabschluss'))
 const Neues = lazy(() => import('./pages/Neues'))
 const Leihwagen = lazy(() => import('./pages/Leihwagen'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
@@ -397,6 +398,7 @@ function Shell({ session, demo }) {
               <Route path="/leitstand" element={<Leitstand key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/tickets" element={<Tickets />} />
               <Route path="/stempeluhr" element={<Stempeluhr />} />
+              <Route path="/tagesabschluss" element={<Tagesabschluss />} />
               <Route path="/scannen" element={<Scannen />} />
               <Route path="/neues" element={<Neues />} />
               <Route path="/chat" element={<Chat />} />

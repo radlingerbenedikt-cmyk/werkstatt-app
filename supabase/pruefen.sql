@@ -458,6 +458,14 @@ begin
   hinweis := case when ok then '' else '115_portal_kalender.sql (erneut) ausführen' end;
   return next;
 
+  nr := 61; pruefung := '116 Endkontrolle und Terminerinnerung';
+  ok := exists (select 1 from pg_trigger where tgname = 'ab_endkontrolle' and tgrelid = to_regclass('public.auftrag') and tgenabled <> 'D')
+        and coalesce(has_function_privilege('service_role', to_regprocedure('public.termine_erinnern_holen(int)'), 'execute'), false)
+        and not coalesce(has_function_privilege('authenticated', to_regprocedure('public.termine_erinnern_holen(int)'), 'execute'), true);
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '116_endkontrolle_erinnerung.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

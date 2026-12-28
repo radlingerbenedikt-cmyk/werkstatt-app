@@ -13,6 +13,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { einrichtungsCheck } from '../lib/freigabe'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
+import EndkontrolleEinstellung from '../EndkontrolleEinstellung'
+import { TerminErinnerungSchalter } from '../TerminErinnerung'
 import { Field, Btn, Card, In, Page, Table, useAction, useFeldFehler, useLoad, Loading, Badge, MehrZeigen } from '../ui'
 import { clean, datumZeit, download, isoDatum, pick } from '../lib/format'
 import { TestMailButton, signatur } from '../MailVersand'
@@ -151,9 +153,10 @@ export default function Einstellungen() {
         </div>
       </Card>
       </Bereich>
-      {firma && <Bereich id="werkstatt" titel="Werkstatt einrichten" text="Bühnen, Arbeitsplätze, Mitarbeiter">
+      {firma && <Bereich id="werkstatt" titel="Werkstatt einrichten" text="Bühnen, Mitarbeiter, Endkontrolle">
       <Plaetze />
       <Mitarbeiter />
+      <EndkontrolleEinstellung />
       </Bereich>}
       <Bereich id="planung" titel="Arbeitszeit und Planung" text="Stunden pro Tag, Fixkosten">
       <Card title="Arbeitszeit pro Woche" actions={<Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}>
@@ -182,6 +185,7 @@ export default function Einstellungen() {
           <In f={f} set={set} k="bewertung_nach_tage" pruefe={grenze('bewertung_nach_tage')} label="Bewertung fragen nach (Tagen)" inputMode="numeric" />
         </div>
       </Card>
+      <TerminErinnerungSchalter />
       <PortalAussehen />
       <Card title="E-Mail-Versand" actions={firma && <TestMailButton />}>
         <div className="form">

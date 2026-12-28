@@ -1,4 +1,5 @@
 import { Schluesselbrett } from '../Schluessel'
+import { pruefen as endkontrolle } from '../lib/endkontrolle'
 import { rechnungAusAuftrag } from '../lib/abrechnen'
 import { darf } from '../lib/rechte'
 import { useLive } from '../Fenster'
@@ -217,7 +218,9 @@ export function HalleAuftrag() {
   const offen = OFFEN.includes(a.status)
 
   const status = (s) => run(async () => {
-    const r = await versuche('status', { auftrag_id: id, status: s, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: ${s === 'fertig' ? 'fertig' : 'in Arbeit'}`)
+    const kontrolle = s === 'fertig' ? await endkontrolle(dialog, firma, a) : undefined
+    if (kontrolle === null) return false
+    const r = await versuche('status', { auftrag_id: id, status: s, zeit: new Date().toISOString(), ...(kontrolle ? { kontrolle } : {}) }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: ${s === 'fertig' ? 'fertig' : 'in Arbeit'}`)
     if (r.wert?.schon) { state.reload(); throw new Error(`Nicht geändert: Der Auftrag ist inzwischen „${AUFTRAG_STATUS[r.wert.schon]?.label || r.wert.schon}“.`) }
     // Uhr läuft automatisch mit: Arbeit beginnen = Start, Fertig = Stopp
     await versuche(s === 'in_arbeit' ? 'zeit_start' : 'zeit_stopp', { auftrag_id: id, zeit: new Date().toISOString() }, `${a.fahrzeug?.kennzeichen || a.auftragsnr}: Uhr ${s === 'in_arbeit' ? 'gestartet' : 'gestoppt'}`)

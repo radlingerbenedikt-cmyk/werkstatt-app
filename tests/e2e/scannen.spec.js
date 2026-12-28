@@ -94,6 +94,7 @@ test('Fertig gemeldet ohne Kleinigkeit: Hinweis erscheint, verschwindet nach dem
   await expect(page.locator('.zusatz-karte')).toBeVisible()
   await expect(hinweis).toHaveCount(0)
   await page.getByRole('button', { name: '✔ Fertig' }).first().click()
+  await page.getByRole('button', { name: 'Alles Offene entfällt' }).click(); await page.getByRole('button', { name: 'Auto ist fertig' }).click()
   await expect(hinweis).toContainText('War noch was?')
   await expect(page.getByRole('button', { name: 'Rechnung erstellen' }).first()).toBeEnabled()
   await hinweis.getByRole('button', { name: 'Nachtragen' }).click()

@@ -16,6 +16,19 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 581 – Etappe 1: Terminerinnerung
+- **Terminplan → Erinnern:** alle Termine bis zum nächsten Arbeitstag. WhatsApp, SMS, E-Mail oder Anruf mit fertigem Text, danach steht der Vermerk dabei. Wer keine Erinnerungen möchte, bleibt außen vor.
+- **Von selbst per E-Mail:** abschaltbar, am Anfang aus. Braucht Migration 116, das eingerichtete Postfach und den Zeitplan (README). Doppelt verschickt wird nichts.
+
+## Stand 580 – Etappe 1: Tagesabschluss
+- **Neue Seite unter Büro:** was vor Feierabend noch offen ist, Rechnungen und Zahlungen von heute, fertige Autos und die nächsten Termine mit Teile-Ampel. Lässt sich drucken.
+- Geld sieht nur, wer das Recht „Rechnungen“ hat. Fehlen Daten, steht das dabei. Es ist kein Kassenabschluss.
+
+## Stand 579 – Etappe 1: Endkontrolle (Migration 116)
+- **Vor „Fertig“** fragt die App die Endkontrolle ab: Drehmoment, Probefahrt, Serviceanzeige, Fehlerspeicher. Jeder Punkt ist „geprüft“ oder „entfällt“, nichts ist vorausgewählt. Das gilt im Auftrag, in der Halle (auch ohne Netz), beim Ziehen auf „Fertig“ und bei „Fertig & Rechnung erstellen“.
+- **Wer und wann** schreibt der Server. Es steht danach im Auftrag.
+- **Einstellungen → Werkstatt einrichten:** Liste ändern oder leeren. Leer heißt: keine Abfrage. Aufträge ohne Auto werden nicht gefragt.
+
 ## Stand 578 – Etappe 1: Schlüsselplatz
 - **Fach im Auftrag:** Das Schlüsselfach gab es im Check-in, in der Halle, auf dem Etikett und im Protokoll. Jetzt lässt es sich auch im Auftrag eintragen und ändern.
 - **Belegt?** Hängt dort schon ein anderer Schlüssel, steht das am Feld. Mit einem Tipp nimmst du das nächste freie Fach.

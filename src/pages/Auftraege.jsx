@@ -39,6 +39,8 @@ import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ab
 import { kmAnsFahrzeug } from '../kmStand'
 import { kmFragen, terminFragen } from '../rueckfragen'
 import { FachHinweis } from '../Schluessel'
+import { kontrolleText, pruefen as endkontrolle } from '../lib/endkontrolle'
+import { autorName } from '../lib/team'
 import { nichtGeliefert as teileFehlen, rechnungAusAuftrag } from '../lib/abrechnen'
 import AblaufLeiste from '../AblaufLeiste'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
@@ -267,7 +269,9 @@ export function AuftragDetail() {
   const nochAngebot = () => istAngebot(a) && dialog.confirm('Der Kunde hat das Angebot noch nicht zugesagt. Trotzdem weitermachen?', { title: 'Angebot noch offen', ok: 'Trotzdem weiter' })
   const status = (s) => run(async () => {
     if (s === 'in_arbeit' && istAngebot(a) && !(await nochAngebot())) return false
-    const upd = { status: s }
+    const upd = { status: s }, kontrolle = s === 'fertig' ? await endkontrolle(dialog, firma, a) : undefined
+    if (kontrolle === null) return false
+    if (kontrolle) upd.endkontrolle = kontrolle
     if (s === 'fertig' && !a.fertig_am) upd.fertig_am = new Date().toISOString()
     await q(supabase.from('auftrag').update(upd).eq('id', id).eq('status', a.status)).catch((e) => { state.reload(); throw e })   // nur, wenn kein anderes Gerät schneller war
     let uhr
@@ -367,6 +371,7 @@ export function AuftragDetail() {
             <Field label="Kundenwunsch" wide><Selbst als="textarea" rows={2} key={`w${a.id}`} wert={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} speichern={(t, alt) => feld('kundenwunsch', t, alt)} /></Field>
             <Field label="Interne Notiz (nicht auf Rechnung)" wide><Selbst als="textarea" rows={2} key={`n${a.id}`} wert={a.interne_notiz || ''} speichern={(t, alt) => feld('interne_notiz', t, alt)} /></Field>
           </div>
+          {a.endkontrolle?.punkte && ['fertig', 'abgerechnet'].includes(a.status) && <p className="muted endkontrolle" style={{ marginBottom: 0 }}><b>Endkontrolle</b> am {datumZeit(a.endkontrolle.am)}, {autorName(a.endkontrolle.von)}: {kontrolleText(a.endkontrolle)}</p>}
           {!gesperrt && <FachHinweis fach={a.schluessel_fach} auftragId={id} onWahl={(n) => feld('schluessel_fach', n)} />}
         </Card> },
         { id: 'angebot', klasse: 'ab-arbeit', anker: 'angebot', el: a.angebot && <AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert')} /> },

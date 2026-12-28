@@ -52,6 +52,8 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E35 | Bei langsamem Netz den Preis einer Position zweimal kurz nacheinander ändern | Der zweite Preis ist gespeichert, keine Rückfrage wegen „jemand anderes“ |
 | E36 | Neuen Kunden im Check-in mit bekannter Telefonnummer aufnehmen; Termin mit fehlendem Teil ansehen | Die App schlägt den vorhandenen Kunden vor, das Auto kommt zu ihm. Am Termin steht „Teile fehlen“, nach dem Einbuchen „Teile da“ |
 | E37 | Schlüsselfach eintragen, in dem schon ein Schlüssel liegt | Die App nennt das andere Auto und schlägt ein freies Fach vor; in der Halle steht die Liste |
+| E38 | Auto auf „Fertig“ setzen, abbrechen, noch einmal mit einem geprüften Punkt | Abbrechen ändert nichts; danach stehen Ergebnis, Name und Uhrzeit im Auftrag. Mit leerer Liste fragt die App nicht |
+| E39 | Termin für morgen unter Terminplan → Erinnern per SMS erinnern; Tagesabschluss öffnen | „per SMS erinnert“ steht dabei; der Tagesabschluss nennt offene Punkte, Geld nur mit dem Recht „Rechnungen“ |
 | E30 | Kunde mit PLZ „12“, Fahrzeug ohne Kennzeichen, Lieferant mit falscher IBAN, Zahlung über 5.000 € auf eine kleine Rechnung, Leihwagen mit abgelaufener HU ausgeben | Meldung am Feld, Zahlung fragt nach und zeigt Guthaben, Ausgabe gesperrt; ein unbenutztes Fahrzeug lässt sich löschen, eines mit Auftrag nicht |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.

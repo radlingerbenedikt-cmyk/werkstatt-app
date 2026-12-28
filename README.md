@@ -101,7 +101,7 @@ Im Supabase-Dashboard → **SQL Editor** → **New query**:
 6. Inhalt von `supabase/migrations/006_datev.sql` einfügen → **Run** (DATEV-Export)
 7. Inhalt von `supabase/migrations/007_datenuebernahme.sql` einfügen → **Run** (Datenübernahme)
    Danach `008_hu_abrechnung.sql` → **Run** (HU-Abrechnung) und `009_checkin.sql` → **Run** (Check-in, Fotos, Freigabe) und `010_paket1.sql` → **Run** (Mahnwesen, Skonto, Reifenangebote, Pakete) und `011_kunden_binden.sql` → **Run** (Erinnerungen, Bewertungen, Kundenportal) und `012_paket3.sql` → **Run** (Posteingang, Inventur, Ladenhüter) und `013_offline_push.sql` → **Run** (Meldungen, Push) und `014_chat.sql` → **Run** (Chat, Assistent) und `015_stufe1.sql` → **Run** (Zeiterfassung, Nachkalkulation, Datensicherung) und `016_stufe2.sql` → **Run** (Terminplan, Online-Buchung, Aktionstage, Bestellungen)
-8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `115_portal_kalender.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
+8. Danach **alle weiteren Dateien ab `017_…` der Reihe nach** bis zur höchsten Nummer (derzeit `116_endkontrolle_erinnerung.sql`) einfügen → **Run**. Jede Datei ist mehrfach ausführbar.
 
 **Update einer bestehenden Installation:** Schritt-für-Schritt mit Prüfliste in [TEST-SUPABASE.md](TEST-SUPABASE.md); `supabase/pruefen.sql` zeigt im SQL-Editor, ob alles eingespielt ist. Kurz: Nur die Migrationen einspielen, die seit dem letzten Update neu sind (der Reihe nach), danach die Edge Functions neu deployen und den neuen `dist`-Ordner hochladen.
 
@@ -316,6 +316,18 @@ Konten und Sicherheitseinstellungen kommen nicht aus der Sicherung: Mitarbeiter 
      select net.http_post(url := werkstatt_intern.dienst_geheimnis('dienst_url') || '/kalender-abrufen', body := '{}'::jsonb,
        headers := jsonb_build_object('content-type', 'application/json', 'x-dienst-key', werkstatt_intern.dienst_geheimnis('dienst_key')), timeout_milliseconds := 30000)
      where exists (select 1 from werkstatt_intern.kalender_quelle where aktiv)
+   $$);
+   ```
+
+**Terminerinnerung am Vortag (automatisch per E-Mail):** Von Hand geht es ohne Einrichtung unter Terminplan → Erinnern.
+1. Migration 116 einspielen, `mail-senden` muss eingerichtet sein (dieselben Secrets). Dann `supabase functions deploy termin-erinnern --no-verify-jwt`.
+2. In der App: Einstellungen → Kunden und E-Mail → „Kunden am Vortag von selbst per E-Mail erinnern“ einschalten.
+3. Zeitplan (nachmittags, mehrere Läufe für Nachzügler; doppelt verschickt wird nichts). Voraussetzung ist `dienst_url` im Vault wie bei den Push-Nachrichten:
+   ```sql
+   select cron.schedule('termin-erinnern', '*/20 14-16 * * *', $$
+     select net.http_post(url := werkstatt_intern.dienst_geheimnis('dienst_url') || '/termin-erinnern', body := '{}'::jsonb,
+       headers := jsonb_build_object('content-type', 'application/json', 'x-dienst-key', werkstatt_intern.dienst_geheimnis('dienst_key')), timeout_milliseconds := 60000)
+     where exists (select 1 from firma where termin_erinnerung)
    $$);
    ```
 

@@ -6,6 +6,7 @@ import { pruefen, zwischen } from '../lib/gueltig'
 import LoeschKnopf from '../LoeschKnopf'
 import { terminFragen } from '../rueckfragen'
 import { TeilePunkt, bedarfLaden } from '../TeileAmpel'
+import TerminErinnerung from '../TerminErinnerung'
 import { teileAmpel } from '../lib/teilebedarf'
 import { festpreisPosition } from '../lib/festpreis'
 import { satzVon } from '../Durchsicht'
@@ -54,6 +55,7 @@ function gemerkt() {
 export default function Plan() {
   const darf = useRechte()
   const [params, setParams] = useSearchParams()
+  const { firma } = useFirma(), mitErinnern = 'termin_erinnerung' in (firma || {})   // Migration 116
   const reiter = params.get('r') || 'plan'
   const anfragen = useLoad(() => q(supabase.from('termin_anfrage').select('id').eq('status', 'neu')).catch(() => []))
   const zahl = anfragen.data?.length || 0
@@ -61,12 +63,13 @@ export default function Plan() {
   return (
     <Page title="Terminplan" sub="Bühnenplan, Kalender, Online-Termine und Aktionstage">
       <div className="reiter">
-        {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ...(darf('einstellungen') ? [['einstellungen', 'Buchung einrichten']] : [])].map(([k, l]) =>
+        {[['plan', 'Kalender'], ['anfragen', `Online-Anfragen${zahl ? ` (${zahl})` : ''}`], ['aktionen', 'Aktionstage'], ...(mitErinnern ? [['erinnern', 'Erinnern']] : []), ...(darf('einstellungen') ? [['einstellungen', 'Buchung einrichten']] : [])].map(([k, l]) =>
           <button key={k} className={reiter === k ? 'an' : ''} onClick={() => setR(k)}>{l}</button>)}
       </div>
       {reiter === 'plan' && <PlanAnsicht anfragenZahl={zahl} zuAnfragen={() => setR('anfragen')} zuEinrichten={darf('einstellungen') ? () => setR('einstellungen') : null} />}
       {reiter === 'anfragen' && <Anfragen onChange={anfragen.reload} />}
       {reiter === 'aktionen' && <Aktionstage />}
+      {reiter === 'erinnern' && mitErinnern && <TerminErinnerung />}
       {reiter === 'einstellungen' && (darf('einstellungen') ? <BuchungEinrichten /> : <div className="info">Die Buchung einrichten kann nur, wer das Recht „Einstellungen“ hat. Ein Chef vergibt es unter Einstellungen → Zugänge.</div>)}
     </Page>
   )

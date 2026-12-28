@@ -1,3 +1,4 @@
+import { erinnernLaden, nochErinnern } from '../TerminErinnerung'
 import { anzahl, offeneListe } from '../lib/offen'
 import { useLive } from '../Fenster'
 import { monatText } from '../lib/eingabe'
@@ -52,7 +53,7 @@ export default function Dashboard({ userId }) {
   useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
-    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler, teile] = await Promise.all([
+    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler, teile, erinnern] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
       q(supabase.from('v_lagerbestand').select('*')),
@@ -78,8 +79,9 @@ export default function Dashboard({ userId }) {
       rpc('sicherung_stand').catch(() => null),
       appFehlerLaden().catch(() => []),   // nur Chefs dürfen, vor Migration 095 gibt es nichts
       holen(bedarfLaden().then((b) => teileAmpel(b.zeilen)), new Map(), 'Teile'),
+      'termin_erinnerung' in (firma || {}) ? holen(erinnernLaden().then(nochErinnern), 0, 'Terminerinnerungen') : 0,
     ])
-    return { fehlt, teile, appFehler, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
+    return { fehlt, teile, erinnern, appFehler, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -116,7 +118,7 @@ export default function Dashboard({ userId }) {
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
   const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht), appFehler: d.appFehler.length,
-    teile: d.auftraege.filter((a) => a.termin && a.status !== 'fertig' && isoDatum(new Date(a.termin)) >= tag && isoDatum(new Date(a.termin)) <= teileBis(tag) && d.teile.get(a.id)?.farbe === 'rot').length })
+    teile: d.auftraege.filter((a) => a.termin && a.status !== 'fertig' && isoDatum(new Date(a.termin)) >= tag && isoDatum(new Date(a.termin)) <= teileBis(tag) && d.teile.get(a.id)?.farbe === 'rot').length, terminErinnern: d.erinnern })
     .filter((a) => darf(seitenRecht(a.ziel)))   // sonst führte der Eintrag auf eine gesperrte Seite
 
   const kz = {
