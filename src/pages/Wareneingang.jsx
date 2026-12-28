@@ -1,4 +1,5 @@
-import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
+import { preisFeld, zahlFeld, zahlLesen } from '../lib/zahl'
+import ZahlSofort from '../ZahlSofort'
 import Icon from '../Icon'
 import { ausleseFehler } from '../lib/auslesen'
 import { belegZahl, pruefeBelegZeilen } from "../lib/belegpruefung.js"
@@ -133,7 +134,7 @@ export function WareneingangDetail() {
   const summe = pos.reduce((s, p) => s + p.menge * p.ek_netto, 0)
 
   const kopfSpeichern = (feld, wert, vorher) => run(async () => {
-    const gut = await aendern('wareneingang', { [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }, undefined, vorher === undefined ? w : { ...w, [feld]: vorher })
+    const gut = await aendern('wareneingang', { [feld]: (['skonto_prozent', 'beleg_brutto'].includes(feld) ? zahlLesen(wert) : wert) || null }, undefined, vorher === undefined ? w : { ...w, [feld]: vorher })
     state.reload()
     return !!gut
   })
@@ -153,11 +154,11 @@ export function WareneingangDetail() {
     throw new Error(`Code ${code} unbekannt – bitte Artikel anlegen (EAN ist schon eingetragen).`)
   })
 
-  const posAendern = (p, feld, wert) => run(async () => {
+  const posAendern = (p, feld, wert, vorher) => run(async () => {
     const v = zahlLesen(wert) ?? 0
     if (feld === 'menge' && !(v > 0)) throw new Error('Die Menge muss größer als 0 sein. Zum Entfernen die Position löschen.')
     if (feld === 'ek_netto' && v < 0 && Number(p.ek_netto) >= 0) throw new Error('Der Einkaufspreis kann nicht negativ sein.')
-    const gut = await aendern('wareneingang_position', { [feld]: v }, undefined, p)
+    const gut = await aendern('wareneingang_position', { [feld]: v }, undefined, { ...p, [feld]: vorher })
     state.reload()
     return !!gut
   })
@@ -245,10 +246,10 @@ export function WareneingangDetail() {
           {w.beleg_brutto == null && <div className="hinweis">Ohne Rechnungsbetrag fehlt diese Rechnung in der Bank und im Skonto-Wächter.</div>}
           <div className="form">
             {!w.beleg_xml && (w.beleg_brutto == null || w.status !== 'gebucht') && <Field label="Rechnungsbetrag brutto (€)" hint={summe > 0 ? `Positionen: ${eur(summe)} netto, mit 19 % USt ${eur(summe * 1.19)}` : ''}>
-              <input key={w.beleg_brutto} defaultValue={preisFeld(w.beleg_brutto)} inputMode="decimal" aria-label="Rechnungsbetrag brutto" onBlur={(e) => feldSpeichern(e, w.beleg_brutto, (t) => kopfSpeichern('beleg_brutto', t))} />
+              <ZahlSofort wert={w.beleg_brutto} zeigen={preisFeld} aria-label="Rechnungsbetrag brutto" speichern={(t, vorher) => kopfSpeichern('beleg_brutto', t, vorher)} />
             </Field>}
             <Field label="Skonto (%)" hint={w.lieferant?.skonto_prozent ? `Lieferant: ${String(w.lieferant.skonto_prozent).replace('.', ',')} % in ${w.lieferant.skonto_tage} Tagen` : 'leer = Vorgabe des Lieferanten'}>
-              <input defaultValue={zahlFeld(w.skonto_prozent)} inputMode="decimal" aria-label="Skonto Prozent" onBlur={(e) => feldSpeichern(e, w.skonto_prozent, (t) => kopfSpeichern('skonto_prozent', t))} />
+              <ZahlSofort wert={w.skonto_prozent} aria-label="Skonto Prozent" speichern={(t, vorher) => kopfSpeichern('skonto_prozent', t, vorher)} />
             </Field>
             <Field label="Skonto bis"><Selbst type="date" key={`skonto_bis${w.id}`} wert={w.skonto_bis || ''} aria-label="Skonto bis" speichern={(t, alt) => kopfSpeichern('skonto_bis', t, alt)} /></Field>
             {w.beleg_brutto != null && (w.skonto_prozent || w.lieferant?.skonto_prozent) && (
@@ -293,10 +294,10 @@ export function WareneingangDetail() {
           { key: 'nr', label: 'Artikel-Nr.', render: (p) => <span className="mono">{p.artikel.artikelnr}</span> },
           { key: 'bez', label: 'Bezeichnung', render: (p) => p.artikel.bezeichnung },
           { key: 'menge', label: 'Menge', align: 'r', render: (p) => offen
-            ? <input defaultValue={zahlFeld(p.menge)} key={`${p.id}-m-${p.menge}`} aria-label={`Menge ${p.pos}`} style={{ width: 80, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.menge, (t) => posAendern(p, 'menge', t))} />
+            ? <ZahlSofort wert={p.menge} zeigen={zahlFeld} key={`${p.id}-m`} aria-label={`Menge ${p.pos}`} style={{ width: 80, textAlign: 'right' }} speichern={(t, vorher) => posAendern(p, 'menge', t, vorher)} />
             : `${num(p.menge)} ${p.artikel.einheit}` },
           { key: 'ek', label: 'EK netto', align: 'r', render: (p) => offen
-            ? <input defaultValue={preisFeld(p.ek_netto)} key={`${p.id}-e-${p.ek_netto}`} style={{ width: 100, textAlign: 'right' }} onBlur={(e) => feldSpeichern(e, p.ek_netto, (t) => posAendern(p, 'ek_netto', t))} />
+            ? <ZahlSofort wert={p.ek_netto} zeigen={preisFeld} key={`${p.id}-e`} aria-label={`EK netto ${p.pos}`} style={{ width: 100, textAlign: 'right' }} speichern={(t, vorher) => posAendern(p, 'ek_netto', t, vorher)} />
             : eur(p.ek_netto) },
           { key: 'sum', label: 'Summe', align: 'r', render: (p) => eur(p.menge * p.ek_netto) },
           { key: 'auftrag', label: 'Für Auftrag', render: (p) => <div className="we-zuordnung">

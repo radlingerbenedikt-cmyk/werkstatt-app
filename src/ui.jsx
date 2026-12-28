@@ -56,9 +56,9 @@ const feldName = (n) => FELDNAMEN.find(([r]) => r.test(n || ''))?.[1] || 'Eine A
 
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([])
-  const add = useCallback((text, typ, zurueck) => {
+  const add = useCallback((text, typ, zurueck, seit) => {
     const id = Math.random()
-    setItems((x) => [...x.filter((i) => (zurueck ? !i.zurueck : i.zurueck || i.text !== text)), { id, text, typ, zurueck }])   // Rückgängig nur für das Letzte; gleiche Meldung nur einmal, sonst stapelt sich „Gespeichert“ übers Handy
+    setItems((x) => [...x.filter((i) => !(typ === 'ok' && i.typ === 'err' && i.zeit < seit)).filter((i) => (zurueck ? !i.zurueck : i.zurueck || i.text !== text)), { id, text, typ, zurueck, zeit: Date.now() }])   // Rückgängig nur für das Letzte; gleiche Meldung nur einmal, sonst stapelt sich „Gespeichert“ übers Handy
     setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), typ === 'err' || zurueck ? 8000 : 3000)
   }, [])
   // Rückgängig gehört zur Seite, auf der es passiert ist
@@ -68,8 +68,8 @@ export function ToastProvider({ children }) {
     return () => window.removeEventListener('hashchange', weg)
   }, [])
   const api = {
-    /** t = Text oder { text, zurueck } mit einer Funktion, die den Schritt zurücknimmt */
-    ok: (t) => add(t.text || t, 'ok', t.zurueck),
+    /** t = Text oder { text, zurueck } mit einer Funktion, die den Schritt zurücknimmt. seit = Beginn der Aktion: Ältere Fehler sind damit erledigt, Fehler aus der Aktion selbst bleiben stehen */
+    ok: (t, seit = 0) => add(t.text || t, 'ok', t.zurueck, seit),
     err: (e) => add(lesbar(e?.message || String(e)), 'err'),
   }
   return (
@@ -93,11 +93,12 @@ export function useAction() {
     const frei = tippSperre(window.event)
     if (frei === false) return undefined   // zweimal schnell getippt
     let gut = false
+    const seit = Date.now()
     setBusy(true)
     try {
       const r = await fn()
       gut = r !== false
-      if (okText && r !== false) toast.ok(okText)   // false = Rückfrage abgebrochen, nichts passiert
+      if (okText && r !== false) toast.ok(okText, seit)   // false = Rückfrage abgebrochen, nichts passiert
       return r
     } catch (e) {
       toast.err(e)

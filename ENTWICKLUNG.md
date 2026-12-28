@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 576 – Testbericht: Verbesserungen
+- **Schnell geändert, nichts verloren:** Wer Preis oder Menge ein zweites Mal ändert, während die erste Änderung noch speichert, behält die zweite. Neue Daten ersetzen nie, was gerade getippt wird, und „jemand anderes hat etwas geändert“ kommt nicht mehr durch die eigene Eingabe. Gilt im Auftrag, in der Rechnung, im Wareneingang und in den Textfeldern.
+- **Rechnungsbetrag im Wareneingang:** Ein Betrag mit Komma ließ sich nicht speichern.
+- **Pakete:** Zeilen mit „inkl.“ melden nicht mehr „Preis fehlt“.
+- **Meldungen:** Klappt das Speichern im zweiten Anlauf, verschwindet die rote Meldung davor.
+- **Handy:** „Wareneingang“ ist im Auftrag ein normaler Knopf und verdeckt keine Felder mehr.
+- **Datensicherung:** Anleitung zum Üben und Zurückspielen in der App, zum Ausdrucken.
+
 ## Stand 575 – Testbericht: Fehler vor dem Start
 - **Aktionstag:** Wer online zum Festpreis bucht, bekommt genau diesen Preis als Position in den Auftrag.
 - **Doppeltes Auto, doppelter Kunde:** Vor dem Anlegen sieht die App nach. Beim Auto bietet sie den Halterwechsel an, beim Kunden den vorhandenen Eintrag (gleiche Nummer, E-Mail oder voller Name). Trotzdem neu anlegen geht weiterhin.

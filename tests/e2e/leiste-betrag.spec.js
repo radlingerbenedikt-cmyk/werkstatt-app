@@ -30,7 +30,7 @@ test('Auftrag: Netto, Steuer und Endbetrag bleiben beim Scrollen stehen und rech
   await page.locator('#positionen').getByLabel('Menge').first().fill('10'); await page.locator('#positionen').getByLabel('Menge').first().blur(); await expect(l.locator('.bl-ende')).not.toContainText('253,43'); await gleich()
   for (const b of [390, 360, 320]) {
     await page.setViewportSize({ width: b, height: 780 }); await page.evaluate(() => scrollTo(0, 300)); await page.waitForTimeout(200); await ganz(780); expect(await page.evaluate(() => document.documentElement.scrollWidth), String(b)).toBeLessThanOrEqual(b)
-    const nav = await page.locator('.mobil-leiste').boundingBox(), k = await l.boundingBox(); expect(k.y + k.height).toBeLessThanOrEqual(nav.y); expect(k.height).toBeLessThanOrEqual(76); const we = await page.locator('.we-lasche').boundingBox(); expect(we.y + we.height).toBeLessThanOrEqual(k.y)
+    const nav = await page.locator('.mobil-leiste').boundingBox(), k = await l.boundingBox(); expect(k.y + k.height).toBeLessThanOrEqual(nav.y); expect(k.height).toBeLessThanOrEqual(76); expect(await page.locator('.we-lasche').evaluate((e) => getComputedStyle(e).position)).toBe('static')   // gehört am Handy zur Seite und liegt über nichts
   }
   await page.setViewportSize({ width: 390, height: 780 }); await bild(page, 'betrag-handy'); await page.getByRole('button', { name: 'Auto & Kunde' }).click(); await l.click(); await expect(page.locator('#positionen')).toBeInViewport()
 })

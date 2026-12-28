@@ -3,7 +3,8 @@ import { positionNetto, round2 } from './steuer.js'
 
 /** Arten von Positionen, jede mit eigener Farbe in der Liste */
 export const ARTEN = { teil: 'Teil', zeit: 'Arbeit', paket: 'Paket', sonst: 'Sonstiges' }
-const inklusive = (p) => /^inkl\. /i.test(p.bezeichnung || '') && !Number(p.einzelpreis_netto)
+/** Inhalt eines Pakets: kostet mit Absicht nichts */
+export const inklusive = (p) => /^inkl\. /i.test(p.bezeichnung || '') && !Number(p.einzelpreis_netto)
 
 export function positionsArt(p) {
   const kat = p.artikel?.kategorie

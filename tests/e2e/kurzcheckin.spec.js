@@ -65,5 +65,5 @@ test('Ohne Umwege: Check-in mit Paket, danach mit einem Klick zum Rechnungsentwu
   await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Annehmen/ }).click()
   await page.getByRole('button', { name: 'Schon erledigt: gleich abrechnen' }).click()
   await expect(page).toHaveURL(/#\/rechnungen\/[0-9a-f-]{36}/); await expect(page.getByRole('heading', { name: 'Rechnung – Entwurf' })).toBeVisible()
-  await expect(page.locator('.main')).toContainText(/Räder/); await expect(page.getByRole('button', { name: 'Festschreiben', exact: true })).toBeVisible()
+  await expect(page.locator('.main').getByLabel('Bezeichnung').first()).toHaveValue(/Räder/); await expect(page.getByText('Preis fehlt')).toHaveCount(0); await expect(page.getByRole('button', { name: 'Festschreiben', exact: true })).toBeVisible()
 })

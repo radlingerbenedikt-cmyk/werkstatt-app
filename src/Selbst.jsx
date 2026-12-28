@@ -24,7 +24,10 @@ export default function Selbst({ als: Als = 'input', wert, speichern, ...p }) {
     laeuft.current = false
     setFehlt(r === undefined)
     if (r === false) zeigen(aktuell.current)
-    else if (r !== undefined) { basis.current = text; merken() }
+    else if (r !== undefined) {
+      basis.current = text; merken()
+      if (el.current && el.current.value !== text && !(el.current instanceof Element && document.activeElement === el.current)) await los()   // inzwischen weitergetippt und das Feld schon verlassen
+    }
   }
   return (
     <>

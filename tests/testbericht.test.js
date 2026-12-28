@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { ERNSTFALL } from '../src/lib/ernstfall.js'
+import { pruefePositionen } from '../src/lib/positionsart.js'
 import { laender, landZeile, plzFehler } from '../src/lib/land.js'
 import { plzWeit } from '../src/lib/gueltig.js'
 import { gleicheKunden, nummerKern } from '../src/lib/doppelkunde.js'
@@ -31,4 +34,11 @@ test('Festpreis vom Aktionstag trifft den Bruttopreis auf den Cent', () => {
   const p = festpreisPosition({ leistung: 'Ölwechsel', festpreis_brutto: '79.00' }, 19, 'x', 'a')
   assert.equal(Math.round(positionNetto(p) * 119), 7900); assert.equal(p.einheit, 'pausch.')
   assert.equal(festpreisPosition({ festpreis_brutto: null }, 19, 'x', 'a'), null); assert.equal(festpreisPosition(null, 19, 'x', 'a'), null)
+})
+
+test('Anleitung zum Zurückspielen nennt dieselben Befehle wie die README, Paketinhalt ohne Preiswarnung', () => {
+  const liesmich = readFileSync(new URL('../README.md', import.meta.url), 'utf8'), text = ERNSTFALL.flatMap(([, s]) => s).join('\n')
+  for (const b of ['npm run sicherung-ueben', 'node scripts/wiederherstellen.mjs <sicherung.zip>', 'node scripts/wiederherstellen.mjs --speicher', 'psql "<Verbindungsadresse>" -v ON_ERROR_STOP=1 -f wiederherstellung/daten.sql']) { assert.ok(liesmich.includes(b), b); assert.ok(text.includes(b), b) }
+  const pos = (bezeichnung) => [{ id: 'a', pos: 1, bezeichnung, menge: 1, einheit: 'pausch.', einzelpreis_netto: 0, ust_satz: 19 }]
+  assert.deepEqual(pruefePositionen(pos('inkl. Ölfilter')).je, {}); assert.match(JSON.stringify(pruefePositionen(pos('Ölwechsel')).je), /Preis fehlt/)
 })

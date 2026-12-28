@@ -1,5 +1,6 @@
 import TeilNr from './TeilNr'
-import { feldSpeichern, preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
+import { preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
+import ZahlSofort from './ZahlSofort'
 import Icon from './Icon'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { supabase, q, rpc } from './supabase'
@@ -13,7 +14,7 @@ import { altteilPauschal, positionNetto as betrag, round2, steuerZeilen, summen,
 import { PaketWahl } from './PaketWahl'
 import ZugSchild from './ZugSchild'
 import { useZiehen } from './lib/ziehen'
-import { ARTEN, artSummen, block, blockTausche, positionsArt, pruefePositionen } from './lib/positionsart'
+import { ARTEN, artSummen, block, blockTausche, positionsArt, pruefePositionen, inklusive } from './lib/positionsart'
 import Scanner, { artikelZuCode } from './Scanner'
 
 const DiktatPositionen = lazy(() => import('./DiktatPositionen'))
@@ -132,9 +133,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const FELD = { menge: 'Menge', einzelpreis_netto: 'Einzelpreis', ek_netto: 'Einkaufspreis', rabatt_prozent: 'Rabatt in Prozent' }
   const zahl = (p, feld, breite = 80) => locked
     ? null
-    : <input defaultValue={(feld.endsWith('_netto') ? preisFeld : zahlFeld)(p[feld])} key={`${p.id}-${feld}-${p[feld]}`} inputMode="decimal" aria-label={FELD[feld] || feld}
-        style={{ width: breite, textAlign: 'right' }}
-        onBlur={(e) => feldSpeichern(e, p[feld], (t) => aendern(p, feld, t))} />
+    : <ZahlSofort key={`${p.id}-${feld}`} wert={p[feld]} zeigen={feld.endsWith('_netto') ? preisFeld : zahlFeld} aria-label={FELD[feld] || feld}
+        style={{ width: breite, textAlign: 'right' }} speichern={(t, vorher) => aendern(p, feld, t, vorher)} />
 
   const [reihe, setReihe] = useState(null)   // gilt nur, bis neue Daten da sind
   const platz = reihe?.rows === rows ? new Map(reihe.ids.map((id, i) => [id, i])) : null
@@ -201,10 +201,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
           </select>
           {!p.ust_art && Number(p.ust_satz ?? 19) > 0 && p.altteil_netto
             && <label className="muted" style={{ fontSize: '.76rem' }} title="Wert des zurückgenommenen Altteils in Euro. Darauf fällt nur die Umsatzsteuer an. Leeren = kein Altteil.">Altteil €{' '}
-                <input aria-label="Altteilwert" defaultValue={preisFeld(p.altteil_netto)} key={`${p.id}-alt-${p.altteil_netto}`} inputMode="decimal" style={{ width: 70, textAlign: 'right' }}
-                  onBlur={(e) => feldSpeichern(e, p.altteil_netto, (t) => altteil(p, t))} /></label>}
+                <ZahlSofort aria-label="Altteilwert" key={`${p.id}-alt`} wert={p.altteil_netto} zeigen={preisFeld} style={{ width: 70, textAlign: 'right' }} speichern={(t) => altteil(p, t)} /></label>}
           </div>) },
-        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{!locked && !Number(p.einzelpreis_netto) && <small className="preis-fehlt">Preis fehlt</small>}{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
+        { key: 'betrag', label: 'Gesamt', align: 'r', render: (p) => <><b>{eur(betrag(p))}</b>{!locked && !Number(p.einzelpreis_netto) && !inklusive(p) && <small className="preis-fehlt">Preis fehlt</small>}{ek && p.ek_netto != null && <small className="ertrag">Ertrag {eur(round2(betrag(p) - p.menge * p.ek_netto))}</small>}</> },
         { key: 'x', label: '', align: 'r', render: (p) => !locked && <HaltBtn className="small danger" onHalten={() => loeschen(p)} disabled={busy} title="Position löschen: gedrückt halten">✕</HaltBtn> },
       ]} />
       <ZugSchild zug={zug} />

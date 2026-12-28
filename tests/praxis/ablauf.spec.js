@@ -1636,3 +1636,25 @@ test('E34 Testbericht: Festpreis vom Aktionstag, Halterwechsel, Ausland, belegte
   await expect(p.locator('.toast.err')).toContainText('in der Zukunft'); expect(await eins(`select count(*)::int from zahlung where rechnung_id = '${R}'`)).toBe(0)
   await c.k.close()
 })
+
+test('E35 Langsames Netz: zweite Preisänderung geht nicht verloren, alte Fehlermeldung verschwindet, Betrag mit Komma im Wareneingang', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, A = '00000000-0000-0000-0e35-0000000000a1', P = '00000000-0000-0000-0e35-0000000000a2', W = '00000000-0000-0000-0e35-0000000000a3'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch, status) values ('${A}', '${wert.kunde}', 'E35 Service', 'in_arbeit')`)
+  await s.sql(`insert into auftragsposition (id, auftrag_id, pos, bezeichnung, menge, einheit, einzelpreis_netto, ust_satz) values ('${P}', '${A}', 1, 'Teil E35', 1, 'Stk', 10, 19)`); await s.sql(`insert into wareneingang (id, rechnung_lieferant_nr) values ('${W}', 'E35-1')`)
+  const preis = async () => (await s.sql(`select einzelpreis_netto::float8 p, menge::float8 m from auftragsposition where id = '${P}'`))[0]
+  await gehe(p, '/auftraege/' + A); const f = p.getByLabel('Einzelpreis'), m = p.getByLabel('Menge', { exact: true }); await expect(f).toHaveValue('10,00')
+  await p.route('**/rest/v1/auftragsposition*', async (r) => { if (r.request().method() === 'PATCH') await new Promise((ok) => setTimeout(ok, 1500)); return r.fallback() })
+  await f.fill('20'); await f.blur(); await p.waitForTimeout(200); await f.fill('30'); await f.blur()
+  await expect.poll(async () => (await preis()).p, { timeout: 15000 }).toBe(30); await expect(f).toHaveValue('30,00')
+  // Beim Tippen kommen neue Daten an: Das Getippte bleibt stehen
+  await f.fill('40'); await f.blur(); await f.fill('55'); await expect.poll(async () => (await preis()).p, { timeout: 15000 }).toBe(40); await p.waitForTimeout(1500); await expect(f).toHaveValue('55'); await f.blur()
+  await expect.poll(async () => (await preis()).p, { timeout: 15000 }).toBe(55); await m.fill('2'); await m.blur(); await expect.poll(async () => (await preis()).m, { timeout: 15000 }).toBe(2)
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  // Fehler, dann erfolgreich: die rote Meldung ist weg
+  await gehe(p, '/kunden'); await knopf(p, '+ Neuer Kunde').click(); await dialog(p).getByLabel('Nachname').fill('E35 Meldung'); await dialog(p).getByLabel('PLZ').fill('12'); await dialog(p).getByLabel('PLZ').blur(); await knopf(dialog(p), 'Speichern').click(); await expect(p.locator('.toast.err')).toBeVisible()
+  await dialog(p).getByLabel('PLZ').fill('83022'); await dialog(p).getByLabel('PLZ').blur(); await p.waitForTimeout(700); await knopf(dialog(p), 'Speichern').click(); await expect(p.locator('.toast.ok')).toBeVisible(); await expect(p.locator('.toast.err')).toHaveCount(0)
+  await gehe(p, '/wareneingang/' + W); const b = p.getByLabel('Rechnungsbetrag brutto'); await b.fill('1.234,50'); await b.blur()
+  await expect.poll(async () => (await s.sql(`select beleg_brutto::float8 b from wareneingang where id = '${W}'`))[0].b).toBe(1234.5); await expect(b).toHaveValue('1234,50')
+  await c.k.close()
+})

@@ -4,6 +4,8 @@ import { supabase, q, rpc, demoMode } from './supabase'
 import { useFirma } from './App'
 import { Badge, Btn, Card, Field, Loading, Table, useAction, useLoad } from './ui'
 import { datumZeit, download, isoDatum } from './lib/format'
+import { ERNSTFALL } from './lib/ernstfall'
+import { blattDrucken } from './lib/blatt'
 import { nachtProblem, nachtZeilen } from './lib/sicherungsstand'
 import { MIN_PASSWORT, belegeMitSupabase, seiteMitSupabase, sicherungErstellen, sicherungPruefen, brauchtPasswort } from '../supabase/functions/datensicherung/kern.js'
 
@@ -80,6 +82,11 @@ export default function Datensicherung() {
             : <>⚠ <b>{pruefung.name}</b> ist beschädigt: {pruefung.fehler.join(', ')}</>}
         </div>
       )}
+      <details className="ernstfall">
+        <summary>Anleitung: üben und zurückspielen</summary>
+        {ERNSTFALL.map(([kopf, schritte]) => <Fragment key={kopf}><h4>{kopf}</h4><ol>{schritte.map((t) => <li key={t}>{t}</li>)}</ol></Fragment>)}
+        <Btn onClick={() => blattDrucken(`Datensicherung zurückspielen${firma?.name ? ` – ${firma.name}` : ''}`, ERNSTFALL, 'Dieses Blatt und das Sicherungspasswort getrennt aufbewahren. Zuletzt geübt am: ____________  von: ____________')}>Anleitung drucken</Btn>
+      </details>
       {(log.data || []).length > 0 && (
         <Table rows={log.data} cols={[
           { key: 'erstellt_am', label: 'Zeit', render: (l) => datumZeit(l.erstellt_am) },

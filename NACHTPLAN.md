@@ -156,3 +156,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-573` | Netzabriss beim Speichern: Der zweite Versuch legt Kunde, Auto, Auftrag, Freigabe und mehr nicht doppelt an |
 | `stand-574` | Importe zählen nichts doppelt: Sammelbuchungen im Kontoauszug, ausgelesene Lieferscheinzeilen |
 | `stand-575` | Testbericht, Teil 1: Festpreis aus der Buchung, doppelte Autos und Kunden, Ausland, Zahlungsdatum, Datenschutz, Rückfragen |
+| `stand-576` | Testbericht, Teil 2: schnelle Änderungen, Paketwarnung, Meldungen, Handyknopf, Anleitung zum Zurückspielen |
