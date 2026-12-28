@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import { dotFehler, pruefen, zwischen } from '../lib/gueltig'
 import { PROFIL_ROT } from '../lib/durchsicht'
 import { ReifenEtiketten } from '../Etiketten'
@@ -68,7 +69,7 @@ export default function Reifenhotel() {
 }
 
 function EinlagerungForm({ eintrag, onClose, onSaved }) {
-  const aendern = useAendern(eintrag)
+  const aendern = useAendern(eintrag), anlegen = useNeu('reifeneinlagerung')
   const [f, set] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
   const [kunde, setKunde] = useState(eintrag?.kunde ? { ...eintrag.kunde, id: eintrag.kunde_id } : null)
   const [etikett, setEtikett] = useState(null)
@@ -83,7 +84,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
     pruefen([...['vl', 'vr', 'hl', 'hr'].map((x) => [`Profil ${x.toUpperCase()}`, f[`profil_${x}`], PROFIL, eintrag?.[`profil_${x}`]]), ['Preis', f.preis_saison_netto, zwischen(0, 10000), eintrag?.preis_saison_netto], ['DOT', f.dot, dotFehler, eintrag?.dot]])
     const d = clean(pick({ ...f, kunde_id: kunde.id }, FELDER), ZAHLEN)
     if (eintrag) { if (!(await aendern('reifeneinlagerung', d))) return false }
-    else await q(supabase.from('reifeneinlagerung').insert(d))
+    else await anlegen(d)
     onSaved()
     onClose()
   }, 'Gespeichert')

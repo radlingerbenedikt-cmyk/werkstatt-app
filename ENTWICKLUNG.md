@@ -16,6 +16,10 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 573 – Zweiter Versuch legt nichts doppelt an
+- Reißt das Netz ab, nachdem die Datenbank gespeichert hat, sieht das am Gerät wie ein Fehler aus. Wer dann noch einmal tippt, hatte den Eintrag doppelt. Jetzt vergibt das Formular die Kennung selbst und behält sie bis zum Erfolg (`src/useNeu.js`): Der zweite Versuch findet den Eintrag und übernimmt, was inzwischen berichtigt ist.
+- Gilt für Kunde, Fahrzeug, Auftrag, Rechnung ohne Auftrag, Freigabe-Anfrage, Leihwagen-Reservierung, Ticket und Reifeneinlagerung. Zahlungen, Mahnungen und Lagerbuchungen schützt schon die Datenbank (086).
+
 ## Stand 572 – Veraltete Seiten überschreiben nichts
 Alle Speicherstellen der App durchgesehen: Wo wird gespeichert, ohne zu prüfen, ob das Angezeigte noch stimmt?
 - **km-Stand:** Ein alter Auftrag dreht den Tacho am Fahrzeug nicht mehr zurück. Steht am Fahrzeug genau der Wert, der gerade berichtigt wird, geht der richtige mit (`src/kmStand.js`). Der Check-in vergleicht mit dem Stand von jetzt, auch wenn er offline entstand.

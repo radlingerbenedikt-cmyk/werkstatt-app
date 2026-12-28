@@ -1,3 +1,4 @@
+import { useNeu } from './useNeu'
 import { bruttoAus } from './lib/durchsicht'
 import Icon from './Icon'
 import { zahlLesen, zahlOder } from './lib/zahl'
@@ -339,14 +340,14 @@ function FreigabeNeu({ auftrag, vorlage = {}, onClose, onSaved }) {
     if (n && !betrag && !text.trim()) setBetrag(String(n).replace('.', ','))
   }
   const [foto, setFoto] = useState(null)
-  const [fotoDa, setFotoDa] = useState(null)
+  const [fotoDa, setFotoDa] = useState(null), anfragen = useNeu('freigabe')
   const netto = zahlOder(betrag, 0)
   const speichern = () => run(async () => {
     if (!text.trim()) throw new Error('Was soll gemacht werden?')
     if (!zahlLesen(betrag)) throw new Error('Preis fehlt')
     let fotoId = fotoDa?.bild === foto ? fotoDa.id : null   // zweiter Versuch nach einem Abbruch: Foto nicht doppelt anlegen
     if (foto && !fotoId) { fotoId = (await q(supabase.from('auftrag_foto').insert({ auftrag_id: auftrag.id, art: 'freigabe', bild: foto, notiz: text.trim() }).select('id').single())).id; setFotoDa({ bild: foto, id: fotoId }) }
-    const fr = await q(supabase.from('freigabe').insert({ auftrag_id: auftrag.id, text: text.trim(), betrag_netto: netto, foto_id: fotoId || (foto ? null : vorlage.foto_id) || null }).select().single())
+    const fr = await anfragen({ auftrag_id: auftrag.id, text: text.trim(), betrag_netto: netto, foto_id: fotoId || (foto ? null : vorlage.foto_id) || null })
     onSaved(fr)
   })
   return (

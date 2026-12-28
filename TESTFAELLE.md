@@ -46,6 +46,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E29 | Stempeluhr: „Woran?“ aufklappen, auf eine Arbeit stempeln, zur nächsten wechseln, ausstempeln; im Auftrag eine Zeit anders zuordnen | Je Arbeit ein eigener Abschnitt, keine Zeit doppelt, Kollegen können fremde Zeiten nicht ändern |
 | E30 | Bestand zählen, während ein Kollege Teile verbaut; Auftrag mit offener Anfrage abrechnen und gleichzeitig stornieren | Der gezählte Bestand stimmt danach; vor dem Abrechnen kommt eine Rückfrage; der stornierte Auftrag bleibt storniert, keine Rechnung |
 | E31 | In einem alten Auftrag einen niedrigeren km-Stand eintragen; während eine Seite offen ist, am zweiten Gerät ein Angebot zusagen, einen Termin verlegen, eine Rechnung bezahlen | Der km-Stand am Fahrzeug bleibt; Zusage und verlegter Termin bleiben, mit Meldung; es entsteht keine Mahnung |
+| E32 | Neuen Kunden und neuen Auftrag speichern, während das Netz genau nach dem Speichern abreißt, dann noch einmal speichern | Es gibt den Kunden und den Auftrag genau einmal, mit der letzten Eingabe |
 | E30 | Kunde mit PLZ „12“, Fahrzeug ohne Kennzeichen, Lieferant mit falscher IBAN, Zahlung über 5.000 € auf eine kleine Rechnung, Leihwagen mit abgelaufener HU ausgeben | Meldung am Feld, Zahlung fragt nach und zeigt Guthaben, Ausgabe gesperrt; ein unbenutztes Fahrzeug lässt sich löschen, eines mit Auftrag nicht |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.

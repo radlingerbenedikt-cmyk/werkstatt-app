@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import LoeschKnopf from '../LoeschKnopf'
 import { datumPflicht, monatText, huVorbei } from '../lib/eingabe'
 import { ZeitpunktEin } from '../ZeitEin'
@@ -163,7 +164,7 @@ export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
   const start = vorgabe.leihwagen_id || ''
   const konditionen = (id) => { const w = flotte.find((x) => x.id === id); return w ? { tagessatz_brutto: w.tagessatz_brutto, km_frei_tag: w.km_frei_tag ?? '', mehrkm_brutto: w.mehrkm_brutto, kaution: w.kaution, selbstbeteiligung: w.selbstbeteiligung ?? '' } : {} }
   const [f, set, setF] = useForm({ leihwagen_id: start, art: 'leihe', von: lokalInput(von0), bis: lokalInput(bis0), notiz: '', ...konditionen(start) })
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), speichern = useNeu('leihvertrag')
   const von = f.von && new Date(ausLokal(f.von)), bis = f.bis && new Date(ausLokal(f.bis))
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen'); if (!f.leihwagen_id) throw new Error('Wagen wählen')
@@ -172,7 +173,7 @@ export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
     pruefen([['Miete je Tag', f.tagessatz_brutto, zwischen(0, 5000)], ['Freikilometer', f.km_frei_tag, zwischen(0, 10000)], ['Mehrkilometer', f.mehrkm_brutto, zwischen(0, 100)], ['Kaution', f.kaution, zwischen(0, 100000)], ['Selbstbeteiligung', f.selbstbeteiligung, zwischen(0, 100000)]])
     const z = clean({ ...f, von: von.toISOString(), bis: bis.toISOString() }, ['tagessatz_brutto', 'km_frei_tag', 'mehrkm_brutto', 'kaution', 'selbstbeteiligung'])
     for (const k of ['tagessatz_brutto', 'mehrkm_brutto', 'kaution']) z[k] = f.art === 'miete' || k === 'kaution' ? z[k] || 0 : 0
-    onSaved(await q(supabase.from('leihvertrag').insert({ ...z, kunde_id: kunde.id, auftrag_id: vorgabe.auftrag_id || null }).select().single()))
+    onSaved(await speichern({ ...z, kunde_id: kunde.id, auftrag_id: vorgabe.auftrag_id || null }))
   }, 'Reserviert')
   return <Modal title="Leihwagen reservieren" onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Reservieren</Btn></>}>
     <div className="form">

@@ -153,3 +153,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-570` | „Gelesen“ erst, wenn der Kunde die Nachricht wirklich im Bild hat; Portal fragt im Hintergrund seltener nach |
 | `stand-571` | Inventur rechnet mit dem Bestand von jetzt; Abrechnen belebt keinen stornierten Auftrag; Rückfrage bei offener Anfrage |
 | `stand-572` | Veraltete Seiten überschreiben nichts: km-Stand, Angebotszusage, Termine und Bühnen, Mahnungen |
+| `stand-573` | Netzabriss beim Speichern: Der zweite Versuch legt Kunde, Auto, Auftrag, Freigabe und mehr nicht doppelt an |

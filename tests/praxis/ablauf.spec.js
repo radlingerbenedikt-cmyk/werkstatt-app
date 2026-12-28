@@ -1564,3 +1564,21 @@ test('E31 Veraltete Seite überschreibt nichts: km-Stand, Angebot, Termin, Mahnu
   await dialog(p).getByRole('button', { name: /erstellen/ }).click(); await expect(p.getByText('inzwischen bezahlt').first()).toBeVisible(); expect(await eins(`select count(*)::int from mahnung where rechnung_id = '${R}'`)).toBe(0)
   await c.k.close()
 })
+
+test('E32 Netz reißt ab, nachdem gespeichert wurde: Der zweite Versuch legt nichts doppelt an', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p; await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  // Der Server speichert, aber die Antwort kommt nicht mehr an
+  const verliere = async (tabelle) => { let n = 0; await p.route(`**/rest/v1/${tabelle}*`, async (r) => { if (r.request().method() !== 'POST' || n++) return r.fallback(); await r.fetch(); await r.abort() }) }
+  const zahl = async (sql) => (await s.sql(`select count(*)::int n from ${sql}`))[0].n
+
+  await verliere('kunde'); await gehe(p, '/kunden'); await knopf(p, '+ Neuer Kunde').click(); await dialog(p).getByLabel('Nachname').fill('Abriss')
+  await knopf(dialog(p), 'Speichern').click(); await expect(p.locator('.toasts .toast').first()).toBeVisible(); expect(await zahl("kunde where nachname like 'Abriss%'")).toBe(1); await expect(dialog(p)).toBeVisible()
+  await dialog(p).getByLabel('Nachname').fill('Abrisser'); await knopf(dialog(p), 'Speichern').click(); await expect(p.getByRole('dialog')).toHaveCount(0)
+  expect(await s.sql("select nachname from kunde where nachname like 'Abriss%'")).toEqual([{ nachname: 'Abrisser' }])
+
+  const [{ id: K }] = await s.sql("select id from kunde where nachname = 'Abrisser'")
+  await verliere('auftrag'); await gehe(p, `/auftraege?neu=1&kunde=${K}`); await expect(dialog(p).getByLabel('Kunde *')).toHaveValue(/Abrisser/)
+  await knopf(dialog(p), 'Auftrag anlegen').click(); await expect.poll(() => zahl(`auftrag where kunde_id = '${K}'`)).toBe(1); await expect(knopf(dialog(p), 'Auftrag anlegen')).toBeEnabled(); await p.waitForTimeout(1200)
+  await knopf(dialog(p), 'Auftrag anlegen').click(); await expect(p).toHaveURL(/auftraege\/[0-9a-f-]{36}/); expect(await zahl(`auftrag where kunde_id = '${K}'`)).toBe(1)
+  await c.k.close()
+})

@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase, q } from '../supabase'
@@ -95,7 +96,7 @@ function TicketLaden({ id, team, onClose, onDone }) {
 }
 
 function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
-  const aendern = useAendern(t)
+  const aendern = useAendern(t), anlegen = useNeu('ticket')
   const [run, busy] = useAction()
   const [f, set, setF] = useForm(t ? { ...t, beschreibung: t.beschreibung || '', zustaendig: teamText(t.zustaendig), faellig: t.faellig || '' }
     : { titel: vorgabe.get('titel') || '', beschreibung: vorgabe.get('text') || '', art: vorgabe.get('art') || 'aufgabe', prioritaet: 'normal', status: 'neu', zustaendig: '', faellig: '', kunde_id: vorgabe.get('kunde'), auftrag_id: vorgabe.get('auftrag') })
@@ -112,7 +113,7 @@ function TicketDialog({ ticket: t, vorgabe, team, onClose, onDone }) {
   const kommentar = async () => { if (kom.trim()) { await q(supabase.from('ticket_eintrag').insert({ ticket_id: t.id, text: kom.trim() })); setKom('') } }
   const speichern = () => run(async () => {
     if (!f.titel.trim()) throw new Error('Bitte kurz schreiben, worum es geht')
-    if (t) { if (!(await aendern('ticket', satz()))) return false; await kommentar() } else await q(supabase.from('ticket').insert(satz()))
+    if (t) { if (!(await aendern('ticket', satz()))) return false; await kommentar() } else await anlegen(satz())
     onDone(); onClose()
   }, t ? 'Gespeichert' : 'Ticket angelegt')
   const senden = () => run(async () => { await kommentar(); verlauf.reload(); onDone() })

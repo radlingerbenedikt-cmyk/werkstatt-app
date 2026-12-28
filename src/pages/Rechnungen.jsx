@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import { teamText } from '../lib/team'
 import { useLive } from '../Fenster'
 import { kmLesen, zahlLesen } from '../lib/zahl'
@@ -95,14 +96,14 @@ export default function Rechnungen() {
 function NeueRechnung({ onClose, onSaved }) {
   const [kunde, setKunde] = useState(null)
   const [f, set] = useForm({ leistungsdatum: isoDatum(), fahrzeug_id: '' })
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), speichern = useNeu('rechnung')
   const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id).eq('aktiv', true)) : Promise.resolve([]), [kunde?.id])
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
-    const r = await q(supabase.from('rechnung').insert({
+    const r = await speichern({
       kunde_id: kunde.id, fahrzeug_id: f.fahrzeug_id || null,
       leistungsdatum: f.leistungsdatum || null, leistungszeitraum_bis: f.leistungszeitraum_bis || null,
-    }).select().single())
+    })
     onSaved(r)
   })
   return (

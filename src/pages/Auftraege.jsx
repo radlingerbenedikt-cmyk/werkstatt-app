@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import { uhrLaeuftMit } from '../lib/stempel'
 import AuftragZusammen from '../AuftragZusammen'
 import Ampel from '../Ampel'
@@ -139,7 +140,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const [kunde, setKunde] = useState(null)
   const [f, set, setF] = useForm({ fahrzeug_id: fahrzeugId || '', termin: lokalInput(vorgabe?.termin), buehne_id: vorgabe?.buehne_id || '', dauer_min: vorgabe?.dauer_min || 60, angebot: !!angebot })
   const buehnen = useLoad(() => q(supabase.from('hebebuehne').select('id, name').eq('aktiv', true).order('sort')).catch(() => []))
-  const [run, busy] = useAction()
+  const [run, busy] = useAction(), speichern = useNeu('auftrag')
   const [neu, setNeu] = useState(null), [frage, setFrage] = useState(false)   // neu: 'kunde' | 'fahrzeug' anlegen, ohne das Fenster zu verlassen
   const fahrzeuge = useLoad(async () => {
     if (kundeId && !kunde) setKunde(await q(supabase.from('kunde').select('*').eq('id', kundeId).single()))
@@ -155,10 +156,10 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
   const anlegen = () => run(async () => {
     if (!kunde) throw new Error('Kunde wählen')
     if (fz && f.km_stand) await kmAnsFahrzeug(fz.id, kmLesen(f.km_stand))   // zuerst: scheitert es, legt der zweite Versuch keinen doppelten Auftrag an
-    const a = await q(supabase.from('auftrag').insert({
+    const a = await speichern({
       kunde_id: kunde.id, ...clean({ fahrzeug_id: f.fahrzeug_id, km_stand: f.km_stand, kundenwunsch: f.kundenwunsch, termin: ausLokal(f.termin), buehne_id: f.buehne_id, vermittelt: !!f.vermittelt }, ['km_stand']),
       dauer_min: Number(f.dauer_min) || 60, ...(f.angebot ? { angebot: 'offen' } : {}),
-    }).select().single())
+    })
     onSaved(a)
   })
 

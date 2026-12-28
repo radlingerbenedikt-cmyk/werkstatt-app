@@ -1,3 +1,4 @@
+import { useNeu } from '../useNeu'
 import LoeschKnopf from '../LoeschKnopf'
 import KontaktKnoepfe from '../KontaktKnoepfe'
 import { Ordnen, OrdnenKnopf, useOrdnung } from '../Ordnen'
@@ -94,7 +95,7 @@ function KennzeichenSuche() {
 }
 
 export function KundeForm({ kunde, onClose, onSaved }) {
-  const aendern = useAendern(kunde)
+  const aendern = useAendern(kunde), anlegen = useNeu('kunde')
   const [f, set] = useForm(kunde || { typ: 'privat', land: 'DE', aktiv: true })
   const [run, busy] = useAction()
   const speichern = () => run(async () => {
@@ -105,7 +106,7 @@ export function KundeForm({ kunde, onClose, onSaved }) {
     const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
     const r = kunde
       ? await aendern('kunde', d)
-      : await q(supabase.from('kunde').insert(d).select().single())
+      : await anlegen(d)
     if (!r) return false
     onSaved?.(r)
     onClose()
@@ -142,7 +143,7 @@ const FAHRZEUG_FELDER = ['kunde_id', 'kennzeichen', 'fin', 'hsn', 'tsn', 'marke'
   'erstzulassung', 'naechste_hu', 'km_stand', 'km_datum', 'notiz', 'aktiv']
 
 export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
-  const aendern = useAendern(fahrzeug)
+  const aendern = useAendern(fahrzeug), anlegen = useNeu('fahrzeug')
   const [f, set] = useForm(fahrzeug || { kunde_id: kundeId, aktiv: true })
   const [run, busy] = useAction()
   const toast = useToast(), dialog = useDialog()
@@ -165,7 +166,7 @@ export function FahrzeugForm({ fahrzeug, kundeId, onClose, onSaved }) {
     if (d.km_stand != null && fahrzeug?.km_stand != null && km < vorher && !(await dialog.confirm(`Der km-Stand sinkt von ${vorher.toLocaleString('de-DE')} auf ${km.toLocaleString('de-DE')} km. Stimmt das?`, { title: 'Weniger Kilometer', ok: 'Ja, stimmt', abbruch: 'Ändern' }))) return false
     const r = fahrzeug
       ? await aendern('fahrzeug', d)
-      : await q(supabase.from('fahrzeug').insert(d).select().single())
+      : await anlegen(d)
     if (!r) return false
     // Das Auto ist schon gespeichert: Geht nur der Termin schief, darf ein zweiter Klick es nicht doppelt anlegen
     if (bremseNeu) await rpc('wartung_erfassen', { p_fahrzeug: r.id, p_arbeit: BREMSE, p_quelle: 'Am Fahrzeug eingetragen', p_faellig_am: bremseNeu, p_faellig_km: null }).catch((e) => toast.err(`Der Termin für die Bremsflüssigkeit wurde nicht gespeichert: ${e.message}`))
