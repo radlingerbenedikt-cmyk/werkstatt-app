@@ -16,6 +16,13 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 571 – Inventur und Abrechnen, wenn mehrere zugleich arbeiten
+- **Lager, Bestand anpassen:** Die Differenz wird gegen den Bestand im Augenblick des Buchens gerechnet. Vorher galt der Stand vom Laden der Liste: War inzwischen etwas verbaut, stand danach ein falscher Bestand da. Gilt auch für inaktive Artikel, bei denen vorher mit 0 gerechnet wurde. Ein gezählter Bestand unter 0 wird abgelehnt.
+- **Inventur, zweites Zählen:** Die Differenz galt weiter gegen den Bestand der ersten Zählung, dazwischen Verbautes wurde beim Buchen doppelt abgezogen. Jetzt zählt der Bestand beim zweiten Mal, und die App fragt nach, wenn er sich geändert hat.
+- Wer das Recht „Lager“ nicht hat, sieht Bestand und Bewegungen, aber kein Formular, das die Datenbank ohnehin ablehnt.
+- **Abrechnen:** Storniert ein Kollege den Auftrag, während hier noch eine Rückfrage offen ist, bleibt er storniert. Vorher wurde er wieder „fertig“ und bekam einen Entwurf.
+- Wartet noch eine Anfrage auf Antwort, fragt die App vor dem Abrechnen nach: Nach dem Festschreiben kann der Kunde nicht mehr zusagen.
+
 ## Stand 570 – „Gelesen“ stimmt
 - **Kundenportal:** Eine Nachricht gilt erst als gelesen, wenn der Verlauf beim Kunden wirklich im Bild ist. Vorher reichte es, dass die Seite offen war. Dafür holt die Seite den Verlauf sonst über `portal_nachrichten_stand` (115), das nichts vermerkt. Fehlt die Funktion, bleibt es beim alten Verhalten.
 - Ungelesenes meldet der Knopf „Neue Nachricht“ jetzt schon beim Öffnen der Seite, nicht nur, solange sie offen ist.

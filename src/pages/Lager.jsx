@@ -31,7 +31,7 @@ export default function Lager() {
 }
 
 function Bestand({ state, onBuchen }) {
-  const [wahl, setWahl] = useState('alle'), [platz, setPlatz] = useState(''), [term, setTerm] = useState('')
+  const darf = useRechte(), [wahl, setWahl] = useState('alle'), [platz, setPlatz] = useState(''), [term, setTerm] = useState('')
   const alle = state.data || [], zahl = lagerZahlen(alle)
   const rows = lagerFilter(alle, wahl).filter((a) => (!platz || String(a.lagerplatz || '').trim() === platz) && passt(term, [a.bezeichnung, a.artikelnr, a.lagerplatz]))
   return <>
@@ -54,7 +54,7 @@ function Bestand({ state, onBuchen }) {
         { key: 'bestand', handy: 'r1', label: 'Bestand', align: 'r', sort: (a) => a.bestand, render: (a) => <b style={{ color: a.nachbestellen || a.bestand < 0 ? 'var(--rot)' : undefined }}>{num(a.bestand)} {a.einheit}</b> },
         { key: 'mindest', handy: 'weg', label: 'Mindestens', align: 'r', render: (a) => Number(a.mindestbestand) ? num(a.mindestbestand) : <span className="muted">–</span> },
         { key: 'wert', handy: 'r2', label: 'Wert EK', align: 'r', sort: (a) => a.lagerwert_ek, render: (a) => eur(a.lagerwert_ek) },
-        { key: 'x', handy: 'weg', label: '', align: 'r', render: (a) => <Btn className="small" onClick={(e) => { e.stopPropagation(); onBuchen(a) }}>Buchen</Btn> },
+        { key: 'x', handy: 'weg', label: '', align: 'r', render: (a) => <Btn className="small" onClick={(e) => { e.stopPropagation(); onBuchen(a) }}>{darf('lager') ? 'Buchen' : 'Ansehen'}</Btn> },
       ]} />
     </Card>
   </>

@@ -1493,3 +1493,40 @@ test('E29 Stempeln auf eine Arbeit: wechseln, ausstempeln, nachträglich zuordne
   await zeit.getByLabel('Zeit zuordnen').first().selectOption({ label: 'Ganzer Auftrag' }); await expect.poll(async () => (await zeiten()).filter((z) => !z.arbeit).length).toBe(1)
   expect(g.f.filter((x) => !x.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]); expect(c.f).toEqual([]); for (const x of [g, c]) await x.k.close()
 })
+
+test('E30 Inventur und Abrechnen, während ein Kollege arbeitet: Bestand stimmt, Storniertes bleibt storniert', async ({ browser }) => {
+  const A = '00000000-0000-0000-0e30-0000000000a1'
+  const [{ id: T }] = await s.sql("insert into artikel (artikelnr, bezeichnung, ek_netto) values ('E30-1', 'Filter E30', 5) returning id")
+  const buche = (menge) => s.sql(`insert into lagerbewegung (artikel_id, menge, art) values ('${T}', ${menge}, 'korrektur')`), bestand = async () => (await s.sql(`select coalesce(sum(menge), 0)::float8 n from lagerbewegung where artikel_id = '${T}'`))[0].n
+  await buche(10)
+  const c = await neuesGeraet(browser), p = c.p; await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(p, '/lager'); await p.getByLabel('Lager durchsuchen').fill('Filter E30'); await buche(-1)   // seit dem Laden der Liste
+  await p.locator('tbody tr.klick', { hasText: 'Filter E30' }).click(); const d = dialog(p); await expect(d.locator('.stats')).toContainText('9 Stk')
+  await buche(-2)                                                                                          // seit dem Öffnen des Fensters
+  await d.getByLabel('Gezählter Bestand').fill('-3'); await knopf(d, 'Buchen').click(); await expect(p.getByText('kann nicht unter 0 liegen')).toBeVisible()
+  await d.getByLabel('Gezählter Bestand').fill('6'); await knopf(d, 'Buchen').click(); await expect(p.getByRole('dialog')).toHaveCount(0); expect(await bestand()).toBe(6)
+
+  // Zweimal gezählt, dazwischen verbaut: Es gilt die zweite Zählung gegen den Bestand von dann
+  const [{ id: I }] = await s.sql("insert into inventur (bezeichnung) values ('E30 Zählung') returning id"); await gehe(p, '/inventur/' + I)
+  const zaehle = async (n) => { await p.getByLabel('oder Artikel suchen').fill('Filter E30'); await p.locator('.search-select').getByText('Filter E30').first().click(); await p.getByLabel('Gezählte Menge').fill(n); await p.getByRole('button', { name: '✔ Speichern' }).click() }
+  const zeile = async () => (await s.sql(`select soll::float8, ist::float8 from inventur_position where inventur_id = '${I}'`))[0]
+  await zaehle('6'); await expect.poll(zeile).toEqual({ soll: 6, ist: 6 }); await buche(-2); await expect(p.getByLabel('oder Artikel suchen')).toBeVisible()
+  await zaehle('4'); await expect(dialog(p)).toContainText('6 → 4 Stk'); await knopf(dialog(p), 'Ja, neu gezählt').click(); await expect.poll(zeile).toEqual({ soll: 4, ist: 4 }); await buche(2)
+
+  // Ohne das Recht „Lager“: ansehen ja, buchen nein
+  const g = await neuesGeraet(browser); await anmelden(g.p, ['ines.muster@test.example', 'Ines-Testwort-29']); await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await s.sql("update mitarbeiter_zugang set rechte = '{}' where email = 'ines.muster@test.example'"); await g.p.reload(); await expect(g.p.getByText('Heute zu tun')).toBeVisible()
+  await gehe(g.p, '/lager'); await g.p.locator('tbody tr.klick', { hasText: 'Filter E30' }).getByRole('button', { name: 'Ansehen' }).click()
+  await expect(dialog(g.p).locator('.stats')).toContainText('6 Stk'); await expect(dialog(g.p).getByText('Bestand anpassen')).toHaveCount(0)
+
+  // Offene Anfrage: erst fragen. Storniert der Kollege in der Zwischenzeit, bleibt es dabei
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch, status) values ('${A}', '${wert.kunde}', 'E30 Service', 'in_arbeit')`)
+  await s.sql(`insert into auftragsposition (auftrag_id, pos, bezeichnung, einzelpreis_netto) values ('${A}', 1, 'Service E30', 100)`)
+  await s.sql(`insert into freigabe (auftrag_id, text, betrag_netto) values ('${A}', 'Bremsen E30', 200)`)
+  const stand = async () => (await s.sql(`select status, (select count(*)::int from rechnung where auftrag_id = a.id) n from auftrag a where id = '${A}'`))[0]
+  await gehe(p, '/auftraege/' + A); await knopf(p, 'Fertig & Rechnung erstellen').click(); await expect(dialog(p)).toContainText('noch nicht geantwortet: Bremsen E30')
+  await dialog(p).getByRole('button', { name: 'Abbrechen' }).click(); expect(await stand()).toEqual({ status: 'in_arbeit', n: 0 })
+  await knopf(p, 'Fertig & Rechnung erstellen').click(); await expect(dialog(p)).toContainText('Bremsen E30'); await s.sql(`update auftrag set status = 'storniert' where id = '${A}'`)
+  await knopf(dialog(p), 'Trotzdem abrechnen').click(); await expect(p.getByText('inzwischen auf einem anderen Gerät geändert').first()).toBeVisible(); expect(await stand()).toEqual({ status: 'storniert', n: 0 })
+  for (const x of [c, g]) await x.k.close()
+})

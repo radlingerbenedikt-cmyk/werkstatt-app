@@ -1,3 +1,4 @@
+import { bestandJetzt } from '../bestand'
 import LoeschKnopf from '../LoeschKnopf'
 import { zahlFeld, zahlLesen } from '../lib/zahl'
 import Icon from '../Icon'
@@ -83,12 +84,11 @@ export function InventurDetail() {
     const n = zahlLesen(ist)
     if (n === null || n < 0) throw new Error('Gezählte Menge eingeben')
     const schon = pos.find((p) => p.artikel_id === akt.id)
-    if (schon) await q(supabase.from('inventur_position').update({ ist: n, gezaehlt_am: new Date().toISOString() }).eq('id', schon.id))
-    else {
-      // Buchbestand frisch lesen: Seit dem Öffnen der Seite kann etwas verbaut worden sein
-      const [b] = await q(supabase.from('v_lagerbestand').select('bestand').eq('id', akt.id))
-      await q(supabase.from('inventur_position').insert({ inventur_id: id, artikel_id: akt.id, soll: Number(b?.bestand ?? 0), ist: n }))
-    }
+    // Buchbestand frisch lesen: Seit dem Öffnen der Seite oder seit der ersten Zählung kann etwas verbaut worden sein
+    const buch = await bestandJetzt(akt.id)
+    if (schon && Number(schon.soll) !== buch && !(await dialog.confirm(`Seit der ersten Zählung hat sich der Buchbestand geändert: ${num(schon.soll)} → ${num(buch)} ${akt.einheit}. Liegen jetzt wirklich ${num(n)} ${akt.einheit} im Regal?`, { title: 'Neu gezählt?', ok: 'Ja, neu gezählt' }))) return false
+    if (schon) await q(supabase.from('inventur_position').update({ ist: n, soll: buch, gezaehlt_am: new Date().toISOString() }).eq('id', schon.id))
+    else await q(supabase.from('inventur_position').insert({ inventur_id: id, artikel_id: akt.id, soll: buch, ist: n }))
     setAkt(null)
     setIst('')
     state.reload()

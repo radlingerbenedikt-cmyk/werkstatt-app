@@ -151,3 +151,4 @@ Braucht eine Datenbank-Änderung (Einspielen nur mit Ja):
 | `stand-568` | Seitenleiste schmal oder ausgeblendet; Netto, Steuer und Endbetrag bleiben im Auftrag beim Scrollen stehen |
 | `stand-569` | Google Kalender: wenig Rechenzeit, robust, Fehler sichtbar; Online-Buchung prüft nur den gewählten Tag |
 | `stand-570` | „Gelesen“ erst, wenn der Kunde die Nachricht wirklich im Bild hat; Portal fragt im Hintergrund seltener nach |
+| `stand-571` | Inventur rechnet mit dem Bestand von jetzt; Abrechnen belebt keinen stornierten Auftrag; Rückfrage bei offener Anfrage |

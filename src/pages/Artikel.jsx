@@ -11,6 +11,9 @@ import { KATEGORIEN, katLabel } from '../lib/daten'
 import { ustSaetze } from '../lib/steuer'
 import Preisliste from '../Preisliste'
 import Etiketten from '../Etiketten'
+import { bestandJetzt } from '../bestand'
+import { lagerMenge } from '../lib/lager'
+import { useRechte } from '../Rechte'
 import { useAendern } from '../useAendern'
 import { passt } from '../lib/suchtext'
 
@@ -139,18 +142,17 @@ export function ArtikelForm({ artikel, vorgabe, onClose, onSaved }) {
 export const ART_LABEL = { wareneingang: 'Wareneingang', verkauf: 'Verkauf', storno: 'Storno', inventur: 'Inventur', korrektur: 'Korrektur', eigenverbrauch: 'Eigenverbrauch', retoure_lieferant: 'Retoure Lieferant' }
 
 export function LagerModal({ artikel, onClose, onSaved }) {
+  const darf = useRechte(), stand = useLoad(() => bestandJetzt(artikel.id), [artikel.id])
   const state = useLoad(() => q(supabase.from('lagerbewegung').select('*, rechnung(rechnungsnr), wareneingang(nummer)')
     .eq('artikel_id', artikel.id).order('id', { ascending: false }).limit(100)))
   const [ist, setIst] = useState('')
   const [art, setArt] = useState('inventur')
   const [bemerkung, setBemerkung] = useState('')
   const [run, busy] = useAction()
-  const bestand = Number(artikel.bestand || 0)
+  const bestand = stand.data ?? Number(artikel.bestand || 0)
   const buchen = () => run(async () => {
-    const wert = zahlLesen(ist)
-    if (wert === null) throw new Error('Menge angeben')
-    const menge = art === 'inventur' ? wert - bestand : (art === 'korrektur' ? wert : -Math.abs(wert))
-    if (menge === 0) throw new Error('Keine Änderung')
+    // Bestand frisch lesen: Seit dem Öffnen kann etwas verbaut worden sein, sonst wäre die Differenz falsch
+    const menge = lagerMenge(art, zahlLesen(ist), art === 'inventur' ? await bestandJetzt(artikel.id) : 0)
     await q(supabase.from('lagerbewegung').insert({ artikel_id: artikel.id, menge, art, ek_netto: artikel.ek_netto, bemerkung: bemerkung || null }))
     onSaved()
     onClose()
@@ -159,10 +161,10 @@ export function LagerModal({ artikel, onClose, onSaved }) {
     <Modal title={`Lager: ${artikel.bezeichnung}`} onClose={onClose} wide>
       <div className="stats">
         <Stat label="Bestand" value={`${num(bestand)} ${artikel.einheit}`} />
-        <Stat label="Lagerwert EK" value={eur(artikel.lagerwert_ek)} />
+        <Stat label="Lagerwert EK" value={eur(bestand * Number(artikel.ek_netto || 0))} />
         <Stat label="Mindestbestand" value={num(artikel.mindestbestand)} />
       </div>
-      <Card title="Bestand anpassen">
+      {darf('lager') && <Card title="Bestand anpassen">
         <div className="form">
           <Field label="Art">
             <select value={art} onChange={(e) => setArt(e.target.value)}>
@@ -177,7 +179,7 @@ export function LagerModal({ artikel, onClose, onSaved }) {
           <Field label=" "><Btn variant="primary" aria-label="Buchen" onClick={buchen} disabled={busy}>Buchen</Btn></Field>
         </div>
         <p className="muted" style={{ marginBottom: 0 }}>Lagerbewegungen sind unveränderbar. Fehler werden durch eine Gegenbuchung korrigiert.</p>
-      </Card>
+      </Card>}
       <Loading state={state} />
       <Table rows={state.data} cols={[
         { key: 'erstellt_am', label: 'Zeit', render: (b) => datumZeit(b.erstellt_am) },

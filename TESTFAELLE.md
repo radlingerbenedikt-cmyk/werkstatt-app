@@ -44,6 +44,7 @@ Die echte App läuft im Browser gegen ein nachgebautes Supabase: dieselbe Datenb
 | E10 | Konto freischalten, Rechte ankreuzen („Nur Werkstatt“, dann „Bank“ dazu) | Mitarbeiter sieht nur seine Bereiche, der Rest läuft ohne Fehler; Bank bringt Rechnungen mit |
 | E28 | Rechte-Vorlage merken und beim zweiten Konto verwenden, Menü am PC ordnen, Angebot ins Kundenportal stellen, Netz weg | Beide Konten haben dieselben Rechte, Menü am Handy desselben Kontos gleich und beim Kollegen unverändert, Portal zeigt den letzten Stand mit Uhrzeit |
 | E29 | Stempeluhr: „Woran?“ aufklappen, auf eine Arbeit stempeln, zur nächsten wechseln, ausstempeln; im Auftrag eine Zeit anders zuordnen | Je Arbeit ein eigener Abschnitt, keine Zeit doppelt, Kollegen können fremde Zeiten nicht ändern |
+| E30 | Bestand zählen, während ein Kollege Teile verbaut; Auftrag mit offener Anfrage abrechnen und gleichzeitig stornieren | Der gezählte Bestand stimmt danach; vor dem Abrechnen kommt eine Rückfrage; der stornierte Auftrag bleibt storniert, keine Rechnung |
 | E30 | Kunde mit PLZ „12“, Fahrzeug ohne Kennzeichen, Lieferant mit falscher IBAN, Zahlung über 5.000 € auf eine kleine Rechnung, Leihwagen mit abgelaufener HU ausgeben | Meldung am Feld, Zahlung fragt nach und zeigt Guthaben, Ausgabe gesperrt; ein unbenutztes Fahrzeug lässt sich löschen, eines mit Auftrag nicht |
 
 Grenze: Die Testdatenbank bearbeitet Anfragen nacheinander. Zwei wirklich gleichzeitige Verbindungen (C3) prüft nur ein Versuch am echten Supabase.

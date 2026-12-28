@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { lagerFilter, lagerPlaetze, lagerZahlen } from '../src/lib/lager.js'
+import { lagerFilter, lagerMenge, lagerPlaetze, lagerZahlen } from '../src/lib/lager.js'
 import { NAV } from '../src/lib/menue.js'
 
 test('Lager: Filter und Plätze', () => {
@@ -11,4 +11,9 @@ test('Lager: Filter und Plätze', () => {
 test('Menü: Lager und Wareneingang in getrennten Gruppen, jede Seite genau einmal', () => {
   const von = (p) => NAV.find((g) => g.links.some(([x]) => x === p)).gruppe, alle = NAV.flatMap((g) => g.links.map(([p]) => p))
   assert.equal(von('/lager'), 'Lager'); assert.equal(von('/wareneingang'), 'Einkauf'); assert.equal(new Set(alle).size, alle.length)
+})
+test('Lagermenge: Inventur rechnet gegen den Bestand von jetzt, Abgänge sind immer minus', () => {
+  assert.equal(lagerMenge('inventur', 6, 7), -1); assert.equal(lagerMenge('inventur', 0.3, 0.1), 0.2); assert.equal(lagerMenge('inventur', 0, 4), -4)
+  assert.equal(lagerMenge('korrektur', -2, 0), -2); assert.equal(lagerMenge('eigenverbrauch', 3, 0), -3); assert.equal(lagerMenge('retoure_lieferant', -3, 0), -3)
+  assert.throws(() => lagerMenge('inventur', -1, 5), /unter 0/); assert.throws(() => lagerMenge('inventur', 5, 5), /stimmt schon/); assert.throws(() => lagerMenge('korrektur', 0, 5), /Keine/); assert.throws(() => lagerMenge('korrektur', null, 5), /Menge/)
 })

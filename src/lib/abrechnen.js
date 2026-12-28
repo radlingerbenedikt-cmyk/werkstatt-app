@@ -17,20 +17,23 @@ export async function nichtGeliefert(id, positionen) {
  * → Nummer (id) der Rechnung oder false, wenn jemand abgebrochen hat
  */
 export async function rechnungAusAuftrag(id, dialog, warnen = () => {}) {
-  const [a, pos, rechnungen] = await Promise.all([
+  const [a, pos, rechnungen, fragen] = await Promise.all([
     q(supabase.from('auftrag').select('id, status, angebot, fertig_am').eq('id', id).single()),
     q(supabase.from('auftragsposition').select('id, bezeichnung, bestellposition_id, wareneingang_position_id').eq('auftrag_id', id)),
     q(supabase.from('rechnung').select('id, typ, status, storno_von_id').eq('auftrag_id', id).order('erstellt_am')),
+    q(supabase.from('freigabe').select('text').eq('auftrag_id', id).eq('status', 'offen').gte('gueltig_bis', new Date().toISOString())),
   ])
   const schon = gueltigeRechnung(rechnungen)
   if (schon) return schon.id   // es gibt sie schon, vielleicht von einem anderen Gerät
   if (a.status === 'storniert') throw new Error('Der Auftrag ist storniert.')
   if (!pos.length) throw new Error('Auftrag hat keine Positionen. Bitte zuerst Arbeit und Teile eintragen.')
   if (istAngebot(a) && !(await dialog.confirm('Der Kunde hat das Angebot noch nicht zugesagt. Trotzdem weitermachen?', { title: 'Angebot noch offen', ok: 'Trotzdem weiter' }))) return false
+  // Nach dem Festschreiben kann der Kunde nicht mehr zusagen
+  if (fragen.length && !(await dialog.confirm(`Der Kunde hat noch nicht geantwortet: ${fragen.map((f) => f.text).join(', ')}. Ist die Rechnung geschrieben, kann er nicht mehr zusagen. Trotzdem abrechnen?`, { title: 'Anfrage noch offen', ok: 'Trotzdem abrechnen' }))) return false
   const fehlt = await nichtGeliefert(id, pos)
   if (fehlt.length && !(await dialog.confirm(`Bestellt, aber noch nicht geliefert: ${fehlt.map((p) => p.bezeichnung).join(', ')}. Trotzdem abrechnen?`, { ok: 'Rechnung erstellen' }))) return false
   if (a.status !== 'fertig' && a.status !== 'abgerechnet') {
-    await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id))
+    await q(supabase.from('auftrag').update({ status: 'fertig', fertig_am: a.fertig_am || new Date().toISOString() }).eq('id', id).eq('status', a.status))   // nur, wenn ihn niemand gerade storniert oder weitergeschaltet hat
     await rpc('zeit_stopp', { p_auftrag: id }).catch(() => warnen('Die Rechnung ist angelegt, aber die Arbeitszeit-Uhr läuft vielleicht noch. Bitte in der Stempeluhr nachsehen.'))
   }
   return rpc('rechnung_aus_auftrag', { p_auftrag: id })
