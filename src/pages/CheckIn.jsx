@@ -18,6 +18,8 @@ import { ScheinMaske } from '../ScheinMaske'
 import { fahrzeugFinden } from '../lib/fahrzeugtreffer'
 import { kiLesen } from '../lib/bild'
 import { laender } from '../lib/land'
+import { FachHinweis } from '../Schluessel'
+import DoppelKunde, { aehnlicheKunden } from '../DoppelKunde'
 import { TANK, zustandErfasst } from '../lib/annahme-werte'
 import { fahrzeugBereich } from '../lib/etiketten'
 import { fahrzeugZuCode } from '../lib/fahrzeugcode'
@@ -38,6 +40,7 @@ import { nurAktive, sucheKunden } from '../lib/daten'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
+const KUNDENFELD = ['vorname', 'nachname', 'firmenname', 'mobil', 'email', 'strasse', 'plz', 'ort', 'land']
 const KURZ = 'werkstatt-checkin-kurz'
 const kurzGemerkt = () => { try { return localStorage.getItem(KURZ) === '1' } catch { return false } }
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
@@ -58,6 +61,7 @@ export default function CheckIn() {
   const [scan, setScan] = useState(false)
   const [fz, setFz] = useState(null)              // gewähltes Fahrzeug inkl. kunde
   const [neu, setNeu] = useState(null)            // Formular für Neukunde
+  const [doppelt, setDoppelt] = useState(null), trotzdem = useRef('')   // Kunde ähnlich vorhanden: { treffer, wer }
   const [termin, setTermin] = useState(null)      // vorhandener Auftrag (Termin), der eingecheckt wird
   const [z, setZ] = useState({ km: '', tank: null, warn: [], fotos: {}, tacho: null, schaeden: [], fach: '', felgenschloss: null, serviceheft: null, wertsachen: '' })
   const [auf, setAuf] = useState({ wunsch: '', grenze: '', abholung: '', kontakt: 'telefon', pakete: [] })
@@ -253,10 +257,16 @@ export default function CheckIn() {
       if (neu) {
         try {
           if (!neu.kennzeichen?.trim() && !neu.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
-          pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, (v) => plzFehler(v, neu.land)]])
+          pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ...(neu.kunde ? [] : [['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, (v) => plzFehler(v, neu.land)]])])
            datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
       }
       if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
+      const wer = neu && !neu.kunde && JSON.stringify([neu.vorname, neu.nachname, neu.firmenname, neu.mobil, neu.email])
+      if (wer && trotzdem.current !== wer) {
+        let treffer = []
+        try { treffer = await aehnlicheKunden(neu) } catch (e) { if (!istOfflineFehler(e)) return run(async () => { throw e }) }   // ohne Netz nicht aufhalten
+        if (treffer.length) { setDoppelt({ treffer, wer }); return false }
+      }
       if (neu && !sigName) setSigName(name)
     }
     if (schritt === 3) {
@@ -357,7 +367,7 @@ export default function CheckIn() {
     {kmFalsch && <small className="fehler-text" role="alert">{kmFalsch}</small>}
     {kmWarnung && <div className="hw rot">⚠ km-Stand ist niedriger als beim letzten Besuch ({num(kmAlt)} km) – Tacho prüfen!</div>}
   </>
-  const fachFeld = <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>
+  const fachFeld = <Field label="Schlüsselfach"><input className="gross" value={z.fach} onChange={(e) => setZ({ ...z, fach: e.target.value })} placeholder="z. B. 12" /></Field>, fachHinweis = <FachHinweis fach={z.fach} auftragId={termin?.id} onWahl={(n) => setZ((x) => ({ ...x, fach: n }))} />
   const ansprechen = vorschlaege.length > 0 && <div className="halle-karte"><h3>Für dieses Auto ansprechen</h3>
     <PiktoWahl werte={vorschlaege.map((v) => [v.key, ANGEBOTE[v.key].name, ANGEBOTE[v.key].icon, v.grund])} aktiv={(w) => extras.includes(w)} onToggle={extra} /></div>
   const huBald = fz?.naechste_hu && new Date(fz.naechste_hu) < new Date(Date.now() + 60 * 86400000)
@@ -458,17 +468,20 @@ export default function CheckIn() {
 
           {neu && (
             <div className="halle-karte">
-              <div className="zeile-zwischen"><b>Neuer Kunde</b><button className="link" onClick={() => setNeu(null)}>abbrechen</button></div>
+              <div className="zeile-zwischen"><b>{neu.kunde ? 'Neues Auto' : 'Neuer Kunde'}</b><button className="link" onClick={() => setNeu(null)}>abbrechen</button></div>
+              {neu.kunde && <div className="hw blau">Das Auto kommt zu <b>{neu.kunde.anzeigename}</b> ({neu.kunde.kundennr}). <button className="link" onClick={() => setNeu({ ...neu, kunde: null })}>Doch ein anderer Kunde</button></div>}
               <div className="form">
                 {[['vorname', 'Vorname'], ['nachname', 'Nachname'], ['firmenname', 'Firma (falls Gewerbe)'], ['mobil', 'Handy', 'tel'], ['email', 'E-Mail', 'email'],
                   ['strasse', 'Straße'], ['plz', 'PLZ', 'numeric'], ['ort', 'Ort'], ['kennzeichen', 'Kennzeichen'], ['marke', 'Marke'], ['modell', 'Modell'], ['fin', 'FIN'],
-                  ['hsn', 'HSN'], ['tsn', 'TSN'], ['kraftstoff', 'Kraftstoff'], ['erstzulassung', 'Erstzulassung', 'date'], ['naechste_hu', 'Nächste HU', 'monat']].map(([k, l, t]) => (t === 'date' || t === 'monat')
+                  ['hsn', 'HSN'], ['tsn', 'TSN'], ['kraftstoff', 'Kraftstoff'], ['erstzulassung', 'Erstzulassung', 'date'], ['naechste_hu', 'Nächste HU', 'monat']].filter(([k]) => !neu.kunde || !KUNDENFELD.includes(k)).map(([k, l, t]) => (t === 'date' || t === 'monat')
                   ? <Field key={k} label={l}><DatumEin monat={t === 'monat'} value={neu[k] || ''} onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field> : (
                   <Field key={k} label={l} hint={k === 'fin' ? finHinweis(neu.fin) : ''}><input value={neu[k] || ''} type={t === 'email' || t === 'tel' ? t : 'text'} inputMode={t === 'numeric' ? 'numeric' : undefined}
                     onChange={(e) => setNeu({ ...neu, [k]: e.target.value })} /></Field>
                 ))}
-                <Field label="Land"><select value={neu.land || 'DE'} onChange={(e) => setNeu({ ...neu, land: e.target.value })}>{laender(neu.land).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></Field>
+                {!neu.kunde && <Field label="Land"><select value={neu.land || 'DE'} onChange={(e) => setNeu({ ...neu, land: e.target.value })}>{laender(neu.land).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</select></Field>}
               </div>
+              {doppelt && <DoppelKunde treffer={doppelt.treffer} onZurueck={() => setDoppelt(null)} onTrotzdem={() => { trotzdem.current = doppelt.wer; setDoppelt(null); weiter() }}
+                onNehmen={(k) => { setNeu({ ...neu, kunde: k, ...Object.fromEntries(KUNDENFELD.map((f) => [f, k[f] || ''])) }); setSigName(''); setDoppelt(null) }} />}
               {bekannt.treffer.map((f) => (
                 <div key={f.id} className="hw gelb">
                   {f.kennzeichen || f.fin} ist schon bei <b>{f.kunde?.anzeigename}</b> hinterlegt.
@@ -532,7 +545,7 @@ export default function CheckIn() {
           <div className="halle-karte">
             <h3>Schlüssel & Sonstiges</h3>
             <div className="form">
-              {fachFeld}
+              {fachFeld}{fachHinweis}
               <Field label="Wertsachen im Auto"><input value={z.wertsachen} onChange={(e) => setZ({ ...z, wertsachen: e.target.value })} placeholder="keine" /></Field>
             </div>
             <div className="label">Felgenschloss-Schlüssel</div>
@@ -551,7 +564,7 @@ export default function CheckIn() {
       </>}
 
       {schritt === 3 && <>
-        {kurz && <div className="halle-karte"><div className="form">{kmFeld}{fachFeld}</div></div>}
+        {kurz && <div className="halle-karte"><div className="form">{kmFeld}{fachFeld}{fachHinweis}</div></div>}
         <div className="halle-karte">
           <h3>Was soll gemacht werden?</h3>
           <textarea className="gross" rows={5} value={auf.wunsch} onChange={(e) => setAuf({ ...auf, wunsch: e.target.value })} aria-label="Kundenwunsch"

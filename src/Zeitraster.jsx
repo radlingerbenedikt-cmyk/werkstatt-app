@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { uhr } from './lib/format'
 import { bahnen, minutenAmTag, tagStart } from './lib/kalender'
 import { klickSchlucken } from './lib/ziehen'
+import { TeilePunkt } from './TeileAmpel'
 
 export const PPM = 1.3 // Pixel je Minute
 export const hm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
@@ -14,7 +15,7 @@ export const STATUS_TEXT = { angenommen: 'geplant', in_arbeit: 'in Arbeit', fert
  * Stundenraster mit beliebigen Spalten: im Bühnenplan je Platz eine, in der Woche je Tag eine.
  * spalten = [{ ziel, kopf, tag, zeiten, heute, auftraege, anfragen, zu }], hier = { ziel, von, bis } zeigt, wo der gezogene Termin landet.
  */
-export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer, onTermin, onAnfrage, onGoogle, onLeer, breite, name }) {
+export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer, onTermin, onAnfrage, onGoogle, onLeer, breite, name, teile }) {
   const rahmen = useRef()
   const heute = spalten.findIndex((s) => s.rollHierher)
   // Am Handy passt nicht alles nebeneinander: mit dem heutigen Tag beginnen
@@ -41,7 +42,7 @@ export default function Zeitraster({ spalten, fenster, raster, konflikte, zug, z
               {s.zeiten && <i className="plan-zu" style={{ top: 0, height: Math.max(0, minuten(s.zeiten[0]) - fenster[0]) * PPM }} />}
               {s.zeiten && <i className="plan-zu" style={{ top: (minuten(s.zeiten[1]) - fenster[0]) * PPM, bottom: 0 }} />}
               {s.geschlossen && <i className="plan-zu" style={{ top: 0, bottom: 0 }} />}
-              {s.auftraege.map((a) => <Block key={a.id} a={a} fenster={fenster} konflikt={konflikte.has(a.id)} weg={zug?.id === a.id} frisch={frisch === a.id} ziehen={ziehen}
+              {s.auftraege.map((a) => <Block key={a.id} a={a} teile={teile?.get(a.id)} fenster={fenster} konflikt={konflikte.has(a.id)} weg={zug?.id === a.id} frisch={frisch === a.id} ziehen={ziehen}
                 raster={raster} lage={x(a.id)} platz={s.platz?.(a)} onDauer={(m) => onDauer(a, m)} onClick={() => onTermin(a)} />)}
               {s.anfragen.map((t) => (
                 <button key={t.id} className={`plan-block anfrage ziehbar ${zug?.id === `anfrage:${t.id}` ? 'weg' : ''}`} style={{ top: (minutenAmTag(new Date(t.start)) - fenster[0]) * PPM, height: Math.max(26, t.dauer_min * PPM - 2), ...x(t.id) }}
@@ -72,7 +73,7 @@ function JetztLinie({ fenster }) {
   return <i className="plan-jetzt" style={{ top: (m - fenster[0]) * PPM }} />
 }
 
-function Block({ a, fenster, konflikt, weg, frisch, ziehen, raster, lage, platz, onDauer, onClick }) {
+function Block({ a, teile, fenster, konflikt, weg, frisch, ziehen, raster, lage, platz, onDauer, onClick }) {
   const s = new Date(a.termin), frei = a.status !== 'abgerechnet'
   const [dauer, setDauer] = useState(null)      // während am unteren Rand gezogen wird
   const min = dauer ?? a.dauer_min
@@ -95,7 +96,7 @@ function Block({ a, fenster, konflikt, weg, frisch, ziehen, raster, lage, platz,
       <button className={`plan-block ${konflikt ? 'konflikt' : ''} status-${a.status} ${frei ? 'ziehbar' : ''} ${weg ? 'weg' : ''} ${frisch ? 'frisch' : ''}`} style={{ top, height: h, borderLeftColor: STATUS_FARBE[a.status], ...lage }}
         onPointerDown={frei ? (e) => ziehen(e, a.id, a.fahrzeug?.kennzeichen || a.auftragsnr) : undefined} onClick={onClick}
         title={`${a.auftragsnr} · ${a.kunde?.anzeigename || ''} · ${a.kundenwunsch || ''}`}>
-        <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}{a.aktionstag_id ? ' ★' : ''}{a.quelle === 'online' ? ' 🌐' : ''}</b>
+        <b>{a.fahrzeug?.kennzeichen || a.kunde?.anzeigename}{a.aktionstag_id ? ' ★' : ''}{a.quelle === 'online' ? ' 🌐' : ''}<TeilePunkt t={teile} kurz /></b>
         <span>{uhr(a.termin)}–{uhr(new Date(s.getTime() + min * 60000))} · {platz || STATUS_TEXT[a.status]}</span>
         {h > 50 && <span className="muted">{(a.kundenwunsch || '').split('\n')[0].slice(0, 50)}</span>}
       </button>

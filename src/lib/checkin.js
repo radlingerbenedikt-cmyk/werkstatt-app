@@ -22,7 +22,8 @@ export async function speichereCheckin(p) {
       if (da && a?.unterschrieben_am) return da
       return q(da ? supabase.from(tabelle).update(werte).eq('id', id).select().single() : supabase.from(tabelle).insert({ id, ...werte }).select().single())
     }
-    K = await anlegen('kunde', p.ids.kunde, {
+    // Den Kunden gibt es schon, nur das Auto ist neu
+    K = p.neu.kunde ? (await gibt('kunde', p.neu.kunde.id)) || p.neu.kunde : await anlegen('kunde', p.ids.kunde, {
       typ: p.neu.firmenname ? 'gewerbe' : 'privat', nachname: p.neu.nachname || null, vorname: p.neu.vorname || null, firmenname: p.neu.firmenname || null,
       strasse: p.neu.strasse || null, plz: p.neu.plz || null, ort: p.neu.ort || null, land: p.neu.land || 'DE', mobil: p.neu.mobil || null, email: p.neu.email?.trim() || null,
     })

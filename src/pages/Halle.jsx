@@ -1,3 +1,4 @@
+import { Schluesselbrett } from '../Schluessel'
 import { rechnungAusAuftrag } from '../lib/abrechnen'
 import { darf } from '../lib/rechte'
 import { useLive } from '../Fenster'
@@ -141,6 +142,7 @@ export default function Halle() {
       <Loading state={state} />
       {state.data && <HofPlan buehnen={state.data.plaetze} auftraege={A} onChange={() => state.reload()} onOeffnen={(a) => nav(`/halle/${a.id}`)}
         hinweis={A.length >= 1000 && 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.'} />}
+      {state.data && !state.data._offlineStand && <Schluesselbrett />}
       {gruppen.map(([titel, liste]) => (
         <section key={titel}>
           <h3 className="halle-gruppe">{titel} <span className="muted">{liste.length}</span></h3>

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, q, rpc } from './supabase'
 import { Badge, Btn, Card, Kennzeichen, Loading, Table, useAction, useLoad } from './ui'
 import { datum, num } from './lib/format'
-import { bestellpakete, teilebedarf } from './lib/teilebedarf'
+import { bestellpakete } from './lib/teilebedarf'
+import { bedarfLaden } from './TeileAmpel'
 
 const STAND = { lager: ['auf Lager', 'gruen'], entwurf: ['noch nicht verschickt', 'gelb'], unterwegs: ['unterwegs', 'blau'], da: ['geliefert', 'gruen'] }
 const wartet = (z) => z.stand !== 'da' && z.stand !== 'lager'
@@ -14,18 +15,8 @@ export default function TeileBedarf() {
   const [run, busy] = useAction()
   const [an, setAn] = useState({}), [wahl, setWahl] = useState({}), [alle, setAlle] = useState(false)
   const state = useLoad(async () => {
-    const auftraege = await q(supabase.from('auftrag').select('id, auftragsnr, annahme_am, termin, status, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)').in('status', ['angenommen', 'in_arbeit']))
-    const [lieferanten, positionen] = await Promise.all([
-      q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')),
-      auftraege.length ? q(supabase.from('auftragsposition').select('id, auftrag_id, pos, artikel_id, bezeichnung, menge, einheit, bestellposition_id, wareneingang_position_id, artikel(artikelnr, kategorie, bestandsgefuehrt, lieferant_id)').in('auftrag_id', auftraege.map((a) => a.id))) : [],
-    ])
-    const posten = [...new Set(positionen.map((p) => p.bestellposition_id).filter(Boolean))]
-    const lager = [...new Set(positionen.filter((p) => p.artikel?.bestandsgefuehrt).map((p) => p.artikel_id))]
-    const [bestellt, bestand] = await Promise.all([
-      posten.length ? q(supabase.from('bestellposition').select('id, bestellung(id, nr, status, bestellt_am, lieferant(name))').in('id', posten)) : [],
-      lager.length ? q(supabase.from('v_lagerbestand').select('id, bestand').in('id', lager)) : [],
-    ])
-    return { auftraege, lieferanten, zeilen: teilebedarf(auftraege, positionen, new Map(bestellt.map((b) => [b.id, b.bestellung])), new Map(bestand.map((b) => [b.id, Number(b.bestand)]))) }
+    const [lieferanten, bedarf] = await Promise.all([q(supabase.from('lieferant').select('id, name').eq('aktiv', true).order('name')), bedarfLaden()])
+    return { lieferanten, ...bedarf }
   })
   const { auftraege = [], lieferanten = [], zeilen = [] } = state.data || {}
   const aktiv = useMemo(() => new Set(lieferanten.map((l) => l.id)), [lieferanten])

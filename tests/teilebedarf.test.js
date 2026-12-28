@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bestellpakete, teilebedarf } from '../src/lib/teilebedarf.js'
+import { bestellpakete, teileAmpel, teileBis, teilebedarf } from '../src/lib/teilebedarf.js'
 
 const auftraege = [{ id: 'spaet', annahme_am: '2026-12-20' }, { id: 'frueh', annahme_am: '2026-12-01' }]
 const p = (id, auftrag_id, o = {}) => ({ id, auftrag_id, pos: 1, artikel_id: 'filter', menge: 1, bezeichnung: id, artikel: { kategorie: 'teil', bestandsgefuehrt: true }, ...o })
@@ -23,4 +23,11 @@ test('Je Auftrag und Lieferant eine Bestellung, ohne Lieferant keine', () => {
   const z = [p('a', 'frueh'), p('b', 'frueh'), p('c', 'frueh'), p('d', 'spaet')], von = { a: 'x', b: 'y', c: 'x', d: 'x' }
   assert.deepEqual(bestellpakete(z, (r) => von[r.id]).map((k) => [k.p_auftrag, k.p_lieferant, k.p_positionen.join('')]), [['frueh', 'x', 'ac'], ['frueh', 'y', 'b'], ['spaet', 'x', 'd']])
   assert.throws(() => bestellpakete(z, () => ''), /fehlt der Lieferant/)
+})
+test('Teile-Ampel je Termin: Unbestelltes geht vor, ohne Teile keine Ampel; freitags zählt schon der Montag', () => {
+  const z = (auftrag_id, stand) => ({ auftrag_id, stand, bezeichnung: stand })
+  const m = teileAmpel([z('a', 'unterwegs'), z('a', 'fehlt'), z('b', 'da'), z('b', 'unterwegs'), z('c', 'lager'), z('c', 'da'), z('d', 'entwurf')])
+  assert.deepEqual([...m].map(([k, v]) => [k, v.farbe, v.text]), [['a', 'rot', '1 Teil noch nicht bestellt'], ['b', 'gelb', '1 Teil unterwegs'], ['c', 'gruen', 'Teile sind da'], ['d', 'rot', '1 Teil noch nicht bestellt']])
+  assert.match(m.get('a').genau, /Noch nicht bestellt: fehlt. Unterwegs: unterwegs/); assert.equal(m.get('x'), undefined)
+  assert.deepEqual(['2026-12-28', '2027-01-01', '2027-01-02', '2027-01-03'].map(teileBis), ['2026-12-29', '2027-01-04', '2027-01-04', '2027-01-04'])
 })

@@ -5,6 +5,8 @@ import { ganzeZahl, zahlLesen } from '../lib/zahl'
 import { pruefen, zwischen } from '../lib/gueltig'
 import LoeschKnopf from '../LoeschKnopf'
 import { terminFragen } from '../rueckfragen'
+import { TeilePunkt, bedarfLaden } from '../TeileAmpel'
+import { teileAmpel } from '../lib/teilebedarf'
 import { festpreisPosition } from '../lib/festpreis'
 import { satzVon } from '../Durchsicht'
 import Icon from '../Icon'
@@ -98,7 +100,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
-    const [buehnen, auftraege, ohne, anfragen, leih, abholungen] = await Promise.all([
+    const [buehnen, auftraege, ohne, anfragen, leih, abholungen, teile] = await Promise.all([
       q(supabase.from('hebebuehne').select('*').eq('aktiv', true).order('sort')),
       q(supabase.from('auftrag').select('id, auftragsnr, status, termin, dauer_min, buehne_id, kundenwunsch, quelle, aktionstag_id, kunde(anzeigename), fahrzeug(kennzeichen, marke, modell)')
         .gte('termin', von.toISOString()).lt('termin', bis.toISOString()).neq('status', 'storniert').order('termin').limit(1000)),
@@ -108,8 +110,9 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       holen(q(supabase.from('leihvertrag').select('id, status, von, bis, verlaengert_bis, leihwagen(kennzeichen), kunde(anzeigename)').in('status', ['reserviert', 'ausgegeben']).lt('von', bis.toISOString()).limit(500)), [], 'Leihwagen'),
       holen(q(supabase.from('auftrag').select('id, auftragsnr, abholung, kunde(anzeigename), fahrzeug(kennzeichen)').gte('abholung', von.toISOString()).lt('abholung', bis.toISOString())
         .in('status', ['angenommen', 'in_arbeit', 'fertig']).limit(500)), [], 'Abholungen'),
+      holen(bedarfLaden().then((b) => teileAmpel(b.zeilen)), new Map(), 'Teile'),
     ])
-    return { fehlt, buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
+    return { fehlt, teile, buehnen, auftraege, ohne: ohne.filter((a) => !a.termin || (new Date(a.termin) >= von && new Date(a.termin) < bis) || new Date(a.termin) < von), anfragen, leih, abholungen, von: von.getTime(), bis: bis.getTime() }
   }, [von.getTime(), bis.getTime()])
 
   const raster = firma?.termin_raster || 30
@@ -221,7 +224,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
   }
   const zumTag = (t) => { setTag(t); setAnsicht('tag') }
   const gemeinsam = { von, bis, jeTag, konflikte, buehnen: d?.buehnen, zeiten: firma?.termin_zeiten, auftraege: d?.auftraege, onTag: zumTag, onEintrag: oeffnen, zug, ziehen, onNeu: neuAm }
-  const rasterWerte = { fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage, onGoogle: oeffnen,
+  const rasterWerte = { teile: roh?.teile, fenster, raster, konflikte, zug, ziehen, hier, frisch, onDauer: (a, m) => setzen(a, { dauer_min: m }, `${kz(a)}: ${m} Minuten`), onTermin: setBearbeiten, onAnfrage: setAnfrage, onGoogle: oeffnen,
     onLeer: (s, min) => setNeu({ termin: zeitAmTag(s.tag, min), buehne_id: s.buehne || (platz && platz !== 'ohne' ? platz : null) }) }
   // Autos, die noch auf keiner Bühne stehen: von hier in den Plan ziehen
   // Am Tag auch fertige oder kurzfristig angelegte Termine ohne Platz zeigen: Sonst fehlen sie in der Bühnenansicht ganz
@@ -288,7 +291,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
                 onPointerDown={!a || a.status !== 'abgerechnet' ? (e) => ziehen(e, a ? a.id : `anfrage:${t.id}`, a ? kz(a) : t.kennzeichen || t.name) : undefined} onClick={() => a ? setBearbeiten(a) : setAnfrage(t)}>
                 <span className="mono">{uhr(zeit)}</span>
                 <span><b>{a ? a.fahrzeug?.kennzeichen || a.auftragsnr : t.kennzeichen || t.name}</b><small>{a ? a.kunde?.anzeigename : t.leistung}</small><small>{a ? d.buehnen.find(b => b.id === a.buehne_id)?.name || 'Ohne Platz' : 'Online-Anfrage'} · {a?.dauer_min || t?.dauer_min || 60} Min.</small></span>
-                <span>{a ? STATUS_TEXT[a.status] : 'Neu'}</span>
+                <span>{a ? STATUS_TEXT[a.status] : 'Neu'}{a && <TeilePunkt t={d.teile.get(a.id)} kurz />}</span>
               </button>
             ))}
             {!d.auftraege.length && !d.anfragen.length && <p className="muted">Keine Termine an diesem Tag.</p>}
@@ -325,7 +328,7 @@ function PlanAnsicht({ anfragenZahl, zuAnfragen, zuEinrichten }) {
       {d && aktuell && ansicht === 'woche' && <WocheAnsicht {...gemeinsam} rasterWerte={rasterWerte} />}
       {d && aktuell && ansicht === 'monat' && <MonatAnsicht {...gemeinsam} tag={tag} plaetze={d.buehnen.length} />}
       {d && aktuell && ansicht === 'agenda' && <AgendaAnsicht {...gemeinsam} />}
-      {bearbeiten && <TerminBearbeiten a={bearbeiten} buehnen={roh?.buehnen || []} onClose={() => setBearbeiten(null)}
+      {bearbeiten && <TerminBearbeiten a={bearbeiten} teile={roh?.teile?.get(bearbeiten.id)} buehnen={roh?.buehnen || []} onClose={() => setBearbeiten(null)}
         onSave={(t, b, dauer) => { verschieben(bearbeiten, t, b, dauer); setBearbeiten(null) }} onOpen={() => nav(`/auftraege/${bearbeiten.id}`)}
         onCheckin={() => nav(`/checkin?auftrag=${bearbeiten.id}`)} />}
       {anfrage && <AnfrageSchnell t={anfrage} firma={firma} onClose={() => setAnfrage(null)} zuAnfragen={() => { setAnfrage(null); zuAnfragen() }}
@@ -357,7 +360,7 @@ function WannDialog({ a, tag, name, platzName, zeiten, raster, belegt, onClose, 
   )
 }
 
-function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
+function TerminBearbeiten({ a, teile, buehnen, onClose, onSave, onOpen, onCheckin }) {
   const [termin, setTermin] = useState(lokalInput(a.termin))
   const [platz, setPlatz] = useState(a.buehne_id || '')
   const [dauer, setDauer] = useState(a.dauer_min || 60)
@@ -367,6 +370,7 @@ function TerminBearbeiten({ a, buehnen, onClose, onSave, onOpen, onCheckin }) {
     <Modal title={`${a.fahrzeug?.kennzeichen || a.auftragsnr} · ${a.kunde?.anzeigename || ''}`} onClose={onClose}
       footer={<>{a.status === 'angenommen' && onCheckin && <Btn onClick={onCheckin}><Icon name="pkw" /> Check-in</Btn>}<Btn onClick={onOpen}>Auftrag öffnen</Btn><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" disabled={!termin} onClick={sichern}>Speichern</Btn></>}>
       {a.kundenwunsch && <p className="notizen">{a.kundenwunsch}</p>}
+      {teile && <p><TeilePunkt t={teile} /> <span className="muted">{teile.genau}</span></p>}
       <div className="form">
         <Field label="Termin"><ZeitpunktEin value={termin} onChange={(e) => setTermin(e.target.value)} /></Field>
         <Field label="Platz">

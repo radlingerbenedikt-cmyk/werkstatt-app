@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { laender } from '../lib/land'
-import { gleicheKunden, nummerKern } from '../lib/doppelkunde'
+import DoppelKunde, { aehnlicheKunden } from '../DoppelKunde'
 import { fahrzeugFinden, normKz } from '../lib/fahrzeugtreffer'
 import { BREMSE, bremseTermin } from '../lib/bremse'
 import { Field, AeltereLaden, Badge, Btn, Card, In, Kennzeichen, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
@@ -109,9 +109,7 @@ export function KundeForm({ kunde, onClose, onSaved }) {
       ['USt-IdNr.', f.ust_id, ustIdFehler, alt('ust_id')], ['Zahlungsziel', f.zahlungsziel_tage, zwischen(0, 365), alt('zahlungsziel_tage')], ['Aufschlag', f.aufschlag_prozent, zwischen(-100, 1000), alt('aufschlag_prozent')]])
     const d = clean(pick(f, KUNDE_FELDER), ['aufschlag_prozent', 'zahlungsziel_tage'])
     if (!kunde && !trotzdem && !anlegen.laeuft()) {
-      const suchen = [f.nachname, f.firmenname, f.email, nummerKern(f.telefon), nummerKern(f.mobil)].filter((t) => t?.trim())
-      const l = (await Promise.all(suchen.map((t) => sucheKunden(t.trim(), 100)))).flat()
-      const da = gleicheKunden([...new Map(l.map((k) => [k.id, k])).values()], f)
+      const da = await aehnlicheKunden(f)
       if (da.length) { setDoppelt(da); return false }
     }
     const r = kunde
@@ -124,12 +122,7 @@ export function KundeForm({ kunde, onClose, onSaved }) {
   return (
     <Modal title={kunde ? 'Kunde bearbeiten' : 'Neuer Kunde'} onClose={onClose} wide
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={() => speichern()} disabled={busy}>Speichern</Btn></>}>
-      {doppelt && <Modal title="Diesen Kunden gibt es vielleicht schon" eingaben={false} onClose={() => setDoppelt(null)}
-        footer={<><Btn onClick={() => setDoppelt(null)}>Zurück</Btn><Btn onClick={() => { setDoppelt(null); speichern(true) }} disabled={busy}>Trotzdem neu anlegen</Btn></>}>
-        {doppelt.slice(0, 8).map(({ kunde: k, grund }) => <div key={k.id} className="treffer-zeile">
-          <div><b>{k.anzeigename}</b> <span className="muted">{k.kundennr}</span><div className="muted">{[grund, [k.plz, k.ort].filter(Boolean).join(' '), k.mobil || k.telefon].filter(Boolean).join(' · ')}</div></div>
-          <Btn variant="primary" onClick={() => { onSaved?.(k, true); onClose() }}>Diesen nehmen</Btn></div>)}
-      </Modal>}
+      {doppelt && <DoppelKunde treffer={doppelt} busy={busy} onZurueck={() => setDoppelt(null)} onTrotzdem={() => { setDoppelt(null); speichern(true) }} onNehmen={(k) => { onSaved?.(k, true); onClose() }} />}
       <div className="form">
         <Sel f={f} set={set} k="typ" label="Typ" options={[{ value: 'privat', label: 'Privat' }, { value: 'gewerbe', label: 'Gewerbe' }]} />
         <In f={f} set={set} k="firmenname" label="Firmenname" />

@@ -12,6 +12,8 @@ import { T_PRIO, sortiert, ticketNr } from '../lib/tickets'
 import { zielstand } from '../lib/cockpit'
 import Icon from '../Icon'
 import { heuteZuTun } from '../lib/heuteZuTun'
+import { TeilePunkt, bedarfLaden } from '../TeileAmpel'
+import { teileAmpel, teileBis } from '../lib/teilebedarf'
 import { appFehlerLaden } from '../AppFehler'
 import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
@@ -50,7 +52,7 @@ export default function Dashboard({ userId }) {
   useLive(() => state.reload())
   const state = useLoad(async () => {
     const [holen, fehlt] = mitLuecken()
-    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler] = await Promise.all([
+    const [umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew, nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, einw, nacht, appFehler, teile] = await Promise.all([
       q(supabase.from('v_umsatz_monat').select('*').gte('monat', vor12).order('monat')),
       q(supabase.from('v_offene_posten').select('*').order('zahlungsziel')),
       q(supabase.from('v_lagerbestand').select('*')),
@@ -75,8 +77,9 @@ export default function Dashboard({ userId }) {
       holen(q(supabase.from('einwilligung').select('kunde_id, zweck').is('widerrufen_am', null)), [], 'Einwilligungen'),
       rpc('sicherung_stand').catch(() => null),
       appFehlerLaden().catch(() => []),   // nur Chefs dürfen, vor Migration 095 gibt es nichts
+      holen(bedarfLaden().then((b) => teileAmpel(b.zeilen)), new Map(), 'Teile'),
     ])
-    return { fehlt, appFehler, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
+    return { fehlt, teile, appFehler, umsatz, op, lager, koop, laufend, auftraege, hu, kette, bank, mahn, skonto, erinn, bew: bew.filter((b) => einwilligungen(einw).mail.has(b.kunde_id)), nk, sich, anfragen, tageswerte, altteile, datenschutz, widerrufe, nacht }
   })
 
   if (!state.data) return <Page title="Übersicht"><Loading state={state} /></Page>
@@ -112,7 +115,8 @@ export default function Dashboard({ userId }) {
   }
   const max = Math.max(1, ...monate.map((x) => x.umsatz))
 
-  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht), appFehler: d.appFehler.length })
+  const aufgaben = heuteZuTun({ tag, auftraege: d.auftraege, anfragen: d.anfragen, mahn: d.mahn, ueberfaellig, skonto: d.skonto, bank: d.bank, nachbestellen, hu: d.hu, altteile: d.altteile.length, datenschutz: d.datenschutz.length, widerrufe: d.widerrufe.length, erinnerungen: d.erinn.length + d.bew.length, sicherungFaellig, nachtsicherung: nachtProblem(d.nacht), appFehler: d.appFehler.length,
+    teile: d.auftraege.filter((a) => a.termin && a.status !== 'fertig' && isoDatum(new Date(a.termin)) >= tag && isoDatum(new Date(a.termin)) <= teileBis(tag) && d.teile.get(a.id)?.farbe === 'rot').length })
     .filter((a) => darf(seitenRecht(a.ziel)))   // sonst führte der Eintrag auf eine gesperrte Seite
 
   const kz = {
@@ -149,7 +153,7 @@ posteingang: () => <PostKarte />,
 termine: () => (<Card title="Termine heute" actions={<Btn className="small" onClick={() => nav('/plan')}>Terminplan</Btn>}>
         {heuteTermine.map((a) => <button key={a.id} type="button" className="neues-zeile" onClick={() => nav(`/auftraege/${a.id}`)}>
           <time dateTime={a.termin}>{uhr(a.termin)}</time>
-          <span><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.kunde?.anzeigename}</small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
+          <span><Kennzeichen kz={a.fahrzeug?.kennzeichen} ersatz={a.auftragsnr} /><small>{a.kunde?.anzeigename} <TeilePunkt t={d.teile.get(a.id)} kurz /></small></span><Badge color={AUFTRAG_STATUS[a.status].color}>{AUFTRAG_STATUS[a.status].label}</Badge>
         </button>)}
         {!heuteTermine.length && <p className="muted">Heute keine Termine.</p>}
       </Card>),

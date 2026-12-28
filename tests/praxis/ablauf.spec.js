@@ -1658,3 +1658,43 @@ test('E35 Langsames Netz: zweite Preisänderung geht nicht verloren, alte Fehler
   await expect.poll(async () => (await s.sql(`select beleg_brutto::float8 b from wareneingang where id = '${W}'`))[0].b).toBe(1234.5); await expect(b).toHaveValue('1234,50')
   await c.k.close()
 })
+
+test('E36 Check-in meldet vorhandene Kunden, das neue Auto kommt zu ihm; Teile-Ampel am Termin', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, K = '00000000-0000-0000-0e36-0000000000a1', A = '00000000-0000-0000-0e36-0000000000a2', T = '00000000-0000-0000-0e36-0000000000a3', P = '00000000-0000-0000-0e36-0000000000a4'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const eins = async (sql) => Object.values((await s.sql(sql))[0])[0]
+  await s.sql(`insert into kunde (id, vorname, nachname, mobil) values ('${K}', 'Kurt', 'Doppel36', '0171 3636363')`)
+  await gehe(p, '/checkin'); await p.getByLabel('Kennzeichen oder Name').fill('RO-ZW 36'); await knopf(p, '+ Neuer Kunde mit Fahrzeug').click()
+  await p.getByLabel('Nachname').fill('Dopel'); await p.getByLabel('Handy').fill('+49 171 3636363'); await knopf(p, 'Weiter →').click()
+  await expect(p.locator('.treffer-zeile')).toContainText('Doppel36'); await knopf(p, 'Zurück').last().click(); await expect(p.getByLabel('Nachname')).toHaveValue('Dopel')
+  await knopf(p, 'Weiter →').click(); await knopf(p, 'Diesen nehmen').click(); await expect(p.getByText('Das Auto kommt zu')).toContainText('Doppel36'); await expect(p.getByLabel('Nachname')).toHaveCount(0)
+  const weiter = () => knopf(p, 'Weiter →').click()
+  await weiter(); await p.getByLabel(/^km-Stand/).fill('1000'); await weiter(); await weiter(); await p.getByLabel('Kundenwunsch').fill('E36 Service'); await weiter()
+  const u = p.locator('canvas.unterschrift'); await u.scrollIntoViewIfNeeded(); const r = await u.boundingBox()
+  await p.mouse.move(r.x + 30, r.y + 40); await p.mouse.down(); await p.mouse.move(r.x + 120, r.y + 80); await p.mouse.move(r.x + 180, r.y + 30); await p.mouse.up()
+  await p.getByRole('checkbox').check(); await p.getByRole('button', { name: /Annehmen/ }).click(); await expect(p.getByRole('heading', { name: 'RO-ZW 36 angenommen' })).toBeVisible()
+  expect(await eins("select count(*)::int from kunde where nachname ilike 'dop%36' or nachname = 'Dopel'")).toBe(1)
+  expect(await s.sql(`select f.kennzeichen, a.kunde_id::text k from auftrag a join fahrzeug f on f.id = a.fahrzeug_id where f.kunde_id = '${K}'`)).toEqual([{ kennzeichen: 'RO-ZW 36', k: K }])
+  // Ein Teil fehlt für den Termin heute: rot in Übersicht und Plan, nach dem Einbuchen grün
+  await s.sql(`insert into artikel (id, artikelnr, bezeichnung, kategorie, vk_netto, bestandsgefuehrt) values ('${T}', 'E36-T', 'Filter E36', 'teil', 10, true)`)
+  await s.sql(`insert into auftrag (id, kunde_id, kundenwunsch, termin, dauer_min) values ('${A}', '${K}', 'E36 Filter', (current_date + time '12:00') at time zone 'Europe/Berlin', 60)`)
+  await s.sql(`insert into auftragsposition (id, auftrag_id, pos, artikel_id, bezeichnung, menge, einzelpreis_netto) values ('${P}', '${A}', 1, '${T}', 'Filter E36', 1, 10)`)
+  await gehe(p, '/'); await expect(p.getByRole('button', { name: /Teile fehlen für/ })).toBeVisible()
+  await gehe(p, '/plan'); await p.getByRole('button', { name: 'Liste', exact: true }).click(); const zeile = p.locator('.agenda-zeile', { hasText: 'Doppel36' }); await expect(zeile.locator('.teile-punkt.rot')).toHaveText('Teile fehlen')
+  await zeile.click(); await expect(dialog(p)).toContainText('Noch nicht bestellt: Filter E36'); await knopf(dialog(p), 'Abbrechen').click()
+  await s.sql(`insert into lagerbewegung (artikel_id, art, menge) values ('${T}', 'korrektur', 5)`); await p.reload(); await expect(zeile.locator('.teile-punkt.gruen')).toHaveText('Teile da')
+  await c.k.close()
+})
+
+test('E37 Schlüsselfach: belegt, freies Fach nehmen, Liste in der Halle', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, A = '00000000-0000-0000-0e37-0000000000a1', B = '00000000-0000-0000-0e37-0000000000a2'
+  await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  const eins = async (sql) => Object.values((await s.sql(sql))[0])[0]; await s.db.exec('update auftrag set schluessel_fach = null where schluessel_fach is not null and status in (\'angenommen\', \'in_arbeit\', \'fertig\')')
+  const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen) values ('${wert.kunde}', 'RO-SF 37') returning id`)
+  await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, schluessel_fach) values ('${A}', '${wert.kunde}', '${F}', 'E37 eins', '7'), ('${B}', '${wert.kunde}', '${F}', 'E37 zwei', null)`)
+  await gehe(p, '/auftraege/' + B); await p.getByRole('button', { name: 'Alles', exact: true }).click(); const f = p.getByLabel('Schlüsselfach'); await f.fill('Fach 7'); await f.blur()
+  await expect(p.getByText('Dort liegt schon der Schlüssel von RO-SF 37')).toBeVisible(); await p.getByRole('button', { name: /^Fach \d+ nehmen$/ }).click()
+  await expect.poll(() => eins(`select schluessel_fach from auftrag where id = '${B}'`)).toMatch(/^[1-6]$/); await expect(p.getByText('Dort liegt schon')).toHaveCount(0)
+  await gehe(p, '/halle'); await p.locator('.schluesselbrett summary').click(); await expect(p.locator('.schluesselbrett li', { hasText: 'RO-SF 37' })).toHaveCount(2)
+  await c.k.close()
+})

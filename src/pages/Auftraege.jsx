@@ -38,6 +38,7 @@ import { darf } from '../lib/rechte'
 import { GRUPPEN, ablauf, abschnitte, gruppe, gueltigeRechnung } from '../lib/ablauf'
 import { kmAnsFahrzeug } from '../kmStand'
 import { kmFragen, terminFragen } from '../rueckfragen'
+import { FachHinweis } from '../Schluessel'
 import { nichtGeliefert as teileFehlen, rechnungAusAuftrag } from '../lib/abrechnen'
 import AblaufLeiste from '../AblaufLeiste'
 import ZusatzKarte, { ZusatzHinweis } from '../ZusatzKarte'
@@ -360,11 +361,13 @@ export function AuftragDetail() {
             <Field label="Termin"><Selbst als={ZeitpunktEin} key={`t${a.id}`} wert={lokalInput(a.termin) || ''} disabled={gesperrt} speichern={(t, alt) => feld('termin', ausLokal(t), alt === undefined ? alt : ausLokal(alt))} /></Field>
             {'mechaniker' in a && [['mechaniker', 'Mechaniker'], ['berater', 'Berater']].map(([k, l]) => <Field key={k} label={l}>
               <Selbst key={`${k}${a.id}`} wert={teamText(a[k])} disabled={gesperrt} list="auftrag-team" maxLength={200} placeholder="Name" speichern={(t, alt) => feld(k, teamWert(t), alt === undefined ? alt : teamWert(alt))} /></Field>)}
+            <Field label="Schlüsselfach"><Selbst key={`s${a.id}`} wert={a.schluessel_fach || ''} disabled={gesperrt} maxLength={40} placeholder="z. B. 12" speichern={(t, alt) => feld('schluessel_fach', t.trim(), alt)} /></Field>
             <TeamVorschlaege id="auftrag-team" />
             <label className="field check"><input type="checkbox" checked={a.vermittelt} disabled={gesperrt} onChange={(e) => feld('vermittelt', e.target.checked)} /><span>vermittelt</span></label>
             <Field label="Kundenwunsch" wide><Selbst als="textarea" rows={2} key={`w${a.id}`} wert={a.kundenwunsch || ''} disabled={gesperrt || unterschrieben} speichern={(t, alt) => feld('kundenwunsch', t, alt)} /></Field>
             <Field label="Interne Notiz (nicht auf Rechnung)" wide><Selbst als="textarea" rows={2} key={`n${a.id}`} wert={a.interne_notiz || ''} speichern={(t, alt) => feld('interne_notiz', t, alt)} /></Field>
           </div>
+          {!gesperrt && <FachHinweis fach={a.schluessel_fach} auftragId={id} onWahl={(n) => feld('schluessel_fach', n)} />}
         </Card> },
         { id: 'angebot', klasse: 'ab-arbeit', anker: 'angebot', el: a.angebot && <AngebotKarte auftrag={a} positionen={pos} gesperrt={gesperrt} onChange={state.reload} onAbgelehnt={async () => (await dialog.confirm('Kunde sagt ab. Auftrag stornieren?', { ok: 'Stornieren', danger: true, halten: true })) && status('storniert')} /> },
         { id: 'annahme', klasse: 'ab-auto', el: <Card title="Fahrzeugannahme" actions={unterschrieben
