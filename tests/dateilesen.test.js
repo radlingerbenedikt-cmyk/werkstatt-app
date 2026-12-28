@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GRENZE, dateiLesen } from '../src/lib/dateilesen.js'
 import { csvZeilen, dekodiere } from '../src/lib/csv.js'
 import { leseTabelle } from '../src/lib/datenuebernahme.js'
-import { deBetrag, leseKontoauszug } from '../src/lib/bankimport.js'
+import { deBetrag, leseKontoauszug, postenEinzeln } from '../src/lib/bankimport.js'
 
 const datei = (inhalt, name = 'x.csv') => new File([inhalt], name)
 const bytes = (...b) => new Uint8Array(b)
@@ -46,4 +46,12 @@ test('Kontoauszug: ein unlesbarer Umsatz stoppt alles, Saldozeilen stören nicht
   await assert.rejects(leseKontoauszug(datei(KOPF + '01.12.2026;1OO,00;Max;RE-1\n')), /Umsatz 1/)
   await assert.rejects(leseKontoauszug(datei(KOPF + '2026/12/01;50,00;Max;RE-1\n')), /Umsatz 1/)
   await assert.rejects(leseKontoauszug(datei('foo;bar\n1;2\n')), /CSV nicht erkannt/)
+})
+
+test('Sammelbuchung: Einzelposten nur, wenn alle einen Betrag haben und zusammen die Buchung ergeben', () => {
+  const e = (betrag, waehrung = 'EUR') => ({ betrag, waehrung })
+  assert.equal(postenEinzeln([], 100, 'EUR'), true); assert.equal(postenEinzeln([e(NaN)], 100, 'EUR'), true)          // ein Posten: der Betrag der Buchung gilt
+  assert.equal(postenEinzeln([e(40.1), e(59.9)], 100, 'EUR'), true); assert.equal(postenEinzeln([e(120), e(-20)], 100, 'EUR'), true)
+  assert.equal(postenEinzeln([e(NaN), e(NaN)], 100, 'EUR'), false); assert.equal(postenEinzeln([e(40), e(50)], 100, 'EUR'), false)
+  assert.equal(postenEinzeln([e(40, 'USD'), e(50)], 85, 'EUR'), true)
 })

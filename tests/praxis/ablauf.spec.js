@@ -1582,3 +1582,18 @@ test('E32 Netz reißt ab, nachdem gespeichert wurde: Der zweite Versuch legt nic
   await knopf(dialog(p), 'Auftrag anlegen').click(); await expect(p).toHaveURL(/auftraege\/[0-9a-f-]{36}/); expect(await zahl(`auftrag where kunde_id = '${K}'`)).toBe(1)
   await c.k.close()
 })
+
+test('E33 Lieferschein auslesen: Netz reißt nach dem Speichern ab, jede Position steht genau einmal da', async ({ browser }) => {
+  const c = await neuesGeraet(browser), p = c.p, W = '00000000-0000-0000-0e33-0000000000a1'; await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
+  await s.sql(`insert into wareneingang (id) values ('${W}')`)
+  await p.route('**/functions/v1/lieferschein-lesen', (r) => r.fulfill({ json: { lieferschein_nr: 'LS-33', positionen: [{ herstellernr: 'E33-1', bezeichnung: 'Scheibe E33', menge: 2, einheit: 'Stk', ek_netto: 10 }, { herstellernr: 'E33-2', bezeichnung: 'Belag E33', menge: 1, einheit: 'Satz', ek_netto: 20 }] } }))
+  let n = 0; await p.route('**/rest/v1/wareneingang_position*', async (r) => { if (r.request().method() !== 'POST' || n++) return r.fallback(); await r.fetch(); await r.abort() })
+  await gehe(p, '/wareneingang/' + W); await p.locator('input[type="file"]').first().setInputFiles({ name: 'ls.png', mimeType: 'image/png', buffer: BILD })
+  const d = dialog(p); for (const b of ['Scheibe E33', 'Belag E33']) await d.getByRole('checkbox', { name: b + ' übernehmen' }).check()
+  const da = () => s.sql(`select a.bezeichnung, wp.menge::float8 menge from wareneingang_position wp join artikel a on a.id = wp.artikel_id where wareneingang_id = '${W}' order by 1`)
+  await knopf(d, 'Übernehmen').click(); await expect.poll(async () => (await da()).length).toBe(2); await expect(p.locator('.toasts .toast').first()).toBeVisible()
+  await d.locator('tr', { hasText: 'Scheibe E33' }).getByRole('textbox').first().fill('3'); await expect(knopf(d, 'Übernehmen')).toBeEnabled(); await p.waitForTimeout(1200)
+  await knopf(d, 'Übernehmen').click(); await expect(p.getByRole('dialog')).toHaveCount(0)
+  expect(await da()).toEqual([{ bezeichnung: 'Belag E33', menge: 1 }, { bezeichnung: 'Scheibe E33', menge: 3 }])
+  await c.k.close()
+})

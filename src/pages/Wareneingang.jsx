@@ -14,7 +14,7 @@ import { useFirma } from '../App'
 import ERechnungImport from '../ERechnungImport'
 import { dateiLesen } from '../lib/dateilesen'
 import { leseERechnungDatei, parseERechnung } from '../lib/erechnung-import'
-import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
 import { clean, datum, eur, isoDatum, num, pick, sha256Hex } from '../lib/format'
@@ -92,7 +92,7 @@ function NeuModal({ onClose, onSaved }) {
 export function WareneingangDetail() {
   const { id } = useParams()
   const nav = useNavigate()
-  const dialog = useDialog()
+  const dialog = useDialog(), toast = useToast()
   const [run, busy] = useAction()
   const aendern = useAendern()
   const [neuArtikel, setNeuArtikel] = useState(null)
@@ -131,7 +131,6 @@ export function WareneingangDetail() {
   }
   const offen = w.status === 'entwurf'
   const summe = pos.reduce((s, p) => s + p.menge * p.ek_netto, 0)
-  const naechstePos = () => (pos.length ? Math.max(...pos.map((p) => p.pos)) + 1 : 1)
 
   const kopfSpeichern = (feld, wert, vorher) => run(async () => {
     const gut = await aendern('wareneingang', { [feld]: (feld === 'skonto_prozent' ? zahlLesen(wert) : wert) || null }, undefined, vorher === undefined ? w : { ...w, [feld]: vorher })
@@ -182,13 +181,17 @@ export function WareneingangDetail() {
     if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(datei.type) || datei.size > 10 * 1024 * 1024) throw new Error("Nur PDF, JPEG, PNG oder WebP bis 10 MB")
     const bytes = await dateiLesen(datei, 'beleg')
     // Beleg ablegen (nur mit Supabase Storage möglich)
+    let abgelegt = false
     try {
       const hash = await sha256Hex(bytes)
       const endung = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[datei.type] || 'pdf'
       const pfad = `wareneingang/${id}-${hash.slice(0, 12)}.${endung}`
       const { error } = await supabase.storage.from('belege').upload(pfad, datei, { contentType: datei.type, upsert: false })
-      if (!error) await q(supabase.from('wareneingang').update({ beleg_pfad: pfad, beleg_sha256: hash }).eq('id', id))
+      if (!error || /exists|duplicate/i.test(error.message)) {   // liegt schon da: derselbe Beleg, noch einmal ausgelesen
+        await q(supabase.from('wareneingang').update({ beleg_pfad: pfad, beleg_sha256: hash }).eq('id', id)); abgelegt = true
+      }
     } catch { /* Storage nicht verfügbar – Auslesen trotzdem fortsetzen */ }
+    if (!abgelegt) toast.err('Der Beleg wird ausgelesen, ließ sich aber nicht ablegen. Bitte das Original selbst aufheben.')
     let bin = ''
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     const { data, error } = await supabase.functions.invoke('lieferschein-lesen', {
@@ -314,7 +317,7 @@ export function WareneingangDetail() {
       {scan && <Scanner titel="Wareneingang scannen" hinweis="Jede Packung scannen – gleiche Artikel werden hochgezählt." bleibOffen onClose={() => setScan(false)} onCode={gescannt} />}
       {neuArtikel && <ArtikelForm vorgabe={neuArtikel} onClose={() => setNeuArtikel(null)} onSaved={(a) => artikelHinzu(a)} />}
       {zuordnen && <ZuordnenModal position={zuordnen} rest={rest(zuordnen)} auftraege={offeneAuftraege} onClose={() => setZuordnen(null)} onSaved={() => { setZuordnen(null); state.reload() }} />}
-      {vorschlag && <VorschlagModal daten={vorschlag} wareneingangId={id} startPos={naechstePos()} onClose={() => setVorschlag(null)} onSaved={state.reload} />}
+      {vorschlag && <VorschlagModal daten={vorschlag} wareneingangId={id} onClose={() => setVorschlag(null)} onSaved={state.reload} />}
     </Page>
   )
 }
@@ -350,7 +353,7 @@ function ZuordnenModal({ position, rest, auftraege, onClose, onSaved }) {
 }
 
 /** Ergebnis der KI-Auslesung prüfen, Artikel zuordnen oder neu anlegen */
-function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
+function VorschlagModal({ daten, wareneingangId, onClose, onSaved }) {
   const [zeilen, setZeilen] = useState(null)
   const [run, busy] = useAction()
 
@@ -363,7 +366,7 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
         const r = await q(supabase.from('artikel').select('*').or(`herstellernr.eq.${v},ean.eq.${v},artikelnr.eq.${v}`).limit(1))
         if (r.length) { treffer = r[0]; break }
       }
-      return { ...p, artikel: treffer, uebernehmen: false }
+      return { ...p, id: crypto.randomUUID(), artikel: treffer, uebernehmen: false }
     }))
     setZeilen(z)
   }, [])
@@ -373,7 +376,10 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
   const pruefung = pruefeBelegZeilen(zeilen)
   const uebernehmen = () => run(async () => {
     if (!pruefung.gueltig) throw new Error("Bitte ausgewählte Positionen prüfen")
-    let pos = startPos
+    // Die Kennungen stehen seit dem Öffnen fest: Kam beim ersten Versuch nur die Antwort nicht an, stehen die Zeilen schon da
+    const da = await q(supabase.from('wareneingang_position').select('id, pos').eq('wareneingang_id', wareneingangId))
+    const schon = new Set(da.map((x) => x.id))
+    let pos = da.length ? Math.max(...da.map((x) => x.pos)) + 1 : 1
     const neu = []
     for (const [i, z] of zeilen.entries()) {
       if (!z.uebernehmen) continue
@@ -386,9 +392,10 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
         }).select().single())
         upd(i, 'artikel', artikel)   // zweiter Versuch nach einem Abbruch: nicht noch einmal anlegen
       }
-      neu.push({ wareneingang_id: wareneingangId, pos: pos++, artikel_id: artikel.id, menge: belegZahl(z.menge), ek_netto: belegZahl(z.ek_netto) })
+      if (schon.has(z.id)) { await q(supabase.from('wareneingang_position').update({ artikel_id: artikel.id, menge: belegZahl(z.menge), ek_netto: belegZahl(z.ek_netto) }).eq('id', z.id)); continue }
+      neu.push({ id: z.id, wareneingang_id: wareneingangId, pos: pos++, artikel_id: artikel.id, menge: belegZahl(z.menge), ek_netto: belegZahl(z.ek_netto) })
     }
-    await q(supabase.from('wareneingang_position').insert(neu))   // alle auf einmal: ganz oder gar nicht
+    if (neu.length) await q(supabase.from('wareneingang_position').insert(neu))   // alle auf einmal: ganz oder gar nicht
     const kopf = {}
     if (daten.lieferschein_nr) kopf.lieferschein_nr = daten.lieferschein_nr
     if (daten.datum) kopf.datum = daten.datum
@@ -404,7 +411,7 @@ function VorschlagModal({ daten, wareneingangId, startPos, onClose, onSaved }) {
       {daten.lieferant && <p>Lieferant laut Beleg: <b>{daten.lieferant}</b> · Lieferschein {daten.lieferschein_nr || '–'} · {datum(daten.datum)}</p>}
       {!zeilen ? <div className="laden">Ordne Artikel zu …</div> : (
         <Table rows={zeilen} cols={[
-          { key: 'u', label: '', render: (z) => <input type="checkbox" checked={z.uebernehmen} onChange={(e) => upd(zeilen.indexOf(z), 'uebernehmen', e.target.checked)} style={{ width: 18 }} /> },
+          { key: 'u', label: '', render: (z) => <input type="checkbox" aria-label={`${z.bezeichnung || 'Position'} übernehmen`} checked={z.uebernehmen} onChange={(e) => upd(zeilen.indexOf(z), 'uebernehmen', e.target.checked)} style={{ width: 18 }} /> },
           { key: 'bezeichnung', label: 'Laut Beleg', render: (z) => <>{z.bezeichnung}<div className="muted mono">{z.herstellernr || z.artikelnr || z.ean}</div></> },
           { key: 'a', label: 'Artikel', render: (z) => z.artikel ? <Badge color="gruen">{z.artikel.artikelnr}</Badge> : <Badge color="orange">wird neu angelegt</Badge> },
           { key: 'menge', label: 'Menge', align: 'r', render: (z) => <input value={z.menge ?? ''} style={{ width: 70, textAlign: 'right' }} onChange={(e) => upd(zeilen.indexOf(z), 'menge', e.target.value)} /> },

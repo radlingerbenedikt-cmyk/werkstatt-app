@@ -27,6 +27,17 @@ function alle(el, name, out = []) {
 }
 
 /* ---------- CAMT ---------- */
+/**
+ * Sammelbuchung: Dürfen die Einzelposten statt der einen Buchung eingelesen werden? Nur, wenn jeder seinen Betrag hat und
+ * zusammen herauskommt, was auf dem Konto ankam. Manche Banken nennen Posten ohne Betrag, dann zählte die volle Summe je Posten.
+ * posten: [{ betrag, waehrung }] mit Vorzeichen, NaN = Betrag fehlt
+ */
+export function postenEinzeln(posten, gesamt, waehrung) {
+  if (posten.length < 2) return true
+  if (posten.some((x) => !Number.isFinite(x.betrag))) return false
+  if (posten.some((x) => x.waehrung !== waehrung)) return true   // Fremdwährung wird später ohnehin von Hand geprüft
+  return Math.round(posten.reduce((s, x) => s + x.betrag, 0) * 100) === Math.round(gesamt * 100)
+}
 function partei(tx, rolle) {
   // camt.053.001.02: RltdPties/Dbtr/Nm   ab .08: RltdPties/Dbtr/Pty/Nm
   const p = eins(tx, 'RltdPties', rolle)
@@ -47,12 +58,16 @@ function parseCamt(xmlText) {
     const buchung = txt(n, 'BookgDt', 'Dt') || txt(n, 'BookgDt', 'DtTm')?.slice(0, 10)
     const valuta = txt(n, 'ValDt', 'Dt') || txt(n, 'ValDt', 'DtTm')?.slice(0, 10)
     const ntryRef = txt(n, 'AcctSvcrRef')
-    const details = alle(n, 'TxDtls')
-    const liste = details.length ? details : [null]
+    const details = alle(n, 'TxDtls'), summeEl = eins(n, 'Amt'), ccy = (e) => e?.getAttribute('Ccy') || 'EUR'
+    const eigen = (tx) => eins(tx, 'Amt') || eins(tx, 'AmtDtls', 'TxAmt', 'Amt')
+    const minus = (tx) => (tx && details.length > 1 && txt(tx, 'CdtDbtInd') ? txt(tx, 'CdtDbtInd') === 'DBIT' : soll)   // ein Posten kann andersherum laufen als die Sammelbuchung
+    const wert = (e, tx) => (e?.textContent.trim() ? Number(e.textContent) * (minus(tx) ? -1 : 1) : NaN)
+    const einzeln = postenEinzeln(details.map((tx) => ({ betrag: wert(eigen(tx), tx), waehrung: ccy(eigen(tx)) })), wert(summeEl), ccy(summeEl))
+    const liste = details.length && einzeln ? details : [null]
     for (const tx of liste) {
-      const betragEl = (tx && (eins(tx, 'Amt') || eins(tx, 'AmtDtls', 'TxAmt', 'Amt'))) || eins(n, 'Amt')
-      const betrag = Number(betragEl?.textContent) * (soll ? -1 : 1)
-      const gegen = tx ? partei(tx, soll ? 'Cdtr' : 'Dbtr') : { name: null, iban: null }
+      const betragEl = (tx && eigen(tx)) || summeEl
+      const betrag = wert(betragEl, tx)
+      const gegen = tx ? partei(tx, minus(tx) ? 'Cdtr' : 'Dbtr') : { name: null, iban: null }
       const zweck = tx ? kinder(eins(tx, 'RmtInf'), 'Ustrd').map((u) => u.textContent.trim()).join(' ') : null
       if (!echterTag(buchung) || !betragEl || !Number.isFinite(betrag)) throw new Error(UNLESBAR(`Umsatz ${umsaetze.length + 1}`))
       umsaetze.push({
@@ -62,7 +77,7 @@ function parseCamt(xmlText) {
         waehrung: betragEl?.getAttribute('Ccy') || 'EUR',
         gegenpartei: gegen.name,
         gegenpartei_iban: gegen.iban,
-        verwendungszweck: zweck || txt(n, 'AddtlNtryInf'),
+        verwendungszweck: zweck || (einzeln ? txt(n, 'AddtlNtryInf') : [`Sammelbuchung mit ${details.length} Posten`, txt(n, 'AddtlNtryInf')].filter(Boolean).join(': ')),
         referenz: [tx && txt(tx, 'Refs', 'EndToEndId'), tx && txt(tx, 'Refs', 'AcctSvcrRef'), ntryRef]
           .find((r) => r && !/^not ?provided$/i.test(r)) || null,
       })

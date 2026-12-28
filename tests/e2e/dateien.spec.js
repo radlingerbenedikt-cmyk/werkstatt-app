@@ -34,3 +34,16 @@ test('Kaputte Dateien bei Datenübernahme, Bank und Wareneingang', async ({ page
   await meldung(we, f('r.txt', 'nur Text', 'text/plain'), /keine E-Rechnung/)
   await expect(page.locator('.modal')).toHaveCount(0)
 })
+
+test('Kontoauszug mit Sammelbuchungen: nichts wird doppelt gezählt', async ({ page }) => {
+  await page.goto('/'); await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 }); await page.evaluate(() => { location.hash = '#/bank' })
+  await expect(page.getByRole('button', { name: 'Kontoauszug importieren' })).toBeVisible()
+  const tx = (name, betrag = '', art = '') => `<TxDtls>${betrag && `<Amt Ccy="EUR">${betrag}</Amt>`}${art && `<CdtDbtInd>${art}</CdtDbtInd>`}<RltdPties><Dbtr><Nm>${name}</Nm></Dbtr><Cdtr><Nm>${name}</Nm></Cdtr></RltdPties><RmtInf><Ustrd>Zweck ${name}</Ustrd></RmtInf></TxDtls>`
+  const buchung = (summe, ...posten) => `<Ntry><Amt Ccy="EUR">${summe}</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2024-03-05</Dt></BookgDt><NtryDtls>${posten.join('')}</NtryDtls></Ntry>`
+  const xml = `<?xml version="1.0"?><Document><BkToCstmrStmt><Stmt>${buchung('777.00', tx('Ohne A'), tx('Ohne B'), tx('Ohne C'))}${buchung('90.00', tx('Mit A', '100.00'), tx('Mit B', '10.00', 'DBIT'))}${buchung('55.00', tx('Einzeln'))}</Stmt></BkToCstmrStmt></Document>`
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'sammel.xml', mimeType: 'application/xml', buffer: Buffer.from(xml) })
+  await expect(page.getByText('CAMT: 4 neue Umsätze importiert')).toBeVisible()
+  const zeile = (t) => page.locator('tbody tr', { hasText: t })
+  await expect(zeile('Sammelbuchung mit 3 Posten')).toHaveCount(1); await expect(zeile('Sammelbuchung mit 3 Posten')).toContainText('777,00'); await expect(zeile('Zweck Ohne')).toHaveCount(0)
+  await expect(zeile('Zweck Mit A')).toContainText('100,00'); await expect(zeile('Zweck Mit B')).toContainText(/[-−]10,00/); await expect(zeile('Zweck Einzeln')).toContainText('55,00')
+})
