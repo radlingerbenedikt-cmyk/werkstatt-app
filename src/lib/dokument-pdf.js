@@ -120,7 +120,16 @@ export async function leihvertragPdf({ F, v, fotos = [], kosten }) {
 export async function auskunftPdf({ F, name, hinweise, abschnitte: teile }) {
   const b = await blatt(F, 'Auskunft über gespeicherte Daten', `${name} · erstellt am ${datum(new Date())} · Art. 15 DSGVO`)
   for (const [t, zeilen] of teile) { b.ueberschrift(t); for (const z of zeilen) b.text(z, { size: 9, abstand: 4 }) }
-  for (const [t, x] of hinweise) { b.ueberschrift(t); b.text(x, { size: 9, abstand: 2 }) }
+  for (const [t, x, wichtig] of hinweise) { b.ueberschrift(t); b.text(x, { size: 9, abstand: 2, fett: !!wichtig }) }
+  return b.fertig()
+}
+
+/** Information für Mitarbeiter nach Art. 13 DSGVO zum Aushändigen, mit Zeile für den Empfang */
+export async function mitarbeiterPdf({ F, abschnitte: teile }) {
+  const b = await blatt(F, 'Datenschutz-Information für Mitarbeiter', `Art. 13 DSGVO · Stand ${datum(new Date())}`)
+  for (const [t, x, wichtig] of teile) { b.ueberschrift(t); b.text(x, { size: 9.5, abstand: 2, fett: !!wichtig }) }
+  b.ueberschrift('Erhalten')
+  await b.unterschrift(null, null, null, 'Name, Datum, Unterschrift')
   return b.fertig()
 }
 

@@ -7,6 +7,7 @@ import { useAendern } from './useAendern'
 import { Ungespeichert, useMerkForm } from './useMerkForm'
 import { datum, datumZeit, eur } from './lib/format'
 import { mailSenden } from './MailVersand'
+import { ustIdFehler } from './lib/gueltig'
 import { alsText, belehrung, impressumFehlt, mailAuftrag, mailWiderruf } from '../supabase/functions/_shared/recht.js'
 
 /** Eingegangene Widerrufe und Auftragsbestätigungen, die noch nicht verschickt sind (Migration 068) */
@@ -86,6 +87,7 @@ export function ImpressumEinstellungen() {
       <Ungespeichert {...merk} speichern={speichern} busy={busy || (einschalten && !geprueft)} />
       {fehlt.length > 0 ? <div className="hinweis">Im Impressum fehlt noch: {fehlt.join(', ')}. Firmendaten trägst du unter <a href="#/einstellungen?b=firma">Einstellungen</a> ein.</div>
         : <p className="muted" style={{ marginTop: 0 }}>Das Impressum nutzt deine Firmendaten und ist auf allen Kundenseiten verlinkt. <a href="#/impressum" target="_blank" rel="noreferrer noopener">Impressum ansehen</a></p>}
+      {ustIdFehler(firma?.ust_id) && <div className="hinweis">Die USt-IdNr. im Impressum stimmt nicht: {ustIdFehler(firma.ust_id)}</div>}
       {!firma?.ust_id && <p className="muted">Hast du eine USt-IdNr. oder Wirtschafts-IdNr., muss sie ins Impressum. Die normale Steuernummer gehört nicht hinein.</p>}
       <div className="form">
         <Field label="Schlichtung für Verbraucher"><select value={f.schlichtung || ''} onChange={set('schlichtung')}><option value="">keine Angabe</option><option value="nein">Wir nehmen nicht teil</option><option value="ja">Wir nehmen teil</option></select></Field>

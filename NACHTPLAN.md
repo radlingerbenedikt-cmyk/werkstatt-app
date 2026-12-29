@@ -74,6 +74,7 @@ Etappe 2, Team und Pflichten (Start freigegeben). Wochenstunden und Geräteliste
 - [x] Zusatzwunsch: Kundenportal nur mit zweitem Nachweis
 - [x] Zusatzwunsch: DSGVO-Auskunft, Löschung und Fristen vollständig
 - [x] Zusatzwunsch: Portal-Nachweis gegen Erraten härten
+- [x] Zusatzwunsch: Datenschutztexte vervollständigen
 
 Etappe 3, Kunden und Lager: 6 Warteliste, 13 Reklamation am alten Auftrag, 25 Seriennummern, 26 Preisvergleich der Händler, 27 Zufriedenheitsfrage, 18 Hol- und Bringservice, 19 Warteraum-Bildschirm ohne Namen
 Etappe 4, Annahme ohne dich: 16 Nachtannahme, 12 Schadensvideo. Braucht: geprüften Auftragstext, mehr Speicher
@@ -198,3 +199,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-586` | Kundenportal nur mit zweitem Nachweis, Sperre nach falschen Eingaben, Freigabe-Links ohne Namen |
 | `stand-587` | Datenschutz-Auskunft vollständig, Löschung ohne Reste, Fristen für Arbeitszeiten, Posteingang und Datenschutz-Vorgänge |
 | `stand-588` | Portal-Nachweis zusätzlich mit Namen, gegen Erraten der Hausnummer |
+| `stand-589` | Datenschutztexte vervollständigt, Information für Mitarbeiter, Erinnerung an Löschfristen |

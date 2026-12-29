@@ -12,7 +12,7 @@ export default function Datenschutzhinweis() {
         <h1 style={{ marginBottom: 4 }}>Datenschutz</h1>
         <Loading state={state} />
         {state.data && <>
-          {hinweisAbschnitte(state.data).map(([t, x]) => <section key={t}><h2 style={{ margin: '22px 0 6px' }}>{t}</h2><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{x}</p></section>)}
+          {hinweisAbschnitte(state.data).map(([t, x, wichtig]) => <section key={t} className={wichtig ? 'recht-wichtig' : undefined}><h2 style={{ margin: wichtig ? '0 0 6px' : '22px 0 6px' }}>{t}</h2><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{x}</p></section>)}
           {/^https:\/\//.test(state.data.url || '') && <p><a href={state.data.url} target="_blank" rel="noreferrer noopener">Ausführliche Datenschutzerklärung</a></p>}
         </>}
         <RechtLinks />

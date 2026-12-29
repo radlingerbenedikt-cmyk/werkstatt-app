@@ -6,7 +6,7 @@ import { Badge, Btn, Card, Field, Loading, Modal, Page, Table, useAction, useDia
 import { useAendern } from '../useAendern'
 import { ImpressumEinstellungen, Widerrufe } from '../Widerrufe'
 import { ausLokal, datum, datumZeit, download, lokalInput } from '../lib/format'
-import { DIENSTLEISTER, FRIST_TEXT, MASSNAHMEN, VERZEICHNIS, VORGANG, monateText, restzeit } from '../lib/datenschutz'
+import { DIENSTLEISTER, FRIST_TEXT, MASSNAHMEN, VERZEICHNIS, VORGANG, mitarbeiterAbschnitte, monateText, restzeit } from '../lib/datenschutz'
 
 const REITER = [['vorgaenge', 'Anfragen und Pannen'], ['fristen', 'Löschfristen'], ['verzeichnis', 'Verzeichnis'], ['widerruf', 'Widerrufe'], ['angaben', 'Impressum und Hinweise']]
 
@@ -20,7 +20,7 @@ export default function Datenschutz() {
       {r === 'fristen' && <Fristen />}
       {r === 'verzeichnis' && <Verzeichnis />}
       {r === 'widerruf' && <Widerrufe />}
-      {r === 'angaben' && <><ImpressumEinstellungen /><Angaben /></>}
+      {r === 'angaben' && <><ImpressumEinstellungen /><Angaben /><FuerMitarbeiter /></>}
     </Page>
   )
 }
@@ -149,9 +149,28 @@ function Angaben() {
       <p className="muted" style={{ marginTop: 0 }}>Er ist bei Online-Termin, Kundenportal und Freigabe verlinkt und übernimmt deine Firmendaten und Löschfristen. <a href="#/datenschutz-hinweis" target="_blank" rel="noreferrer noopener">Hinweis ansehen</a></p>
       <div className="form">
         <Field label="Kontakt für Datenschutz" hint="Leer lassen, wenn es die normale Firmenadresse ist."><input value={f.datenschutz_kontakt} onChange={set('datenschutz_kontakt')} /></Field>
-        <Field label="Zuständige Aufsichtsbehörde" hint="In Bayern für Betriebe: Bayerisches Landesamt für Datenschutzaufsicht, Ansbach"><input value={f.datenschutz_aufsicht} onChange={set('datenschutz_aufsicht')} /></Field>
+        <Field label="Zuständige Aufsichtsbehörde" hint="Freiwillig, hilft dem Kunden. In Bayern für Betriebe: Bayerisches Landesamt für Datenschutzaufsicht, Ansbach"><input value={f.datenschutz_aufsicht} onChange={set('datenschutz_aufsicht')} /></Field>
         <Field label="Ausführliche Datenschutzerklärung (Link)" wide><input type="url" value={f.datenschutz_url} onChange={set('datenschutz_url')} placeholder="https://…" /></Field>
       </div>
+    </Card>
+  )
+}
+
+/** Auch die eigenen Leute müssen wissen, was über sie gespeichert wird (Art. 13 DSGVO) */
+function FuerMitarbeiter() {
+  const { firma } = useFirma()
+  const [run, busy] = useAction()
+  const state = useLoad(() => rpc('datenschutz_angaben'))
+  const pdf = () => run(async () => {
+    const { mitarbeiterPdf } = await import('../lib/dokument-pdf')
+    return download(await mitarbeiterPdf({ F: firma, abschnitte: mitarbeiterAbschnitte(state.data) }), 'datenschutz-mitarbeiter.pdf', 'application/pdf')
+  })
+  return (
+    <Card title="Information für Mitarbeiter" actions={<Btn className="small" disabled={busy || !state.data} onClick={pdf}>Als PDF</Btn>}>
+      <p className="muted" style={{ marginTop: 0 }}>Der Text ist eine Vorlage, bitte prüfen. Gib ihn jedem, bevor er mit der App arbeitet, und hebe das unterschriebene Blatt auf. Es bestätigt nur den Empfang. Gibt es einen Betriebsrat, muss er der Zeiterfassung zustimmen.</p>
+      <Loading state={state} />
+      {state.data && <details className="aufklapp"><summary>Text ansehen</summary>
+        {mitarbeiterAbschnitte(state.data).map(([t, x]) => <section key={t}><h3 style={{ margin: '16px 0 4px' }}>{t}</h3><p style={{ margin: 0, whiteSpace: 'pre-line' }}>{x}</p></section>)}</details>}
     </Card>
   )
 }

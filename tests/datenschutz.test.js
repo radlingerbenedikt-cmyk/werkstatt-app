@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { DIENSTLEISTER, FRIST_TEXT, KI_DATEN, VERZEICHNIS, auskunftAbschnitte, hinweisAbschnitte, monateText, restzeit } from '../src/lib/datenschutz.js'
+import { DIENSTLEISTER, FRIST_TEXT, KI_DATEN, VERZEICHNIS, auskunftAbschnitte, hinweisAbschnitte, mitarbeiterAbschnitte, monateText, restzeit } from '../src/lib/datenschutz.js'
 import { MODI } from '../supabase/functions/lieferschein-lesen/eingabe.js'
 import { zugangAuswerten } from '../src/lib/zugang.js'
 
@@ -23,6 +23,19 @@ test('Datenschutzhinweis: Pflichtangaben, eigene Fristen, ohne leere Zeilen', ()
   for (const w of ['Werkstatt X', 'a@b.de', 'Auskunft', 'Beschwerde', 'Terminanfragen: 3 Monate', '8 Jahre', 'widerrufen']) assert.ok(t.includes(w), w)
   assert.ok(!/undefined|null/.test(t))
   assert.ok(VERZEICHNIS.every((v) => Object.values(v).every(Boolean)))
+})
+test('Hinweise für Kunden und Mitarbeiter: Pflichtinhalte nach Art. 13, 14 und 21, eigene Fristen stimmen', () => {
+  const F = { name: 'W', fristen: { chat: null, arbeitszeiten: 24, kunden: 48 } }, k = hinweisAbschnitte(F), m = mitarbeiterAbschnitte(F)
+  for (const a of [k, m]) {
+    assert.equal(a.filter((x) => x[2]).length, 1); assert.match(a.find((x) => x[2])[1], /jederzeit Widerspruch einlegen/)   // getrennt von allem anderen, Art. 21 Abs. 4
+    const t = a.flat().join('\n')
+    for (const w of ['Buchstabe b', 'Buchstabe c', 'Buchstabe f', 'Art. 45', 'Art. 46', 'Kopie', 'Auskunft', 'Berichtigung', 'Löschung', 'Einschränkung', 'Übertragung', 'widerrufen', 'Aufsichtsbehörde']) assert.ok(t.includes(w), w)
+    assert.ok(!/undefined|null|keine Frist/.test(t))
+  }
+  const t = k.flat().join('\n'), u = m.flat().join('\n')
+  for (const w of ['Buchstabe a', 'IP-Adresse', 'Online-Speicher', 'Online-Kalender', 'WhatsApp', 'Fahrzeugschein', 'Kundendaten: 4 Jahre']) assert.ok(t.includes(w), w)
+  assert.ok(t.includes('Chat und Nachrichten: bis die Daten nicht mehr gebraucht werden'))   // „nie“ darf nicht als 3 Jahre erscheinen
+  for (const w of ['Stundenkonto', 'ohne Angabe des Grundes', 'Unterweisungen', '2 Jahre nach Ende des Monats', '12 Monate', 'Standort']) assert.ok(u.includes(w), w)
 })
 test('Alles, was an den KI-Dienst geht, steht in den Datenschutztexten', () => {
   assert.deepEqual(Object.keys(KI_DATEN).sort(), [...MODI].sort())

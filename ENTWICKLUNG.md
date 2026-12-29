@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 589 – Datenschutztexte vollständig, Information für Mitarbeiter
+- Kundenhinweis: Widerspruchsrecht steht getrennt und umrandet (Art. 21 Abs. 4). Neu genannt sind Online-Speicher, Kalender, Messenger, IP-Adresse, Herkunft der Daten, Garantien für Dienste außerhalb der EU und alle Löschfristen.
+- Fehler behoben: Stand eine Löschfrist auf „nie“, nannte der Hinweis trotzdem den Vorschlag, z. B. 3 Jahre.
+- Neu unter Datenschutz → Impressum und Hinweise: Information für Mitarbeiter, auch als PDF mit Zeile für den Empfang.
+- „Heute zu tun“ erinnert Chefs an Einträge über der Löschfrist. Gelöscht wird weiter nur nach Klick.
+- Eine USt-IdNr. mit falscher Form wird beim Impressum gemeldet.
+- Verzeichnis und Dienstleister um Messenger ergänzt. Alle Texte bleiben Vorlagen und brauchen eine rechtliche Prüfung.
+
 ## Stand 588 – Portal-Nachweis lässt sich nicht mehr erraten
 - Selbst geprüft: Mit dem Link und der Postleitzahl des Orts ließ sich die Hausnummer in 28 von 40 Fällen durch Ausprobieren finden.
 - Zur Anschrift gehört jetzt der Nachname oder Firmenname (Migration 120). Die Seite nennt ihn nirgends. Dieselbe Messung öffnet jetzt 0 von 40.
