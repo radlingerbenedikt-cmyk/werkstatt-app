@@ -4,6 +4,8 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0115-0000000000c1
 delete from mitarbeiter_zugang where user_id::text like '00000000-0000-0000-0115-%';
 insert into mitarbeiter_zugang (user_id, email, rolle, rechte) values ('00000000-0000-0000-0115-0000000000c1', 'chef115@example.org', 'chef', '{}'), ('00000000-0000-0000-0115-0000000000b1', 'mit115@example.org', 'mitarbeiter', '{lager}');
 insert into kunde (id, nachname, portal_token) values ('00000000-0000-0000-0115-0000000000d1', 'Portal 115', '00000000-0000-0000-0115-0000000000f1');
+-- Seit 118 öffnet nur eine Sitzung das Portal: hier steht der Link selbst als Kennung einer Sitzung
+insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, id, h, now() + interval '1 day' from (select id, werkstatt_intern.portal_pruefwert(portal_token) h from kunde where portal_token is not null) x on conflict do nothing;
 insert into firma (name) select 'Test 115' where not exists (select 1 from firma);
 create function pg_temp.als(p text) returns void language sql as $$ select set_config('request.jwt.claims', format('{"sub":"00000000-0000-0000-0115-0000000000%s","role":"authenticated"}', p), true) $$;
 grant execute on function pg_temp.als(text) to authenticated;

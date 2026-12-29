@@ -474,6 +474,14 @@ begin
   hinweis := case when ok then '' else '117_team_pflichten.sql (erneut) ausführen' end;
   return next;
 
+  nr := 63; pruefung := '118 Kundenportal mit zweitem Nachweis';
+  ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_anmelden(uuid, text, text, text, boolean)'), 'execute'), false)
+        and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'portal\_%' and p.proname not in ('portal_tor', 'portal_anmelden')
+              and pg_get_function_identity_arguments(p.oid) like '%p_token uuid%' and p.prosrc !~ 'werkstatt_intern\.portal_kunde\(p_token\)');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '118_portal_nachweis.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

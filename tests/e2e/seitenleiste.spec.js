@@ -39,6 +39,6 @@ test('Ohne Umwege: vom laufenden Auftrag mit einem Klick zum Rechnungsentwurf, f
   await page.getByRole('link', { name: /^Auftrag AU-/ }).first().click(); await expect(page.locator('.page-sub, header, main').first()).toContainText('Fertig')
   await expect(page.getByRole('button', { name: 'Fertig & Rechnung erstellen' })).toHaveCount(0)
   // aus der Liste heraus
-  await geh(page, '#/auftraege'); await page.locator('tr.klick', { hasText: 'TS-TO 4930' }).getByRole('button', { name: 'Abrechnen' }).click()
+  await geh(page, '#/auftraege'); await page.locator('tr.klick', { hasNotText: 'RO-MM 123' }).getByRole('button', { name: 'Abrechnen' }).first().click()   // welches Auto fertig ist, wechselt mit dem Datum
   await expect(page.getByRole('heading', { name: 'Rechnung – Entwurf' })).toBeVisible()
 })

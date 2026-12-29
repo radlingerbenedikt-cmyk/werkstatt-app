@@ -16,6 +16,15 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 586 – Kundenportal nur noch mit zweitem Nachweis
+- Der Portal-Link allein zeigt nur noch Name und Telefon der Werkstatt. Erst mit Postleitzahl und Hausnummer oder den letzten vier Zeichen der Fahrgestellnummer öffnet sich das Portal (Migration 118).
+- Nach dem Nachweis gibt es eine Sitzung: 12 Stunden, auf Wunsch des Kunden 30 Tage. „Abmelden“ beendet sie auch auf dem Server. Ein neuer oder widerrufener Link beendet alle Sitzungen sofort.
+- Fünf falsche Eingaben: eine Stunde Pause und ein Eintrag im Sicherheitsprotokoll. Zwanzig in 30 Tagen: Der Link wird ungültig.
+- Fehlen Anschrift und Fahrgestellnummer, steht das beim Portal-Link am Kunden und am Auftrag. Bis zum Nachtragen bleibt das Portal für diesen Kunden zu.
+- Freigabe-Links nennen den Namen des Kunden nicht mehr. Das Foto ist nur zu sehen, solange der Link gilt. Im Widerrufsformular trägt der Kunde seinen Namen selbst ein.
+- Mitarbeiter sehen das Portal über „Ansehen“ weiter ohne Nachweis.
+- Reihenfolge beim Einspielen: Migration und App direkt nacheinander. Eine ältere App öffnet das Portal nach der Migration nicht mehr.
+
 ## Stand 585 – Ausgangsrechnungen automatisch im eigenen Ordner und in Google Drive
 - Einstellungen → Datensicherung → „Ausgangsrechnungen automatisch ablegen“: am Computer in Chrome oder Edge einmal je einen Ordner wählen, einen auf dem Computer und einen im Google-Drive-Ordner. Das Programm „Google Drive für den Desktop“ lädt den zweiten von selbst hoch. In der App liegt dafür kein Google-Schlüssel.
 - Jede festgeschriebene Rechnung und jedes Storno liegt danach als PDF (dasselbe Original wie im Archiv) und, wenn alle Angaben da sind, als E-Rechnung im XML-Format unter Jahr/Monat. Alte Rechnungen werden beim Einrichten nachgeholt.

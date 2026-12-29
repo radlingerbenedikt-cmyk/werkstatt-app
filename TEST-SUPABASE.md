@@ -87,6 +87,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `115_portal_kalender.sql` | Einstellungen → Kunden und E-Mail: „Aussehen des Kundenportals“ umstellen und als Kunde ansehen; Terminplan → Buchung einrichten: Karte „Google Kalender“ ist da |
 | `116_endkontrolle_erinnerung.sql` | Auto auf „Fertig“ setzen: Die Endkontrolle fragt nach; Einstellungen → Werkstatt einrichten: Liste ändern; Terminplan: „Morgen erinnern“ |
 | `117_team_pflichten.sql` | Büro → Nachweise: Gerät anlegen und Prüfung eintragen; Büro → Team → Arbeitszeit einschalten, danach in der Stempeluhr Kommen und Gehen; mit einem zweiten Konto prüfen, dass nur die eigenen Zeiten zu sehen sind |
+| `118_portal_nachweis.sql` | Portal-Link eines Kunden in einem privaten Fenster öffnen: Es erscheint nur der Name der Werkstatt und die Frage nach Postleitzahl und Hausnummer. Falsche Angaben öffnen nichts, nach fünf Versuchen ist eine Stunde Pause |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

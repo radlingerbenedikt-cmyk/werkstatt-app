@@ -5,6 +5,8 @@ insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-00
 insert into mitarbeiter_zugang (user_id, email) values ('00000000-0000-0000-0105-0000000000b1', 'mit105@example.org') on conflict do nothing;
 insert into kunde (id, nachname, portal_token, portal_bis) values ('00000000-0000-0000-0105-00000000000a', 'Test105', '00000000-0000-0000-0105-0000000000aa', now() + interval '1 day'), ('00000000-0000-0000-0105-00000000000b', 'Anderer105', '00000000-0000-0000-0105-0000000000bb', now() - interval '1 day');
 update kunde set portal_token = '00000000-0000-0000-0105-0000000000bb', portal_bis = now() - interval '1 day' where id = '00000000-0000-0000-0105-00000000000b';
+-- Seit 118 öffnet nur eine Sitzung das Portal: hier steht der Link selbst als Kennung einer Sitzung
+insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, id, h, now() + interval '1 day' from (select id, werkstatt_intern.portal_pruefwert(portal_token) h from kunde where portal_token is not null) x on conflict do nothing;
 insert into auftrag (id, kunde_id) values ('00000000-0000-0000-0105-00000000000d', '00000000-0000-0000-0105-00000000000a');
 insert into nachricht (kanal, kunde_id, von, text) values ('kunde', '00000000-0000-0000-0105-00000000000a', 'kunde', 'Geheim105 eins'), ('kunde', '00000000-0000-0000-0105-00000000000a', 'werkstatt', 'zwei'), ('kunde', '00000000-0000-0000-0105-00000000000b', 'kunde', 'bleibt');
 insert into nachricht (kanal, auftrag_id, von, text) values ('team', '00000000-0000-0000-0105-00000000000d', 'werkstatt', 'Team105'), ('team', null, 'werkstatt', 'Allgemein105');

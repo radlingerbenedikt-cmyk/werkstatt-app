@@ -22,6 +22,7 @@ import { portalAktiv } from '../lib/kundenlink'
 import { datumPflicht, finHinweis, finKern, finPruefziffer, huVorbei, monatText } from '../lib/eingabe'
 import { emailFehler, kennzeichenFehler, kennzeichenUeblich, kmFehler, plzFehler, pruefen, telefonFehler, ustIdFehler, zwischen } from '../lib/gueltig'
 import DatumEin from '../DatumEin'
+import { NachweisHinweis } from '../PortalTor'
 import { portalLinkFuer } from '../lib/portallink'
 import ChatThread from '../ChatThread'
 import KundeDatenschutz from '../KundeDatenschutz'
@@ -357,12 +358,13 @@ function KundePortal({ k, onChange }) {
         : <><Btn className="small" onClick={() => erzeugen(false)}>Portal-Link erstellen</Btn><Btn className="small" variant="primary" onClick={senden}>Erstellen und senden</Btn></>}>
         {link
           ? <><p style={{ marginTop: 0 }}>Der Kunde sieht über seinen persönlichen Link: Auto in der Werkstatt (Status), offene Freigaben, Fahrzeuge mit HU-Termin, eingelagerte Reifen und seine Rechnungen als PDF.</p>
+            <NachweisHinweis link={link} stand={`${k.strasse}|${k.plz}`} />
             <div className="mono" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>{link}</div>
             {k.portal_bis && <p className="muted" style={{ margin: '8px 0 0' }}>Gültig bis {datum(k.portal_bis)}. Jeder neue Auftrag verlängert automatisch. <button className="link" onClick={verlaengern}>Jetzt verlängern</button></p>}
             <button className="link" style={{ marginTop: 8 }} onClick={() => erzeugen(true)}>Neuen Link erzeugen (alter wird ungültig)</button>
             <button className="link" style={{ marginTop: 8 }} onClick={async () => { if (await dialog.confirm('Portal-Link widerrufen?', {ok: 'Widerrufen'})) run(async () => { await q(supabase.from('kunde').update({portal_token:null}).eq('id',k.id)); onChange() }, 'Portal-Link widerrufen') }}>Portal-Link widerrufen</button></>
           : abgelaufen ? <p className="hinweis" style={{ margin: 0 }}>Der alte Link ist am {datum(k.portal_bis)} abgelaufen und funktioniert nicht mehr. Mit „Portal-Link erstellen“ bekommt der Kunde einen neuen.</p>
-          : <p className="muted" style={{ margin: 0 }}>Noch kein Portal. Mit dem Link sieht der Kunde Status, Fahrzeuge, Reifen und Rechnungen – ohne Passwort, ohne Anruf.</p>}
+          : <p className="muted" style={{ margin: 0 }}>Noch kein Portal. Mit dem Link sieht der Kunde Status, Fahrzeuge, Reifen und Rechnungen. Statt eines Passworts bestätigt er einmal seine Anschrift oder Fahrgestellnummer.</p>}
       </Card>
       <Card title="Erinnerungen & Nachrichten" actions={<label className="field check" style={{ padding: 0 }}>
         <input type="checkbox" checked={k.erinnerung_ok} onChange={(e) => run(async () => { await q(supabase.from('kunde').update({ erinnerung_ok: e.target.checked }).eq('id', k.id)); onChange() })} />

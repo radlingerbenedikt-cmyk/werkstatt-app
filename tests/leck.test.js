@@ -37,6 +37,7 @@ await z("insert into zahlung (rechnung_id, betrag, datum, art) values ($1, 1234.
 await db.exec('reset role')
 await z("update kunde set portal_token = gen_random_uuid(), portal_bis = now() + interval '1 day' where id = $1", [K])
 const [{ portal_token: T }] = await z('select portal_token from kunde where id = $1', [K])
+await z("insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, $2::uuid, h, now() + interval '1 day' from (select werkstatt_intern.portal_pruefwert($1::uuid) h) x", [T, K])   // seit 118 öffnet nur eine Sitzung
 
 // 6284 allein steht zufällig auch in Kennungen und Mikrosekunden: nur als Betrag oder als ganze Zahl zählen
 const MARKE = new RegExp(`8795[.,]9|1404[.,]39|${NR.replace(/\W/g, '.')}|6\\.?284[.,]17|(?<![\\w.-])6284(?![\\w-])|BANKMARKE|1234[.,]56|7561[.,]38`)

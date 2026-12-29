@@ -13,6 +13,8 @@ do $$ begin
   if (select portal_bis from kunde where nachname = 'Ohne075') is not null then raise exception 'TEST: Ablauf ohne Link'; end if;
 end $$;
 -- Ablauf vorspulen: am Auslöser vorbei
+-- Seit 118 öffnet nur eine Sitzung das Portal: hier steht der Link selbst als Kennung einer Sitzung
+insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, id, h, now() + interval '1 day' from (select id, werkstatt_intern.portal_pruefwert(portal_token) h from kunde where portal_token is not null) x on conflict do nothing;
 alter table kunde disable trigger portal_ablauf;
 update kunde set portal_bis = now() - interval '1 minute' where nachname = 'Abgelaufen075';
 update kunde set portal_bis = now() + interval '2 months' where nachname = 'Gueltig075';

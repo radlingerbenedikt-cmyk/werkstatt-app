@@ -1,6 +1,7 @@
 import { ibanText } from '../lib/eingabe'
 import { RechtLinks } from './Rechtliches'
 import PortalDatenschutz from '../PortalDatenschutz'
+import PortalTor from '../PortalTor'
 import Icon from '../Icon'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Klapp, useFrisch, useTakt } from '../PortalTeil'
@@ -26,9 +27,10 @@ import { portalGarage } from '../lib/portalgarage'
 import { portalStatus, portalAbholung } from '../lib/portalstatus'
 
 /** Kundenportal – öffentlich, nur über den persönlichen Link. Alles frischt sich von selbst auf */
-export default function Portal({ token }) { return <PortalSeite key={token} token={token} /> }
+export default function Portal({ token }) { return <PortalTor key={token} link={token}>{(sitzung, ende) => <PortalSeite key={sitzung} token={sitzung} link={token} onEnde={ende} />}</PortalTor> }
 
-function PortalSeite({ token }) {
+/** token = Sitzung nach dem Nachweis (Migration 118), link = Kennung aus der Adresse */
+function PortalSeite({ token, link, onEnde }) {
   const [run, busy] = useAction()
   const [pdf, setPdf] = useState(null)
   const [zahlen, setZahlen] = useState(null), termine = useRef()
@@ -49,6 +51,10 @@ function PortalSeite({ token }) {
   const reifen = useFrisch(holen('portal_reifenhotel'), lang)
   const zahlungen = useFrisch(holen('portal_zahlungsdaten'), lang)
   const bonus = useFrisch(holen('portal_bonus'), lang)
+
+  // Sitzung abgelaufen oder Link ersetzt: zurück zum Nachweis, nichts bleibt stehen
+  const vorbei = d === null && !state.error && token !== link
+  useEffect(() => { if (vorbei) onEnde(true) }, [vorbei]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rechnungZeigen = (r) => run(async () => {
     const x = await rpc('portal_rechnung', { p_token: token, p_rechnung: r.id })
@@ -115,7 +121,7 @@ function PortalSeite({ token }) {
           </section>
         )}
 
-        <PortalChat token={token} firma={F.name} offen={!['kacheln', 'schlicht'].includes(stil)} />
+        <PortalChat token={token} link={link} firma={F.name} offen={!['kacheln', 'schlicht'].includes(stil)} />
 
         {alles && alte.length > 0 && <Klapp icon="auftrag" titel="Frühere Angebote" kurz={alte.length}>{alte.map(angebot)}</Klapp>}
 
@@ -206,6 +212,7 @@ function PortalSeite({ token }) {
             ? <>Wir erinnern Sie an HU und Reifenwechsel. <button className="link" onClick={() => erinnerungen(false)}>Keine Erinnerungen mehr</button></>
             : <>Sie bekommen keine Erinnerungen. <button className="link" onClick={() => erinnerungen(true)}>Wieder erinnern</button></>}
         </p>
+        {token !== link && !demoMode && <p><button type="button" className="btn" onClick={() => onEnde(false)}>Abmelden</button></p>}
         <RechtLinks />
       </div>
       {zahlen && <Modal title={`Rechnung ${zahlen.r.rechnungsnr} bezahlen`} onClose={() => setZahlen(null)}
@@ -227,7 +234,7 @@ function PortalSeite({ token }) {
 }
 
 
-function PortalChat({ token, firma, offen }) {
+function PortalChat({ token, link, firma, offen }) {
   const [run, busy] = useAction()
   const [liste, setListe] = useState([])
   const [text, setText] = useState('')
@@ -249,7 +256,7 @@ function PortalChat({ token, firma, offen }) {
     if (!neu.length) return
     setUngesehen((n) => n + neu.length)
     // Ohne den Text: Der Hinweis steht auch auf einem gesperrten Bildschirm
-    if (document.hidden) geraeteHinweis(`Neue Nachricht von ${wer}`, 'Zum Lesen antippen', `#/portal/${token}`)
+    if (document.hidden) geraeteHinweis(`Neue Nachricht von ${wer}`, 'Zum Lesen antippen', `#/portal/${link}`)
   }).catch(() => {})
   const gelesen = () => setUngesehen(0)
   useEffect(() => {

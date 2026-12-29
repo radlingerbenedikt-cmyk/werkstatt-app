@@ -50,7 +50,7 @@ export function hinweisAbschnitte(f = {}) {
     ['Wie lange speichern wir?', [`Terminanfragen: ${monateText(fr.terminanfragen ?? 6)}.`, `Chat und Nachrichten: ${monateText(fr.chat ?? 36)}.`, `Fotos und Unterschriften: ${monateText(fr.auftragsbeweise ?? 36)} ab Jahresende.`, 'Rechnungen: 8 Jahre ab Jahresende (gesetzliche Pflicht).', 'Übrige Kundendaten löschen oder anonymisieren wir, wenn sie nicht mehr gebraucht werden.'].join('\n')],
     ['Ihre Rechte', 'Sie können Auskunft, Berichtigung, Löschung, Einschränkung und die Übertragung Ihrer Daten verlangen. Einwilligungen können Sie jederzeit für die Zukunft widerrufen. Erinnerungen, Werbung und Verarbeitungen aus berechtigtem Interesse können Sie widersprechen. Eine kurze Nachricht an uns genügt.'],
     ['Beschwerde', `Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren${f.aufsicht ? `, für uns zuständig: ${f.aufsicht}` : ', zum Beispiel in Ihrem Bundesland'}.`],
-    ['Cookies und Tracking', 'Diese Seite verwendet keine Werbe- oder Analyse-Cookies.'],
+    ['Cookies und Tracking', 'Diese Seite verwendet keine Werbe- oder Analyse-Cookies. Im Kundenportal merkt sich Ihr Browser nach der Bestätigung einen Zugangsschlüssel, damit Sie die Angaben nicht jedes Mal eintippen müssen: bis Sie den Browser schließen, auf Wunsch 30 Tage. „Abmelden“ löscht ihn sofort.'],
   ]
 }
 
@@ -71,6 +71,7 @@ export const MASSNAHMEN = [
   'Zugang nur für freigeschaltete Konten, geprüft bei jeder Anfrage in der Datenbank',
   'Zwei-Faktor-Anmeldung, für alle als Pflicht einstellbar',
   'Rechte je Mitarbeiter einzeln vergeben, in der Datenbank durchgesetzt',
+  'Kundenportal nur mit persönlichem Link und zweitem Nachweis (Anschrift oder Fahrgestellnummer), Sperre nach falschen Eingaben',
   'Rollen Chef und Mitarbeiter; Protokoll, Sicherung, Auskunft und Löschung nur für Chefs',
   'Abmeldung nach Leerlauf, Fernabmeldung verlorener Geräte',
   'Verschlüsselte Übertragung (HTTPS)',

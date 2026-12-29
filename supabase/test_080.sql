@@ -4,6 +4,8 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000080a1
 insert into mitarbeiter_zugang (user_id, email, rolle) values ('00000000-0000-0000-0000-0000000080a1', 'helfer080@example.org', 'mitarbeiter') on conflict (user_id) do update set rolle = 'mitarbeiter';
 insert into firma (id, name) values (1, 'Test') on conflict (id) do nothing;
 insert into kunde (id, typ, nachname, portal_token) values ('00000000-0000-0000-0080-000000000001', 'privat', 'Pruef080', '00000000-0000-0000-0080-0000000000f1');
+-- Seit 118 öffnet nur eine Sitzung das Portal: hier steht der Link selbst als Kennung einer Sitzung
+insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, id, h, now() + interval '1 day' from (select id, werkstatt_intern.portal_pruefwert(portal_token) h from kunde where portal_token is not null) x on conflict do nothing;
 insert into auftrag (id, kunde_id) values ('00000000-0000-0000-0080-000000000003', '00000000-0000-0000-0080-000000000001');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000080a1","email":"helfer080@example.org","role":"authenticated"}';

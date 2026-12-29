@@ -151,6 +151,8 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await expect(page.getByText(/Wir beginnen nach dem/)).toBeVisible()
     await page.getByRole('link', { name: 'Vertrag widerrufen' }).click()
     await expect(page.getByLabel('Welcher Vertrag?')).toHaveValue(/Widerrufstest Bremse/)
+    await expect(page.getByLabel('Ihr Name')).toHaveValue('')   // der Link verrät keinen Namen
+    await page.getByLabel('Ihr Name').fill('Max Mustermann')
     await page.getByLabel('E-Mail für die Eingangsbestätigung').fill('max@beispiel.example')
     await page.getByRole('button', { name: 'Weiter' }).click()
     await page.getByRole('button', { name: 'Widerruf bestätigen' }).click()

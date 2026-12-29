@@ -1462,7 +1462,8 @@ test('E28 Eigene Rechte-Vorlage und Übersicht, Menü folgt dem Konto auf ein zw
   await gehe(c.p, '/auftraege/' + A); await c.p.getByRole('button', { name: 'Ins Kundenportal stellen' }).click(); await expect.poll(async () => (await s.sql(`select count(*)::int n from angebot where auftrag_id = '${A}'`))[0].n).toBe(1)
   await expect(dialog(c.p)).toContainText('Jetzt noch den Link schicken')
   const [{ token }] = await s.sql(`select portal_token token from kunde where id = '${wert.kunde}'`), gast = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
-  await gast.p.goto(`/#/portal/${token}`); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
+  await gast.p.goto(`/#/portal/${token}`); const [an] = await s.sql(`select plz, werkstatt_intern.hausnummer(strasse) nr from kunde where id = '${wert.kunde}'`); await gast.p.getByLabel('Postleitzahl').fill(an.plz); await gast.p.getByLabel('Hausnummer').fill(an.nr); await knopf(gast.p, 'Weiter').click()
+  await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
   await gast.p.route('**/rest/v1/**', (r) => r.abort()); await gast.p.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(gast.p.getByText('Keine Verbindung. Sie sehen den Stand von').first()).toBeVisible(); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
   await gast.p.unroute('**/rest/v1/**'); await gast.p.evaluate(() => window.dispatchEvent(new Event('online'))); await expect(gast.p.getByText('Keine Verbindung.')).toHaveCount(0)
@@ -1783,4 +1784,25 @@ test('E41 Rechnungen landen von selbst im Ordner, genau wie das abgelegte Origin
   // Nach dem Neuladen kennt die App den Ordner noch
   await p.reload(); await gehe(p, '/einstellungen?b=sicherung'); await expect(p.getByText(/Ordner „Ablage“/)).toBeVisible()
   await c.k.close()
+})
+
+test('E42 Kundenportal: Der Link allein zeigt nichts, erst der Nachweis öffnet', async ({ browser }) => {
+  const T1 = '00000000-0000-4000-8e42-0000000000f1', K = '00000000-0000-4000-8e42-0000000000a1'
+  await s.sql(`insert into kunde (id, typ, nachname, strasse, plz, ort, portal_token) values ('${K}', 'privat', 'Portal E42', 'Seestr. 7 b', '83022', 'Rosenheim', '${T1}')`)
+  await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, fin) values ('${K}', 'RO-EP 42', 'VW', 'Golf', 'WVWZZZ1KZAW99E42K')`)
+  const g = await neuesGeraet(browser, { viewport: { width: 360, height: 780 } }), p = g.p, antworten = []
+  p.on('response', async (r) => { if (/rpc\/(portal|freigabe)/.test(r.url())) antworten.push(await r.text().catch(() => '')) })
+  await p.goto(`/#/portal/${T1}`); await expect(p.getByRole('heading', { name: 'Ihr Kundenbereich' })).toBeVisible()
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}/tor.png`, fullPage: true })
+  await p.getByLabel('Postleitzahl').fill('83022'); await p.getByLabel('Hausnummer').fill('8'); await knopf(p, 'Weiter').click()
+  await expect(p.getByRole('alert')).toContainText('Noch 4 Versuche'); await p.waitForTimeout(300); expect(antworten.join()).not.toMatch(/Portal E42|RO-EP|Seestr/)
+  await p.getByLabel('Hausnummer').fill('7'); await knopf(p, 'Weiter').click(); await expect(p.getByRole('heading', { name: 'Hallo Portal E42' })).toBeVisible()
+  // Neu laden: Sitzung bleibt. Abmelden: weg, auch auf dem Server
+  await p.reload(); await expect(p.getByRole('heading', { name: 'Hallo Portal E42' })).toBeVisible(); expect(await p.evaluate(() => localStorage.getItem('werkstatt-portal'))).toBeNull()
+  await knopf(p, 'Abmelden').click(); await expect(p.getByText('Sie sind abgemeldet.')).toBeVisible(); await expect.poll(async () => (await s.sql(`select count(*)::int n from werkstatt_intern.portal_sitzung where kunde_id = '${K}'`))[0].n).toBe(0)
+  // Mit der Fahrgestellnummer, gemerkt; neuer Link beendet den Zugang von selbst
+  await p.getByRole('button', { name: 'Umgezogen?' }).click(); await p.getByLabel('Letzte 4 Zeichen').fill('e42k'); await p.getByLabel(/30 Tage/).check(); await knopf(p, 'Weiter').click(); await expect(p.getByRole('heading', { name: 'Hallo Portal E42' })).toBeVisible()
+  await s.sql(`update kunde set portal_token = gen_random_uuid() where id = '${K}'`); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await expect(p.getByRole('heading', { name: 'Link ungültig' })).toBeVisible(); await expect(p.getByText('Portal E42')).toHaveCount(0)
+  expect(g.f).toEqual([]); await g.k.close()
 })

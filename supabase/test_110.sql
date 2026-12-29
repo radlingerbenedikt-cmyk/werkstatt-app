@@ -9,6 +9,8 @@ insert into firma (id, name) values (1, 'Test110') on conflict (id) do nothing;
 update firma set widerruf_online = true, kleinunternehmer = false, standard_ust = 19 where id = 1;
 insert into kunde (id, nachname, email, portal_token) values ('00000000-0000-0000-0110-0000000000a1', 'Angebot110', 'k110@example.org', '00000000-0000-0000-0110-0000000000d1'),
   ('00000000-0000-0000-0110-0000000000a2', 'Fremd110', null, '00000000-0000-0000-0110-0000000000d2');
+-- Seit 118 öffnet nur eine Sitzung das Portal: hier steht der Link selbst als Kennung einer Sitzung
+insert into werkstatt_intern.portal_sitzung (pruefwert, kunde_id, link, gueltig_bis) select h, id, h, now() + interval '1 day' from (select id, werkstatt_intern.portal_pruefwert(portal_token) h from kunde where portal_token is not null) x on conflict do nothing;
 insert into auftrag (id, kunde_id, angebot, kundenwunsch) values ('00000000-0000-0000-0110-0000000000e1', '00000000-0000-0000-0110-0000000000a1', 'offen', 'Bremse');
 select pg_temp.als('b1'); set local role authenticated;
 do $$ declare a uuid := '00000000-0000-0000-0110-0000000000e1'; r jsonb; begin

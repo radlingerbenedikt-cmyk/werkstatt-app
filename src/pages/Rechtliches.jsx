@@ -48,7 +48,8 @@ export function Widerruf({ token }) {
   const [fertig, setFertig] = useState(null)
   const state = useLoad(async () => {
     const [firma, d] = await Promise.all([rpc('impressum_angaben'), token ? rpc('freigabe_lesen', { p_token: token }).catch(() => null) : null])
-    if (d) setF((x) => ({ ...x, name: d.entschieden_von || '', vertrag: `Auftrag ${d.auftragsnr}: ${d.text}`.replace(/\s+/g, ' ').slice(0, 300) }))
+    // Den Namen nennt der Link nicht mehr (Migration 118), den trägt der Kunde selbst ein
+    if (d) setF((x) => ({ ...x, vertrag: `Auftrag ${d.auftragsnr}: ${d.text}`.replace(/\s+/g, ' ').slice(0, 300) }))
     return firma
   }, [token])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
