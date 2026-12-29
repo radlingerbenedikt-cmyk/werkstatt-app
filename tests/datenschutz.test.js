@@ -15,7 +15,7 @@ test('Restzeit: abgelaufen, 72 Stunden, Tage', () => {
 test('Fristen als Text; jede Frist der Datenbank hat eine Bezeichnung', () => {
   assert.deepEqual([1, 6, 12, 36, null].map(monateText), ['1 Monat', '6 Monate', '1 Jahr', '3 Jahre', 'keine Frist'])
   const sql = fs.readFileSync(new URL('../supabase/migrations/067_datenschutz.sql', import.meta.url), 'utf8')
-  const arten = [...sql.slice(sql.indexOf('insert into loeschfrist'), sql.indexOf('on conflict (art)')).matchAll(/\('(\w+)', \d/g)].map((m) => m[1]).concat('schriftverkehr' /* 085 */).sort()
+  const arten = [...sql.slice(sql.indexOf('insert into loeschfrist'), sql.indexOf('on conflict (art)')).matchAll(/\('(\w+)', \d/g)].map((m) => m[1]).concat('schriftverkehr' /* 085 */, 'arbeitszeiten', 'posteingang', 'datenschutz' /* 119 */).sort()
   assert.deepEqual(Object.keys(FRIST_TEXT).sort(), arten)
 })
 test('Datenschutzhinweis: Pflichtangaben, eigene Fristen, ohne leere Zeilen', () => {
@@ -36,6 +36,9 @@ test('Auskunft: lesbar, leere Bereiche fehlen, Bilder nicht als Zeichensalat', (
   assert.deepEqual(a.map((x) => x[0]), ['Stammdaten', 'Aufträge (1)'])
   assert.equal(a[0][1][0], 'Name: Petra · Erinnerungen erlaubt: ja')
   assert.match(a[1][1][0], /Auftrag: AU-1 .*als Bild gespeichert\n   – 1 × Öl/)
+  // Verschachteltes und Unbekanntes fehlt nie still
+  const b = auskunftAbschnitte({ rechnungen: [{ rechnungsnr: 'R1', anschrift: { strasse: 'Weg 1', plz: null }, positionen: [{ menge: 2, einheit: 'l', bezeichnung: 'Öl', einzelpreis_netto: 5 }] }], neuer_bereich: [{ x: 'da' }] })
+  assert.match(b[1][1][0], /Rechnung: R1 · Anschrift: Straße: Weg 1\n   – 2 l Öl, 5,00.€ netto$/); assert.deepEqual(b[2], ['Neuer bereich (1)', ['X: da']])
 })
 test('Fernabmeldung wird erkannt, auch vor Zwei-Faktor', () => {
   assert.equal(zugangAuswerten({ data: { freigeschaltet: false, sitzung: 'beendet', zwei_faktor: 'code' } }), 'beendet')

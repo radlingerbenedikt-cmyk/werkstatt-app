@@ -187,7 +187,7 @@ function Mitarbeiter() {
   const weg = (n, m) => run(async () => { if (!(await dialog.confirm(`„${n.art}“ von ${m.name} zählt dann nicht mehr. Der Eintrag bleibt als storniert gespeichert.`, { ok: 'Stornieren', danger: true }))) return false; await schreiben('mitarbeiter_nachweis', { storniert: true }, n.id); state.reload() }, 'Storniert')
   return (
     <Card title="Nachweise der Mitarbeiter" actions={darf && <Btn className="small" variant="primary" disabled={!d?.leute.length} onClick={() => setNeu(true)}>+ Nachweis</Btn>}>
-      <p className="muted" style={{ marginTop: 0 }}>Zum Beispiel Hochvolt oder Klima. Bei Elektro- und Hybridautos zeigt der Auftrag, wer einen gültigen Hochvolt-Nachweis hat.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Zum Beispiel Hochvolt oder Klima. Bei Elektro- und Hybridautos zeigt der Auftrag, wer einen gültigen Hochvolt-Nachweis hat.{!darf && ' Du siehst hier nur deine eigenen.'}</p>
       <Loading state={state} />
       {d && !d.leute.length && <p className="muted">Noch kein Mitarbeiter angelegt. Das geht unter Einstellungen → Werkstatt einrichten.</p>}
       <ul className="nachweis-liste">{(d?.leute || []).map((m) => { const l = d.l.filter((n) => n.mitarbeiter_id === m.id && gilt.has(n.id)); return <li key={m.id}><div><b>{m.name}</b>{!l.length && <small className="muted">Nichts eingetragen</small>}

@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 587 – Datenschutz ohne Lücken: Auskunft, Löschung, Fristen
+- Die Auskunft als PDF enthält jetzt alles Gespeicherte: auch Durchsichten, Fahrzeugschein, Angebote, Übergabe, Technik, Zahlungseingänge der Bank, interne Nachrichten zum Auftrag und frühere Anfragen. Vorher fielen verschachtelte Angaben im PDF still weg (Migration 119).
+- Löschen erreicht auch den Namen bei der Fahrzeugübergabe, Fotos am Leihvertrag und Freitext im Widerruf.
+- Neue Löschfristen: Arbeitszeiten und Abwesenheiten, Posteingang, erledigte Datenschutz-Vorgänge. Gelöscht wird nur auf Knopfdruck eines Chefs. Der Stand der Stundenkonten bleibt.
+- Nummer und Notiz zu Nachweisen sehen nur noch der Mitarbeiter selbst und wer Einstellungen ändern darf.
+- Verzeichnis der Verarbeitungen ergänzt: Arbeitszeit und Nachweise, Rechnungskopien im Online-Speicher, Kalender-Abgleich.
+- Neuer Dauertest: Jedes Textfeld rund um einen Kunden bekommt eine Marke. Fehlt eines in der Auskunft oder bleibt nach Löschen und Fristen etwas Persönliches übrig, schlägt er an.
+
 ## Stand 586 – Kundenportal nur noch mit zweitem Nachweis
 - Der Portal-Link allein zeigt nur noch Name und Telefon der Werkstatt. Erst mit Postleitzahl und Hausnummer oder den letzten vier Zeichen der Fahrgestellnummer öffnet sich das Portal (Migration 118).
 - Nach dem Nachweis gibt es eine Sitzung: 12 Stunden, auf Wunsch des Kunden 30 Tage. „Abmelden“ beendet sie auch auf dem Server. Ein neuer oder widerrufener Link beendet alle Sitzungen sofort.

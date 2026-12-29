@@ -23,6 +23,9 @@ export const FRIST_TEXT = {
   auftragsbeweise: ['Fotos und Unterschriften am Auftrag', 'nach Ende des Jahres der Fertigstellung'],
   dokumente: ['Unfalldaten und unterschriebene Dokumente', 'nach Ende des Jahres'],
   schriftverkehr: ['E-Mail-Verlauf, Leihwagen-Verträge und Widerrufe', 'nach Ende des Jahres'],
+  posteingang: ['E-Mail-Anhänge im Posteingang', 'nach dem Empfang, wenn du sie ignoriert hast. Übernommene Belege bleiben 8 Jahre ab Jahresende'],
+  arbeitszeiten: ['Arbeitszeiten und Abwesenheiten', 'nach Ende des Monats. Der Stand der Stundenkonten bleibt. Vorher mit dem Lohnbüro klären, ob dort alles vorliegt'],
+  datenschutz: ['Erledigte Datenschutz-Vorgänge', 'nach dem Abschluss'],
   kunden: ['Kunden ohne neuen Kontakt anonymisieren', 'nach Ende des Jahres mit dem letzten Kontakt'],
 }
 export const monateText = (m) => m == null ? 'keine Frist' : m % 12 === 0 ? (m === 12 ? '1 Jahr' : `${m / 12} Jahre`) : m === 1 ? '1 Monat' : `${m} Monate`
@@ -64,6 +67,9 @@ export const VERZEICHNIS = [
   ['Leihwagen', 'Verleih, Vermietung, Haftung', 'Fahrer', 'Name, Geburtsdatum, Führerscheinnummer', 'Art. 6 Abs. 1 b, f', 'Versicherung, Behörden im Einzelfall', 'siehe Löschfristen'],
   ['Lieferscheine, Posteingang, HU-Sammelrechnungen', 'Belege lesen und zuordnen', 'Lieferanten, Kunden', 'Belege, Kennzeichen, Fahrgestellnummer', 'Art. 6 Abs. 1 c, f', 'E-Mail-Dienst, KI-Dienst (nur wenn eingerichtet)', '8 Jahre für Buchungsbelege'],
   ['Mitarbeiter-Zugänge und Zeiten', 'Anmeldung, Schutz vor fremdem Zugriff, Arbeitszeit, Protokoll', 'Mitarbeiter', 'E-Mail, Anmeldezeiten, Art des Geräts, Zeiten je Auftrag', 'Art. 6 Abs. 1 b, c, f; § 26 BDSG', 'Betreiber der Datenbank', 'bis Ende der Beschäftigung und Ablauf gesetzlicher Fristen; Sicherheitsprotokoll 12 Monate'],
+  ['Arbeitszeit, Abwesenheit, Unterweisungen und Nachweise', 'Stundenkonto, Arbeitsschutz, Nachweis der Befähigung (z. B. Hochvolt)', 'Mitarbeiter', 'Kommen und Gehen, Pausen, abwesend von/bis ohne Grund, Unterschrift, Nachweise mit Nummer, ausgegebene Schlüssel und Geräte', 'Art. 6 Abs. 1 b, c; § 26 BDSG, § 16 ArbZG, § 12 ArbSchG', 'Lohnbüro, Berufsgenossenschaft im Einzelfall', 'Arbeitszeiten siehe Löschfristen (mindestens 2 Jahre); Unterweisungen und Nachweise bis Ende der Beschäftigung und Ablauf möglicher Ansprüche'],
+  ['Kopien der Rechnungen außerhalb der App', 'Zweite Ablage als PDF und E-Rechnung im gewählten Ordner, z. B. Google Drive', 'Kunden', 'Rechnungen mit Name, Anschrift, Fahrzeug und Leistung', 'Art. 6 Abs. 1 c, f; § 147 AO', 'Anbieter des Online-Speichers, z. B. Google (nur wenn eingerichtet)', '8 Jahre ab Jahresende, danach im Ordner von Hand löschen'],
+  ['Kalender-Abgleich', 'Termine aus einem Google-Kalender anzeigen', 'Kunden, Mitarbeiter', 'Titel und Zeit der Termine', 'Art. 6 Abs. 1 b, f', 'Google als Anbieter des Kalenders (nur wenn eingerichtet)', 'solange der Termin im Kalender steht'],
 ].map(([name, zweck, personen, daten, grundlage, empfaenger, dauer]) => ({ name, zweck, personen, daten, grundlage, empfaenger, dauer }))
 
 /** Schutzmaßnahmen (Art. 32 DSGVO), die in der App umgesetzt sind */
@@ -92,13 +98,16 @@ export const DIENSTLEISTER = [
   ['Supabase', 'Datenbank, Anmeldung, Dateien', true], ['Netlify oder anderer Webspace', 'liefert die App aus', true],
   ['E-Mail-Anbieter, z. B. Google', 'Versand und Lieferschein-Postfach', true], ['Anthropic (KI-Dienst, USA)', KI_TEXT, false],
   ['Anbieter des Browsers, z. B. Google oder Apple', 'wandelt beim Diktieren Sprache in Text um. Nur bei Spracheingabe, keine Kundennamen diktieren', false],
+  ['Online-Speicher für Rechnungskopien und Kalender, z. B. Google', 'nur wenn eingerichtet. Dafür ein Geschäftskonto (Google Workspace) mit Vertrag nutzen und den Ordner mit niemandem teilen', false],
   ['Speicher außer Haus, z. B. Backblaze oder Hetzner', 'verschlüsselte Kopie der Nachtsicherung, nur wenn eingerichtet', false],
 ]
 
-const NAMEN = { fahrzeuge: 'Fahrzeuge', auftraege: 'Aufträge', freigaben: 'Kostenfreigaben', rechnungen: 'Rechnungen', zahlungen: 'Zahlungen', mahnungen: 'Mahnungen', versand: 'Verschickte Belege', erinnerungen: 'Erinnerungen und Nachrichten',
-  chat: 'Chat', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', tickets: 'Tickets', widerrufe: 'Widerrufe', bonus: 'Bonuspunkte', einwilligungen: 'Einwilligungen', widerrufe: 'Widerrufe von Verträgen' }
+const NAMEN = { fahrzeuge: 'Fahrzeuge', fahrzeugscheine: 'Angaben aus dem Fahrzeugschein', technik: 'Technische Angaben zum Fahrzeug', auftraege: 'Aufträge', durchsichten: 'Durchsichten bei der Annahme', angebote: 'Angebote', freigaben: 'Kostenfreigaben',
+  rechnungen: 'Rechnungen', zahlungen: 'Zahlungen', bankumsaetze: 'Zahlungseingänge laut Bank', mahnungen: 'Mahnungen', versand: 'Verschickte E-Mails', erinnerungen: 'Erinnerungen und Nachrichten', chat: 'Chat', interne_nachrichten: 'Interne Nachrichten zum Auftrag',
+  bestellungen: 'Teilebestellungen', terminanfragen: 'Terminanfragen', reifen: 'Eingelagerte Reifen', leihvertraege: 'Leihwagen', unfaelle: 'Unfälle', dokumente: 'Dokumente', hu_pruefungen: 'HU-Prüfungen', tickets: 'Tickets', bonus: 'Bonuspunkte',
+  einwilligungen: 'Einwilligungen', widerrufe: 'Widerrufe von Verträgen', datenschutz: 'Datenschutz-Anfragen', portal: 'Kundenportal' }
 const FELD = { anzeigename: 'Name', kundennr: 'Kundennummer', auftragsnr: 'Auftrag', rechnungsnr: 'Rechnung', annahme_am: 'Annahme', erstellt_am: 'erstellt', eingelagert_am: 'eingelagert', ausgelagert_am: 'ausgelagert', kundenwunsch: 'Kundenwunsch', interne_notiz: 'Notiz', strasse: 'Straße', plz: 'PLZ', email: 'E-Mail',
-  fin: 'Fahrgestellnummer', km_stand: 'km-Stand', naechste_hu: 'nächste HU', erinnerung_ok: 'Erinnerungen erlaubt', brutto: 'Betrag', eingang_am: 'Eingang', erteilt_am: 'erteilt', widerrufen_am: 'widerrufen', fahrer_geburtsdatum: 'Geburtsdatum', fuehrerschein_nr: 'Führerschein', gesendet_am: 'gesendet', empfaenger: 'Empfänger', unterschrieben_am: 'unterschrieben' }
+  fin: 'Fahrgestellnummer', km_stand: 'km-Stand', naechste_hu: 'nächste HU', erinnerung_ok: 'Erinnerungen erlaubt', brutto: 'Betrag', eingang_am: 'Eingang', erteilt_am: 'erteilt', widerrufen_am: 'widerrufen', fahrer_geburtsdatum: 'Geburtsdatum', fuehrerschein_nr: 'Führerschein', gesendet_am: 'gesendet', empfaenger: 'Empfänger', unterschrieben_am: 'unterschrieben', uebergeben_an: 'übergeben an', foto_notizen: 'Notizen zu Fotos', gueltig_bis: 'gültig bis', link_gueltig_bis: 'Link gültig bis', angemeldete_geraete: 'angemeldete Geräte', iban: 'IBAN', einzelpreis_netto: 'Einzelpreis netto' }
 const lesbar = (k, v) => {
   if (v === true) return 'ja'
   if (v === false) return 'nein'
@@ -108,14 +117,22 @@ const lesbar = (k, v) => {
   if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) return datumZeit(v)
   return String(v)
 }
-const zeile = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object').map(([k, v]) => `${FELD[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ')}: ${lesbar(k, v)}`).join(' · ')
+const feldName = (k) => FELD[k] || k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ')
+const leer = (v) => v === null || v === undefined || v === ''
+/** Verschachteltes (Anschrift auf der Rechnung, Fahrzeugschein, Prüfpunkte) ausschreiben. Nichts Gespeichertes darf still fehlen */
+const tief = (k, v) => leer(v) ? '' : Array.isArray(v) ? v.map((x) => tief(k, x)).filter(Boolean).join('; ')
+  : typeof v === 'object' ? Object.entries(v).map(([n, x]) => [feldName(n), tief(n, x)]).filter(([, x]) => x).map(([n, x]) => `${n}: ${x}`).join(', ') : lesbar(k, v)
+const zeile = (o) => Object.entries(o).filter(([k]) => k !== 'positionen').map(([k, v]) => [feldName(k), tief(k, v)]).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ')
+const position = (p) => { const { bezeichnung, menge, einzelpreis_netto: preis, einheit, pos: _, ...rest } = p, mehr = zeile(rest); return `   – ${menge ?? 1} ${einheit && einheit !== 'Stk' ? einheit : '×'} ${bezeichnung}${leer(preis) ? '' : `, ${eur(preis)} netto`}${mehr ? ` (${mehr})` : ''}` }
 
 /** Auskunft (JSON aus kunde_auskunft) als lesbare Abschnitte: [[Überschrift, [Zeilen]], …]; leere fehlen */
 export function auskunftAbschnitte(j) {
   const l = [['Stammdaten', [zeile(j.stammdaten || {})]]]
-  for (const [k, name] of Object.entries(NAMEN)) {
+  // Bereiche, die hier noch keinen Namen haben, kommen am Ende trotzdem mit
+  const alle = [...Object.entries(NAMEN), ...Object.keys(j).filter((k) => !NAMEN[k] && Array.isArray(j[k])).map((k) => [k, feldName(k)])]
+  for (const [k, name] of alle) {
     const liste = j[k] || []
-    if (liste.length) l.push([`${name} (${liste.length})`, liste.map((x) => [zeile(x), ...(x.positionen || []).map((p) => `   – ${p.menge} × ${p.bezeichnung}`)].join('\n'))])
+    if (liste.length) l.push([`${name} (${liste.length})`, liste.map((x) => [zeile(x), ...(x.positionen || []).map(position)].join('\n'))])
   }
   return l
 }

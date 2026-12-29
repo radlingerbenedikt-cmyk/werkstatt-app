@@ -482,6 +482,13 @@ begin
   hinweis := case when ok then '' else '118_portal_nachweis.sql (erneut) ausführen' end;
   return next;
 
+  nr := 64; pruefung := '119 Datenschutz: Fristen und Nachweise';
+  ok := coalesce((select prosrc ~ 'arbeitszeiten' from pg_proc where oid = to_regprocedure('werkstatt_intern.faellig(text)')), false) and to_regprocedure('public.nachweise_liste()') is not null
+        and exists (select 1 from pg_policies where tablename = 'mitarbeiter_nachweis' and policyname = 'nur_eigene' and permissive = 'RESTRICTIVE');
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '119_datenschutz_luecken.sql (erneut) ausführen' end;
+  return next;
+
   -- 055
   nr := 11; pruefung := '055 Rechte für angemeldete Benutzer';
   ok := to_regclass('public.firma') is not null and has_table_privilege('authenticated', 'public.firma', 'SELECT')

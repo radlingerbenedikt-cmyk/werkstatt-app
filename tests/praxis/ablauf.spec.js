@@ -1806,3 +1806,19 @@ test('E42 Kundenportal: Der Link allein zeigt nichts, erst der Nachweis öffnet'
   await s.sql(`update kunde set portal_token = gen_random_uuid() where id = '${K}'`); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await expect(p.getByRole('heading', { name: 'Link ungültig' })).toBeVisible(); await expect(p.getByText('Portal E42')).toHaveCount(0)
   expect(g.f).toEqual([]); await g.k.close()
 })
+
+test('E43 Datenschutz: neue Löschfristen, Nachweise nur für den Mitarbeiter selbst', async ({ browser }) => {
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await gehe(p, '/datenschutz?r=fristen')
+  for (const t of ['Arbeitszeiten und Abwesenheiten', 'E-Mail-Anhänge im Posteingang', 'Erledigte Datenschutz-Vorgänge']) await expect(p.getByLabel(`Frist: ${t}`)).toBeVisible()
+  await expect(p.getByLabel('Frist: Arbeitszeiten und Abwesenheiten').locator('option').first()).toHaveText('2 Jahre')
+  await s.sql(`insert into werkstatt_mitarbeiter (id, name, email) values ('00000000-0000-4000-8e43-0000000000a1', 'Ida E43', 'ida43@test.example'), ('00000000-0000-4000-8e43-0000000000a2', 'Jan E43', null)`)
+  await s.sql(`insert into mitarbeiter_nachweis (mitarbeiter_id, art, nummer) values ('00000000-0000-4000-8e43-0000000000a1', 'Klima-Sachkunde', 'IDA-43'), ('00000000-0000-4000-8e43-0000000000a2', 'Klima-Sachkunde', 'JAN-43')`)
+  await gehe(p, '/nachweise'); await p.getByRole('tab', { name: 'Mitarbeiter' }).or(p.getByRole('button', { name: 'Mitarbeiter', exact: true })).first().click(); await expect(p.getByText('JAN-43')).toBeVisible(); await expect(p.getByText('IDA-43')).toBeVisible()
+  expect(g.f).toEqual([]); await g.k.close()
+  const IDA = ['ida43@test.example', 'Ida-Testwort-43'], konto = await s.kontoAnlegen(...IDA)
+  await s.sql(`insert into mitarbeiter_zugang (user_id, email, rolle, rechte) values ('${konto}', '${IDA[0]}', 'mitarbeiter', '{}') on conflict (user_id) do update set rolle = 'mitarbeiter', rechte = '{}'`)
+  const h = await neuesGeraet(browser); await anmelden(h.p, IDA); await gehe(h.p, '/nachweise')
+  await h.p.getByRole('tab', { name: 'Mitarbeiter' }).or(h.p.getByRole('button', { name: 'Mitarbeiter', exact: true })).first().click(); await expect(h.p.getByText('IDA-43')).toBeVisible(); await expect(h.p.getByText('JAN-43')).toHaveCount(0)
+  await h.k.close()
+})
