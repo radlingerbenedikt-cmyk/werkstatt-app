@@ -1462,7 +1462,7 @@ test('E28 Eigene Rechte-Vorlage und Übersicht, Menü folgt dem Konto auf ein zw
   await gehe(c.p, '/auftraege/' + A); await c.p.getByRole('button', { name: 'Ins Kundenportal stellen' }).click(); await expect.poll(async () => (await s.sql(`select count(*)::int n from angebot where auftrag_id = '${A}'`))[0].n).toBe(1)
   await expect(dialog(c.p)).toContainText('Jetzt noch den Link schicken')
   const [{ token }] = await s.sql(`select portal_token token from kunde where id = '${wert.kunde}'`), gast = await neuesGeraet(browser, { viewport: { width: 390, height: 844 } })
-  await gast.p.goto(`/#/portal/${token}`); const [an] = await s.sql(`select plz, werkstatt_intern.hausnummer(strasse) nr from kunde where id = '${wert.kunde}'`); await gast.p.getByLabel('Postleitzahl').fill(an.plz); await gast.p.getByLabel('Hausnummer').fill(an.nr); await knopf(gast.p, 'Weiter').click()
+  await gast.p.goto(`/#/portal/${token}`); const [an] = await s.sql(`select plz, coalesce(nachname, firmenname) wer, werkstatt_intern.hausnummer(strasse) nr from kunde where id = '${wert.kunde}'`); await gast.p.getByLabel('Nachname oder Firma').fill(an.wer); await gast.p.getByLabel('Postleitzahl').fill(an.plz); await gast.p.getByLabel('Hausnummer').fill(an.nr); await knopf(gast.p, 'Weiter').click()
   await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
   await gast.p.route('**/rest/v1/**', (r) => r.abort()); await gast.p.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(gast.p.getByText('Keine Verbindung. Sie sehen den Stand von').first()).toBeVisible(); await expect(gast.p.getByText('Zahnriemen E28').first()).toBeAttached()
@@ -1795,7 +1795,7 @@ test('E42 Kundenportal: Der Link allein zeigt nichts, erst der Nachweis öffnet'
   await p.goto(`/#/portal/${T1}`); await expect(p.getByRole('heading', { name: 'Ihr Kundenbereich' })).toBeVisible()
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}/tor.png`, fullPage: true })
-  await p.getByLabel('Postleitzahl').fill('83022'); await p.getByLabel('Hausnummer').fill('8'); await knopf(p, 'Weiter').click()
+  await p.getByLabel('Nachname oder Firma').fill('Portal E42'); await p.getByLabel('Postleitzahl').fill('83022'); await p.getByLabel('Hausnummer').fill('8'); await knopf(p, 'Weiter').click()
   await expect(p.getByRole('alert')).toContainText('Noch 4 Versuche'); await p.waitForTimeout(300); expect(antworten.join()).not.toMatch(/Portal E42|RO-EP|Seestr/)
   await p.getByLabel('Hausnummer').fill('7'); await knopf(p, 'Weiter').click(); await expect(p.getByRole('heading', { name: 'Hallo Portal E42' })).toBeVisible()
   // Neu laden: Sitzung bleibt. Abmelden: weg, auch auf dem Server

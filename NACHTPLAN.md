@@ -73,6 +73,7 @@ Etappe 2, Team und Pflichten (Start freigegeben). Wochenstunden und Geräteliste
 - [x] Zusatzwunsch: Ausgangsrechnungen als PDF und E-Rechnung automatisch lokal und in Google Drive ablegen
 - [x] Zusatzwunsch: Kundenportal nur mit zweitem Nachweis
 - [x] Zusatzwunsch: DSGVO-Auskunft, Löschung und Fristen vollständig
+- [x] Zusatzwunsch: Portal-Nachweis gegen Erraten härten
 
 Etappe 3, Kunden und Lager: 6 Warteliste, 13 Reklamation am alten Auftrag, 25 Seriennummern, 26 Preisvergleich der Händler, 27 Zufriedenheitsfrage, 18 Hol- und Bringservice, 19 Warteraum-Bildschirm ohne Namen
 Etappe 4, Annahme ohne dich: 16 Nachtannahme, 12 Schadensvideo. Braucht: geprüften Auftragstext, mehr Speicher
@@ -196,3 +197,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-585` | Ausgangsrechnungen als PDF und E-Rechnung automatisch im eigenen Ordner und in Google Drive |
 | `stand-586` | Kundenportal nur mit zweitem Nachweis, Sperre nach falschen Eingaben, Freigabe-Links ohne Namen |
 | `stand-587` | Datenschutz-Auskunft vollständig, Löschung ohne Reste, Fristen für Arbeitszeiten, Posteingang und Datenschutz-Vorgänge |
+| `stand-588` | Portal-Nachweis zusätzlich mit Namen, gegen Erraten der Hausnummer |

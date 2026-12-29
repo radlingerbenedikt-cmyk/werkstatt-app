@@ -105,7 +105,8 @@ test('Tagesplan: Termin auf andere Zeit, Dauer am Rand, ohne Platz; Positionen u
   await expect(page.locator('.plan-ohne .plan-karte', { hasText: kz })).toBeVisible()
 
   await gehe(page, '/auftraege')
-  await page.locator('tbody tr.klick', { hasText: 'RO-MJ 6242' }).click()
+  // irgendein angenommener Auftrag ohne Positionen: welcher das ist, wechselt mit dem Datum
+  await page.locator('tbody tr.klick', { hasText: 'Angenommen' }).filter({ has: page.getByRole('cell', { name: '–', exact: true }) }).first().click()
   for (const n of [1, 2, 3]) { await page.getByRole('button', { name: '+ Arbeitszeit' }).click(); await expect(page.locator('#positionen tbody .griff')).toHaveCount(n === 1 ? 0 : n) }
   const felder = page.locator('#positionen').getByLabel('Bezeichnung')
   for (const [i, t] of ['Eins', 'Zwei', 'Drei'].entries()) { await felder.nth(i).fill(t); await felder.nth(i).blur(); await expect(page.locator('#positionen tbody .griff')).toHaveCount(3); await page.waitForTimeout(300) }

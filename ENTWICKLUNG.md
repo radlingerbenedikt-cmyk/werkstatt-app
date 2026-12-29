@@ -16,6 +16,13 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 588 – Portal-Nachweis lässt sich nicht mehr erraten
+- Selbst geprüft: Mit dem Link und der Postleitzahl des Orts ließ sich die Hausnummer in 28 von 40 Fällen durch Ausprobieren finden.
+- Zur Anschrift gehört jetzt der Nachname oder Firmenname (Migration 120). Die Seite nennt ihn nirgends. Dieselbe Messung öffnet jetzt 0 von 40.
+- Umlaute, Akzente, Vorname und „Familie“ stören nicht. Allerweltswörter wie „GmbH“ oder „Service“ reichen bei Firmen nicht.
+- Zehn statt zwanzig falsche Eingaben in 30 Tagen machen den Link ungültig.
+- Demo-Aufbau zusätzlich an Silvester, Neujahr, 29. Februar und an beiden Zeitumstellungen geprüft, ohne Fehler.
+
 ## Stand 587 – Datenschutz ohne Lücken: Auskunft, Löschung, Fristen
 - Die Auskunft als PDF enthält jetzt alles Gespeicherte: auch Durchsichten, Fahrzeugschein, Angebote, Übergabe, Technik, Zahlungseingänge der Bank, interne Nachrichten zum Auftrag und frühere Anfragen. Vorher fielen verschachtelte Angaben im PDF still weg (Migration 119).
 - Löschen erreicht auch den Namen bei der Fahrzeugübergabe, Fotos am Leihvertrag und Freitext im Widerruf.

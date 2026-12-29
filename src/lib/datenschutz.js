@@ -77,7 +77,7 @@ export const MASSNAHMEN = [
   'Zugang nur für freigeschaltete Konten, geprüft bei jeder Anfrage in der Datenbank',
   'Zwei-Faktor-Anmeldung, für alle als Pflicht einstellbar',
   'Rechte je Mitarbeiter einzeln vergeben, in der Datenbank durchgesetzt',
-  'Kundenportal nur mit persönlichem Link und zweitem Nachweis (Anschrift oder Fahrgestellnummer), Sperre nach falschen Eingaben',
+  'Kundenportal nur mit persönlichem Link und zweitem Nachweis (Name mit Anschrift oder Fahrgestellnummer), Sperre nach falschen Eingaben',
   'Rollen Chef und Mitarbeiter; Protokoll, Sicherung, Auskunft und Löschung nur für Chefs',
   'Abmeldung nach Leerlauf, Fernabmeldung verlorener Geräte',
   'Verschlüsselte Übertragung (HTTPS)',

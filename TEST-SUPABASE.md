@@ -89,6 +89,7 @@ Im Supabase-Dashboard → **SQL Editor**: nacheinander Inhalt einfügen → **Ru
 | `117_team_pflichten.sql` | Büro → Nachweise: Gerät anlegen und Prüfung eintragen; Büro → Team → Arbeitszeit einschalten, danach in der Stempeluhr Kommen und Gehen; mit einem zweiten Konto prüfen, dass nur die eigenen Zeiten zu sehen sind |
 | `118_portal_nachweis.sql` | Portal-Link eines Kunden in einem privaten Fenster öffnen: Es erscheint nur der Name der Werkstatt und die Frage nach Postleitzahl und Hausnummer. Falsche Angaben öffnen nichts, nach fünf Versuchen ist eine Stunde Pause |
 | `119_datenschutz_luecken.sql` | Kunde → Datenschutz → Auskunft als PDF: Angebote, Übergabe und Technik stehen mit drin. Unter Datenschutz → Löschfristen gibt es Arbeitszeiten, Posteingang und erledigte Vorgänge. Nichts löschen, was du noch brauchst |
+| `120_portal_name.sql` | Portal-Link in einem privaten Fenster öffnen: Die Seite fragt auch nach dem Nachnamen oder der Firma. Mit falschem Namen öffnet sie nichts, auch wenn die Anschrift stimmt |
 
 **Einfacher:** `node scripts/einspielen-buendeln.mjs` erzeugt im Ordner `einspielen/` wenige Teile zum Kopieren
 (neues Projekt: alle; Update ab z. B. 049: `node scripts/einspielen-buendeln.mjs 049`). Teile der Reihe nach einfügen → Run.

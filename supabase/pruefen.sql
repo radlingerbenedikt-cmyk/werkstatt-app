@@ -475,7 +475,7 @@ begin
   return next;
 
   nr := 63; pruefung := '118 Kundenportal mit zweitem Nachweis';
-  ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_anmelden(uuid, text, text, text, boolean)'), 'execute'), false)
+  ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_tor(uuid)'), 'execute'), false)
         and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'portal\_%' and p.proname not in ('portal_tor', 'portal_anmelden')
               and pg_get_function_identity_arguments(p.oid) like '%p_token uuid%' and p.prosrc !~ 'werkstatt_intern\.portal_kunde\(p_token\)');
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
@@ -487,6 +487,13 @@ begin
         and exists (select 1 from pg_policies where tablename = 'mitarbeiter_nachweis' and policyname = 'nur_eigene' and permissive = 'RESTRICTIVE');
   ergebnis := case when ok then 'OK' else 'FEHLT' end;
   hinweis := case when ok then '' else '119_datenschutz_luecken.sql (erneut) ausführen' end;
+  return next;
+
+  nr := 65; pruefung := '120 Kundenportal: Nachweis mit Namen';
+  ok := coalesce(has_function_privilege('anon', to_regprocedure('public.portal_anmelden(uuid, text, text, text, boolean, text)'), 'execute'), false)
+        and to_regprocedure('public.portal_anmelden(uuid, text, text, text, boolean)') is null;
+  ergebnis := case when ok then 'OK' else 'FEHLT' end;
+  hinweis := case when ok then '' else '120_portal_name.sql (erneut) ausführen' end;
   return next;
 
   -- 055
