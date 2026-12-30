@@ -7,7 +7,7 @@ import { useRechte } from './Rechte'
 import { dauer } from './ZeitUhr'
 import { mitCache, versuche } from './lib/offline'
 import { blattDrucken } from './lib/blatt'
-import { WOCHE, monat, pauseVorschlag, saldoText, summen, wocheLesen, wochenstunden } from './lib/arbeitszeit'
+import { WOCHE, arbzgHinweise, monat, pauseVorschlag, saldoText, summen, wocheLesen, wochenstunden } from './lib/arbeitszeit'
 import { ausLokal, datum, isoDatum, lokalInput, monatsName, uhr, zeitText } from './lib/format'
 import { zahlLesen } from './lib/zahl'
 
@@ -78,7 +78,7 @@ function Zeitkonto({ m, chef, onChange }) {
   const state = useLoad(async () => {
     const [tage, zeiten, sollen] = await Promise.all([
       rpc('arbeitszeit_tage', { p_mitarbeiter: id, p_von: von, p_bis: bis }),
-      q(supabase.from('arbeitszeit').select('*').eq('mitarbeiter_id', id).eq('storniert', false).gte('kommen', ausLokal(`${von}T00:00`)).lte('kommen', ausLokal(`${bis}T23:59`)).order('kommen')),
+      q(supabase.from('arbeitszeit').select('*').eq('mitarbeiter_id', id).eq('storniert', false).gte('kommen', new Date(new Date(ausLokal(`${von}T00:00`)) - 2 * 86400000).toISOString()).lte('kommen', ausLokal(`${bis}T23:59`)).order('kommen')),
       q(supabase.from('mitarbeiter_soll').select('*').eq('mitarbeiter_id', id).order('ab')),
     ])
     return { tage, zeiten, sollen }
@@ -86,9 +86,10 @@ function Zeitkonto({ m, chef, onChange }) {
   const d = state.data, neu = () => { state.reload(); onChange() }
   const tage = (d?.tage || []).filter((t) => t.tag <= heute && (t.soll_min || t.ist_min || t.frei || t.offen)), s = summen(tage.filter((t) => t.tag < heute))
   const vonTag = (t) => d.zeiten.filter((z) => isoDatum(new Date(z.kommen)) === t.tag)
+  const hinweise = d ? arbzgHinweise(d.zeiten, (k) => isoDatum(new Date(k))) : new Map(), auffaellig = tage.filter((t) => hinweise.has(t.tag)).length
   const zeitZeile = (z) => `${uhr(z.kommen)}–${z.gehen ? uhr(z.gehen) : '?'}${z.pause_min ? `, ${z.pause_min} Min. Pause` : ''}`
   const drucken = () => blattDrucken(`Arbeitszeit ${m.name}, ${monatsName(von)}`, [
-    [null, tage.map((t) => `${tagText(t.tag)}: ${[vonTag(t).map(zeitZeile).join('; '), t.frei, `Soll ${dauer(t.soll_min)}, gearbeitet ${dauer(t.ist_min)}`].filter(Boolean).join(' · ')}`)],
+    [null, tage.map((t) => `${tagText(t.tag)}: ${[vonTag(t).map(zeitZeile).join('; '), t.frei, `Soll ${dauer(t.soll_min)}, gearbeitet ${dauer(t.ist_min)}`, ...(hinweise.get(t.tag) || [])].filter(Boolean).join(' · ')}`)],
     ['Summe bis gestern', [`Soll ${dauer(s.soll)}, gearbeitet ${dauer(s.ist)}, Unterschied ${saldoText(s.ist - s.soll)}`]],
   ])
   const aktuell = d?.sollen.filter((x) => x.ab <= heute).at(-1) || d?.sollen[0]
@@ -98,10 +99,11 @@ function Zeitkonto({ m, chef, onChange }) {
       <Loading state={state} />
       {d && <p className="muted">{aktuell ? `${wochenstunden(aktuell.stunden).toLocaleString('de-DE')} Stunden pro Woche, Konto läuft seit ${datum(d.sollen[0].ab)}.` : 'Noch keine Sollstunden eingetragen, deshalb gibt es noch keinen Kontostand.'}{tage.length > 0 && ` Bis gestern in diesem Monat: Soll ${dauer(s.soll)}, gearbeitet ${dauer(s.ist)}, Unterschied ${saldoText(s.ist - s.soll)}.`}</p>}
       {d && !tage.length && <p className="muted" style={{ margin: 0 }}>In diesem Monat ist nichts eingetragen.</p>}
+      {auffaellig > 0 && <p className="hinweis">{auffaellig === 1 ? 'Ein Tag passt' : `${auffaellig} Tage passen`} nicht zum Arbeitszeitgesetz. Geprüft werden höchstens 10 Stunden am Tag, Pausen und 11 Stunden Ruhe. Für Mitarbeiter unter 18 gelten strengere Regeln, die prüft die App nicht.</p>}
       <ul className="zeitkonto">{tage.map((t) => <li key={t.tag}>
         <b>{tagText(t.tag)}</b>
         <span>{vonTag(t).map((z) => (chef ? <button key={z.id} type="button" className="link" aria-label={`Zeit ändern: ${tagText(t.tag)}, ${zeitZeile(z)}`} onClick={() => setZeit(z)}>{zeitZeile(z)}</button> : <span key={z.id}>{zeitZeile(z)}</span>))}
-          {t.frei && <small className="muted">{t.frei}</small>}{t.offen && t.tag < heute && <small className="fehlt">Gehen fehlt</small>}</span>
+          {t.frei && <small className="muted">{t.frei}</small>}{t.offen && t.tag < heute && <small className="fehlt">Gehen fehlt</small>}{(hinweise.get(t.tag) || []).map((h) => <small key={h} className="fehlt">{h}</small>)}</span>
         <span className="mono">{t.tag === heute ? 'heute' : saldoText(t.ist_min - t.soll_min)}</span></li>)}</ul>
       {zeit && <ZeitFenster z={zeit} id={id} name={m.name} onClose={() => setZeit(null)} fertig={() => { setZeit(null); neu() }} />}
       {soll && <SollFenster sollen={d.sollen} id={id} name={m.name} onClose={() => setSoll(false)} fertig={() => { setSoll(false); neu() }} />}

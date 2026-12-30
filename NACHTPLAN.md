@@ -200,3 +200,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-587` | Datenschutz-Auskunft vollständig, Löschung ohne Reste, Fristen für Arbeitszeiten, Posteingang und Datenschutz-Vorgänge |
 | `stand-588` | Portal-Nachweis zusätzlich mit Namen, gegen Erraten der Hausnummer |
 | `stand-589` | Datenschutztexte vervollständigt, Information für Mitarbeiter, Erinnerung an Löschfristen |
+| `stand-590` | Rechtlich geprüft: WhatsApp und Anruf nur mit Einwilligung, Abmeldehinweis, Arbeitszeitgesetz, Batteriepfand |

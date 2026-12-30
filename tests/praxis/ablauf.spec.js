@@ -1035,6 +1035,7 @@ test('E13 Laden abgebrochen: verständliche Meldung, Knopf zum Wiederholen, kein
 test('E14 Zweimal schnell getippt legt nichts doppelt an, auch bei langsamem Netz', async ({ browser }) => {
   const [{ id: K }] = await s.sql("insert into kunde (nachname, mobil) values ('Doppeltipper', '0170 5550001') returning id")
   await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, naechste_hu) values ('${K}', 'TS-DT 14', 'VW', 'Golf', current_date + 14)`)
+  await s.sql(`insert into einwilligung (kunde_id, zweck, quelle) values ('${K}', 'werbung_telefon', 'Test')`)
   const g = await neuesGeraet(browser), p = g.p
   await anmelden(p, CHEF); await expect(p.getByText('Heute zu tun')).toBeVisible()
   await gehe(p, '/kundenbindung')
@@ -1843,4 +1844,40 @@ test('E44 Datenschutz: Widerspruch hervorgehoben, Information für Mitarbeiter, 
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}/hinweis.png`, fullPage: true })
   await g.k.close()
   await s.db.exec(`begin; set local session_replication_role = replica; update firma set ust_id = ${alt.ust_id ? `'${alt.ust_id}'` : 'null'} where id = 1; delete from meldung where titel = 'Uralt E44'; commit`)
+})
+
+test('E45 Arbeitszeitgesetz: zu lange, zu wenig Pause und zu wenig Ruhe stehen im Konto', async ({ browser }) => {
+  const M = '00000000-0000-0000-0e45-0000000000a1', [{ an }] = await s.sql('select arbeitszeit_an an from firma where id = 1')
+  await s.db.exec(`update firma set arbeitszeit_an = true where id = 1; insert into werkstatt_mitarbeiter (id, name) values ('${M}', 'Korbinian E45');
+    insert into arbeitszeit (mitarbeiter_id, kommen, gehen, pause_min) select '${M}', (t + a) at time zone 'Europe/Berlin', (t + b) at time zone 'Europe/Berlin', p
+      from (select (date_trunc('month', now() at time zone 'Europe/Berlin') - interval '1 month')::timestamp m) x, (values (9, interval '7 hours', interval '20 hours', 30), (10, interval '6 hours', interval '11 hours', 0), (14, interval '7 hours', interval '16 hours', 45)) v(d, a, b, p), lateral (select m + d * interval '1 day' t) y`)
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await gehe(p, '/team?r=zeit'); await p.getByRole('button', { name: /^Korbinian E45/ }).click(); await p.getByRole('button', { name: 'Voriger Monat' }).click()
+  await expect(p.getByText('2 Tage passen nicht zum Arbeitszeitgesetz.')).toBeVisible()
+  const tag = (d) => p.locator('.zeitkonto > li', { hasText: new RegExp(`, ${d}\\.\\d\\d\\.`) })
+  await expect(tag(10)).toContainText('Mehr als 10 Stunden gearbeitet'); await expect(tag(10)).toContainText('Pause zu kurz, nötig sind 45 Minuten'); await expect(tag(11)).toContainText('Weniger als 11 Stunden Ruhe davor'); await expect(tag(15).locator('.fehlt')).toHaveCount(0)
+  await p.setViewportSize({ width: 360, height: 800 }); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  if (process.env.BILD) await p.locator('.zeitkonto').screenshot({ path: `${process.env.BILD}/arbzg.png` })
+  expect(g.f).toEqual([]); await g.k.close()
+  await s.sql(`update firma set arbeitszeit_an = ${an} where id = 1`)
+})
+
+test('E46 § 7 UWG: ohne Einwilligung weder WhatsApp noch Anruf, Texte mit Absender und Abmeldehinweis, Hinweis bei der Adresse', async ({ browser }) => {
+  const neu = async (name, kz, firma) => {
+    const [{ id }] = await s.sql(`insert into kunde (typ, nachname, firmenname, mobil) values ('${firma ? 'gewerbe' : 'privat'}', '${name}', ${firma ? `'${name}'` : 'null'}, '0170 4600${kz}') returning id`)
+    await s.sql(`insert into fahrzeug (kunde_id, kennzeichen, marke, modell, naechste_hu) values ('${id}', 'TS-UW ${kz}', 'VW', 'Golf', current_date + 10)`); return id
+  }
+  const A = await neu('Mitja46', 461); await neu('Ohne46', 462); await neu('Fuhrpark46', 463, true)
+  await s.sql(`insert into einwilligung (kunde_id, zweck, quelle) values ('${A}', 'werbung_telefon', 'Test')`)
+  const g = await neuesGeraet(browser), p = g.p
+  await anmelden(p, CHEF); await gehe(p, '/kundenbindung')
+  const zeile = (n) => p.locator('.freigabe-zeile', { hasText: n }), wa = (n) => zeile(n).getByRole('link', { name: 'WhatsApp öffnen' }), ruf = (n) => zeile(n).getByRole('button', { name: 'angerufen' })
+  await expect(wa('Mitja46')).toBeVisible(); await expect(ruf('Mitja46')).toBeVisible()
+  const text = decodeURIComponent((await wa('Mitja46').getAttribute('href')).split('text=')[1])
+  expect(text).toMatch(/Prüforganisation[\s\S]*„Abmelden“/); expect(text).not.toContain('—')
+  await expect(zeile('Ohne46')).toContainText('Keine Einwilligung für Anruf und WhatsApp'); await expect(wa('Ohne46')).toHaveCount(0); await expect(ruf('Ohne46')).toHaveCount(0)
+  await expect(zeile('Fuhrpark46')).toContainText('Keine Einwilligung für WhatsApp'); await expect(ruf('Fuhrpark46')).toBeVisible(); await expect(wa('Fuhrpark46')).toHaveCount(0)
+  await p.setViewportSize({ width: 360, height: 800 }); expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  if (process.env.BILD) await zeile('Ohne46').screenshot({ path: `${process.env.BILD}/uwg.png` })
+  expect(g.f).toEqual([]); await g.k.close()
 })

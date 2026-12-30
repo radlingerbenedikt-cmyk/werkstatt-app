@@ -92,11 +92,12 @@ export function ImpressumEinstellungen() {
       <div className="form">
         <Field label="Schlichtung für Verbraucher"><select value={f.schlichtung || ''} onChange={set('schlichtung')}><option value="">keine Angabe</option><option value="nein">Wir nehmen nicht teil</option><option value="ja">Wir nehmen teil</option></select></Field>
         {f.schlichtung === 'ja' && <Txt f={f} set={set} k="schlichtung_stelle" label="Name, Anschrift und Webseite der Schlichtungsstelle" rows={2} />}
-        <Txt f={f} set={set} k="impressum_zusatz" label="Weitere Angaben im Impressum (optional)" rows={2} />
+        <Txt f={f} set={set} k="impressum_zusatz" label="Weitere Angaben im Impressum (z. B. Betriebshaftpflicht: Versicherer, Anschrift, Geltungsbereich)" rows={2} />
         <In f={f} set={set} k="kunden_url" label="Adresse dieser App für Kunden" type="url" wide />
         <In f={f} set={set} k="widerruf_online" type="checkbox" wide label="Widerruf für Online-Freigaben einschalten (Privatkunden)" />
       </div>
       <p className="muted">Eingeschaltet sehen Privatkunden bei der Freigabe die Widerrufsbelehrung und den Link „Vertrag widerrufen“. Sie bekommen Auftrag und Widerruf per E-Mail bestätigt.</p>
+      {!f.widerruf_online && <div className="hinweis">Ausgeschaltet fehlt Privatkunden bei Online-Freigaben und Online-Angeboten die Widerrufsbelehrung. Dann können sie nicht nur 14 Tage, sondern bis zu 12 Monate länger widerrufen (§ 356 Abs. 4 BGB).</div>}
       {f.widerruf_online && <details className="aufklapp"><summary>Text der Widerrufsbelehrung ansehen</summary><p style={{ whiteSpace: 'pre-line' }}>{alsText(belehrung({ ...firma, url: f.kunden_url }))}</p></details>}
       {einschalten && <label className="field check" style={{ marginTop: 10 }}><input type="checkbox" checked={geprueft} onChange={(e) => setGeprueft(e.target.checked)} /><span>Ich habe die Texte rechtlich prüfen lassen, und der automatische Mailversand (<code>kunden-bestaetigung</code>) ist eingerichtet.</span></label>}
     </Card>

@@ -51,8 +51,7 @@ test('Tastatur: Dialog fängt den Fokus, Tab bleibt drin, Schließen führt zur�
   // Kunde nur mit Tasten: tippen, Pfeil, Enter
   const kunde = dialog.getByRole('combobox', { name: 'Kunde' })
   await kunde.focus(); await page.keyboard.type('Beispiel')
-  await expect(dialog.getByRole('option', { name: /Beispiel/ }).first()).toBeVisible()
-  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')   // sofort, ohne auf die Treffer zu warten: darf nie jemanden aus der alten Liste wählen
   await expect(dialog.locator('.search-select li[aria-selected=true]')).toHaveText(/Beispiel/)
   await page.keyboard.press('Escape'); await expect(dialog).toBeVisible(); await expect(dialog.locator('.search-select li[aria-selected=true]')).toHaveCount(0)
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter')

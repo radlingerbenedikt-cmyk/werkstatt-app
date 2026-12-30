@@ -17,7 +17,7 @@ export const verlaufTyp = (typ) => (typ === 'bremse' ? 'inspektion' : typ)
 export const VORLAGEN = {
   hu: {
     betreff: 'HU fällig: {kennzeichen}',
-    text: '{anrede}\n\nbei Ihrem {fahrzeug} ({kennzeichen}) steht {hu_monat} die Hauptuntersuchung an.\n\nWir erledigen HU und AU direkt bei uns: Sie bringen das Auto vorbei, wir prüfen vorab, beheben bei Bedarf Mängel und kümmern uns um die Plakette.\n\nAntworten Sie einfach auf diese Mail oder rufen Sie an ({firma_telefon}), dann machen wir einen Termin.\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
+    text: '{anrede}\n\nbei Ihrem {fahrzeug} ({kennzeichen}) steht {hu_monat} die Hauptuntersuchung an.\n\nGern kümmern wir uns darum: Sie bringen das Auto vorbei, wir prüfen vorab, beheben Mängel nach Absprache mit Ihnen und lassen die Hauptuntersuchung von einer anerkannten Prüforganisation durchführen.\n\nAntworten Sie einfach auf diese Mail oder rufen Sie an ({firma_telefon}), dann machen wir einen Termin.\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
   },
   reifen_winter: {
     betreff: 'Zeit für Winterreifen – {kennzeichen}',
@@ -29,7 +29,7 @@ export const VORLAGEN = {
   },
   inspektion: {
     betreff: 'Ihr {fahrzeug}: Zeit für den Service?',
-    text: '{anrede}\n\nIhr {fahrzeug} ({kennzeichen}) war vor gut einem Jahr zuletzt bei uns ({info}). Damit Garantie und Wert erhalten bleiben, empfehlen wir einen Service mit Ölwechsel und Sicherheitscheck.\n\nAntworten Sie einfach auf diese Mail oder rufen Sie an ({firma_telefon}).\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
+    text: '{anrede}\n\nIhr {fahrzeug} ({kennzeichen}) war vor gut einem Jahr zuletzt bei uns ({info}). Bei einem Service mit Ölwechsel und Sicherheitscheck fallen Verschleiß und Schäden früh auf.\n\nAntworten Sie einfach auf diese Mail oder rufen Sie an ({firma_telefon}).\n{oeffnungszeiten}\n{signatur}{portal}{abmelden}',
   },
   bremse: {
     betreff: 'Bremsflüssigkeit fällig: {kennzeichen}',
@@ -77,4 +77,8 @@ export function fuellen(vorlage, z, firma) {
 }
 
 export { waNr } from './kontakt'
-export const kurzFuerWhatsApp = (text) => text.split('\n—\n')[0].replace(/\n{2,}Mit freundlichen Grüßen[\s\S]*$/, '').trim()
+/** Ohne lange Signatur, aber immer mit Absender und Abmeldehinweis: Beides verlangt § 7 UWG in jeder Nachricht */
+export const kurzFuerWhatsApp = (text, firma) => {
+  const [inhalt, ende] = text.split('\n—\n')
+  return [inhalt.replace(/\n{2,}Mit freundlichen Grüßen[\s\S]*$/, '').trim(), firma?.name, ende?.trim()].filter(Boolean).join('\n\n')
+}

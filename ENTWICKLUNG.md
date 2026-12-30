@@ -16,6 +16,17 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 590 – Rechtlich geprüft: Werbung, Arbeitszeit, Pfand
+- WhatsApp-Erinnerungen und Reifenangebote per WhatsApp gehen nur noch mit Einwilligung (§ 7 Abs. 2 UWG). Anrufen lassen sich ohne Einwilligung nur noch Betriebe, keine Privatkunden.
+- Fehler behoben: In WhatsApp-Erinnerungen fehlten Absender und Abmeldehinweis, im Reifenangebot der Abmeldehinweis.
+- Beim Check-in, im Annahmeprotokoll und bei der Online-Terminanfrage steht neben der E-Mail-Adresse der Hinweis auf das Widerspruchsrecht (§ 7 Abs. 3 Nr. 4 UWG).
+- Der Einwilligungstext nennt jetzt Erinnerungen, Angebote und Bewertungen. Schon erteilte Einwilligungen behalten ihren alten Wortlaut.
+- Erinnerungstexte berichtigt: Die HU nimmt eine Prüforganisation ab, und das Wort „Garantie“ ist weg.
+- Aktionspreise bei der Online-Buchung mit „inkl. MwSt.“. Hinweis, wenn der Online-Widerruf ausgeschaltet ist.
+- Arbeitszeitkonto meldet mehr als 10 Stunden, zu kurze Pausen und weniger als 11 Stunden Ruhe (ArbZG).
+- Fehler behoben: Wer in einem Suchfeld schnell tippte und sofort Pfeil und Enter drückte, konnte den falschen Kunden aus der alten Liste wählen.
+- Rechnung erinnert bei verkaufter Starterbatterie ohne Einbau an 7,50 € Pfand (§ 19 BattDG).
+
 ## Stand 589 – Datenschutztexte vollständig, Information für Mitarbeiter
 - Kundenhinweis: Widerspruchsrecht steht getrennt und umrandet (Art. 21 Abs. 4). Neu genannt sind Online-Speicher, Kalender, Messenger, IP-Adresse, Herkunft der Daten, Garantien für Dienste außerhalb der EU und alle Löschfristen.
 - Fehler behoben: Stand eine Löschfrist auf „nie“, nannte der Hinweis trotzdem den Vorschlag, z. B. 3 Jahre.

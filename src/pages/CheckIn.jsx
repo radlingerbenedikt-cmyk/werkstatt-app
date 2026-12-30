@@ -37,6 +37,7 @@ import { kern, passt } from '../lib/suchtext'
 import { datumPflicht, finHinweis, finPruefziffer, huVorbei, monatText } from '../lib/eingabe'
 import DatumEin from '../DatumEin'
 import { nurAktive, sucheKunden } from '../lib/daten'
+import { WIDERSPRUCH_HINWEIS } from '../lib/werbung'
 
 const SEITEN = [['vorne', 'Vorne'], ['links', 'Links'], ['hinten', 'Hinten'], ['rechts', 'Rechts']]
 const SCHRITTE = ['Fahrzeug', 'Zustand', 'Prüfen', 'Auftrag', 'Abschluss']
@@ -119,7 +120,7 @@ export default function CheckIn() {
   const alle = useLoad(async () => {
     const basis = await mitCache('checkin-basis', async () => {
       const [liste, pakete, preise] = await Promise.all([
-        q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon, aktiv)').eq('aktiv', true).limit(20000)).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
+        q(supabase.from('fahrzeug').select('id, kunde_id, kennzeichen, fin, marke, modell, km_stand, kunde(id, anzeigename, vorname, nachname, anrede, firmenname, email, mobil, telefon, aktiv, erinnerung_ok)').eq('aktiv', true).limit(20000)).then((l) => l.filter((f) => f.kunde?.aktiv !== false)),
         q(supabase.from('paket').select('*').eq('aktiv', true).order('sort').order('name')).catch(() => []),
         ladePreise().catch(() => ({})),
       ])
@@ -618,6 +619,7 @@ export default function CheckIn() {
               <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
               <span>Ich erteile den Auftrag{zugesagt.length > 0 && ' samt den zusätzlich beauftragten Arbeiten'}{erfasst && ' und bestätige den Zustand inkl. Vorschäden'}. Meine Daten und die Fotos werden zur Auftragsabwicklung gespeichert.</span>
             </label>
+            {(neu ? !neu.kunde && neu.email : fz?.kunde?.email && fz.kunde.erinnerung_ok !== false) && <p className="muted" style={{ margin: '8px 0 0' }}>{WIDERSPRUCH_HINWEIS}</p>}
           </div>
         </>
       )}

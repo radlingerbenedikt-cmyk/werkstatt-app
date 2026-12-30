@@ -21,8 +21,33 @@ export function wocheLesen(felder) {
 }
 export const wochenstunden = (l) => (l || []).reduce((s, x) => s + Number(x), 0)
 
-/** Vorschlag beim Gehen: Wer länger als sechs Stunden da war, hatte meist Pause. Nur ein Vorschlag, der Mitarbeiter bestätigt */
-export const pauseVorschlag = (kommen, jetzt = Date.now()) => (jetzt - new Date(kommen) > 6 * 3600000 ? '30' : '0')
+/** Vorschlag beim Gehen nach § 4 ArbZG: über 6 Stunden Arbeit 30 Minuten, über 9 Stunden 45. Nur ein Vorschlag, der Mitarbeiter bestätigt */
+export const pauseVorschlag = (kommen, jetzt = Date.now()) => { const h = (jetzt - new Date(kommen)) / 3600000; return h > 9.5 ? '45' : h > 6 ? '30' : '0' }
+
+const STD = 3600000
+/**
+ * Hinweise nach dem Arbeitszeitgesetz für Erwachsene: höchstens 10 Stunden am Tag (§ 3), Pausen (§ 4), 11 Stunden Ruhezeit (§ 5).
+ * zeiten = alle Zeiten der Person, tag(kommen) = Kalendertag. Ergibt Map Tag → [Text]. Nur Hinweise, gesperrt wird nichts.
+ * Lücken ab 15 Minuten zwischen zwei Zeiten zählen als Pause. Nach 11 Stunden Ruhe beginnt ein neuer Arbeitstag, so bleibt auch Arbeit über Mitternacht zusammen.
+ */
+export function arbzgHinweise(zeiten, tag) {
+  const l = zeiten.filter((z) => z.gehen).map((z) => ({ von: +new Date(z.kommen), bis: +new Date(z.gehen), pause: Number(z.pause_min) || 0, tag: tag(z.kommen) })).sort((a, b) => a.von - b.von)
+  const schichten = []
+  for (const z of l) {
+    const s = schichten.at(-1), luecke = s ? z.von - s.bis : Infinity
+    if (s && (z.tag === s.tag || luecke < 4 * STD)) { s.arbeit += (z.bis - z.von) / 60000 - z.pause; s.pause += z.pause + (luecke >= 15 * 60000 ? luecke / 60000 : 0); s.bis = Math.max(s.bis, z.bis) }
+    else schichten.push({ tag: z.tag, von: z.von, bis: z.bis, arbeit: (z.bis - z.von) / 60000 - z.pause, pause: z.pause, ruhe: luecke })
+  }
+  const m = new Map()
+  for (const s of schichten) {
+    const t = [], noetig = s.arbeit > 540 ? 45 : s.arbeit > 360 ? 30 : 0
+    if (s.arbeit > 600) t.push('Mehr als 10 Stunden gearbeitet')
+    if (Math.round(s.pause) < noetig) t.push(`Pause zu kurz, nötig sind ${noetig} Minuten`)
+    if (s.ruhe < 11 * STD) t.push('Weniger als 11 Stunden Ruhe davor')
+    if (t.length) m.set(s.tag, t)
+  }
+  return m
+}
 
 /** Monat als [erster Tag, letzter Tag]; um = -1 oder 1 blättert */
 export function monat(iso, um = 0) {

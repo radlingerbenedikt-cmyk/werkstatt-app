@@ -36,6 +36,7 @@ end $$;
 
 -- Datenschutz: Einwilligungen einiger Kunden und eine offene Anfrage
 insert into einwilligung (kunde_id, zweck, quelle, erteilt_am) select id, 'werbung_email', 'Formular bei der Annahme', now() - interval '80 days' from kunde where email is not null and aktiv and erinnerung_ok and not ist_kooperationspartner order by kundennr limit 12;
+insert into einwilligung (kunde_id, zweck, quelle, erteilt_am) select id, 'werbung_telefon', 'Formular bei der Annahme', now() - interval '80 days' from kunde where id in (select kunde_id from v_erinnerungen where telefon is not null and kunde not like '%Mustermann%' order by kunde, bezug limit 8);
 insert into datenschutz_vorgang (art, kunde_id, betreff, notiz, eingang_am) select 'auskunft', id, anzeigename || ' möchte wissen, was gespeichert ist', 'Anfrage per E-Mail', now() - interval '20 days' from kunde where nachname = 'Mustermann' limit 1;
 
 -- Impressum und Widerruf sind in der Demo eingeschaltet

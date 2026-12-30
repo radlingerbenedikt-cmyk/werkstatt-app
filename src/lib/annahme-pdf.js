@@ -5,6 +5,7 @@ import { kontaktText } from './kontakt.js'
 import { passend, san, umbrechen } from './pdftext.js'
 import { zeitText } from './format.js'
 import { dataUrlBytes } from './dataurl.js'
+import { WIDERSPRUCH_HINWEIS } from './werbung.js'
 import { befundText, bruttoAus, nachStufe } from './durchsicht.js'
 
 const MM = 72 / 25.4
@@ -124,7 +125,8 @@ export async function annahmePdf({ F, a, K, FZ, fotos = [], check = null, satz =
   text('Arbeiten über die Kostengrenze hinaus führen wir nur nach Ihrer Freigabe (Anruf oder Freigabe-Link) aus.', { size: 8.5, color: grau })
 
   ueberschrift('Unterschrift')
-  text((erfasst ? 'Ich erteile den Auftrag wie oben beschrieben und bestätige den festgehaltenen Zustand des Fahrzeugs einschließlich der Vorschäden. ' : 'Ich erteile den Auftrag wie oben beschrieben. ') + 'Ich bin damit einverstanden, dass meine Daten und die Fotos zur Abwicklung des Auftrags gespeichert werden.', { size: 8.5 })
+  text((erfasst ? 'Ich erteile den Auftrag wie oben beschrieben und bestätige den festgehaltenen Zustand des Fahrzeugs einschließlich der Vorschäden. ' : 'Ich erteile den Auftrag wie oben beschrieben. ') + 'Meine Daten und die Fotos werden zur Abwicklung des Auftrags gespeichert.', { size: 8.5 })
+  if (K?.email && K.erinnerung_ok !== false) text(WIDERSPRUCH_HINWEIS, { size: 8, color: grau })
   if (a.unterschrift) {
     platz(32 * MM)
     const png = await doc.embedPng(dataUrlBytes(a.unterschrift))

@@ -504,15 +504,19 @@ export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', searc
   const [offen, setOffen] = useState(false)
   const [gestoert, setGestoert] = useState(null)   // sonst sähe eine Störung aus wie „gibt es nicht“
   const [aktiv, setAktiv] = useState(-1)       // mit den Pfeiltasten gewählter Vorschlag
-  const timer = useRef(), zu = useRef()
+  const timer = useRef(), zu = useRef(), stand = useRef(null), vor = useRef(false)   // stand: wonach die gezeigte Liste gesucht ist
   const inputRef = useRef(), listeRef = useRef(), id = useId()
   useEffect(() => {
     clearTimeout(timer.current)
     if (!offen) return
-    timer.current = setTimeout(() => {
-      search(term).then((l) => { setList(l); setAktiv(-1); setGestoert(null) }).catch((e) => { setList([]); setGestoert(lesbar(e?.message || String(e))) })
-    }, 200)
-    return () => clearTimeout(timer.current)
+    let gilt = true
+    const da = (l, fehler) => {
+      if (!gilt) return   // langsame Antwort auf eine ältere Eingabe
+      setList(l); setAktiv(vor.current && l.length ? 0 : -1); setGestoert(fehler)
+      stand.current = term; vor.current = false
+    }
+    timer.current = setTimeout(() => { search(term).then((l) => da(l, null)).catch((e) => da([], lesbar(e?.message || String(e)))) }, 200)
+    return () => { gilt = false; clearTimeout(timer.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term, offen])
   const waehlen = (x) => { onSelect(x); setOffen(false); setTerm(''); setAktiv(-1) }
@@ -520,6 +524,7 @@ export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', searc
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       if (!offen) return setOffen(true)
+      if (stand.current !== term) { vor.current = e.key === 'ArrowDown'; return }   // Liste gehört noch zur alten Eingabe: sonst wäre der falsche Kunde gewählt
       if (!list.length) return
       const n = e.key === 'ArrowDown' ? (aktiv + 1) % list.length : (aktiv <= 0 ? list.length : aktiv) - 1
       setAktiv(n)
@@ -545,7 +550,7 @@ export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', searc
           autoFocus={autoFocus}
           onFocus={() => { clearTimeout(zu.current); setOffen(true); setTerm('') }}
           onBlur={() => { zu.current = setTimeout(() => setOffen(false), 150) }}
-          onChange={(e) => { setTerm(offen ? e.target.value : e.nativeEvent.data || ''); setOffen(true) }}
+          onChange={(e) => { setTerm(offen ? e.target.value : e.nativeEvent.data || ''); setOffen(true); setAktiv(-1); vor.current = false }}
         />
         {offen && gestoert && <div className="fehler" role="alert">Suche gestört. {gestoert}</div>}
         {offen && list.length > 0 && (

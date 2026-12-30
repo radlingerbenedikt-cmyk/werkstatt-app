@@ -9,7 +9,7 @@ import { AeltereLaden, Badge, Btn, Card, Field, Loading, Modal, Page, Stat, Stue
 import { datum, datumZeit, isoDatum } from '../lib/format'
 import { mailSenden } from '../MailVersand'
 import { mitVermerk } from '../lib/versand'
-import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen } from '../lib/werbung'
+import { NUR_MIT_EINWILLIGUNG, einwilligungen, empfaengerTeilen, wegErlaubt } from '../lib/werbung'
 import { bremseErinnerungen } from '../lib/bremse'
 import { TYPEN, VORLAGEN, fuellen, kurzFuerWhatsApp, verlaufTyp, waNr } from '../lib/kundentexte'
 
@@ -72,6 +72,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
   const einw = useLoad(einwLaden, [tick])
   const darf = (z, weg) => !!einw.data?.[weg].has(z.kunde_id)
   const gesperrt = (z, weg) => NUR_MIT_EINWILLIGUNG.includes(z.typ) && !darf(z, weg)
+  const offen = (z, weg) => !!z.telefon && wegErlaubt(z, weg, einw.data?.telefon)
   const state = useLoad(() => (festTyp ? q(supabase.from(quelle).select('*')) : erinnerungenLaden()), [tick])
   const rows = (state.data || []).map((z, i) => ({ ...z, typ: festTyp || z.typ, schluessel: `${z.bezug || z.rechnung_id}-${i}`, bezug: z.bezug || (festTyp === 'bewertung' ? `bew:${z.rechnung_id}` : null) }))
     // Das Dringendste zuerst: Die Liste zeigt anfangs nur einen Teil
@@ -80,7 +81,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
 
   const erledigt = (z, kanal) => run(async () => {
     const v = VORLAGEN[z.typ]
-    await protokoll([{ kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ: verlaufTyp(z.typ), bezug: z.bezug, kanal, empfaenger: kanal === 'telefon' ? z.telefon : z.telefon, betreff: fuellen(v.betreff, z, firma), text: kanal === 'telefon' ? 'angerufen' : kurzFuerWhatsApp(fuellen(v.text, z, firma)) }])
+    await protokoll([{ kunde_id: z.kunde_id, fahrzeug_id: z.fahrzeug_id || null, typ: verlaufTyp(z.typ), bezug: z.bezug, kanal, empfaenger: kanal === 'telefon' ? z.telefon : z.telefon, betreff: fuellen(v.betreff, z, firma), text: kanal === 'telefon' ? 'angerufen' : kurzFuerWhatsApp(fuellen(v.text, z, firma), firma) }])
     onChange()
   }, kanal === 'telefon' ? 'Als angerufen vermerkt' : 'Als per WhatsApp erinnert vermerkt')
   const abmelden = async (z) => {
@@ -104,7 +105,7 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
             <Btn className="small" variant="primary" disabled={!gew.length} onClick={() => setVersand({ typ, rows: gew })}><Icon name="mail" /> {gew.length || ''} per E-Mail</Btn>
           </>}>
             <Stueckweise liste={liste} erste={15}>{(z) => {
-              const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma))
+              const text = kurzFuerWhatsApp(fuellen(VORLAGEN[typ].text, z, firma), firma)
               return (
                 <div key={z.schluessel} className="freigabe-zeile">
                   <label className="kaestchen"><input type="checkbox" aria-label={`${z.kunde} auswählen`} disabled={!z.email || gesperrt(z, 'mail')} checked={wahl.has(z.schluessel) && !gesperrt(z, 'mail')} onChange={() => toggle(z.schluessel)} /></label>
@@ -112,11 +113,12 @@ function ErinnerungListe({ quelle, typ: festTyp, tick, onChange }) {
                     <b>{z.kunde}</b>{z.kennzeichen && ` · ${z.kennzeichen}`}{z.fahrzeug && <span className="muted"> {z.fahrzeug}</span>}
                     <div className="muted" style={{ fontSize: '.85rem' }}>{z.info || (z.rechnungsnr && `Rechnung ${z.rechnungsnr} vom ${datum(z.rechnungsdatum)}`)} · {z.email || <i>keine E-Mail</i>}{z.telefon && ` · ${z.telefon}`}</div>
                     {einw.data && !darf(z, 'mail') && <a href={`#/kunden/${z.kunde_id}`} style={{ fontSize: '.85rem' }}>Keine Einwilligung für E-Mail-Werbung</a>}
+                    {einw.data && z.telefon && !offen(z, 'whatsapp') && <a href={`#/kunden/${z.kunde_id}`} style={{ fontSize: '.85rem', display: 'block' }}>{offen(z, 'anruf') ? 'Keine Einwilligung für WhatsApp' : 'Keine Einwilligung für Anruf und WhatsApp'}</a>}
                   </div>
                   <div className="actions">
-                    {z.telefon && !gesperrt(z, 'telefon') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp öffnen</a>}
-                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
-                    {z.telefon && !gesperrt(z, 'telefon') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}><Icon name="telefon" /> angerufen</Btn>}
+                    {offen(z, 'whatsapp') && <a className="btn small" href={`https://wa.me/${waNr(z.telefon)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" /> WhatsApp öffnen</a>}
+                    {offen(z, 'whatsapp') && <Btn className="small" onClick={async () => { if (await dialog.confirm('WhatsApp-Nachricht tatsächlich versandt?')) erledigt(z, 'whatsapp') }}>WhatsApp versandt</Btn>}
+                    {offen(z, 'anruf') && <Btn className="small" onClick={() => erledigt(z, 'telefon')}><Icon name="telefon" /> angerufen</Btn>}
                     <Btn className="small" onClick={() => abmelden(z)}>Nicht mehr erinnern</Btn>
                   </div>
                 </div>

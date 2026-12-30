@@ -55,6 +55,12 @@ test('Bremsflüssigkeit: am Fahrzeug eintragen, im Check-in und bei den Erinneru
   await zu(page, '#/kundenbindung')
   const karte = page.locator('.card', { hasText: /Bremsflüssigkeit fällig \(\d/ })
   const zeile = karte.locator('.freigabe-zeile', { hasText: 'RO-MM 123' }); await expect(zeile).toBeVisible(); await bild(page, 'bremse-erinnern')
+  // § 7 UWG: erst die Einwilligung eintragen, dann geht der Anruf
+  await expect(zeile.getByRole('button', { name: /angerufen/ })).toHaveCount(0)
+  await zeile.getByRole('link', { name: 'Keine Einwilligung für Anruf und WhatsApp' }).click()
+  await page.getByRole('button', { name: '+ Einwilligung eintragen' }).click(); const e = page.getByRole('dialog')
+  await e.getByLabel('Wofür').selectOption('werbung_telefon'); await e.getByLabel('Wie wurde sie erteilt?').fill('Formular bei der Annahme'); await e.getByRole('button', { name: 'Speichern' }).click(); await expect(e).toHaveCount(0)
+  await zu(page, '#/kundenbindung')
   await zeile.getByRole('button', { name: /angerufen/ }).click(); await expect(zeile).toHaveCount(0)
 })
 

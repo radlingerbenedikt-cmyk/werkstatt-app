@@ -205,7 +205,7 @@ export default function Einstellungen() {
         <div className="form">
           <In f={f} set={set} k="mahn_frist_tage" pruefe={grenze('mahn_frist_tage')} label="Zahlungsfrist je Schreiben (Tage)" inputMode="numeric" />
           <In f={f} set={set} k="mahn_gebuehr_2" pruefe={grenze('mahn_gebuehr_2')} label="Gebühr 1. Mahnung (€)" inputMode="decimal" hint="Privatkunden: nur echte Kosten, üblich 2–5 €" />
-          <In f={f} set={set} k="mahn_gebuehr_3" pruefe={grenze('mahn_gebuehr_3')} label="Gebühr letzte Mahnung (€)" inputMode="decimal" />
+          <In f={f} set={set} k="mahn_gebuehr_3" pruefe={grenze('mahn_gebuehr_3')} label="Gebühr letzte Mahnung (€)" inputMode="decimal" hint="Auch hier: Privatkunden nur echte Kosten" />
           <In f={f} set={set} k="basiszinssatz" pruefe={grenze('basiszinssatz')} label="Basiszinssatz § 247 BGB (%)" inputMode="decimal" hint="seit 1.7.2026: 1,52 % – ändert sich zum 1.1. und 1.7. (bundesbank.de)" />
           <In f={f} set={set} k="mahn_pauschale_b2b" type="checkbox" label="40 € Verzugspauschale bei Geschäftskunden (§ 288 Abs. 5 BGB)" />
         </div>

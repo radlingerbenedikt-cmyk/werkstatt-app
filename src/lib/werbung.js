@@ -8,6 +8,19 @@ export function einwilligungen(zeilen) {
   return { mail: s('werbung_email'), telefon: s('werbung_telefon') }
 }
 
+/**
+ * Darf dieser Kunde angerufen oder per WhatsApp angeschrieben werden? Erinnerungen an HU, Reifen und Service bieten eine Leistung an
+ * und gelten damit als Werbung: WhatsApp nur mit Einwilligung (§ 7 Abs. 2 Nr. 2 UWG), Anrufe bei Privatkunden ebenso (Nr. 1).
+ * Betriebe dürfen angerufen werden, wenn ihr Interesse zu vermuten ist. Für die Bitte um eine Bewertung gilt das nicht.
+ */
+export function wegErlaubt(z, weg, telefon) {
+  if (telefon?.has(z.kunde_id)) return true
+  return weg === 'anruf' && !!z.firmenname && !NUR_MIT_EINWILLIGUNG.includes(z.typ)
+}
+
+/** Muss schon beim Erheben der Adresse gesagt werden (§ 7 Abs. 3 Nr. 4 UWG), sonst braucht jede Erinnerung eine Einwilligung */
+export const WIDERSPRUCH_HINWEIS = 'Wir nutzen die E-Mail-Adresse auch, um an HU, Reifenwechsel und Service zu erinnern und ähnliche Leistungen anzubieten. Dem können Sie jederzeit widersprechen, zum Beispiel per E-Mail an uns. Dafür entstehen nur die Übermittlungskosten nach den Basistarifen.'
+
 /** Teilt Empfänger einer Sammelmail: senden / ohne Einwilligung. `auchOhne` gilt nie für Bewertungen. */
 export function empfaengerTeilen(typ, rows, mail, auchOhne = false) {
   const ohne = rows.filter((z) => !mail.has(z.kunde_id))

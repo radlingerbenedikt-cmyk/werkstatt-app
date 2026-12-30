@@ -1,3 +1,4 @@
+import { WIDERSPRUCH_HINWEIS } from '../lib/werbung'
 import { useState } from 'react'
 import Icon from '../Icon'
 import { rpc } from '../supabase'
@@ -73,7 +74,7 @@ export default function Termin() {
                 <button key={ak.id} className="termin-aktion" onClick={() => setWahl({ art: 'aktion', item: ak })}>
                   <span className="badge orange">Aktion</span>
                   <b>{ak.titel} · {tagLang(ak.datum)}</b>
-                  <span>{ak.leistung}{ak.festpreis_brutto ? <> – <b>{eur(ak.festpreis_brutto)}</b></> : ''}</span>
+                  <span>{ak.leistung}{ak.festpreis_brutto ? <> – <b>{eur(ak.festpreis_brutto)}</b> inkl. MwSt.</> : ''}</span>
                   <span className="muted">noch {ak.frei} {ak.frei === 1 ? 'Platz' : 'Plätze'} frei</span>
                 </button>
               ))}
@@ -111,6 +112,7 @@ export default function Termin() {
                 </div>
                 {fehler && <div className="fehler" style={{ marginTop: 12 }}>{fehler}</div>}
                 <button className="btn primary gross" style={{ width: '100%', marginTop: 14 }} disabled={sendet}>{sendet ? 'Sende …' : 'Termin anfragen'}</button>
+                {f.email && <p className="muted" style={{ fontSize: '.78rem', marginBottom: 0 }}>{WIDERSPRUCH_HINWEIS}</p>}
                 <p className="muted" style={{ fontSize: '.78rem', marginBottom: 0 }}>Wir verwenden Ihre Angaben, um den Termin zu bestätigen und vorzubereiten. Mehr dazu im <a href="#/datenschutz-hinweis" target="_blank" rel="noreferrer noopener">Datenschutzhinweis</a>.</p>
               </form>
             )}

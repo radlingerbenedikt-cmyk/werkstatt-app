@@ -63,6 +63,9 @@ export function pruefeRechnung({ pos = [], rechnung = {}, kunde = {}, zeitMinute
   const hatOel = pos.some((p) => kat(p) === 'oel' && Number(p.menge) >= 2)
   const hatAltoel = pos.some((p) => /altöl|altoel/i.test(txt(p)) || /ALTOEL/i.test(nr(p)))
   if (hatOel && !hatAltoel) add('warn', 'Motoröl berechnet, aber keine Altöl-Entsorgung.')
+  // Pfand entfällt, wenn die Batterie eingebaut ist (§ 19 BattDG)
+  const batterie = pos.some((p) => Number(p.menge) > 0 && kat(p) !== 'arbeit' && /(starter|auto|fahrzeug)batterie|\bbatterie\b.*\bAh\b|\b\d+ ?Ah\b.*\bbatterie\b/i.test(txt(p)))
+  if (batterie && !pos.some((p) => kat(p) === 'arbeit' || /pfand/i.test(txt(p)))) add('info', 'Starterbatterie ohne Einbau verkauft. Gibt der Kunde keine alte Batterie zurück, sind 7,50 € Pfand Pflicht.')
   const neueReifen = pos.filter((p) => kat(p) === 'reifen' && Number(p.menge) > 0).reduce((s, p) => s + Number(p.menge), 0)
   if (neueReifen > 0) {
     if (!pos.some((p) => /altreifen|entsorg/i.test(txt(p)) || /ALTREIFEN/i.test(nr(p)))) add('info', `${neueReifen} neue Reifen, aber keine Altreifen-Entsorgung – nimmt der Kunde die alten mit?`)
