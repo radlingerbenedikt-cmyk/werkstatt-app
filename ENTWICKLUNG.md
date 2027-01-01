@@ -16,6 +16,9 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 592 – Browsertest zum Ziehen auf jedem Rechner gleich
+- Nur ein Test: Beim Umbauen der Übersicht ist das Fenster hoch genug, damit die Seite während des Ziehens nicht rollt. Die App ist unverändert gegenüber 591.
+
 ## Stand 591 – Übersichtlicher: Menü, Startseite, Auftrag, Rollen
 - **Menü** (`BEREICHE`, `menueFuer`, `reiterFuer` in `src/lib/menue.js`): fünf Bereiche mit 16 Punkten statt 42. Ein Punkt steht für mehrere verwandte Seiten, sie stehen oben als Reiter (`src/BereichsReiter.jsx`, ersetzt `VorgangsReiter`). Die Suche unter „Mehr“ findet weiter jede einzelne Seite.
 - Das ausführliche Menü bleibt: Einstellungen → Menü → „Ausführlich“. Wer sein Menü schon selbst geordnet hat, behält es, bis er umstellt (`menueKurz`). Gespeichert als `ansicht` in `uebersicht.ordnung`, ohne neue Migration.

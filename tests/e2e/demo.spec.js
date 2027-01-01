@@ -212,6 +212,7 @@ test('Demo startet frisch und alle Seiten laufen ohne Fehler', async ({ page }) 
     await expect(karte('Wartet')).toBeVisible()
 
     await seiteOhneFehler(page, fehler, '/')
+    await page.setViewportSize({ width: 1360, height: 1200 })   // sonst rollt die Seite je nach Schrift mitten im Ziehen
     await page.getByRole('button', { name: 'Übersicht umbauen' }).click()
     await page.locator('.baustein', { hasText: 'Tickets' }).dragTo(page.locator('[data-baustein=heute]'), { targetPosition: { x: 80, y: 20 } })
     const reihe = () => page.locator('[data-baustein]').evaluateAll((l) => l.map((x) => x.dataset.baustein).slice(0, 4))
