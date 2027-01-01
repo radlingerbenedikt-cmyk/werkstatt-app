@@ -250,9 +250,8 @@ test('Angebot: vom Wunsch über PDF und Zusage bis zum Termin', async ({ page })
 test('Stempeluhr: einstempeln, wechseln, überall sichtbar, Chef sieht wer woran arbeitet', async ({ page }) => {
   await start(page, '/')
   const wer = page.locator('.card', { hasText: 'Wer arbeitet gerade' })
-  await expect(wer.locator('.stempel-liste li')).toHaveCount(2)
-  await expect(wer).toContainText('Stefan')
   await expect(page.getByRole('region', { name: 'Auf dem Hof', exact: true }).locator('.ticket-karte', { hasText: 'RO-MM 123' })).toContainText('Gerade dran: Lukas, Stefan')
+  await page.getByRole('button', { name: 'Auswertung' }).click(); await expect(wer.locator('.stempel-liste li')).toHaveCount(2); await expect(wer).toContainText('Stefan')
   await expect(page.locator('.stempel-leiste')).toHaveCount(0)
 
   await gehe(page, '/stempeluhr')

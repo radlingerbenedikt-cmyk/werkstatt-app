@@ -119,19 +119,21 @@ test('Übersicht: Listen kurz, aber jede sagt, wie viel noch kommt', async ({ pa
   await expect(heute.locator('li').first()).toBeVisible({ timeout: 120000 })
   // Wie viele Rechnungen überfällig sind, hängt vom Tag ab: Bei höchstens vier darf kein Knopf stehen. Den Knopf prüft dann die HU-Liste.
   const hu = page.locator('.card', { has: page.getByRole('heading', { name: /^HU fällig in 30 Tagen/ }) })
-  await expect(rechnungen.locator('tbody tr').first()).toBeVisible(); await expect(hu.locator('tbody tr').first()).toBeVisible()
-  const mitKnopf = [[heute, 'li', 6]]
-  for (const karte of [rechnungen, hu]) {
-    const n = await karte.locator('tbody tr').count(); expect(n).toBeLessThanOrEqual(4)
-    if (n === 4 && await karte.getByRole('button', { name: /zeigen$/ }).count()) mitKnopf.push([karte, 'tbody tr', 4])
-  }
-  expect(mitKnopf.length).toBeGreaterThan(1)
-  for (const [karte, zeilen, kurz] of mitKnopf) {
+  const pruefen = async ([karte, zeilen, kurz]) => {
     await expect(karte.locator(zeilen)).toHaveCount(kurz)
     const knopf = karte.getByRole('button', { name: /^(Noch|Restliche) \d+ zeigen$/ }), rest = Number((await knopf.innerText()).match(/\d+/)[0])
     await knopf.click()
     await expect(karte.locator(zeilen)).toHaveCount(kurz + rest)
   }
+  await pruefen([heute, 'li', 4]); await page.getByRole('button', { name: 'Auswertung' }).click()
+  await expect(rechnungen.locator('tbody tr').first()).toBeVisible(); await expect(hu.locator('tbody tr').first()).toBeVisible()
+  const mitKnopf = []
+  for (const karte of [rechnungen, hu]) {
+    const n = await karte.locator('tbody tr').count(); expect(n).toBeLessThanOrEqual(4)
+    if (n === 4 && await karte.getByRole('button', { name: /zeigen$/ }).count()) mitKnopf.push([karte, 'tbody tr', 4])
+  }
+  expect(mitKnopf.length).toBeGreaterThan(0)
+  for (const x of mitKnopf) await pruefen(x)
   expect(new URL(page.url()).hash).toMatch(/^(#\/)?$/)   // Knopf öffnet keine Rechnung
 })
 
@@ -280,7 +282,7 @@ test('Zurück-Taste schließt zuerst das offene Fenster und führt sonst wie gew
   await geh('/')
   // Menü „Mehr“ → andere Seite → Zurück zur vorigen, ohne dass das Menü wieder aufgeht
   await page.locator('.mobil-leiste button').last().click(); await expect(fenster).toBeVisible()
-  await fenster.getByRole('link', { name: 'Tickets' }).click()
+  await fenster.getByLabel('Bereich finden').fill('Tickets'); await fenster.getByRole('link', { name: 'Tickets' }).click()
   await expect(page).toHaveURL(/#\/tickets$/); await expect(fenster).toHaveCount(0)
   // Ticket öffnen und mit ✕ schließen: Zurück öffnet es nicht noch einmal
   await geh('/tickets?neu=1'); await expect(fenster).toBeVisible()

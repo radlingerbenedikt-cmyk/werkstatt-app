@@ -16,7 +16,7 @@ test('Zwei Aufträge zum selben Auto zusammenführen: Positionen kommen mit, der
     await d.getByLabel(/Kundenwunsch/).fill(wunsch); await d.getByRole('button', { name: /anlegen|Speichern/i }).last().click()
     await expect(page).toHaveURL(/#\/auftraege\/[0-9a-f-]{36}/); await expect(page.locator('h1')).toHaveText(/AU-\d+-\d+/); nummern.push(/AU-\d+-\d+/.exec(await page.locator('h1').innerText())[0])
     if (nummern.length === 1) {
-      await page.getByRole('button', { name: /In Arbeit$/ }).first().click()
+      await page.getByRole('button', { name: 'Weitere Aktionen' }).click(); await page.getByRole('button', { name: /In Arbeit$/ }).first().click()
       await page.locator('.zusatz-karte').getByRole('button', { name: /^Alle \d+ zeigen/ }).click()
       await page.locator('.zusatz-karte').getByRole('button', { name: /Wasserablauf/ }).click(); await page.getByRole('button', { name: '1 in den Auftrag' }).click()
       await expect(page.locator('#positionen input[value="Wasserablauf gereinigt"]')).toHaveCount(1)
@@ -55,7 +55,7 @@ test('Portal: Einwilligung ist nie vorangekreuzt, Zurücknehmen geht genauso lei
 })
 
 test('Halle als Bild und als Liste, Beträge verbergen', async ({ page }) => {
-  await start(page)
+  await start(page); await page.getByRole('button', { name: 'Auswertung' }).click()
   await page.locator('.side').getByRole('button', { name: 'Beträge verbergen' }).click()
   await expect.poll(() => page.locator('.stat-value').first().evaluate((e) => getComputedStyle(e).filter)).toContain('blur'); await bild(page, 'betraege')
   await page.locator('.side').getByRole('button', { name: 'Beträge zeigen' }).click(); await expect(page.locator('.stat-value').first()).toHaveCSS('filter', 'none')

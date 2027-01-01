@@ -6,7 +6,6 @@ import { supabase, q } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, FahrzeugZelle, Loading, Page, Table, useLoad } from '../ui'
 import { useLive } from '../Fenster'
 import { OrdnenFenster, OrdnenKnopf, useOrdnung } from '../Ordnen'
-import VorgangsReiter from '../VorgangsReiter'
 import { darf } from '../lib/rechte'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { datum, eur } from '../lib/format'
@@ -61,7 +60,6 @@ export default function Vorgaenge() {
       <OrdnenKnopf o={ordnung}>Spalten ordnen</OrdnenKnopf>
     </>}>
       <OrdnenFenster o={ordnung} titel="Spalten ordnen" text="Reihenfolge der Spalten am PC. Ohne Haken verschwindet die Spalte." />
-      <VorgangsReiter />
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="Auswahl">{[['offen', 'Offene'], ['pruefen', 'Prüfen'], ['alle', 'Alle']].map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} className={filter === k ? 'aktiv' : ''} onClick={() => setFilter(k)}>{l} {state.data && grund.filter((v) => wahl(v, k)).length}</button>)}</div>
         <input aria-label="Vorgänge suchen" placeholder="Nr., Kunde, Kennzeichen, Text …" value={term} onChange={(e) => setTerm(e.target.value)} />

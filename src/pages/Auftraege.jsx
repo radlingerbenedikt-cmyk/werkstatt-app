@@ -27,7 +27,6 @@ import { ausLokal, clean, datum, datumZeit, eur, lokalInput, num } from '../lib/
 import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
 import BetragLeiste from '../BetragLeiste'
 import Positionen from '../Positionen'
-import VorgangsReiter from '../VorgangsReiter'
 import { angebotsnr, istAngebot } from '../lib/vorgaenge'
 import { FahrzeugForm, KundeForm } from './Kunden'
 import ChatThread from '../ChatThread'
@@ -109,7 +108,6 @@ export default function Auftraege() {
 
   return (
     <Page title="Aufträge" actions={<Btn variant="primary" onClick={() => setParams({ neu: '1' })}>+ Neuer Auftrag</Btn>}>
-      <VorgangsReiter />
       <div className="toolbar">
         <select aria-label="Aufträge filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 160 }}>
           <option value="offen">Offene</option>
@@ -313,12 +311,12 @@ export function AuftragDetail() {
     <Page title={istAngebot(a) ? `Angebot ${angebotsnr(a)}` : `Auftrag ${a.auftragsnr}`} back={istAngebot(a) ? '/vorgaenge?art=angebote' : '/vorgaenge'}
       sub={<><Badge color={st.color}>{st.label}</Badge> · seit {datumZeit(a.annahme_am)}{a.fertig_am && ` · fertig ${datumZeit(a.fertig_am)}`}</>}
       actions={<>
-        {haupt}
-        {a.status === 'angenommen' && weg.aktion !== 'beginnen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
-        {a.status === 'in_arbeit' && weg.aktion !== 'fertig' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
-        {a.status === 'fertig' && weg.aktion !== 'informieren' && <Btn onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
+        {haupt && <div className="naechster">{haupt}</div>}
         {['angenommen', 'in_arbeit'].includes(a.status) && !istAngebot(a) && !entwurf && pos.length > 0 && darf('rechnungen') && <Btn onClick={rechnungErstellen} disabled={busy}>Fertig &amp; Rechnung erstellen</Btn>}
-        <WeitereAktionen immer={!alles}>
+        <WeitereAktionen immer>
+          {a.status === 'angenommen' && weg.aktion !== 'beginnen' && <Btn onClick={() => status('in_arbeit')} disabled={busy}>▶ In Arbeit</Btn>}
+          {a.status === 'in_arbeit' && weg.aktion !== 'fertig' && <Btn onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
+          {a.status === 'fertig' && weg.aktion !== 'informieren' && <Btn onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' ✔' : ''}</Btn>}
           {!gesperrt && !a.angebot && a.status !== 'fertig' && <Btn onClick={() => feld('angebot', 'offen')}>Angebot nötig</Btn>}
           {a.status === 'angenommen' && !a.da_seit && !unterschrieben && <Btn onClick={() => feld('da_seit', new Date().toISOString())}>Auto steht auf dem Hof</Btn>}
           <OrdnenKnopf o={ordnung} />

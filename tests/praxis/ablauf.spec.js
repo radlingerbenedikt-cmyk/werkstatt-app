@@ -175,7 +175,7 @@ test('B3 Check-in am Handy mit Foto und Unterschrift', async ({ browser }) => {
 
 test('B4 Auftrag abrechnen: Preise, Steuer und Bestand', async () => {
   await gehe(seite, `/auftraege/${wert.auftrag}`)
-  await knopf(seite, '▶ In Arbeit').click()
+  await knopf(seite, 'Weitere Aktionen').click(); await knopf(seite, '▶ In Arbeit').click()
   await seite.getByLabel('Artikel / Teil hinzufügen').fill('T-100')
   await seite.locator('.search-select li').first().click()
   await expect.poll(async () => (await s.sql('select count(*)::int n from auftragsposition'))[0].n).toBe(1)
@@ -665,7 +665,7 @@ test('E4 Zweites Gerät war schneller: nichts wird überschrieben, nichts still 
   // Auftrag: Kollege hat schon fertig gemeldet
   await gehe(g.p, `/auftraege/${A}`)
   await s.sql(`update auftrag set status = 'fertig' where id = '${A}'`)
-  await knopf(g.p, '▶ In Arbeit').click()
+  await knopf(g.p, 'Weitere Aktionen').click(); await knopf(g.p, '▶ In Arbeit').click()
   await meldung('Nicht gespeichert')
   expect(await status(A)).toBe('fertig')
   await expect(knopf(g.p, '▶ In Arbeit')).toHaveCount(0)   // Seite zeigt den neuen Stand
@@ -684,6 +684,7 @@ test('E4 Zweites Gerät war schneller: nichts wird überschrieben, nichts still 
     await s.sql(`update auftrag set status = 'angenommen' where id = '${B}'`)
     await expect(g.p.locator('.toast.err')).toHaveCount(0, { timeout: 12000 })
     await gehe(g.p, seiteVon)
+    if (seiteVon.startsWith('/auftraege')) await knopf(g.p, 'Weitere Aktionen').click()
     await knopf(g.p, name).click()
     await meldung('Der Status ist gespeichert, aber die Arbeitszeit-Uhr nicht.')
     expect(await status(B)).toBe('in_arbeit')
@@ -907,9 +908,10 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
   await expect(menue.getByRole('link', { name: 'Check-in' })).toBeVisible()
   await gruppenAuf(menue)
-  await expect(menue.getByRole('link', { name: 'Chat', exact: true })).toBeVisible()
-  for (const n of ['Rechnungen', 'Bank', 'Mahnwesen', 'Lieferanten', 'Inventur', 'Datenübernahme']) await expect(menue.getByRole('link', { name: n, exact: true })).toHaveCount(0)
-  await expect(g.p.getByText('Tagescockpit')).toHaveCount(0); await expect(g.p.getByText('Überfällige Rechnungen')).toHaveCount(0)
+  await expect(menue.getByRole('link', { name: /^Nachrichten/ })).toBeVisible()
+  for (const z of ['bank', 'rechnungen', 'bestellungen', 'inventur', 'datenuebernahme']) await expect(menue.locator(`a[href="#/${z}"]`)).toHaveCount(0)
+  await expect(menue.getByRole('link', { name: 'Geld' })).toHaveAttribute('href', '#/tagesabschluss'); await expect(menue.getByRole('link', { name: 'Einkauf' })).toHaveAttribute('href', '#/retouren')
+  await expect(knopf(g.p, 'Auswertung')).toHaveCount(0); await expect(g.p.getByText('Tagescockpit')).toHaveCount(0); await expect(g.p.getByText('Überfällige Rechnungen')).toHaveCount(0)
   await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('button', { name: '+ Auftrag' })).toBeVisible(); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen' })).toHaveCount(0); await expect(g.p.getByRole('button', { name: '+ Rechnung' })).toHaveCount(0)
   for (const h of ['/rechnungen', '/bank', '/wareneingang', '/inventur']) { await gehe(g.p, h); await expect(g.p.getByRole('heading', { name: 'Dafür fehlt dir ein Recht' })).toBeVisible() }
   // Alles Übrige läuft ohne Fehler und ohne eine einzige Ablehnung
@@ -945,10 +947,9 @@ test('E10 Rechte ankreuzen: Mitarbeiter sieht nur seine Bereiche, die Datenbank 
   await knopf(c.p, 'Rechte speichern').click()
   await expect(zeile).toContainText('Buchhaltung')
   await g.p.reload()
-  await expect(menue.getByRole('button', { name: /^Geld/ })).toBeVisible(); await gruppenAuf(menue)
-  await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toBeVisible()
+  await gruppenAuf(menue); await expect(menue.getByRole('link', { name: 'Geld' })).toHaveAttribute('href', '#/bank')
   await gehe(g.p, '/rechnungen'); await expect(g.p.locator('tbody tr').first()).toBeVisible()
-  await expect(menue.getByRole('link', { name: 'Lieferanten', exact: true })).toHaveCount(0)
+  await expect(menue.getByRole('link', { name: 'Einkauf' })).toHaveAttribute('href', '#/retouren')
   await c.k.close(); await g.k.close()
 })
 
@@ -971,7 +972,7 @@ test('E11 Stempeluhr: Geselle stempelt, Chef sieht wer woran arbeitet, Kollegen 
   expect((await s.sql(`select status from auftrag where id = '${A}'`))[0].status).toBe('in_arbeit')
 
   await anmelden(c.p, CHEF); await expect(c.p.getByText('Heute zu tun')).toBeVisible()
-  const wer = c.p.locator('.card', { hasText: 'Wer arbeitet gerade' })
+  await knopf(c.p, 'Auswertung').click(); const wer = c.p.locator('.card', { hasText: 'Wer arbeitet gerade' })
   await expect(wer.locator('li', { hasText: 'Uli Stempel' })).toContainText('TS-E 11')
   await expect(wer.locator('li', { hasText: 'Fremder Kollege' })).toContainText('TS-E 11')
   await expect(c.p.locator('.stempel-leiste')).toHaveCount(0)
@@ -1292,7 +1293,7 @@ test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell 
 
   const g = await neuesGeraet(browser); await anmelden(g.p, K); await expect(g.p.getByText('Heute zu tun')).toBeVisible()   // angemeldet wird weiter mit E-Mail
   const menue = g.p.getByRole('navigation', { name: 'Hauptnavigation' }).first()
-  await expect(menue).toContainText('Resi Annahme'); await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await gruppenAuf(menue); await expect(menue.getByRole('link', { name: 'Bank', exact: true })).toHaveCount(0)
+  await expect(menue).toContainText('Resi Annahme'); await gehe(g.p, '/vorgaenge'); await expect(g.p.getByRole('navigation', { name: 'Vorgänge' }).getByRole('link', { name: 'Rechnungen', exact: true })).toBeVisible(); await gruppenAuf(menue); await expect(menue.getByRole('link', { name: 'Geld' })).toBeVisible(); await expect(menue.locator('a[href="#/bank"]')).toHaveCount(0)
 
   // Zweites Fenster
   await gehe(c.p, '/auftraege')
@@ -1303,7 +1304,7 @@ test('E23 Name statt E-Mail, Rechte je Funktion, zweites Fenster bleibt aktuell 
   await expect(c.p).toHaveURL(new RegExp(`/auftraege/${A}`)); await expect(zwei).toHaveURL(/#\/auftraege$/)
   await zwei.locator('.zweit-leiste').getByRole('button', { name: 'Halle' }).click(); await expect(zwei.getByText('TS-E 23').first()).toBeVisible()
   const kartev = zwei.locator('.halle-ohne', { hasText: 'TS-E 23' }); await expect(kartev.locator('.buehnen-auto', { hasText: 'TS-E 23' })).toContainText('wartet')
-  await c.p.getByRole('button', { name: /In Arbeit$/ }).first().click()
+  await c.p.getByRole('button', { name: 'Weitere Aktionen' }).click(); await c.p.getByRole('button', { name: /In Arbeit$/ }).first().click()
   await expect(kartev.locator('.buehnen-auto', { hasText: 'TS-E 23' })).toContainText('in Arbeit')      // ohne Neuladen von Hand
   expect([...g.f, ...c.f]).toEqual([])
   await c.k.close(); await g.k.close()
@@ -1392,7 +1393,7 @@ test('E26 Dritter Bildschirm: im Eingabefenster geändert, die anderen Fenster z
   await drei.locator('.zweit-leiste').getByRole('button', { name: 'Aufträge' }).click(); await drei.getByText('TS-E 26').first().click()
   await expect(drei).toHaveURL(new RegExp(`/auftraege/${A}`)); await expect(c.p).toHaveURL(/#\/leitstand$/)
   await zwei.locator('.zweit-leiste').getByRole('button', { name: 'Halle' }).click(); const auto = zwei.locator('.halle-ohne .buehnen-auto', { hasText: 'TS-E 26' })
-  await drei.getByRole('button', { name: /In Arbeit$/ }).first().click(); await expect(auto).toContainText('in Arbeit')
+  await drei.getByRole('button', { name: 'Weitere Aktionen' }).click(); await drei.getByRole('button', { name: /In Arbeit$/ }).first().click(); await expect(auto).toContainText('in Arbeit')
   // Nochmal klicken holt dasselbe Fenster, statt ein viertes zu öffnen
   await knopf(c.p, '3. Bildschirm: Eingabe').click(); await c.p.waitForTimeout(500); expect(c.k.pages().length).toBe(3)
   expect(c.f).toEqual([]); await c.k.close()
@@ -1450,7 +1451,7 @@ test('E28 Eigene Rechte-Vorlage und Übersicht, Menü folgt dem Konto auf ein zw
 
   // Menü: am PC geordnet, am Handy desselben Kontos gleich, beim Kollegen unverändert
   await anmelden(g.p, L[0]); await expect(g.p.getByText('Heute zu tun')).toBeVisible(); await gehe(g.p, '/einstellungen?b=menue')
-  await g.p.getByRole('checkbox', { name: 'Leihwagen zeigen' }).uncheck(); await g.p.getByLabel('Platz 3').selectOption({ label: 'Chat' })
+  await g.p.getByRole('button', { name: 'Ausführlich' }).click(); await g.p.getByRole('checkbox', { name: 'Leihwagen zeigen' }).uncheck(); await g.p.getByLabel('Platz 3').selectOption({ label: 'Chat' })
   await expect.poll(async () => (await s.sql('select ordnung from uebersicht where ordnung is not null')).length).toBe(1)
   await anmelden(h.p, L[0]); await expect(h.p.locator('.mobil-leiste a').nth(2)).toHaveText(/Chat/)
   const fremd = await neuesGeraet(browser); await anmelden(fremd.p, L[1]); await expect(fremd.p.locator('.side').getByRole('link', { name: 'Leihwagen' })).toBeVisible(); await expect(g.p.locator('.side').getByRole('link', { name: 'Leihwagen' })).toHaveCount(0)
@@ -1707,7 +1708,7 @@ test('E38 Endkontrolle: nichts vorausgewählt, Ergebnis mit Name, abbrechen änd
   const [{ id: F }] = await s.sql(`insert into fahrzeug (kunde_id, kennzeichen) values ('${wert.kunde}', 'RO-EK 38') returning id`)
   await s.sql(`insert into auftrag (id, kunde_id, fahrzeug_id, kundenwunsch, status) values ('${A}', '${wert.kunde}', '${F}', 'E38 eins', 'in_arbeit'), ('${B}', '${wert.kunde}', '${F}', 'E38 zwei', 'in_arbeit')`)
   const stand = async (id) => (await s.sql(`select status, endkontrolle from auftrag where id = '${id}'`))[0]
-  await gehe(p, '/auftraege/' + A); await knopf(p, '✔ Fertig').click(); await expect(dialog(p)).toContainText('Probefahrt gemacht'); await expect(knopf(p, 'Noch 4 offen')).toBeDisabled()
+  await gehe(p, '/auftraege/' + A); await knopf(p, 'Weitere Aktionen').click(); await knopf(p, '✔ Fertig').click(); await expect(dialog(p)).toContainText('Probefahrt gemacht'); await expect(knopf(p, 'Noch 4 offen')).toBeDisabled()
   await dialog(p).getByRole('button', { name: 'Abbrechen' }).click(); expect(await stand(A)).toEqual({ status: 'in_arbeit', endkontrolle: null }); await p.waitForTimeout(700)
   await knopf(p, '✔ Fertig').click(); await dialog(p).getByRole('group', { name: 'Probefahrt gemacht' }).getByRole('button', { name: '✓ Geprüft' }).click(); await dialog(p).getByRole('button', { name: 'Alles Offene entfällt' }).click(); await knopf(p, 'Auto ist fertig').click()
   await expect.poll(async () => (await stand(A)).status).toBe('fertig'); const k = (await stand(A)).endkontrolle

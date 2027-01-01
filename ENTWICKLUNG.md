@@ -16,6 +16,13 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 591 – Übersichtlicher: Menü, Startseite, Auftrag, Rollen
+- **Menü** (`BEREICHE`, `menueFuer`, `reiterFuer` in `src/lib/menue.js`): fünf Bereiche mit 16 Punkten statt 42. Ein Punkt steht für mehrere verwandte Seiten, sie stehen oben als Reiter (`src/BereichsReiter.jsx`, ersetzt `VorgangsReiter`). Die Suche unter „Mehr“ findet weiter jede einzelne Seite.
+- Das ausführliche Menü bleibt: Einstellungen → Menü → „Ausführlich“. Wer sein Menü schon selbst geordnet hat, behält es, bis er umstellt (`menueKurz`). Gespeichert als `ansicht` in `uebersicht.ordnung`, ohne neue Migration.
+- **Startseite**: „Heute zu tun“, „Termine heute“, „Autos der Woche“. Zahlen liegen auf der zweiten Ansicht „Auswertung“. Die bisherige Seite gibt es als Vorlage „Alles auf einer Seite“. Selbst gebaute Übersichten ändern sich nicht. Ohne eigene Übersicht wird beim Umschalten nichts gespeichert.
+- **Auftrag**: ein großer Knopf für den nächsten Schritt, daneben nur „Fertig & Rechnung erstellen“. Alles Seltene unter „Weitere Aktionen“.
+- **Ansicht je Rolle** (`src/lib/rollen.js`): Chef, Annahme, Werkstatt, Büro. Automatisch aus den Rechten, in den Einstellungen wählbar. Ordnet nur um, gesperrt wird weiter allein über die Rechte in der Datenbank.
+
 ## Stand 590 – Rechtlich geprüft: Werbung, Arbeitszeit, Pfand
 - WhatsApp-Erinnerungen und Reifenangebote per WhatsApp gehen nur noch mit Einwilligung (§ 7 Abs. 2 UWG). Anrufen lassen sich ohne Einwilligung nur noch Betriebe, keine Privatkunden.
 - Fehler behoben: In WhatsApp-Erinnerungen fehlten Absender und Abmeldehinweis, im Reifenangebot der Abmeldehinweis.

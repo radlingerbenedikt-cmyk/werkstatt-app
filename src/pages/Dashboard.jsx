@@ -8,7 +8,7 @@ import AuftragsTafel from '../AuftragsTafel'
 import { WerArbeitet } from '../Stempel'
 import { einwilligungen } from '../lib/werbung'
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { artVon, lesen, normalisieren } from '../lib/dashboardLayout'
+import { artVon, lesen, normalisieren, standardStand } from '../lib/dashboardLayout'
 import { MeldungZeile, meldungenLaden } from './Neues'
 import { ticketsLaden } from './Tickets'
 import { T_PRIO, sortiert, ticketNr } from '../lib/tickets'
@@ -22,6 +22,8 @@ import { nachtProblem } from '../lib/sicherungsstand'
 import { RundgangKarte } from '../DemoLeiste'
 import { useNavigate } from 'react-router-dom'
 import { useRechte } from '../Rechte'
+import { useOrdnungStand } from '../ordnungStand'
+import { rolleFuer } from '../lib/rollen'
 import { bausteinRecht, seitenRecht } from '../lib/rechte'
 import { useFirma } from '../App'
 import { supabase, q, rpc, demoMode } from '../supabase'
@@ -38,9 +40,9 @@ const Umbau = lazy(() => import('../DashboardUmbau'))
 export default function Dashboard({ userId }) {
   const nav = useNavigate()
   const { firma } = useFirma()
-  const [stand, setStand, speicherFehler] = useUebersicht(userId)
   const [edit, setEdit] = useState(false)
-  const darf = useRechte()
+  const darf = useRechte(), rolle = rolleFuer(darf, useOrdnungStand())
+  const [stand, setStand, waehlen, speicherFehler] = useUebersicht(userId, rolle)
   const gewaehlt = stand.ansichten.find((a) => a.id === stand.aktiv)
   const ansicht = { ...gewaehlt, b: gewaehlt.b.filter((x) => darf(bausteinRecht(artVon(x.id)))) }
   const heute = new Date()
@@ -251,7 +253,7 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
       {speicherFehler && <p className="hinweis" role="alert">Deine Übersicht konnte gerade nicht im Konto gespeichert werden. Auf diesem Gerät bleibt sie erhalten.</p>}
       {demoMode && !edit && <RundgangKarte />}
       {!edit && stand.ansichten.length > 1 && <div className="dash-ansichten" role="group" aria-label="Ansicht wählen">
-        {stand.ansichten.map((a) => <button key={a.id} type="button" aria-pressed={a.id === stand.aktiv} onClick={() => setStand((s) => ({ ...s, aktiv: a.id }))}>{a.name}</button>)}
+        {stand.ansichten.map((a) => <button key={a.id} type="button" aria-pressed={a.id === stand.aktiv} onClick={() => waehlen(a.id)}>{a.name}</button>)}
       </div>}
       {edit ? <Suspense fallback={<div className="laden">Lädt …</div>}><Umbau stand={stand} setStand={setStand} zeigen={zeigen} fertig={() => setEdit(false)} /></Suspense>
         : <><AblageHinweis /><Luecken fehlt={d.fehlt} nochmal={state.reload} /><div className="dash-raster">{ansicht.b.map((x) => <section key={x.id} className={`g${x.g} ${x.id.startsWith('kz_') ? 'kz' : ''}`}>{zeigen(x)}</section>)}</div></>}
@@ -261,11 +263,12 @@ hu: () => (<Card title="HU fällig in 30 Tagen (Kunden anrufen)">
 }
 
 /** Eigene Übersicht: sofort auf dem Gerät, dann im Konto (gleich auf PC und Handy). Der neuere Stand gilt. */
-function useUebersicht(userId) {
+function useUebersicht(userId, rolle) {
   const neu = `werkstatt.dashboard.v2:${userId}`, alt = `werkstatt.dashboard.v1:${userId}`
-  const [stand, set] = useState(() => lesen({ getItem: (k) => localStorage.getItem(k) }, neu, alt))
+  const [blick, setBlick] = useState(null)   // ohne eigene Übersicht: nur umschalten, nichts speichern
+  const [gespeichert, set] = useState(() => lesen({ getItem: (k) => localStorage.getItem(k) }, neu, alt))
   const [fehler, setFehler] = useState(false)
-  const jetzt = useRef(stand), uhr = useRef()
+  const jetzt = useRef(gespeichert), uhr = useRef()
   const lokal = (s) => { jetzt.current = s; set(s); try { localStorage.setItem(neu, JSON.stringify(s)) } catch { /* dann nur im Konto */ } }
   const senden = () => { clearTimeout(uhr.current); uhr.current = null; rpc('uebersicht_speichern', { p_daten: jetzt.current }).then(() => setFehler(false)).catch(() => setFehler(true)) }
   useEffect(() => {
@@ -273,11 +276,15 @@ function useUebersicht(userId) {
     rpc('uebersicht_lesen').then((s) => { if (!aus && s && Number(s.z) > jetzt.current.z) lokal(normalisieren(s)) }).catch(() => { /* offline: Stand vom Gerät */ })
     return () => { aus = true; if (uhr.current) senden() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Solange nichts Eigenes gebaut ist, gilt die Vorlage der Rolle
+  const vonAlt = !gespeichert.z && gespeichert.ansichten.length === 1
+  const aktuell = () => { if (jetzt.current.z || vonAlt) return jetzt.current; const s = standardStand(rolle); return s.ansichten.some((a) => a.id === blick) ? { ...s, aktiv: blick } : s }
   const setStand = (f) => {
-    lokal({ ...normalisieren(typeof f === 'function' ? f(jetzt.current) : f), z: Date.now() })
+    lokal({ ...normalisieren(typeof f === 'function' ? f(aktuell()) : f), z: Date.now() })
     clearTimeout(uhr.current); uhr.current = setTimeout(senden, 1200)
   }
-  return [stand, setStand, fehler]
+  const stand = aktuell()
+  return [stand, setStand, (id) => (stand.z ? setStand((s) => ({ ...s, aktiv: id })) : setBlick(id)), fehler]
 }
 
 function Notiz({ text = '', onChange }) {
@@ -286,9 +293,9 @@ function Notiz({ text = '', onChange }) {
 
 /** Das Dringende zuerst (so ist die Liste sortiert), der Rest auf Knopfdruck. Nichts wird verschwiegen */
 function HeuteListe({ children }) {
-  const [alle, setAlle] = useState(false), rest = children.length - 6
+  const [alle, setAlle] = useState(false), rest = children.length - 4
   return <>
-    <ul className="heute-liste">{alle || rest <= 1 ? children : children.slice(0, 6)}</ul>
+    <ul className="heute-liste">{alle || rest <= 1 ? children : children.slice(0, 4)}</ul>
     {rest > 1 && <Btn className="small" style={{ marginTop: 10 }} aria-expanded={alle} onClick={() => setAlle(!alle)}>{alle ? 'Weniger zeigen' : `Noch ${rest} zeigen`}</Btn>}
   </>
 }

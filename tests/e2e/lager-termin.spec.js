@@ -4,8 +4,8 @@ const geh = (page, h) => page.evaluate((x) => { location.hash = x }, h)
 
 test('Lager ist eine eigene Seite, getrennt vom Wareneingang', async ({ page }) => {
   await start(page); const seite = page.locator('.side')
-  await seite.getByRole('button', { name: /^Lager/ }).click(); await seite.getByRole('link', { name: 'Lagerbestand' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lager'); await expect(seite.getByRole('link', { name: 'Wareneingang' })).toHaveCount(0)
+  await seite.getByRole('link', { name: 'Lager' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lager'); await expect(page.getByRole('navigation', { name: 'Lager' }).getByRole('link', { name: 'Wareneingang' })).toHaveCount(0)
   const zeilen = page.locator('tbody tr.klick'); await expect(zeilen.first()).toBeVisible()
   if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/lager.png` })
   await page.getByLabel('Lager durchsuchen').fill('Ölfilter BMW'); const zeile = zeilen.filter({ hasText: 'Ölfilter BMW N47' }), vorher = parseFloat((await zeile.locator('td').nth(2).innerText()).replace(',', '.'))

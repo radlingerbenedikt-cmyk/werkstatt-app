@@ -1,4 +1,4 @@
-/** Frei geordnete Seiten und Menü. Gespeichert wird nur, was abweicht: { z, menue: { gruppen: { Name: [Pfade] }, weg: [Pfade], unten: [Pfade] }, seiten: { auftrag: [{ id, g, weg }] } } */
+/** Frei geordnete Seiten und Menü. Gespeichert wird nur, was abweicht: { z, ansicht: 'kurz' | 'voll', rolle: 'chef' …, menue: { gruppen: { Name: [Pfade] }, weg: [Pfade], unten: [Pfade] }, seiten: { auftrag: [{ id, g, weg }] } } */
 const texte = (l) => (Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x.length <= 60))].slice(0, 80) : [])
 const objekt = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {})
 export const leer = () => ({ z: 0, menue: null, seiten: {} })
@@ -7,6 +7,8 @@ export function normalisieren(s) {
   const m = s?.menue && objekt(s.menue), seiten = Object.entries(objekt(s?.seiten)).filter(([, l]) => Array.isArray(l)).slice(0, 40)
   return {
     z: Number(s?.z) || 0,
+    ...(['kurz', 'voll'].includes(s?.ansicht) ? { ansicht: s.ansicht } : {}),
+    ...(/^[a-z]{3,12}$/.test(s?.rolle || '') ? { rolle: s.rolle } : {}),
     menue: m ? { gruppen: Object.fromEntries(Object.entries(objekt(m.gruppen)).slice(0, 20).map(([k, l]) => [k.slice(0, 40), texte(l)])), weg: texte(m.weg), unten: texte(m.unten).slice(0, 4) } : null,
     seiten: Object.fromEntries(seiten.map(([k, l]) => { const da = new Set(); return [k.slice(0, 40), l.filter((x) => typeof x?.id === 'string' && x.id.length <= 60 && !da.has(x.id) && da.add(x.id)).slice(0, 60)
       .map((x) => ({ id: x.id, ...(x.g === 6 || x.g === 12 ? { g: x.g } : {}), ...(x.weg === true ? { weg: true } : {}) }))] })),
@@ -51,4 +53,6 @@ export function menueOrdnen(nav, m, alles = false) {
   nav.forEach((g, i) => g.links.forEach((l) => { if (!vergeben.has(l[0])) { vergeben.add(l[0]); gruppen[i].links.push(l) } }))
   return alles ? gruppen : gruppen.map((g) => ({ ...g, links: g.links.filter(([p]) => !weg.has(p)) })).filter((g) => g.links.length)
 }
+/** Übersichtliches Menü? Wer sein Menü schon selbst geordnet hat, behält es, bis er umstellt */
+export const menueKurz = (s) => (s?.ansicht ? s.ansicht === 'kurz' : !s?.menue)
 export const menueFest = (p) => FEST.includes(p)

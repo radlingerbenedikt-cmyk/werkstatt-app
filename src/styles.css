@@ -959,6 +959,9 @@ a.brand, a.brand:hover { text-decoration: none; color: inherit; background: tran
 .heute-liste i { color: var(--muted); font-style: normal; font-size: 1.3rem; }
 .heute-liste .dringend { background: var(--warn-soft); border-color: var(--warn-line); }
 .heute-liste .dringend .icon { color: var(--warn-text); }
+/* Im Auftrag: der nächste Schritt ist der eine große Knopf */
+.naechster .btn { min-height: 54px; padding-inline: 26px; font-size: 1.08rem; }
+@media (max-width: 760px) { .naechster, .naechster .btn { width: 100%; } }
 .dash-raster { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
 .dash-raster > section { grid-column: span 12; min-width: 0; }
 .dash-raster > .g3 { grid-column: span 3; }
@@ -1010,6 +1013,7 @@ body.zieht { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .neues-zeile:last-of-type { border-bottom: 0; }
 .neues-zeile:hover { background: var(--surface-2); }
 .neues-zeile > span:not(.badge) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.neues-zeile > span > .kz { justify-self: start; }
 .neues-zeile > span > b { font-weight: 550; }
 .neues-zeile.neu { background: var(--accent-soft); border-radius: 8px; }
 .neues-zeile.neu > span > b { font-weight: 750; }
@@ -1705,7 +1709,7 @@ input[aria-invalid=true] { border-color: var(--err-text); }
   :root { color-scheme: light !important; --bg: #fff !important; --surface: #fff !important; --surface-2: #fff !important; --surface-3: #f0f0f0 !important; --input-bg: #fff !important; --text: #111 !important; --muted: #444 !important; --line: #ccc !important; --line-strong: #999 !important; --accent-text: #111 !important; --shadow: none !important; --shadow-l: none !important; --shadow-s: none !important;
     --faint: #666e79 !important; --accent-soft: #fff0e5 !important; --ok: #26793a !important; --ok-soft: #e7f6eb !important; --ok-text: #22703a !important; --ok-line: #b2e2bd !important; --err: #d6363b !important; --err-soft: #fdeced !important; --err-text: #b02a2f !important; --err-line: #f3c0c2 !important; --warn: #e8a10a !important; --warn-soft: #fff6db !important; --warn-text: #845800 !important; --warn-line: #f5de9a !important; --info: #1c7ed6 !important; --info-soft: #e8f3fd !important; --info-text: #17609f !important; --info-line: #b5d8f6 !important; }
   html, body { background: #fff !important; }
-  .side, .mobil-leiste, .mobil-mehr, .demo-leiste, .stempel-leiste, .offline-leiste, .page-nav, .toasts, .halle-fuss, .suche-bg, .btn, .zug-schild { display: none !important; }
+  .side, .mobil-leiste, .mobil-mehr, .vorgangs-reiter, .demo-leiste, .stempel-leiste, .offline-leiste, .page-nav, .toasts, .halle-fuss, .suche-bg, .btn, .zug-schild { display: none !important; }
   .app { display: block; min-height: 0; }
   .main, .main > * { padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important; margin-left: 0 !important; margin-right: 0 !important; max-width: none !important; }
   * { animation: none !important; transition: none !important; }
@@ -1872,8 +1876,8 @@ input.unsicher { background: var(--warn-soft); color: var(--warn-text); }
 .buehnen-brett.als-bild .platz-dazu { position: relative; z-index: 1; align-self: stretch; text-align: left; background: var(--surface); }
 
 /* Vorgänge: ein Dach für Angebote, Aufträge, Rechnungen */
-.vorgangs-reiter { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--line-strong); overflow-x: auto; scrollbar-width: none; }
-.vorgangs-reiter a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.vorgangs-reiter { position: relative; display: flex; gap: 4px; margin: 10px var(--page-gutter) 0; border-bottom: 1px solid var(--line-strong); overflow-x: auto; scrollbar-width: none; }
+.vorgangs-reiter a { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 14px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .vorgangs-reiter a:hover { color: var(--text); } .vorgangs-reiter a.hier { color: var(--text); border-bottom-color: var(--accent); }
 @media (max-width: 480px) { .vorgangs-reiter a { padding: 0 9px; font-size: .9rem; } }
 .vorgang-beleg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 2px 4px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; font-size: .88rem; cursor: pointer; }
@@ -1950,7 +1954,7 @@ small.art-marke { margin: 3px 6px 0 0; padding: 1px 7px; font-size: .74rem; font
 }
 @media (prefers-reduced-motion: reduce) { .leiste-schmal .side { transition: none; } }
 @media print { .leiste-auf, .betrag-leiste { display: none !important; } }
-.zweites-fenster .leiste-auf { display: none; }
+.zweites-fenster .leiste-auf, .zweites-fenster .vorgangs-reiter { display: none; }
 
 /* ---------- Auftrag: Netto, Steuer, Endbetrag bleiben beim Scrollen stehen ---------- */
 .betrag-leiste { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; width: 100%; min-height: 48px; box-sizing: border-box; margin: 12px 0 0; padding: 9px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 -2px 18px rgb(0 0 0 / .14); font: inherit; font-size: .92rem; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }

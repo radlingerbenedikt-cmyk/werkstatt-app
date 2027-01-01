@@ -14,7 +14,7 @@ test('Vorgänge: Reiter, Suche, neues Angebot, Positionen farbig, Hinweise, Pake
   await page.getByRole('button', { name: /^Alle \d/ }).click(); await expect(page.locator('.vorgang-beleg').first()).toBeVisible(); await bild(page, 'v2')
   for (const [n, h1] of [['Aufträge', 'Aufträge'], ['Rechnungen', 'Rechnungen'], ['Angebote', 'Vorgänge']]) {
     await reiter.getByRole('link', { name: n }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1)
-    await expect(reiter.locator('[aria-current]')).toHaveText(n); await expect(aktiv).toHaveText(n)
+    await expect(reiter.locator('[aria-current]')).toHaveText(n); await expect(aktiv).toHaveText('Vorgänge')
   }
   // Neues Angebot
   await page.getByRole('button', { name: '+ Angebot' }).click(); const dlg = page.getByRole('dialog', { name: 'Neues Angebot' })

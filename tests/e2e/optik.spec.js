@@ -33,7 +33,7 @@ test('Optik: Stufen, eigene Mischung und Firmenfarbe wirken und bleiben gespeich
 
 test('Tag und Nacht: ein Klick während des Wechsels kommt an', async ({ page }) => {
   await start(page)
-  await page.locator('.side').getByRole('button', { name: /^System/ }).click()
+  await page.locator('.side').getByRole('button', { name: /^Büro/ }).scrollIntoViewIfNeeded()
   await page.locator('.side').getByRole('radio', { name: 'Dunkel' }).click()
   await page.waitForTimeout(500)
   const l = await page.locator('.side').getByRole('link', { name: 'Einstellungen' }).boundingBox()

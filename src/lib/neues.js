@@ -5,6 +5,8 @@ import { istOffline } from './offline'
 /** Welche Zahl steht an welchem Menüpunkt? */
 export const ZAEHLER = { '/neues': 'neues', '/posteingang': 'posteingang', '/chat': 'chat', '/plan': 'plan', '/tickets': 'tickets', '/datenschutz': 'datenschutz' }
 export const zahlFuer = (stand, pfad) => Number(stand?.[ZAEHLER[pfad]]) || 0
+/** Summe über alle Seiten eines Menüpunkts */
+export const zahlSumme = (stand, seiten) => seiten.reduce((s, [p]) => s + zahlFuer(stand, p), 0)
 export const zahlText = (n) => (n > 99 ? '99+' : String(n))
 
 let stand = {}, uhr = null

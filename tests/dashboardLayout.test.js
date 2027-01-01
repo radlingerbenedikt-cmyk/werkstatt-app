@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { MODULES, PRESETS, artVon, ausAlt, bausteine, lesen, neueAnsicht, neueNotiz, normalisieren, schieben, setzen, standardStand, vorlage } from '../src/lib/dashboardLayout.js'
+import { ROLLEN } from '../src/lib/rollen.js'
 import { seite } from '../src/lib/ziehen.js'
 
 const ids = (l) => l.map((x) => x.id)
@@ -20,6 +21,12 @@ test('Bisherige Anordnung bleibt erhalten', () => {
   assert.deepEqual(lesen(sp({ neu: '{kaputt', alt: null }), 'neu', 'alt'), standardStand())
   assert.deepEqual(lesen({ getItem: () => { throw Error() } }, 'a', 'b'), standardStand())
 })
+test('Startseite: vorn drei Blöcke, Zahlen auf der zweiten Ansicht, je Rolle verschieden', () => {
+  const s = standardStand(); assert.deepEqual(s.ansichten.map((a) => a.name), ['Übersicht', 'Auswertung']); assert.deepEqual(ids(s.ansichten[0].b), ['heute', 'termine', 'autos']); assert.equal(s.ansichten[0].b[0].g, 6)
+  for (const r of Object.keys(ROLLEN)) { const x = standardStand(r); assert.ok(ids(x.ansichten[0].b).includes('heute'), r); assert.deepEqual(normalisieren(x), x) }
+  assert.equal(standardStand('werkstatt').ansichten.length, 1); assert.equal(ausAlt(['hu']).ansichten.length, 1)
+  const weg = new Set(ids(vorlage('alles'))); for (const id of ids([...vorlage('standard'), ...vorlage('auswertung')])) weg.delete(id); assert.deepEqual([...weg], ['schnell', 'neues', 'tickets'])   // im Menü unter Halle und Nachrichten
+})
 test('Ziehen: neu einfügen, verschieben, ans Ende', () => {
   const l = bausteine([{ id: 'tag' }, { id: 'hu' }, { id: 'lager' }])
   assert.deepEqual(ids(setzen(l, 'trend', 'hu')), ['tag', 'trend', 'hu', 'lager'])
@@ -32,7 +39,7 @@ test('Ziehen: neu einfügen, verschieben, ans Ende', () => {
 })
 test('Ansichten und Notizen bekommen freie Nummern', () => {
   const s = neueAnsicht(standardStand(), 'Büro', 'buero')
-  assert.deepEqual([s.aktiv, s.ansichten.length, s.ansichten[1].name], ['a2', 2, 'Büro'])
+  assert.deepEqual([s.aktiv, s.ansichten.length, s.ansichten[2].name], ['a3', 3, 'Büro'])
   assert.equal(neueNotiz([{ id: 'notiz-1' }]), 'notiz-2')
 })
 test('Einfügestelle: schmale Karte links/rechts, breite oben/unten', () => {

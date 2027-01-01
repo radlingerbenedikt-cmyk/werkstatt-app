@@ -81,6 +81,11 @@ Etappe 4, Annahme ohne dich: 16 Nachtannahme, 12 Schadensvideo. Braucht: geprüf
 Etappe 5, Geld (erst nach Freigabe durch den Steuerberater): 5 Monatsrechnung, 3 Ratenzahlung, 1 Anzahlung, 28 Gutscheine, 29 Wartungsvertrag, 4 Lastschrift (Gläubiger-ID), 2 online bezahlen (Zahlungsanbieter)
 Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte und Teiledaten (Lizenzvertrag)
 
+### Plan vom 01.01.2027: übersichtlicher, Sprache, externe KI
+- [x] Teil A: Menü mit fünf Bereichen, Startseite, ein großer Knopf im Auftrag, Ansicht je Rolle
+- [ ] Teil B: Sprache in der App, jede Aktion wird bestätigt (vorher Datenschutz der Spracherkennung klären)
+- [ ] Teil C: Anbindung externer KI über MCP, zuerst nur lesen, erst Test am Handy (Spracherkennung der Anbieter unsicher)
+
 ## Für den Morgen (braucht dein Ja)
 - Etiketten am echten Drucker probieren: Größe der Rolle einstellen, Ränder „Keine“, 100 %. Im QR-Code steht nur eine Kennung, die normale Handykamera öffnet damit nichts; gescannt wird in der App
 - Checks: Passen die Punkte je Check? Eigene Prüflisten des Betriebs bräuchten eine Datenbank-Änderung
@@ -201,3 +206,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-588` | Portal-Nachweis zusätzlich mit Namen, gegen Erraten der Hausnummer |
 | `stand-589` | Datenschutztexte vervollständigt, Information für Mitarbeiter, Erinnerung an Löschfristen |
 | `stand-590` | Rechtlich geprüft: WhatsApp und Anruf nur mit Einwilligung, Abmeldehinweis, Arbeitszeitgesetz, Batteriepfand |
+| `stand-591` | Übersichtlicher: kurzes Menü mit Reitern, Startseite mit drei Blöcken, ein großer Knopf im Auftrag, Ansicht je Rolle |

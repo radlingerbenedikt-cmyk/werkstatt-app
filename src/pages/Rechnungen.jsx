@@ -30,7 +30,6 @@ import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
 import { passt } from '../lib/suchtext'
 import { monatsende } from '../lib/monat'
 import { zahlstatus } from '../lib/vorgaenge'
-import VorgangsReiter from '../VorgangsReiter'
 
 export default function Rechnungen() {
   const nav = useNavigate()
@@ -63,7 +62,6 @@ export default function Rechnungen() {
 
   return (
     <Page title="Rechnungen" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neue Rechnung</Btn>}>
-      <VorgangsReiter />
       <AblageHinweis />
       <div className="toolbar">
         <select aria-label="Rechnungen filtern" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ minWidth: 150 }}>

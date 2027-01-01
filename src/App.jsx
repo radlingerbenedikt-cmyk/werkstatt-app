@@ -3,8 +3,9 @@ import { StempelLeiste } from './Stempel'
 import { KeinRecht, useRechte } from './Rechte'
 import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
-import { navFuer, untenFuer } from './lib/menue'
+import { menueFuer, untenFuer, untenStandard } from './lib/menue'
 import { leisteLesen, leisteMerken } from './lib/leiste'
+import BereichsReiter from './BereichsReiter'
 import SeitenMenue, { NavZahl, zahlWort } from './SeitenMenue'
 import { ordnungStart, useOrdnungStand } from './ordnungStand'
 import { useTagWechsel } from './useTagWechsel'
@@ -42,7 +43,7 @@ import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, Gesperrt, NichtFreigeschaltet } from './ZugangWache'
 import Chat from './pages/Chat'
-import { useNeues, zahlFuer } from './lib/neues'
+import { useNeues, zahlFuer, zahlSumme } from './lib/neues'
 
 const Leitstand = lazy(() => import('./pages/Leitstand'))
 const MobilePro = lazy(() => import('./pages/MobilePro'))
@@ -243,11 +244,11 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
     return () => window.removeEventListener('keydown', esc)
   }, [offen])
   const aktiv = (to) => navAktiv(loc.pathname, to, loc.search)
-  const darf = useRechte(), { menue } = useOrdnungStand(), nav = navFuer(darf, menue)
-  const unten = untenFuer(darf, menue)
-  const gruppen = navFiltern(nav, navSuche)
+  const darf = useRechte(), ordnung = useOrdnungStand(), { menue } = ordnung, nav = menueFuer(darf, ordnung)
+  const unten = untenFuer(darf, menue, untenStandard(darf, ordnung))
+  const gruppen = navSuche.trim() ? navFiltern(menueFuer(darf, { menue, ansicht: 'voll' }), navSuche) : nav   // gesucht wird in allen Seiten
   const inMehr = !unten.some(([to]) => aktiv(to))
-  const verborgen = nav.flatMap((g) => g.links).filter(([to]) => to !== '/neues' && !unten.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
+  const verborgen = nav.flatMap((g) => g.links.flatMap((l) => l[4])).filter(([to]) => to !== '/neues' && !unten.some(([u]) => u === to)).reduce((s, [to]) => s + zahlFuer(neues, to), 0)
   return (
     <>
       <nav className="mobil-leiste" aria-label="Hauptnavigation">
@@ -273,12 +274,12 @@ function MobilNav({ neues, abmelden, firma, suchen }) {
             <section key={g.gruppe || 'start'}>
               <h2>{g.gruppe || 'Täglich'}</h2>
               <div className="kacheln">
-                {g.links.map(([to, icon, text]) => (
-                  <Link key={to} to={to} aria-current={aktiv(to) ? 'page' : undefined} className={aktiv(to) ? 'active' : ''}>
+                {g.links.map(([to, icon, text, , seiten]) => { const an = seiten.some(([p]) => aktiv(p)); return (
+                  <Link key={to} to={to} aria-current={an ? 'page' : undefined} className={an ? 'active' : ''}>
                     <Icon name={icon} size={24} /><span>{text}</span>
-                    <NavZahl n={zahlFuer(neues, to)} text={zahlWort(to)} />
+                    <NavZahl n={zahlSumme(neues, seiten)} text={zahlWort(to)} />
                   </Link>
-                ))}
+                ) })}
               </div>
             </section>
           ))}
@@ -309,7 +310,7 @@ function Shell({ session, demo }) {
   const tagRunde = useTagWechsel(loc)
   const neues = useNeues(loc.pathname)
   const darf = useRechte(), fehlt = darf(seitenRecht(loc.pathname)) ? null : seitenRecht(loc.pathname)
-  const { menue } = useOrdnungStand()
+  const ordnung = useOrdnungStand()
   useEffect(() => ordnungStart(session.user?.id || 'demo'), [session.user?.id])
   const [suche, setSuche] = useState(false), [leiste, setLeiste] = useState(leisteLesen)
   useSucheTaste(useCallback(() => setSuche(true), []))
@@ -351,7 +352,7 @@ function Shell({ session, demo }) {
             <button type="button" onClick={() => leisteSetzen('weg')} title="Seitenleiste ausblenden"><span>Ausblenden</span></button>
           </div>
           <SucheKnopf onClick={() => setSuche(true)} />
-          <SeitenMenue gruppen={navFuer(darf, menue)} neues={neues} />
+          <SeitenMenue gruppen={menueFuer(darf, ordnung)} neues={neues} />
           <div className="unten">
             <FensterKnopf />
             <BetraegeKnopf />
@@ -374,7 +375,7 @@ function Shell({ session, demo }) {
           {ohneFirma ? (
             <Navigate to="/einstellungen" replace />
           ) : fehlt ? <KeinRecht recht={fehlt} /> : (
-            <SeitenLaden key={tagRunde}><Routes>
+            <><BereichsReiter neues={neues} /><SeitenLaden key={tagRunde}><Routes>
               <Route path="/" element={<Dashboard key={session.user?.id || "demo"} userId={session.user?.id || "demo"} />} />
               <Route path="/kunden" element={<Kunden />} />
               <Route path="/kunden/:id" element={<KundeDetail key={loc.pathname} />} />
@@ -425,7 +426,7 @@ function Shell({ session, demo }) {
               <Route path="/datenuebernahme" element={<Datenuebernahme key={loc.key} />} />
               <Route path="/einstellungen" element={<Einstellungen />} />
               <Route path="*" element={<NichtGefunden />} />
-            </Routes></SeitenLaden>
+            </Routes></SeitenLaden></>
           )}
         </main>
         {!ohneFirma && <Kurzbefehle suchen={() => setSuche(true)} />}

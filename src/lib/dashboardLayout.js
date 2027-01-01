@@ -1,3 +1,5 @@
+import { ROLLEN } from './rollen.js'
+
 /** Selbst gebaute Übersicht: mehrere Ansichten, jede mit Bausteinen in wählbarer Größe (Raster mit 12 Spalten) */
 export const GROESSEN = { 3: 'Klein', 6: 'Mittel', 12: 'Groß' }
 const b = (name, g, gruppe) => ({ name, g, gruppe })
@@ -19,20 +21,28 @@ const eigen = (o, k) => typeof k === 'string' && Object.hasOwn(o, k)
 export const artVon = (id) => (/^notiz-\d{1,3}$/.test(id) ? 'notiz' : eigen(MODULES, id) && id !== 'notiz' ? id : null)
 
 export const PRESETS = {
-  standard: ['Standard', ['autos', 'stempel', 'schnell', 'heute', 'neues', 'tickets', 'rechnungen', 'tag', 'trend', 'zahlen', 'hu', 'lager']],
+  standard: ['Standard', ['heute', 'termine', 'autos']],
+  mechaniker: ['Mechaniker', ['schnell', 'autos', 'heute']],
+  auswertung: ['Auswertung', ['stempel', 'tag', 'zahlen', 'trend', 'rechnungen', 'hu', 'lager']],
+  alles: ['Alles auf einer Seite', ['autos', 'stempel', 'schnell', 'heute', 'neues', 'tickets', 'rechnungen', 'tag', 'trend', 'zahlen', 'hu', 'lager']],
   werkstatt: ['Werkstatt', ['autos', 'schnell', 'heute', 'termine', 'tickets', 'lager', 'hu']],
   buero: ['Büro', ['heute', 'posteingang', 'neues', 'rechnungen', 'tickets', 'skonto', 'kz_op', 'kz_mahn', 'kz_bank', 'kz_skonto']],
   unternehmer: ['Chef', ['autos', 'stempel', 'kz_umsatz', 'kz_ertrag', 'kz_op', 'kz_stunde', 'heute', 'tag', 'trend', 'rechnungen', 'tickets']],
   leer: ['Leer', []],
 }
-export const vorlage = (name) => (PRESETS[name] || PRESETS.standard)[1].map((id) => ({ id, g: MODULES[id].g }))
+/** „Heute zu tun“ steht neben den Terminen, sonst über die ganze Breite */
+export const vorlage = (name) => { const l = (PRESETS[name] || PRESETS.standard)[1]; return l.map((id) => ({ id, g: id === 'heute' && l[1] === 'termine' ? 6 : MODULES[id].g })) }
 
 export function bausteine(l) {
   const da = new Set()
   return (Array.isArray(l) ? l : []).filter((x) => x && artVon(x.id) && !da.has(x.id) && da.add(x.id)).slice(0, 40)
     .map((x) => ({ id: x.id, g: groessenFuer(x.id).some(([g]) => g === Number(x.g)) ? Number(x.g) : MODULES[artVon(x.id)].g, ...(artVon(x.id) === 'notiz' ? { t: String(x.t ?? '').slice(0, 2000) } : {}) }))
 }
-export const standardStand = () => ({ v: 2, z: 0, aktiv: 'a1', ansichten: [{ id: 'a1', name: 'Übersicht', b: vorlage('standard') }] })
+/** Vorn nur, was heute zählt. Zahlen und Auswertungen liegen eine Ebene tiefer */
+export function standardStand(rolle = 'chef') {
+  const { start, zweite } = ROLLEN[rolle]
+  return { v: 2, z: 0, aktiv: 'a1', ansichten: [{ id: 'a1', name: 'Übersicht', b: vorlage(start) }, ...(zweite ? [{ id: 'a2', name: 'Auswertung', b: vorlage(zweite) }] : [])] }
+}
 export function normalisieren(s) {
   const da = new Set()
   const ansichten = (Array.isArray(s?.ansichten) ? s.ansichten : []).filter((a) => a && typeof a.id === 'string' && /^a\d{1,4}$/.test(a.id) && !da.has(a.id) && da.add(a.id)).slice(0, 8)
@@ -44,6 +54,7 @@ export function normalisieren(s) {
 export function ausAlt(l) {
   if (!Array.isArray(l)) return standardStand()
   const s = standardStand()
+  s.ansichten.length = 1
   s.ansichten[0].b = bausteine(['schnell', 'heute', ...l].map((id) => ({ id })))
   return s
 }
