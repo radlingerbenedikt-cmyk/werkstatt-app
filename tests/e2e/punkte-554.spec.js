@@ -60,6 +60,6 @@ test('Halle als Bild und als Liste, Beträge verbergen', async ({ page }) => {
   await expect.poll(() => page.locator('.stat-value').first().evaluate((e) => getComputedStyle(e).filter)).toContain('blur'); await bild(page, 'betraege')
   await page.locator('.side').getByRole('button', { name: 'Beträge zeigen' }).click(); await expect(page.locator('.stat-value').first()).toHaveCSS('filter', 'none')
   await zu(page, '#/halle'); const plan = page.locator('.hallenplan'); await expect(plan.locator('.auto-oben').first()).toBeVisible(); await plan.scrollIntoViewIfNeeded(); await bild(page, 'halle-bild')
-  await page.setViewportSize({ width: 360, height: 780 }); expect(await breite(page)).toBeLessThanOrEqual(360); await plan.scrollIntoViewIfNeeded(); await bild(page, 'halle-bild-handy')
+  await page.setViewportSize({ width: 360, height: 780 }); await page.locator('.halle-plan summary').click(); await expect(plan).toBeVisible(); expect(await breite(page)).toBeLessThanOrEqual(360); await plan.scrollIntoViewIfNeeded(); await bild(page, 'halle-bild-handy')
   await plan.getByRole('button', { name: 'Liste' }).click(); await expect(plan.locator('.auto-oben')).toHaveCount(0)
 })

@@ -5,6 +5,7 @@ import { seitenRecht } from './lib/rechte'
 import { navAktiv, navFiltern } from './lib/design'
 import { menueFuer, untenFuer, untenStandard } from './lib/menue'
 import { leisteLesen, leisteMerken } from './lib/leiste'
+import { CockpitKnopf, SchubladeGriff, SchubladeKopf, useSchublade } from './Halter'
 import BereichsReiter from './BereichsReiter'
 import SeitenMenue, { NavZahl, zahlWort } from './SeitenMenue'
 import { ordnungStart, useOrdnungStand } from './ordnungStand'
@@ -313,6 +314,7 @@ function Shell({ session, demo }) {
   const ordnung = useOrdnungStand()
   useEffect(() => ordnungStart(session.user?.id || 'demo'), [session.user?.id])
   const [suche, setSuche] = useState(false), [leiste, setLeiste] = useState(leisteLesen)
+  const schub = useSchublade(loc.key)
   useSucheTaste(useCallback(() => setSuche(true), []))
   useEffect(() => { reloadFirma() }, [])
   const team = useTeamLaden(), mail = session.user?.email
@@ -339,22 +341,24 @@ function Shell({ session, demo }) {
 
   return (
     <FirmaCtx.Provider value={{ firma, reloadFirma }}><ScanAnbieter>
-      <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''} leiste-${leiste}`}>
+      <div className={`app ${/^\/(halle|checkin)/.test(loc.pathname) ? 'handy' : ''} ${schub.an ? `cockpit cockpit-${schub.seite} ${schub.auf ? 'cockpit-auf' : ''}` : `leiste-${leiste}`}`}>
         <a className="skip-link" href="#hauptinhalt" onClick={e => { e.preventDefault(); document.getElementById('hauptinhalt')?.focus() }}>Zum Hauptinhalt</a>
-        {leiste === 'weg' && <button type="button" className="leiste-auf" onClick={() => leisteSetzen('voll')} title="Seitenleiste einblenden"><Icon name="mehr" size={18} /> Menü</button>}
-        <nav className="side" aria-label="Hauptnavigation">
+        <SchubladeGriff s={schub} />
+        {leiste === 'weg' && !schub.an && <button type="button" className="leiste-auf" onClick={() => leisteSetzen('voll')} title="Seitenleiste einblenden"><Icon name="mehr" size={18} /> Menü</button>}
+        <nav ref={schub.leiste} id="seitenmenue" tabIndex={-1} className="side" aria-label="Hauptnavigation" onClick={(e) => { if (schub.auf && e.target.closest('a')) schub.zu() }}>
           <NavLink to="/" end className="brand">
             <span className="logo"><Icon name="auftrag" size={19} /></span>
             <span>{firma?.name || 'Werkstatt'}<small>{(mail && (team.namen[mail.toLowerCase()] ? autorName(mail) : mail)) || (demo ? 'Demo-Version' : 'Testmodus')}</small></span>
           </NavLink>
-          <div className="leiste-knoepfe" role="group" aria-label="Seitenleiste">
+          {schub.an ? <SchubladeKopf s={schub} /> : <div className="leiste-knoepfe" role="group" aria-label="Seitenleiste">
             <button type="button" aria-pressed={leiste === 'schmal'} onClick={() => leisteSetzen(leiste === 'schmal' ? 'voll' : 'schmal')} title={leiste === 'schmal' ? 'Seitenleiste wieder breit' : 'Nur Symbole zeigen'}><i aria-hidden="true">{leiste === 'schmal' ? '»' : '«'}</i><span>{leiste === 'schmal' ? 'Breit' : 'Schmal'}</span></button>
             <button type="button" onClick={() => leisteSetzen('weg')} title="Seitenleiste ausblenden"><span>Ausblenden</span></button>
-          </div>
-          <SucheKnopf onClick={() => setSuche(true)} />
+          </div>}
+          <SucheKnopf onClick={() => { schub.zu(); setSuche(true) }} />
           <SeitenMenue gruppen={menueFuer(darf, ordnung)} neues={neues} />
           <div className="unten">
-            <FensterKnopf />
+            <CockpitKnopf wach={schub.wach} />
+            {!schub.an && <FensterKnopf />}
             <BetraegeKnopf />
             <ThemeSchalter />
             {!session.dev && <button className="link" onClick={abmelden}><Icon name="abmelden" size={16} />Abmelden</button>}
@@ -429,7 +433,7 @@ function Shell({ session, demo }) {
             </Routes></SeitenLaden></>
           )}
         </main>
-        {!ohneFirma && <Kurzbefehle suchen={() => setSuche(true)} />}
+        {!ohneFirma && !schub.an && <Kurzbefehle suchen={() => setSuche(true)} />}
       </div>
     </ScanAnbieter></FirmaCtx.Provider>
   )

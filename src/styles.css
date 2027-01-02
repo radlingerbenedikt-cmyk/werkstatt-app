@@ -1986,3 +1986,54 @@ body.zieht .betrag-leiste { visibility: hidden; }   /* beim Ziehen nichts über 
 .dabei label { margin-right: 18px; } .nachweis-liste summary { text-decoration: underline; text-underline-offset: 3px; }
 .ablage-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .ablage-hinweis > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; } .nachweis-liste .ablage-fehler { color: var(--err-text); overflow-wrap: anywhere; }
 .portal-nachweis { display: grid; gap: 14px; }
+
+/* ---------- Halle auf iPad und PC: volle Breite statt Handyspalte ---------- */
+.halle-plan > .hallenplan { margin: 0; }
+@media (min-width: 700px) {
+  .halle-start { max-width: none; padding-inline: 24px; }
+  .halle-start > .halle-knoepfe.zwei { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .halle-start > .halle-knoepfe > .breit:last-child:nth-child(odd) { grid-column: auto; }
+  .halle-spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: start; margin-bottom: 16px; }
+  .halle-start .meldungen { margin-top: 16px; }
+}
+@media (min-width: 960px) {
+  .halle-start > .hallenplan { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 16px; }
+  .halle-start > .hallenplan > * { grid-column: 1 / -1; } .halle-start > .hallenplan > p { margin: 4px 0 10px; }
+  .halle-start > .hallenplan > .buehnen-brett { grid-column: 1; } .halle-start > .hallenplan > .halle-ohne { grid-column: 2; margin-bottom: 14px; }
+  .halle-auto { max-width: 1240px; padding-inline: 24px; }
+  .halle-zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+}
+
+/* ---------- iPad-Cockpit: Menü als Schublade, gleitet über die Seite ---------- */
+.scanner.gespiegelt video { transform: scaleX(-1); }
+.cockpit-wach { display: block; color: var(--side-text); line-height: 1.35; }
+.cockpit-hinten { display: none; }
+@media (min-width: 700px) {
+  .app.cockpit { --leiste: 0px; grid-template-columns: minmax(0, 1fr); }
+  .app.cockpit > .main { grid-column: 1 / -1; padding-bottom: 0; box-sizing: border-box; }
+  /* Platz für die schmale Lasche, sonst die ganze Breite */
+  .app.cockpit-links > .main > :is(.page, .halle, .leitstand) { padding-left: 38px; } .app.cockpit-rechts > .main > :is(.page, .halle, .leitstand) { padding-right: 38px; }
+  .app.cockpit-links > .main > .vorgangs-reiter { margin-left: 38px; } .app.cockpit-rechts > .main > .vorgangs-reiter { margin-right: 38px; }
+  .app.cockpit > .mobil-leiste { display: none; }
+  .app.cockpit > .side {
+    display: block; position: fixed; inset: 0 auto 0 0; z-index: 62; width: min(320px, 80vw); height: auto; box-sizing: border-box; outline: none;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)); visibility: hidden; transform: translateX(-102%); transition: transform .34s cubic-bezier(.2, .8, .2, 1), visibility 0s .34s;
+  }
+  .app.cockpit-rechts > .side { inset: 0 0 0 auto; transform: translateX(102%); border-right: 0; border-left: 1px solid var(--side-line); }
+  .app.cockpit.cockpit-auf > .side { visibility: visible; transform: none; transition: transform .34s cubic-bezier(.2, .8, .2, 1), visibility 0s; box-shadow: 0 0 40px rgb(0 0 0 / .35); }
+  .app.cockpit > .side a:not(.brand), .app.cockpit > .side .leiste-knoepfe button, .app.cockpit > .side .unten button { min-height: 48px; }
+  .app.cockpit > .cockpit-hinten { display: block; position: fixed; inset: 0; z-index: 61; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .app.cockpit-auf > .cockpit-hinten { opacity: 1; pointer-events: auto; }
+  .cockpit-lasche {
+    position: fixed; left: 0; top: 38%; z-index: 44; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; gap: 6px; width: 28px; font-size: .86rem; min-height: 120px; padding: 14px 0;
+    border: 1px solid var(--side-line); border-left: 0; border-radius: 0 12px 12px 0; background: var(--side); color: var(--side-strong); font: inherit; font-weight: 600; cursor: pointer; transition: transform .3s, opacity .3s;
+  }
+  .cockpit-lasche::after { content: ''; position: absolute; inset: -8px -18px -8px 0; } .app.cockpit-rechts > .cockpit-lasche::after { inset: -8px 0 -8px -18px; }   /* Fläche für den Finger */
+  .app.cockpit-rechts > .cockpit-lasche { left: auto; right: 0; border-left: 1px solid var(--side-line); border-right: 0; border-radius: 12px 0 0 12px; }
+  .app.cockpit-auf > .cockpit-lasche { opacity: 0; }
+  .cockpit-lasche:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  .zweites-fenster .app.cockpit > .side, .zweites-fenster .cockpit-lasche { display: none; } .zweites-fenster .app.cockpit > .main { padding-inline: 0; }
+}
+@media (max-width: 699px) { .cockpit-lasche { display: none; } }
+@media (prefers-reduced-motion: reduce) { .app.cockpit > .side, .app.cockpit.cockpit-auf > .side, .app.cockpit > .cockpit-hinten, .cockpit-lasche { transition: none; } }
+@media print { .cockpit-lasche, .cockpit-hinten { display: none !important; } }

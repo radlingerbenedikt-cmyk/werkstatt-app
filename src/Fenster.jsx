@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { demoMode } from './supabase'
 import Icon from './Icon'
 import { useToast } from './ui'
+import { cockpitAn } from './lib/halter'
 import { offeneFelder } from './lib/felder'
 import { EINGABE, fensterHoeren, imHauptfenster, istEinzelheit, istEingabe, istZweites, zweitesOeffnen } from './lib/fenster'
 
@@ -11,7 +12,7 @@ function eingabeOffen() {
   return offeneFelder.size > 0 || !!document.querySelector('.modal-bg') || (/^(INPUT|TEXTAREA)$/.test(a?.tagName || '') && !/^(checkbox|radio|button)$/.test(a.type) && !!a.value)
 }
 
-/** Übersicht aktuell halten: sofort nach dem Speichern im anderen Fenster, im zweiten Fenster zusätzlich jede Minute */
+/** Übersicht aktuell halten: sofort nach dem Speichern im anderen Fenster, im zweiten Fenster und im iPad-Cockpit zusätzlich jede Minute */
 export function useLive(neuLaden) {
   const ref = useRef(neuLaden); ref.current = neuLaden
   useEffect(() => {
@@ -20,7 +21,7 @@ export function useLive(neuLaden) {
     const nachholen = () => { if (wartet) setTimeout(() => wartet && los(), 300) }
     window.addEventListener('werkstatt-neu-laden', los)
     window.addEventListener('focusout', nachholen)
-    const uhr = istZweites() && setInterval(() => { if (!document.hidden && navigator.onLine) los() }, 60000)
+    const uhr = setInterval(() => { if ((istZweites() || cockpitAn()) && !document.hidden && !document.body.classList.contains('zieht') && navigator.onLine) los() }, 60000)
     return () => { window.removeEventListener('werkstatt-neu-laden', los); window.removeEventListener('focusout', nachholen); clearInterval(uhr) }
   }, [])
 }

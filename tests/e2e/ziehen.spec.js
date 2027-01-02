@@ -143,7 +143,8 @@ test('Bühnenplan und Woche: Auto auf die Bühne, Termin auf anderen Tag mit neu
   await wahl('Woche')
   const block = page.locator('.plan-spalte .plan-block', { hasText: kz }), heute = page.locator('.plan-kopfzeile > .heute')
   await expect(block).toBeVisible()
-  const spalten = page.locator('.plan-spalte'), n = await heute.evaluate((e) => [...e.parentElement.children].indexOf(e) - 1), ziel = spalten.nth(n > 0 ? n - 1 : 1)
+  const spalten = page.locator('.plan-spalte'), n = await heute.evaluate((e) => [...e.parentElement.children].indexOf(e) - 1), koepfe = await heute.evaluate((e) => [...e.parentElement.children].slice(1).map((x) => x.textContent))
+  const ziel = spalten.nth(koepfe.findLastIndex((t, i) => i !== n && i < 5 && t.includes('belegt')))   // ein offener Tag, kein Feiertag
   await ziehe(block, ...await hoehe(ziel, 780))
   await expect(ziel.locator('.plan-block', { hasText: kz })).toContainText('13:00–14:00')
   await zurueck(page)

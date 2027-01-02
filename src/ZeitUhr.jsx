@@ -16,8 +16,8 @@ export const dauer = (min) => (min == null ? '–' : `${Math.floor(min / 60)}:${
 const tag = (t) => zeitText(t, { day: '2-digit', month: '2-digit' })
 const minuten = (z, jetzt) => Math.max(0, ((z.ende ? new Date(z.ende) : jetzt) - new Date(z.start)) / 60000)
 
-/** Start/Stopp-Uhr für einen Auftrag. Funktioniert auch offline (Zeitpunkt vom Handy). */
-export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onChange }) {
+/** Start/Stopp-Uhr für einen Auftrag. Funktioniert auch offline (Zeitpunkt vom Handy). ohneStart: darüber startet schon „Arbeit beginnen“ die Uhr */
+export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, ohneStart, onChange }) {
   const [run, busy] = useAction()
   const dialog = useDialog()
   const [jetzt, setJetzt] = useState(new Date())
@@ -85,7 +85,7 @@ export default function ZeitUhr({ auftragId, kennzeichen, gesperrt, gross, onCha
           <div className="actions">
             {laeuft
               ? <Btn className={gross ? 'gross' : ''} variant="danger" onClick={stopp} disabled={busy}>■ Stopp</Btn>
-              : <Btn className={gross ? 'gross' : ''} onClick={start} disabled={busy}>▶ Start</Btn>}
+              : !ohneStart && <Btn className={gross ? 'gross' : ''} onClick={start} disabled={busy}>▶ Start</Btn>}
             <Btn aria-expanded={wahl} onClick={() => setWahl(!wahl)}>{wahl ? 'Zuklappen' : 'Woran genau?'}</Btn>
             {!gross && <Btn onClick={nachtragen} disabled={busy}>Nachtragen</Btn>}
           </div>

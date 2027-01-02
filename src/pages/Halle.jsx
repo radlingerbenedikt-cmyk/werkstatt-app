@@ -26,6 +26,9 @@ import { PaketWahl } from '../PaketWahl'
 import { abonnieren, mitCache, versuche, setSimuliert, simuliert } from '../lib/offline'
 import '../lib/offline-jobs'
 import { demoMode } from '../supabase'
+import KurzListe from '../KurzListe'
+import { CockpitKnopf } from '../Halter'
+import { useBreit } from '../lib/halter'
 import { Meldungsliste } from '../Meldungen'
 import ChatThread from '../ChatThread'
 import Scanner, { artikelZuCode } from '../Scanner'
@@ -78,7 +81,7 @@ export default function Halle() {
     const [b, vk] = await Promise.all([q(supabase.from('v_lagerbestand').select('bestand').eq('id', a.id)), rpc('vk_preis', { p_artikel: a.id, p_kunde: null }).catch(() => null)])
     setInfo({ art: 'artikel', a, bestand: b[0]?.bestand, vk })
   })
-  const [sim, setSim] = useState(simuliert())
+  const [sim, setSim] = useState(simuliert()), breit = useBreit()
   useLive(() => state.reload())
   const state = useLoad(() => mitCache('halle', async () => {
     const [auftraege, freigaben, plaetze] = await Promise.all([
@@ -96,9 +99,18 @@ export default function Halle() {
     ['Auf dem Hof', A.filter((a) => (a.status === 'angenommen' && (a.unterschrieben_am || a.da_seit)) || a.status === 'in_arbeit')],
     ['Abholbereit', A.filter((a) => a.status === 'fertig')],
   ]
+  // Nebeneinander von links nach rechts wie der Ablauf; am Handy untereinander, zuerst was schon da ist
+  const spalten = breit ? gruppen : [gruppen[1], gruppen[2], gruppen[0]]
+  const mehr = <div className="halle-knoepfe zwei">
+    {darf('einkauf') && <Btn className="gross" onClick={() => nav('/wareneingang')}><Icon name="artikel" /> Wareneingang</Btn>}
+    {darf('lager') && <Btn className="gross" onClick={() => nav('/inventur')}><Icon name="inventur" /> Inventur</Btn>}
+    <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
+  </div>
+  const plan = state.data && <HofPlan buehnen={state.data.plaetze} auftraege={A} onChange={() => state.reload()} onOeffnen={(a) => nav(`/halle/${a.id}`)}
+    hinweis={A.length >= 1000 && 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.'} />
 
   return (
-    <div className="halle">
+    <div className="halle halle-start">
       <div className="halle-kopf">
         <div className="halle-titel">
           <h1>{firma?.name || 'Werkstatt'}</h1>
@@ -106,6 +118,7 @@ export default function Halle() {
         </div>
         <span className="actions">
           {demoMode && <button className="link" onClick={() => { setSimuliert(!sim); setSim(!sim) }} title="Offline-Modus ausprobieren" aria-label={sim ? '📵 offline' : '📶 Offline testen'}><Icon name="funk" /> {sim ? 'offline' : 'Offline'}</button>}
+          <CockpitKnopf />
           <ThemeSchalter kompakt flaeche />
           <button className="link" onClick={() => nav('/')}>Büro</button>
         </span>
@@ -114,11 +127,7 @@ export default function Halle() {
       <div className="halle-knoepfe zwei">
         <Btn className="gross primary" onClick={() => nav('/checkin')}><Icon name="pkw" /> Check-in</Btn>
         <Btn className="gross" onClick={() => setScan(true)}><Icon name="kamera" /> Scannen</Btn>
-        {darf('einkauf') && <Btn className="gross" onClick={() => nav('/wareneingang')}><Icon name="artikel" /> Wareneingang</Btn>}
-        {darf('lager') && <Btn className="gross" onClick={() => nav('/inventur')}><Icon name="inventur" /> Inventur</Btn>}
-        <Btn className="gross breit" onClick={() => nav("/leitstand")}><Icon name="kalk" /> Leitstand</Btn>
       </div>
-      <Meldungsliste />
       {scan && <Scanner titel="Scannen" hinweis="QR im Auto, Bühne, Speisekarte, Reifenetikett, Teil oder Auftrag" onClose={() => setScan(false)} onCode={gescannt} />}
       {info && <Modal title={info.art === 'reifen' ? `Reifen ${info.e.einlagerungsnr}` : info.a.bezeichnung} onClose={() => setInfo(null)}
         footer={<><Btn onClick={() => { setInfo(null); setScan(true) }}>Nächster Scan</Btn><Btn variant="primary" onClick={() => setInfo(null)}>OK</Btn></>}>
@@ -141,14 +150,13 @@ export default function Halle() {
         )}
       </Modal>}
       <Loading state={state} />
-      {state.data && <HofPlan buehnen={state.data.plaetze} auftraege={A} onChange={() => state.reload()} onOeffnen={(a) => nav(`/halle/${a.id}`)}
-        hinweis={A.length >= 1000 && 'Auftragsliste begrenzt; Übersicht möglicherweise unvollständig.'} />}
-      {state.data && !state.data._offlineStand && <Schluesselbrett />}
-      {gruppen.map(([titel, liste]) => (
+      {breit && plan}
+      <div className="halle-spalten">
+      {spalten.map(([titel, liste]) => (
         <section key={titel}>
           <h3 className="halle-gruppe">{titel} <span className="muted">{liste.length}</span></h3>
           {!liste.length && <div className="muted halle-leer">–</div>}
-          {liste.map((a) => {
+          <KurzListe liste={liste} erste={8} name="Autos">{(a) => {
             const f = fr(a.id)
             const offen = f.filter((x) => x.status === 'offen').length
             const neuFrei = f.filter((x) => x.status !== 'offen' && x.entschieden_am && Date.now() - new Date(x.entschieden_am) < 2 * 86400000)
@@ -161,7 +169,7 @@ export default function Halle() {
                 <div>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')} · {a.kunde?.anzeigename}</div>
                 {a.kundenwunsch && <div className="muted">{a.kundenwunsch.slice(0, 80)}</div>}
                 <div className="halle-tags">
-                  {titel === 'Erwartet' && a.termin && <span><Icon name="uhr" /> {zeit(a.termin)}</span>}
+                  {titel === 'Erwartet' && a.termin && heute(a.termin) && <span><Icon name="uhr" /> {zeit(a.termin)}</span>}
                   {a.schluessel_fach && <span><Icon name="schluessel" /> Fach {a.schluessel_fach}</span>}
                   {a.abholung && titel !== 'Erwartet' && <span><Icon name="uhr" /> Abholung {zeit(a.abholung)}</span>}
                   {offen > 0 && <span className="gelb"><Icon name="uhr" /> {offen} Freigabe offen</span>}
@@ -170,9 +178,14 @@ export default function Halle() {
                 </div>
               </button>
             )
-          })}
+          }}</KurzListe>
         </section>
       ))}
+      </div>
+      {plan && !breit && <details className="card aufklapp halle-plan"><summary>Bühnenplan</summary>{plan}</details>}
+      {state.data && !state.data._offlineStand && <Schluesselbrett />}
+      <Meldungsliste />
+      {mehr}
     </div>
   )
 }
@@ -247,7 +260,7 @@ export function HalleAuftrag() {
   const informiert = () => q(supabase.from('auftrag').update({ benachrichtigt_am: new Date().toISOString() }).eq('id', id)).then(state.reload)
 
   return (
-    <div className="halle">
+    <div className="halle halle-auto">
       <div className="halle-kopf">
         <button className="start-knopf klein" onClick={() => nav('/halle')}>⌂ Halle</button>
         <h1>{a.auftragsnr}</h1>
@@ -255,6 +268,7 @@ export function HalleAuftrag() {
       </div>
       {offlineStand && <div className="hw gelb" style={{ marginBottom: 10 }}><Icon name="funk" /> Offline – Stand von {uhr(offlineStand)} Uhr. Status, Notizen und Fotos werden gespeichert und später übertragen.</div>}
 
+      <div className="halle-zwei"><div>
       <div className="halle-karte">
         <div className="zeile-zwischen"><span className="kz gross">{a.fahrzeug?.kennzeichen || '–'}</span><Badge color={st.color}>{st.label}</Badge></div>
         <div>{[a.fahrzeug?.marke, a.fahrzeug?.modell].filter(Boolean).join(' ')}{a.km_stand ? ` · ${num(a.km_stand)} km` : ''}</div>
@@ -283,7 +297,7 @@ export function HalleAuftrag() {
       <ZusatzHinweis key={`z${id}`} auftrag={a} positionen={pos} />
       {offen && (
         <div className="halle-knoepfe">
-          {a.status === 'angenommen' && <Btn className="gross primary" onClick={() => status('in_arbeit')} disabled={busy}>▶ Arbeit beginnen</Btn>}
+          {a.status === 'angenommen' && <Btn className={`gross ${a.unterschrieben_am ? 'primary' : ''}`} onClick={() => status('in_arbeit')} disabled={busy}>▶ Arbeit beginnen</Btn>}
           {a.status === 'in_arbeit' && <Btn className="gross primary" onClick={() => status('fertig')} disabled={busy}>✔ Fertig</Btn>}
           {a.status === 'fertig' && <>
             <Btn className="gross primary" onClick={() => setMail(true)}><Icon name="mail" /> Kunde: abholbereit{a.benachrichtigt_am ? ' (nochmal)' : ''}</Btn>
@@ -297,26 +311,7 @@ export function HalleAuftrag() {
       )}
       {a.status === 'fertig' && !a.benachrichtigt_am && <Btn disabled={busy || demoMode || !!offlineStand} onClick={async () => { if (await dialog.confirm('Wurde der Kunde tatsächlich informiert?')) run(informiert, 'Kontakt bestätigt') }}>Kontakt als erfolgt bestätigen</Btn>}
       {a.benachrichtigt_am && <div className="muted" style={{ textAlign: 'center' }}>Kunde informiert am {datumZeit(a.benachrichtigt_am)}</div>}
-      {(offen || a.status === 'abgerechnet') && <ZeitUhr key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
-
-      {a.fahrzeug && <Btn className="gross voll" onClick={() => setEtikett(true)}>Etikett drucken (Ölzettel, QR-Code …)</Btn>}
-      {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
-      {offen && <ZusatzKarte auftrag={a} positionen={pos} />}
-
-      <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
-      {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
-      <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} gross />
-      <FotoKarte auftragId={id} gross />
-
-      <div className="halle-karte">
-        <h3>Notiz für die Werkstatt</h3>
-        {a.interne_notiz && <pre className="notizen">{a.interne_notiz}</pre>}
-        <textarea rows={2} value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Teil bestellt, kommt morgen" aria-label="Neue Notiz" />
-        <div className="actions" style={{ marginTop: 8 }}>
-          <Diktat onText={(t) => setNotiz((n) => [n, t].filter(Boolean).join(' '))} />
-          <Btn onClick={notizSpeichern} disabled={busy || !notiz.trim()}>Notiz speichern</Btn>
-        </div>
-      </div>
+      {(offen || a.status === 'abgerechnet') && <ZeitUhr ohneStart={a.status === 'angenommen'} key={`uhr-${uhrKey}`} auftragId={id} kennzeichen={a.fahrzeug?.kennzeichen} gesperrt={a.status === 'abgerechnet'} gross />}
 
       <div className="halle-karte">
         <div className="zeile-zwischen"><h3 style={{ margin: 0 }}>Positionen</h3><b>{eur(gesamt)}</b></div>
@@ -347,10 +342,31 @@ export function HalleAuftrag() {
         <p className="muted" style={{ marginBottom: 0, fontSize: '.8rem' }}>Beträge netto, Summe brutto</p>
       </div>
 
+      </div><div>
+      {a.fahrzeug && <Btn className="gross voll" onClick={() => setEtikett(true)}>Etikett drucken (Ölzettel, QR-Code …)</Btn>}
+      {etikett && <Etiketten fahrzeug={a.fahrzeug} auftrag={a} positionen={pos} onClose={() => setEtikett(false)} />}
+      {offen && <ZusatzKarte auftrag={a} positionen={pos} />}
+
+      <div className="halle-karte"><h3>👥 Team-Chat</h3><ChatThread kanal="team" auftragId={id} hoehe={220} /></div>
+      {a.fahrzeug && <DurchsichtKarte auftrag={a} gesperrt={!offen} onChange={() => { setFrKey((k) => k + 1); state.reload() }} />}
+      <FreigabeKarte key={`freigabe-${frKey}`} auftrag={a} onChange={state.reload} gross />
+      <FotoKarte auftragId={id} gross />
+
+      <div className="halle-karte">
+        <h3>Notiz für die Werkstatt</h3>
+        {a.interne_notiz && <pre className="notizen">{a.interne_notiz}</pre>}
+        <textarea rows={2} value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Teil bestellt, kommt morgen" aria-label="Neue Notiz" />
+        <div className="actions" style={{ marginTop: 8 }}>
+          <Diktat onText={(t) => setNotiz((n) => [n, t].filter(Boolean).join(' '))} />
+          <Btn onClick={notizSpeichern} disabled={busy || !notiz.trim()}>Notiz speichern</Btn>
+        </div>
+      </div>
+
       {offen && a.status !== 'fertig' && <div className="halle-knoepfe">
         <Btn onClick={() => setMail('eingang')}><Icon name="mail" /> Eingangsbestätigung vorbereiten</Btn>
         <Btn onClick={() => setMail('rueckfrage')}><Icon name="mail" /> Rücksprache vorbereiten</Btn>
       </div>}
+      </div></div>
       {typeof mail === 'string' && <NachrichtModal titel="Kundenkontakt vorbereiten" kunde={K} art="assistent" auftragId={id} an={K.email || ''} betreff={mail === 'eingang' ? 'Ihr Fahrzeug ist eingetroffen' : 'Rücksprache zu Ihrem Fahrzeug'} text={kontaktEntwurf(mail, { kennzeichen: a.fahrzeug?.kennzeichen, firma: firma?.name })} onClose={() => setMail(false)} />}
       {mail === true && <NachrichtModal titel="Kunde informieren: abholbereit" kunde={K} art="abholbereit" auftragId={id} an={K.email || ''}
         betreff={`Ihr Fahrzeug ${a.fahrzeug?.kennzeichen || ''} ist abholbereit`} text={abholText}

@@ -208,3 +208,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-590` | Rechtlich geprüft: WhatsApp und Anruf nur mit Einwilligung, Abmeldehinweis, Arbeitszeitgesetz, Batteriepfand |
 | `stand-591` | Übersichtlicher: kurzes Menü mit Reitern, Startseite mit drei Blöcken, ein großer Knopf im Auftrag, Ansicht je Rolle |
 | `stand-592` | Nur Test: Ziehen auf der Übersicht unabhängig von der Schriftgröße |
+| `stand-593` | iPad-Cockpit: Menü gleitet, Bildschirm bleibt an, Frontkamera, Halle in voller Breite |

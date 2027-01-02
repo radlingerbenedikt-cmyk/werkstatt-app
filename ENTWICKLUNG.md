@@ -16,6 +16,15 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 593 – iPad-Cockpit, Halle in voller Breite
+- **iPad-Cockpit** (`src/Halter.jsx`, `src/lib/halter.js`, je Gerät gemerkt, ab 700 px): Schalter „iPad-Cockpit“ in der Halle und unten im Menü. Der Bildschirm bleibt an (Wake Lock, wird nach Wegschalten neu geholt; kann der Browser es nicht, steht das da). Die Übersichten laden jede Minute neu.
+- **Menü als Schublade:** Lasche am Rand, gleitet von links oder rechts über die Seite. Schließt nach der Auswahl, beim Tippen daneben, mit Esc und mit Zurück.
+- **Scanner:** Im Cockpit startet die Frontkamera, sonst die Rückkamera; umschaltbar und getrennt gemerkt. Gespiegelt wird nur die Anzeige, gelesen wird das echte Bild.
+- **Halle:** ab 700 px volle Breite mit drei Spalten, das einzelne Auto ab 960 px in zwei. Am Handy stehen die Autos oben, der Bühnenplan klappt darunter auf.
+- **Auto in der Halle:** Grün ist nur der nächste Schritt (erst Check-in, dann „Arbeit beginnen“). „Start“ der Uhr kommt erst danach, weil „Arbeit beginnen“ sie mitstartet.
+- Installiert dreht sich die App jetzt auch quer (`orientation: any`).
+- Grenze: Frontkamera und „Bildschirm bleibt an“ sind nachgestellt geprüft, nicht an einem echten iPad.
+
 ## Stand 592 – Browsertest zum Ziehen auf jedem Rechner gleich
 - Nur ein Test: Beim Umbauen der Übersicht ist das Fenster hoch genug, damit die Seite während des Ziehens nicht rollt. Die App ist unverändert gegenüber 591.
 
