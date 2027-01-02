@@ -1,6 +1,6 @@
 /** Ansicht je Rolle. Ändert nur, was zuerst zu sehen ist. Gesperrt wird damit nichts, das machen allein die Rechte */
 export const ROLLEN = {
-  chef: { name: 'Chef', unten: ['/', '/halle', '/plan', '/rechnungen'], zu: [], start: 'standard', zweite: 'auswertung' },
+  chef: { name: 'Chef', unten: ['/', '/halle', '/plan', '/auftraege'], zu: [], start: 'standard', zweite: 'auswertung' },
   annahme: { name: 'Annahme', unten: ['/', '/checkin', '/plan', '/auftraege'], zu: ['Lager & Einkauf', 'Büro'], start: 'standard', zweite: 'auswertung' },
   werkstatt: { name: 'Werkstatt', unten: ['/', '/halle', '/stempeluhr', '/scannen'], zu: ['Büro'], start: 'mechaniker' },
   buero: { name: 'Büro', unten: ['/', '/rechnungen', '/bank', '/plan'], zu: ['Werkstatt'], start: 'buero', zweite: 'auswertung' },

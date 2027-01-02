@@ -15,7 +15,7 @@ test('Übersichtliches Menü: fünf Bereiche, verwandte Seiten als Reiter, Suche
   for (const n of ['Wareneingang', 'Lieferanten', 'Bestellungen']) { await reiter.getByRole('link', { name: n }).click(); await expect(ueber).toContainText(n); await expect(reiter.locator('[aria-current]')).toHaveText(n); await expect(aktiv).toContainText('Einkauf') }
   await geh(page, '#/auftraege'); await page.locator('tr.klick').first().click(); await expect(page.locator('#positionen')).toBeVisible(); await expect(page.locator('.vorgangs-reiter')).toHaveCount(0); await expect(aktiv).toHaveText(['Vorgänge'])
   // Handy: wenige Kacheln, die Suche findet trotzdem jede einzelne Seite, der offene Reiter ist zu sehen
-  await page.setViewportSize({ width: 360, height: 780 }); await page.getByRole('button', { name: 'Mehr', exact: false }).last().click(); const d = page.getByRole('dialog', { name: 'Alle Bereiche' })
+  await page.setViewportSize({ width: 360, height: 780 }); await page.locator('.mobil-leiste').getByRole('button', { name: /Mehr/ }).click(); const d = page.getByRole('dialog', { name: 'Alle Bereiche' })
   await expect(d.locator('.kacheln a')).toHaveCount(16); await page.waitForTimeout(400); if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/menue-neu-handy.png` })
   await d.getByLabel('Bereich finden').fill('rückgabe'); await d.locator('.kacheln a').click(); await expect(page.locator('.vorgangs-reiter .hier')).toBeInViewport({ ratio: 0.95 })
   if (process.env.BILD) await page.screenshot({ path: `${process.env.BILD}/reiter-handy.png` })

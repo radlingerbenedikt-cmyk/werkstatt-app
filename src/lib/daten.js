@@ -33,6 +33,23 @@ export async function sucheFahrzeuge(term, { felder = '*, kunde(*)', auchAlte = 
   return l.filter((f) => (auchAlte || f.kunde?.aktiv !== false) && [f.kennzeichen, f.fin].some((x) => kern(x).toLowerCase().includes(t))).slice(0, max)
 }
 
+/** Kunden, dazu Autos mit passendem Kennzeichen oder FIN. Autotreffer tragen _auto und stehen vorn, wenn die Eingabe eine Ziffer enthält */
+export async function sucheKundenMitAuto(term) {
+  const [kunden, autos] = await Promise.all([sucheKunden(term), kern(term).length > 1 ? sucheFahrzeuge(term, { max: 8 }) : []])
+  const l = autos.filter((f) => f.kunde).map(({ kunde, ...f }) => ({ ...kunde, _auto: f, _key: f.id }))
+  return /\d/.test(term) ? [...l, ...kunden] : [...kunden, ...l]
+}
+/** Kundenliste mit einem Suchfeld für alles. Über ein Auto gefundene Kunden sind immer dabei, auch stillgelegte */
+export async function sucheKundenListe(term, max, { auchAlte } = {}) {
+  const felder = '*, fahrzeug(id, kennzeichen, aktiv)'
+  const [l, autos] = await Promise.all([sucheKunden(term, max, felder, { auchAlte }), kern(term).length > 1 ? sucheFahrzeuge(term, { felder: 'id, kennzeichen, fin, aktiv, kunde_id, kunde(anonymisiert_am)', auchAlte: true, max: 30 }) : []])
+  const treffer = autos.filter((f) => f.kunde && !f.kunde.anonymisiert_am)
+  const fehlen = [...new Set(treffer.map((f) => f.kunde_id))].filter((id) => !l.some((k) => k.id === id))
+  const dazu = fehlen.length ? await q(supabase.from('kunde').select(felder).in('id', fehlen)) : []
+  const mit = (k) => ({ ...k, treffer: treffer.filter((f) => f.kunde_id === k.id) })
+  return (/\d/.test(term) ? [...dazu, ...l] : [...l, ...dazu]).map(mit)
+}
+
 /** Erinnerungen und Angebote ohne stillgelegte Autos und Kunden. Zeilen mit fahrzeug_id und kunde_id */
 export async function nurAktive(zeilen) {
   if (!zeilen.length) return zeilen

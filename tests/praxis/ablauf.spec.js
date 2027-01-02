@@ -82,8 +82,8 @@ test('A4 Alle Seiten öffnen mit leerem Betrieb ohne Fehler', async () => {
     await expect.soft(seite.locator('td.leer', { hasText: was }), h).toBeVisible()
   }
   await gehe(seite, '/kunden')
-  await seite.getByPlaceholder('Name, Kundennr., Telefon, Ort …').fill('gibt es nicht')
-  await expect(seite.getByText('Kein Kunde gefunden.')).toBeVisible()
+  await seite.getByLabel('Kunden und Fahrzeuge suchen').fill('gibt es nicht')
+  await expect(seite.getByText('Kein Kunde und kein Auto gefunden.')).toBeVisible()
   for (const h of SEITEN) {
     fehler.length = 0; s.protokoll.length = 0
     await gehe(seite, h)
@@ -1115,8 +1115,9 @@ test('E16 Suche: jede Schreibweise findet den Kunden', async ({ browser }) => {
     await feld.fill(w); await expect(treffer.first(), w).toBeVisible()
   }
   await p.keyboard.press('Escape')
-  await gehe(p, '/kunden'); await p.getByPlaceholder('Kennzeichen oder FIN').fill('roxy987')
-  await knopf(p, 'Fahrzeug suchen').click(); await expect(p).toHaveURL(new RegExp(K))
+  await gehe(p, '/kunden'); const kfeld = p.getByLabel('Kunden und Fahrzeuge suchen')
+  for (const w of ['roxy987', 'Schüßler']) { await kfeld.fill('zzzz'); await expect(p.getByText('Kein Kunde und kein Auto gefunden')).toBeVisible(); await kfeld.fill(w); await expect(p.locator('tbody tr', { hasText: 'RO-XY 987' }), w).toHaveCount(1) }
+  await kfeld.fill('ro xy 987'); await kfeld.press('Enter'); await expect(p).toHaveURL(new RegExp(K))
   await gehe(p, '/checkin'); await p.getByRole('textbox').first().fill('0171 5556677')
   await expect(p.getByText('RO-XY 987').first()).toBeVisible()
   await g.k.close()
@@ -1830,7 +1831,7 @@ test('E44 Datenschutz: Widerspruch hervorgehoben, Information für Mitarbeiter, 
   await s.db.exec("begin; set local session_replication_role = replica; update firma set ust_id = 'DE9405027' where id = 1; insert into meldung (art, titel, erstellt_am) values ('test', 'Uralt E44', now() - interval '3 years'); commit")
   const g = await neuesGeraet(browser), p = g.p
   await anmelden(p, CHEF)
-  const zeile = p.locator('.heute-karte').getByText(/über der Löschfrist/); await expect(zeile).toBeVisible(); await zeile.click()
+  const spaeter = p.locator('.heute-karte').getByRole('button', { name: /^Wenn Zeit ist/ }), zeile = p.locator('.heute-karte').getByText(/über der Löschfrist/); await expect(p.locator('.heute-karte')).toContainText('Wenn Zeit ist'); if (await spaeter.count()) await spaeter.click(); await expect(zeile).toBeVisible(); await zeile.click()
   await expect(p.getByLabel('Frist: Hinweise in der App')).toBeVisible()
   await gehe(p, '/datenschutz?r=angaben')
   await expect(p.getByText('Die USt-IdNr. im Impressum stimmt nicht')).toBeVisible()

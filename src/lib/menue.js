@@ -14,7 +14,7 @@ export const NAV = [
   { gruppe: 'Einkauf', zu: true, links: [['/bestellungen', 'bestellung', 'Bestellungen'], ['/wareneingang', 'lkw', 'Wareneingang'], ['/teile-zuordnen', 'lkw', 'Teile zuordnen'], ['/posteingang', 'posteingang', 'Posteingang'], ['/lieferanten', 'lieferant', 'Lieferanten'], ['/retouren', 'bestellung', 'Rückgabe & Altteile']] },
   { gruppe: 'System', zu: true, links: [['/steuerberater', 'steuer', 'Steuerberater'], ['/datenuebernahme', 'import', 'Datenübernahme'], ['/datenschutz', 'hu', 'Datenschutz'], ['/einstellungen', 'einstellungen', 'Einstellungen']] },
 ]
-export const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/rechnungen', 'rechnung', 'Rechnungen']]
+export const UNTEN = [['/', 'home', 'Übersicht'], ['/halle', 'handy', 'Halle'], ['/plan', 'plan', 'Plan'], ['/auftraege', 'auftrag', 'Aufträge']]
 
 /** Menü ohne Bereiche, für die das Recht fehlt */
 export const navFuer = (darf, menue) => menueOrdnen(NAV, menue).map((g) => ({ ...g, links: g.links.filter(([to]) => darf(seitenRecht(to))) })).filter((g) => g.links.length)

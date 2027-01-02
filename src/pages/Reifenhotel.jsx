@@ -1,3 +1,4 @@
+import KundeWahl from '../KundeWahl'
 import { useNeu } from '../useNeu'
 import { dotFehler, pruefen, zwischen } from '../lib/gueltig'
 import { PROFIL_ROT } from '../lib/durchsicht'
@@ -5,9 +6,9 @@ import { ReifenEtiketten } from '../Etiketten'
 import { zahlOder } from '../lib/zahl'
 import { useState } from 'react'
 import { supabase, q } from '../supabase'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Stat, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, Sel, Stat, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
 import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
-import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import { fahrzeugText } from '../lib/daten'
 import ReifenAngebote from '../ReifenAngebote'
 import { useAendern } from '../useAendern'
 import { passt } from '../lib/suchtext'
@@ -70,7 +71,7 @@ export default function Reifenhotel() {
 
 function EinlagerungForm({ eintrag, onClose, onSaved }) {
   const aendern = useAendern(eintrag), anlegen = useNeu('reifeneinlagerung')
-  const [f, set] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
+  const [f, set, setF] = useForm(eintrag || { eingelagert_am: isoDatum(), saison: 'sommer', mit_felge: false, runflat: false, rdks: false })
   const [kunde, setKunde] = useState(eintrag?.kunde ? { ...eintrag.kunde, id: eintrag.kunde_id } : null)
   const [etikett, setEtikett] = useState(null)
   const [run, busy] = useAction()
@@ -107,7 +108,7 @@ function EinlagerungForm({ eintrag, onClose, onSaved }) {
         {!ausgelagert && <Btn variant="primary" onClick={speichern} disabled={busy}>Speichern</Btn>}
       </>}>
       <div className="form">
-        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} autoFocus={!eintrag} />
+        <KundeWahl value={kunde} onSelect={(k, auto) => { if (auto || k.id !== kunde?.id) setF((x) => ({ ...x, fahrzeug_id: auto?.id || '' })); setKunde(k) }} autoFocus={!eintrag} />
         <Field label="Fahrzeug">
           <select value={f.fahrzeug_id || ''} onChange={set('fahrzeug_id')} disabled={!kunde}>
             <option value="">—</option>

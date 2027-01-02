@@ -2,6 +2,7 @@ import { Fragment, cloneElement, createContext, isValidElement, useCallback, use
 import { ZeitpunktEin } from './ZeitEin'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
+import Icon from './Icon'
 import { useFokus } from './useFokus'
 import { useZurueck } from './useZurueck'
 import { useEingaben } from './useEingaben'
@@ -183,6 +184,10 @@ export function StartKnopf() {
   </button>
 }
 
+/** Lupe oben auf jeder Seite, nur am Handy: Am PC steht die Suche in der Seitenleiste */
+export function SeitenLupe() {
+  return <button type="button" className="seiten-lupe" aria-label="Alles durchsuchen" onClick={() => window.dispatchEvent(new Event('werkstatt-suche'))}><Icon name="suche" size={20} /></button>
+}
 export function Page({ title, sub, actions, back, children }) {
   const nav = useNavigate()
   return (
@@ -193,6 +198,7 @@ export function Page({ title, sub, actions, back, children }) {
           <h1>{title}</h1>
           {sub && <div className="sub">{sub}</div>}
         </div>
+        <SeitenLupe />
         <div className="actions">{actions}</div>
       </div>
       {children}
@@ -556,7 +562,7 @@ export function SearchSelect({ kuerzel, label, placeholder = 'Suchen …', searc
         {offen && list.length > 0 && (
           <ul role="listbox" id={id} ref={listeRef} aria-label={label}>
             {list.map((x, i) => (
-              <li key={x.id} id={`${id}-${i}`} role="option" aria-selected={i === aktiv} className={i === aktiv ? 'an' : ''} onMouseDown={(e) => {
+              <li key={x._key || x.id} id={`${id}-${i}`} role="option" aria-selected={i === aktiv} className={i === aktiv ? 'an' : ''} onMouseDown={(e) => {
                 e.preventDefault()
                 waehlen(x)
                 inputRef.current?.blur()

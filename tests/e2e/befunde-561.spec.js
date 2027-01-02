@@ -39,9 +39,9 @@ test('Kunde und Fahrzeug: falsche Angaben werden am Feld gemeldet, Unbenutztes l
 test('Kundenliste: Suche ohne Umlaut und Sortieren', async ({ page }) => {
   await start(page, '/kunden')
   const zeilen = page.locator('table tbody tr')
-  await page.getByPlaceholder(/Name, Kundennr/).fill('Muller')
+  await page.getByLabel('Kunden und Fahrzeuge suchen').fill('Muller')
   await expect(zeilen.filter({ hasText: 'Müller' }).first()).toBeVisible()
-  await page.getByPlaceholder(/Name, Kundennr/).fill('')
+  await page.getByLabel('Kunden und Fahrzeuge suchen').fill('')
   await page.getByRole('button', { name: 'Nr.' }).click()
   await expect(page.locator('th[aria-sort=ascending]')).toContainText('Nr.')
   const nr = await zeilen.locator('td:first-child').allInnerTexts()

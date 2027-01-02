@@ -143,10 +143,10 @@ export default function Dashboard({ userId }) {
   const inhalte = {
     ...kz,
 heute: () => (<Card title="Heute zu tun" className="heute-karte">
-        {aufgaben.length ? <HeuteListe>{aufgaben.map((a) => (
+        {aufgaben.length ? <HeuteListe liste={aufgaben}>{(a) => (
           <li key={a.text}><button type="button" className={a.ton} onClick={() => nav(a.ziel)}>
             <Icon name={a.icon} size={20} /><span><b>{a.text}</b><small>{a.sub}</small></span><i aria-hidden="true">›</i>
-          </button></li>))}</HeuteListe> : !d.fehlt.length && <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
+          </button></li>)}</HeuteListe> : !d.fehlt.length && <p className="muted">Alles erledigt. Es steht nichts Dringendes an.</p>}
       </Card>),
 schnell: () => (<section className="cockpit-schnell" aria-label="Schnellzugriffe">
         {[['/checkin','checkin','Check-in'], ['/halle','handy','Halle'], ['/plan','plan','Termine'], ['/leitstand','auftrag','Leitstand']].map(([to,icon,label]) => <button key={to} type="button" onClick={() => nav(to)}><Icon name={icon} size={24}/><span>{label}</span></button>)}
@@ -291,12 +291,13 @@ function Notiz({ text = '', onChange }) {
   return <Card title="Notizzettel" className="dash-notiz"><textarea aria-label="Notizzettel" rows={5} maxLength={2000} value={text} onChange={(e) => onChange(e.target.value)} placeholder="Nur für dich sichtbar" /></Card>
 }
 
-/** Das Dringende zuerst (so ist die Liste sortiert), der Rest auf Knopfdruck. Nichts wird verschwiegen */
-function HeuteListe({ children }) {
-  const [alle, setAlle] = useState(false), rest = children.length - 4
+/** Was heute sein muss, steht offen da. Der Rest wartet zugeklappt, mit Zahl. Nichts wird verschwiegen */
+function HeuteListe({ liste, children }) {
+  const muss = liste.filter((a) => a.heute), rest = liste.filter((a) => !a.heute), [auf, setAuf] = useState(false), offen = auf || !muss.length
   return <>
-    <ul className="heute-liste">{alle || rest <= 1 ? children : children.slice(0, 4)}</ul>
-    {rest > 1 && <Btn className="small" style={{ marginTop: 10 }} aria-expanded={alle} onClick={() => setAlle(!alle)}>{alle ? 'Weniger zeigen' : `Noch ${rest} zeigen`}</Btn>}
+    {muss.length > 0 ? <><h3 className="heute-gruppe">Muss heute</h3><ul className="heute-liste">{muss.map(children)}</ul></> : <p className="muted">Nichts, was heute sein muss.</p>}
+    {rest.length > 0 && (muss.length ? <Btn className="small heute-rest" aria-expanded={auf} onClick={() => setAuf(!auf)}>Wenn Zeit ist ({rest.length}) {auf ? '▴' : '▾'}</Btn> : <h3 className="heute-gruppe">Wenn Zeit ist</h3>)}
+    {offen && rest.length > 0 && <ul className="heute-liste">{rest.map(children)}</ul>}
   </>
 }
 

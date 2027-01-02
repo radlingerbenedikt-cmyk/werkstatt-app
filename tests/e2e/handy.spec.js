@@ -125,7 +125,7 @@ test('Übersicht: Listen kurz, aber jede sagt, wie viel noch kommt', async ({ pa
     await knopf.click()
     await expect(karte.locator(zeilen)).toHaveCount(kurz + rest)
   }
-  await pruefen([heute, 'li', 4]); await page.getByRole('button', { name: 'Auswertung' }).click()
+  const spaeter = heute.getByRole('button', { name: /^Wenn Zeit ist \(\d+\)/ }), vorher = await heute.locator('li').count(), n = Number((await spaeter.innerText()).match(/\d+/)[0]); await spaeter.click(); await expect(heute.locator('li')).toHaveCount(vorher + n); await page.getByRole('button', { name: 'Auswertung' }).click()
   await expect(rechnungen.locator('tbody tr').first()).toBeVisible(); await expect(hu.locator('tbody tr').first()).toBeVisible()
   const mitKnopf = []
   for (const karte of [rechnungen, hu]) {

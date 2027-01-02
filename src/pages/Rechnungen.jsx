@@ -1,3 +1,4 @@
+import KundeWahl from '../KundeWahl'
 import { useNeu } from '../useNeu'
 import { teamText } from '../lib/team'
 import { useLive } from '../Fenster'
@@ -9,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc, demoMode } from '../supabase'
 import { useFirma } from '../App'
-import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
+import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, Stat, Table, useAction, useDialog, useForm, useLoad } from '../ui'
 import { useAendern } from '../useAendern'
 import Selbst from '../Selbst'
 import { kmFragen } from '../rueckfragen'
@@ -18,7 +19,7 @@ import AblaufLeiste from '../AblaufLeiste'
 import MailModal from '../MailVersand'
 import { datum, datumZeit, download, eur, isoDatum, sha256Hex } from '../lib/format'
 import { falls } from '../lib/ladefehler'
-import { fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import { fahrzeugText } from '../lib/daten'
 import { rechnungsDaten } from '../lib/rechnungsdaten'
 import { AblageHinweis } from '../RechnungsAblage'
 import { rechnungFertig } from '../ablage'
@@ -97,7 +98,7 @@ export default function Rechnungen() {
 
 function NeueRechnung({ onClose, onSaved }) {
   const [kunde, setKunde] = useState(null)
-  const [f, set] = useForm({ leistungsdatum: isoDatum(), fahrzeug_id: '' })
+  const [f, set, setF] = useForm({ leistungsdatum: isoDatum(), fahrzeug_id: '' })
   const [run, busy] = useAction(), speichern = useNeu('rechnung')
   const fahrzeuge = useLoad(() => kunde ? q(supabase.from('fahrzeug').select('*').eq('kunde_id', kunde.id).eq('aktiv', true)) : Promise.resolve([]), [kunde?.id])
   const anlegen = () => run(async () => {
@@ -113,7 +114,7 @@ function NeueRechnung({ onClose, onSaved }) {
       footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Entwurf anlegen</Btn></>}>
       <p className="muted" style={{ marginTop: 0 }}>Für Werkstattarbeiten besser über einen Auftrag gehen. Direkt: z. B. Teileverkauf, Sammelrechnung.</p>
       <div className="form">
-        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} autoFocus />
+        <KundeWahl value={kunde} onSelect={(k, auto) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: auto?.id || '' })) }} autoFocus />
         <Field label="Fahrzeug">
           <select value={f.fahrzeug_id} onChange={set('fahrzeug_id')} disabled={!kunde}>
             <option value="">—</option>

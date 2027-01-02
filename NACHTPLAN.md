@@ -209,3 +209,4 @@ Etappe 6, große Ausbauten: 15 Gebrauchtwagen (Steuerberater), 14 Arbeitswerte u
 | `stand-591` | Übersichtlicher: kurzes Menü mit Reitern, Startseite mit drei Blöcken, ein großer Knopf im Auftrag, Ansicht je Rolle |
 | `stand-592` | Nur Test: Ziehen auf der Übersicht unabhängig von der Schriftgröße |
 | `stand-593` | iPad-Cockpit: Menü gleitet, Bildschirm bleibt an, Frontkamera, Halle in voller Breite |
+| `stand-594` | Kurze Wege: Kennzeichensuche, Lupe am Handy, „Muss heute“, Sprung zum fehlenden Feld |

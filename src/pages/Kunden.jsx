@@ -6,7 +6,7 @@ import { neuesTicket } from '../lib/tickets'
 import { fahrzeugCode } from '../lib/etiketten'
 import { qrDataUrl } from '../lib/girocode'
 import Technikarchiv from './Technikarchiv'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { laender } from '../lib/land'
@@ -31,7 +31,7 @@ import MaintenancePro from './MaintenancePro'
 import Betriebsstoffe from './Betriebsstoffe'
 import Wartungsintervalle from './Wartungsintervalle'
 import { clean, datum, eur, isoDatum, num, pick } from '../lib/format'
-import { AUFTRAG_STATUS, sucheFahrzeuge, sucheKunden } from '../lib/daten'
+import { AUFTRAG_STATUS, sucheFahrzeuge, sucheKundenListe } from '../lib/daten'
 import { darf } from '../lib/rechte'
 import { useAendern } from '../useAendern'
 import { ScheinFenster } from '../ScheinMaske'
@@ -44,22 +44,26 @@ export default function Kunden() {
   const [term, setTerm] = useState('')
   const [neu, setNeu] = useState(false)
   const [max, setMax] = useState(50)
-  const [alte, setAlte] = useState(false)
-  const state = useLoad(() => sucheKunden(term, max, '*, fahrzeug(kennzeichen, aktiv)', { auchAlte: alte }), [term, max, alte])
+  const [alte, setAlte] = useState(false), [auf, setAuf] = useState(false)   // auf: Eingabetaste öffnet den einzigen Treffer
+  const state = useLoad(() => sucheKundenListe(term, max, { auchAlte: alte }), [term, max, alte])
+  useEffect(() => {
+    if (!auf || state.loading || !state.data) return
+    setAuf(false)
+    if (term.trim() && state.data.length === 1) nav(`/kunden/${state.data[0].id}`)
+  }, [auf, state.loading, state.data])   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Page title="Kunden & Fahrzeuge" actions={<Btn variant="primary" onClick={() => setNeu(true)}>+ Neuer Kunde</Btn>}>
       <div className="toolbar breit">
-        <input placeholder="Name, Kundennr., Telefon, Ort …" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus />
-        <KennzeichenSuche />
+        <input type="search" aria-label="Kunden und Fahrzeuge suchen" placeholder="Kennzeichen, Name, Telefon, FIN, Ort …" value={term} onChange={(e) => { setTerm(e.target.value); setAuf(false) }} onKeyDown={(e) => { if (e.key === 'Enter') setAuf(true) }} autoFocus />
         <label className="historie-schalter"><input type="checkbox" checked={alte} onChange={(e) => setAlte(e.target.checked)} /> auch stillgelegte</label>
       </div>
       <Card>
         <Loading state={state} />
-        <Table rows={state.data} empty={term.trim() ? 'Kein Kunde gefunden. Andere Schreibweise oder Telefonnummer versuchen.' : <>Noch keine Kunden. Den ersten legst du oben mit „+ Neuer Kunde“ oder direkt beim <Link to="/checkin">Check-in</Link> an.{darf('einstellungen') && <> Eine Liste aus dem alten Programm liest die <Link to="/datenuebernahme">Datenübernahme</Link> ein.</>}</>} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
+        <Table rows={state.data} empty={term.trim() ? 'Kein Kunde und kein Auto gefunden. Andere Schreibweise oder Telefonnummer versuchen.' : <>Noch keine Kunden. Den ersten legst du oben mit „+ Neuer Kunde“ oder direkt beim <Link to="/checkin">Check-in</Link> an.{darf('einstellungen') && <> Eine Liste aus dem alten Programm liest die <Link to="/datenuebernahme">Datenübernahme</Link> ein.</>}</>} onRow={(k) => nav(`/kunden/${k.id}`)} cols={[
           { key: 'kundennr', handy: 'r1', label: 'Nr.', sort: (k) => k.kundennr },
           { key: 'anzeigename', handy: 'l1', label: 'Name', sort: (k) => k.anzeigename, start: true, render: (k) => <>{k.anzeigename} {k.aktiv === false && <Badge>stillgelegt</Badge>} {k.ist_kooperationspartner && <Badge color="orange">Partner</Badge>}</> },
           { key: 'typ', handy: 'weg', label: 'Typ', sort: (k) => k.typ, render: (k) => (k.typ === 'gewerbe' ? 'Gewerbe' : 'Privat') },
-          { key: 'autos', handy: 'l3', label: 'Autos', render: (k) => { const l = (k.fahrzeug || []).filter((f) => f.aktiv && f.kennzeichen); return <span className="muted">{l.slice(0, 3).map((f) => f.kennzeichen).join(', ')}{l.length > 3 && ` +${l.length - 3}`}</span> } },
+          { key: 'autos', handy: 'l3', label: 'Autos', render: (k) => { const da = new Set((k.treffer || []).map((f) => f.id)), l = (k.fahrzeug || []).filter((f) => (f.aktiv || da.has(f.id)) && f.kennzeichen).sort((a, b) => da.has(b.id) - da.has(a.id)); return <span className="muted">{l.slice(0, 3).map((f) => f.kennzeichen).join(', ')}{l.length > 3 && ` +${l.length - 3}`}</span> } },
           { key: 'ort', handy: 'l2', label: 'Ort', sort: (k) => k.ort, render: (k) => [k.plz, k.ort].filter(Boolean).join(' ') },
           { key: 'telefon', handy: 'r2', label: 'Telefon', render: (k) => k.mobil || k.telefon },
         ]} />
@@ -67,34 +71,6 @@ export default function Kunden() {
       </Card>
       {neu && <KundeForm onClose={() => setNeu(false)} onSaved={(k) => nav(`/kunden/${k.id}`)} />}
     </Page>
-  )
-}
-
-function KennzeichenSuche() {
-  const nav = useNavigate()
-  const [kz, setKz] = useState('')
-  const [liste, setListe] = useState([])
-  const [run] = useAction()
-  const suchen = (e) => {
-    e.preventDefault()
-    run(async () => {
-      const t = kz.trim()
-      const r = t ? await sucheFahrzeuge(t, { felder: 'id, kennzeichen, fin, aktiv, kunde_id, kunde(anzeigename)', auchAlte: true, max: 10 }) : []
-      if (!r.length) throw new Error('Kein Fahrzeug gefunden')
-      if (new Set(r.map((x) => x.kunde_id)).size > 1) return setListe(r)
-      nav(`/kunden/${r[0].kunde_id}`)
-    })
-  }
-  return (
-    <>
-    <form onSubmit={suchen} style={{ display: 'flex', gap: 8, flex: '1 1 260px', minWidth: 0 }}>
-      <input placeholder="Kennzeichen oder FIN" value={kz} onChange={(e) => setKz(e.target.value)} style={{ minWidth: 0, flex: 1 }} />
-      <Btn>Fahrzeug suchen</Btn>
-    </form>
-      {liste.length > 0 && <Modal title="Mehrere Treffer" onClose={() => setListe([])}>
-        {liste.map((x) => <Btn key={x.id} type="button" style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 8, textAlign: 'left' }} onClick={() => nav(`/kunden/${x.kunde_id}`)}><Kennzeichen kz={x.kennzeichen} ersatz="ohne Kennzeichen" /> · {x.kunde?.anzeigename}{x.aktiv ? '' : ' (nicht mehr aktiv)'}</Btn>)}
-      </Modal>}
-    </>
   )
 }
 

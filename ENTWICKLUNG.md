@@ -16,6 +16,14 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 594 – Kurze Wege (Befunde vom 01.01.)
+- **Kennzeichen wählt Kunde und Auto** (`src/KundeWahl.jsx`, `sucheKundenMitAuto`): neuer Auftrag, Rechnung, Reifenhotel, Leihwagen. Auch über die FIN. Wechselt der Kunde, bleibt kein fremdes Auto stehen.
+- **Kunden & Fahrzeuge:** ein Suchfeld für alles (`sucheKundenListe`), die Eingabetaste öffnet den einzigen Treffer.
+- **Handy:** Lupe oben auf jeder Seite (`SeitenLupe`, Ereignis `werkstatt-suche`), „Start“ entfällt dort, unten „Aufträge“ statt „Rechnungen“. Kontakt: Anrufen, WhatsApp und der Wunsch des Kunden, der Rest unter „Mehr“.
+- **Heute zu tun:** „Muss heute“ offen, „Wenn Zeit ist“ zugeklappt mit Zahl (`heute` in `heuteZuTun.js`).
+- **Check-in:** Fehlt eine Angabe, springt er in das Feld. Die Meldung verdeckt „Weiter“ nicht mehr.
+- Bewusst nicht: Mahnungen gesammelt erstellen (jedes Schreiben soll jemand ansehen), „Alles geprüft“ in der Endkontrolle, „Vorgänge“ umbenennen (dort stehen auch Angebote, Rechnungen und Mahnungen).
+
 ## Stand 593 – iPad-Cockpit, Halle in voller Breite
 - **iPad-Cockpit** (`src/Halter.jsx`, `src/lib/halter.js`, je Gerät gemerkt, ab 700 px): Schalter „iPad-Cockpit“ in der Halle und unten im Menü. Der Bildschirm bleibt an (Wake Lock, wird nach Wegschalten neu geholt; kann der Browser es nicht, steht das da). Die Übersichten laden jede Minute neu.
 - **Menü als Schublade:** Lasche am Rand, gleitet von links oder rechts über die Seite. Schließt nach der Auswahl, beim Tippen daneben, mit Esc und mit Zurück.

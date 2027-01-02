@@ -27,7 +27,7 @@ test('Team: nicht da, Kommen und Gehen, Arbeitszeitkonto am schmalen Handy', asy
 
 test('Nachweise: prüfen, ausgeben, unterweisen, unterschreiben und entsorgen am schmalen Handy', async ({ page }) => {
   const { fehler, pruefe } = await start(page), fenster = page.getByRole('dialog'), zeile = (t) => page.locator('.nachweis-liste > li').filter({ hasText: t })
-  await page.getByRole('button', { name: /^Noch \d+ zeigen/ }).first().click(); await expect(page.getByText(/Prüfung oder Nachweis fällig/)).toBeVisible()
+  await page.getByRole('button', { name: /^Wenn Zeit ist/ }).click(); await expect(page.getByText(/Prüfung oder Nachweis fällig/)).toBeVisible()
   await gehe(page, '#/nachweise'); await expect(zeile('Hebebühne 1')).toContainText('in 12 Tagen fällig'); await pruefe('geraete')
   await page.getByRole('button', { name: 'Prüfung eintragen: Hebebühne 1' }).click(); await fenster.getByLabel('Ergebnis').selectOption('mangel'); await fenster.getByLabel('Geprüft von').fill('Prüfdienst'); await fenster.getByRole('button', { name: 'Eintragen' }).click()
   await expect(page.getByText('Bitte eintragen: welcher Mangel.')).toBeVisible(); await fenster.getByLabel('Welcher Mangel?').fill('Tragarm wackelt'); await pruefe('pruefung'); await fenster.getByRole('button', { name: 'Eintragen' }).click(); await expect(zeile('Hebebühne 1')).toContainText('gesperrt')

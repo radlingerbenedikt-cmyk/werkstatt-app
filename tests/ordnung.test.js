@@ -25,6 +25,6 @@ test('Menü: Gruppen, Ausblenden, Rechte und Leiste unten', () => {
   const n = menueOrdnen(NAV, { gruppen: { '': ['/bank', '/stempeluhr'], Kunden: ['/gibtsnicht'] }, weg: ['/leihwagen', '/einstellungen', '/'], unten: [] })
   assert.deepEqual(n[0].links.slice(0, 2).map(([p]) => p), ['/bank', '/stempeluhr']); assert.ok(!alle(n).includes('/leihwagen')); assert.ok(alle(n).includes('/einstellungen') && alle(n).includes('/')); assert.equal(alle(n).length, voll.length - 1)
   assert.ok(!alle(navFuer((r) => r !== 'bank', { gruppen: { '': ['/bank'] }, weg: [], unten: [] })).includes('/bank'))
-  assert.deepEqual(untenFuer(() => true, null).map(([p]) => p), ['/', '/halle', '/plan', '/rechnungen'])
+  assert.deepEqual(untenFuer(() => true, null).map(([p]) => p), ['/', '/halle', '/plan', '/auftraege'])
   assert.deepEqual(untenFuer((r) => !r, { unten: ['/bank', '/chat', '/rechnungen', '/'] }).map(([p]) => p), ['/stempeluhr', '/chat', '/'])
 })

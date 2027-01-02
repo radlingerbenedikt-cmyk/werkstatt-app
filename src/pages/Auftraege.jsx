@@ -1,3 +1,4 @@
+import KundeWahl from '../KundeWahl'
 import { useNeu } from '../useNeu'
 import { uhrLaeuftMit } from '../lib/stempel'
 import AuftragZusammen from '../AuftragZusammen'
@@ -22,9 +23,9 @@ import { DurchsichtKarte } from "../Durchsicht"
 import { Suspense, lazy, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
-import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
+import { FahrzeugZelle, WeitereAktionen, AeltereLaden, Badge, Btn, Card, Field, In, Loading, Modal, Page, Table, Txt, lesbar, useAction, useDialog, useForm, useLoad, useToast } from '../ui'
 import { ausLokal, clean, datum, datumZeit, eur, lokalInput, num } from '../lib/format'
-import { AUFTRAG_STATUS, fahrzeugText, kundeText, sucheKunden } from '../lib/daten'
+import { AUFTRAG_STATUS, fahrzeugText } from '../lib/daten'
 import BetragLeiste from '../BetragLeiste'
 import Positionen from '../Positionen'
 import { angebotsnr, istAngebot } from '../lib/vorgaenge'
@@ -172,8 +173,7 @@ export function NeuerAuftrag({ kundeId, fahrzeugId, angebot, onClose, onSaved, v
       footer={<><Btn onClick={zu}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>{angebot ? 'Angebot anlegen' : 'Auftrag anlegen'}</Btn></>}>
       <Gewaehlt kunde={kunde} fahrzeug={fz} />
       <div className="form">
-        <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} autoFocus={!kundeId}
-          onSelect={(k) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: '' })) }} />
+        <KundeWahl value={kunde} autoFocus={!kundeId} onSelect={(k, auto) => { setKunde(k); setF((x) => ({ ...x, fahrzeug_id: auto?.id || '' })) }} />
         <div className="field"><span>&nbsp;</span><div className="actions"><Btn onClick={() => setNeu('kunde')}>+ Neuer Kunde</Btn>{kunde && <Btn onClick={() => setNeu('fahrzeug')}>+ Neues Fahrzeug</Btn>}</div></div>
         <Field label="Fahrzeug">
           <select value={f.fahrzeug_id} onChange={set('fahrzeug_id')} disabled={!kunde}>

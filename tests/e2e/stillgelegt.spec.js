@@ -25,7 +25,7 @@ async function sichtbar(page, da) {
 test('Auto und Kunde stilllegen und wieder aktivieren', async ({ page }) => {
   await page.goto('/'); await expect(page.getByText('Heute zu tun')).toBeVisible({ timeout: 120000 })
   await zu(page, '#/kunden')
-  const suche = page.getByPlaceholder(/^Name, Kundennr/)
+  const suche = page.getByLabel('Kunden und Fahrzeuge suchen')
   const zeile = page.locator('tr.klick', { hasText: 'RO-MM 123' })
   await suche.fill('Mustermann')
   const name = (await zeile.locator('td').nth(1).innerText()).trim()
@@ -45,7 +45,7 @@ test('Auto und Kunde stilllegen und wieder aktivieren', async ({ page }) => {
 
   // Liste: weg, auf Wunsch wieder da
   await zu(page, '#/kunden'); await suche.fill(name)
-  await expect(page.getByText('Kein Kunde gefunden')).toBeVisible()
+  await expect(page.getByText('Kein Kunde und kein Auto gefunden')).toBeVisible()
   await page.getByLabel('auch stillgelegte').check()
   await expect(page.locator('tr.klick', { hasText: name })).toContainText('stillgelegt')
 

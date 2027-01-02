@@ -41,8 +41,8 @@ export function useSucheTaste(oeffnen) {
       const tippt = /input|textarea|select/i.test(e.target.tagName) || e.target.isContentEditable
       if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !tippt)) { e.preventDefault(); oeffnen() }
     }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
+    window.addEventListener('keydown', h); window.addEventListener('werkstatt-suche', oeffnen)
+    return () => { window.removeEventListener('keydown', h); window.removeEventListener('werkstatt-suche', oeffnen) }
   }, [oeffnen])
 }
 

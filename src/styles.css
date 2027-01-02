@@ -2037,3 +2037,17 @@ body.zieht .betrag-leiste { visibility: hidden; }   /* beim Ziehen nichts über 
 @media (max-width: 699px) { .cockpit-lasche { display: none; } }
 @media (prefers-reduced-motion: reduce) { .app.cockpit > .side, .app.cockpit.cockpit-auf > .side, .app.cockpit > .cockpit-hinten, .cockpit-lasche { transition: none; } }
 @media print { .cockpit-lasche, .cockpit-hinten { display: none !important; } }
+
+/* ---------- Lupe auf jeder Seite, nur am Handy ---------- */
+.seiten-lupe { display: none; }
+@media (max-width: 899px) {
+  .seiten-lupe { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
+  .page-head { position: relative; } .page-head > .seiten-lupe { position: absolute; right: 0; top: 0; } .page-head > div:first-child { box-sizing: border-box; width: 100%; min-height: 44px; padding-right: 56px; display: flex; flex-direction: column; justify-content: center; }
+  .page-nav > .start-knopf { display: none; } .page-nav:not(:has(.back)) { display: none; }   /* „Übersicht“ und „Halle“ stehen schon unten */
+  /* Check-in: Meldungen oben, damit „Weiter“ und die Unterschrift frei bleiben */
+  body:has(.halle-fuss) .toasts, body:has(.halle-fuss) .app.handy .toasts, body:has(.halle-fuss) .app.handy ~ .toasts { top: calc(62px + env(safe-area-inset-top)); bottom: auto; }
+}
+@media (max-width: 480px) { .halle-start .halle-kopf .theme-schalter { display: none; } }   /* steht am Handy unter „Mehr“ */
+.toasts { pointer-events: none; } .toast button { pointer-events: auto; }   /* eine Meldung fängt nie eine Berührung ab, nur ihr Knopf */
+.seiten-lupe:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.heute-gruppe { margin: 0 0 8px; font-size: .95rem; } .heute-liste + .heute-rest { margin-top: 12px; } .heute-rest + .heute-liste { margin-top: 10px; }

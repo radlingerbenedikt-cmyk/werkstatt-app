@@ -1,3 +1,4 @@
+import KundeWahl from '../KundeWahl'
 import { useNeu } from '../useNeu'
 import LoeschKnopf from '../LoeschKnopf'
 import { datumPflicht, monatText, huVorbei } from '../lib/eingabe'
@@ -11,10 +12,9 @@ import Icon from '../Icon'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Card, Field, In, Loading, Modal, Page, SearchSelect, Sel, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
+import { Badge, Btn, Card, Field, In, Loading, Modal, Page, Sel, Table, Txt, useAction, useDialog, useForm, useLoad } from '../ui'
 import { ausLokal, clean, datum, datumZeit, download, eur, isoDatum, lokalInput, num, zeitText } from '../lib/format'
 import { plusTage, tagStart, wochentag, zeitAmTag } from '../lib/kalender'
-import { kundeText, sucheKunden } from '../lib/daten'
 import { amTag, ausgabeHinweise, ende, fahrerZu, istFrei, rueckgabeLesen, TANK, ueberfaellig, zustand } from '../lib/leihwagen'
 import { leihvertragPdf } from '../lib/dokument-pdf'
 import { FotoKnopf, Unterschrift } from '../Annahme'
@@ -177,7 +177,7 @@ export function NeuerVertrag({ vorgabe, flotte, vertraege, onClose, onSaved }) {
   }, 'Reserviert')
   return <Modal title="Leihwagen reservieren" onClose={onClose} wide footer={<><Btn onClick={onClose}>Abbrechen</Btn><Btn variant="primary" onClick={anlegen} disabled={busy}>Reservieren</Btn></>}>
     <div className="form">
-      {vorgabe.kunde ? <Field label="Kunde"><input value={vorgabe.kunde.anzeigename} disabled /></Field> : <SearchSelect label="Kunde *" search={sucheKunden} render={kundeText} value={kunde} onSelect={setKunde} />}
+      {vorgabe.kunde ? <Field label="Kunde"><input value={vorgabe.kunde.anzeigename} disabled /></Field> : <KundeWahl value={kunde} onSelect={setKunde} />}
       <Field label="Ausgabe"><ZeitpunktEin value={f.von} onChange={set('von')} /></Field>
       <Field label="Rückgabe"><ZeitpunktEin value={f.bis} onChange={set('bis')} /></Field>
       <Field label="Wagen *"><select value={f.leihwagen_id} onChange={(e) => setF((x) => ({ ...x, leihwagen_id: e.target.value, ...konditionen(e.target.value) }))}>

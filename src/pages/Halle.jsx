@@ -12,7 +12,7 @@ import { useRechte } from '../Rechte'
 import { useNavigate, useParams } from 'react-router-dom'
 import { supabase, q, rpc } from '../supabase'
 import { useFirma } from '../App'
-import { Badge, Btn, Kennzeichen, Loading, Modal, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
+import { Badge, Btn, Kennzeichen, Loading, Modal, SeitenLupe, lesbar, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datum, datumZeit, eur, isoDatum, num, uhr, zeitText } from '../lib/format'
 import { AUFTRAG_STATUS } from '../lib/daten'
 import { TANK } from '../lib/annahme-werte'
@@ -118,6 +118,7 @@ export default function Halle() {
         </div>
         <span className="actions">
           {demoMode && <button className="link" onClick={() => { setSimuliert(!sim); setSim(!sim) }} title="Offline-Modus ausprobieren" aria-label={sim ? '📵 offline' : '📶 Offline testen'}><Icon name="funk" /> {sim ? 'offline' : 'Offline'}</button>}
+          <SeitenLupe />
           <CockpitKnopf />
           <ThemeSchalter kompakt flaeche />
           <button className="link" onClick={() => nav('/')}>Büro</button>
@@ -152,7 +153,7 @@ export default function Halle() {
       <Loading state={state} />
       {breit && plan}
       <div className="halle-spalten">
-      {spalten.map(([titel, liste]) => (
+      {state.data && spalten.map(([titel, liste]) => (
         <section key={titel}>
           <h3 className="halle-gruppe">{titel} <span className="muted">{liste.length}</span></h3>
           {!liste.length && <div className="muted halle-leer">–</div>}

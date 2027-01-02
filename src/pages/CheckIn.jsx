@@ -46,6 +46,14 @@ const KURZ = 'werkstatt-checkin-kurz'
 const kurzGemerkt = () => { try { return localStorage.getItem(KURZ) === '1' } catch { return false } }
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s) }
 
+/** Feld an seiner Beschriftung finden, in die Mitte holen und hineinspringen */
+function zumFeld(name) {
+  const gesucht = name.toLowerCase(), felder = [...document.querySelectorAll('.halle :is(input, textarea, select)')].filter((x) => x.getClientRects().length)
+    .map((x) => [x, (x.getAttribute('aria-label') || x.closest('label')?.querySelector('span')?.textContent || x.closest('label')?.textContent || '').trim().toLowerCase()])
+  const feld = (felder.find(([, t]) => t === gesucht) || felder.find(([, t]) => t.startsWith(gesucht)))?.[0]   // „Kennzeichen“ vor „Kennzeichen oder Name“
+  feld?.focus({ preventScroll: true }); feld?.scrollIntoView({ block: 'center' })
+}
+
 export default function CheckIn() {
   const nav = useNavigate()
   const [params] = useSearchParams()
@@ -248,6 +256,8 @@ export default function CheckIn() {
     if (gut) kmBestaetigt.current = z.km
     return !gut
   }
+  // Meldung zeigen und gleich in das Feld springen, um das es geht. Der Name steht am Anfang der Meldung oder wird genannt
+  const fehlt = (e, feld) => { zumFeld(feld || /(Kennzeichen|FIN)/.exec(e.message)?.[1] || e.message.split(':')[0]); return run(async () => { throw e }) }
   const weiter = async () => { setSucht(true); try { return await weiterGehen() } finally { setSucht(false) } }
   const weiterGehen = async () => {
     if (schritt === 0) {
@@ -256,12 +266,12 @@ export default function CheckIn() {
       const genau = !fz && !neu && fahrzeugFinden(alle.data, { kennzeichen: suche }).eindeutig
       if (genau) return run(async () => { await waehlen(genau.id) })
       if (!fz && !neu) return run(async () => { throw new Error('Fahrzeug suchen oder neuen Kunden anlegen') })
-      if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return run(async () => { throw new Error('Name des Kunden fehlt') })
+      if (neu && !neu.nachname?.trim() && !neu.firmenname?.trim()) return fehlt(new Error('Name des Kunden fehlt'), 'Nachname')
       if (neu) {
         try {
           if (!neu.kennzeichen?.trim() && !neu.fin?.trim()) throw new Error('Bitte das Kennzeichen eintragen. Hat das Auto noch keins, dann die FIN.')
           pruefen([['Kennzeichen', neu.kennzeichen, kennzeichenFehler], ...(neu.kunde ? [] : [['Handy', neu.mobil, telefonFehler], ['E-Mail', neu.email, emailFehler], ['PLZ', neu.plz, (v) => plzFehler(v, neu.land)]])])
-           datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return run(async () => { throw e }) }
+           datumPflicht(neu.erstzulassung, 'Erstzulassung'); datumPflicht(neu.naechste_hu, 'Nächste HU'); if (neu.fin && !finPruefziffer(neu.fin)) throw new Error(`FIN prüfen: ${finHinweis(neu.fin)}. Oder das Feld leeren.`) } catch (e) { return fehlt(e) }
       }
       if (bekannt.perFin.some((f) => !vorher.includes(f.id))) return run(async () => { throw new Error('Dieses Auto ist schon hinterlegt. Bitte den Kunden wählen oder „Neuer Halter“ ankreuzen.') })
       const wer = neu && !neu.kunde && JSON.stringify([neu.vorname, neu.nachname, neu.firmenname, neu.mobil, neu.email])
@@ -273,8 +283,8 @@ export default function CheckIn() {
       if (neu && !sigName) setSigName(name)
     }
     if (schritt === 3) {
-      try { pruefen([['Kostengrenze', auf.grenze, zwischen(0, 1000000)]]) } catch (e) { return run(async () => { throw e }) }
-      if (!auf.wunsch.trim()) return run(async () => { throw new Error('Was soll gemacht werden?') })
+      try { pruefen([['Kostengrenze', auf.grenze, zwischen(0, 1000000)]]) } catch (e) { return fehlt(e) }
+      if (!auf.wunsch.trim()) return fehlt(new Error('Was soll gemacht werden?'), 'Kundenwunsch')
       try { angeboteFertig(angebote, antworten, satz) } catch (e) { return run(async () => { throw e }) }
     }
     if (await kmHaelt()) return false
