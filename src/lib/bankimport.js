@@ -1,12 +1,14 @@
 /**
  * Kontoauszüge einlesen:
  *  - CAMT.053 / CAMT.052 / CAMT.054 (ISO 20022 XML) – das Standardformat aller deutschen Banken
+ *  - MT940 und PDF (auszug.js), ZIP mit mehreren Auszügen
  *  - CSV aus dem Online-Banking (Sparkasse „CSV-CAMT“, Volksbank, DKB, comdirect, ING …)
  * Ergebnis: Liste von Umsätzen + eindeutiger Hash je Umsatz gegen Doppelimport.
  */
 
 import { csvZeilen, dekodiere } from './csv.js'
-import { dateiLesen } from './dateilesen.js'
+import { dateiLesen, sorte } from './dateilesen.js'
+import { istMt940, parseMt940, pdfAuszug } from './auszug.js'
 
 const ln = (e) => (e.localName || e.nodeName || '').split(':').pop()
 function kinder(el, name) {
@@ -194,20 +196,54 @@ async function sha(text) {
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** Datei → { format, umsaetze:[…mit import_hash] } */
-export async function leseKontoauszug(datei) {
-  const bytes = await dateiLesen(datei, 'konto')
-  const text = dekodiere(bytes)
-  const istXml = text.replace(/^\uFEFF/, '').trimStart().startsWith('<')
-  const umsaetze = istXml ? parseCamt(text) : parseCsv(text)
-  // Hash: gleiche Bankdaten → gleicher Hash. Identische Umsätze am selben Tag werden durchnummeriert.
+/** Gleiche Bankdaten → gleicher Hash. Identische Umsätze am selben Tag werden durchnummeriert. */
+async function mitHash(umsaetze) {
   const zaehler = {}
   for (const u of umsaetze) {
     const basis = [u.buchungsdatum, u.betrag.toFixed(2), u.gegenpartei_iban || '', (u.gegenpartei || '').toLowerCase(), (u.verwendungszweck || '').replace(/\s+/g, ' ').toLowerCase(), u.referenz || ''].join('|')
     zaehler[basis] = (zaehler[basis] || 0) + 1
     u.import_hash = await sha(basis + '#' + zaehler[basis])
   }
-  return { format: istXml ? 'CAMT' : 'CSV', umsaetze }
+  return umsaetze
+}
+
+async function leseText(text) {
+  if (text.replace(/^\uFEFF/, '').trimStart().startsWith('<')) return { format: 'CAMT', umsaetze: await mitHash(parseCamt(text)) }
+  if (istMt940(text)) return { format: 'MT940', umsaetze: await mitHash(parseMt940(text)) }
+  return { format: 'CSV', umsaetze: await mitHash(parseCsv(text)) }
+}
+
+/** ZIP von der Bank: meist ein CAMT-Auszug je Tag. Jeder Auszug zählt für sich, überlappende Tage kommen nur einmal */
+async function leseZip(bytes) {
+  const { default: JSZip } = await import('jszip')
+  let zip
+  try { zip = await JSZip.loadAsync(bytes) } catch { throw new Error('Das ZIP ist beschädigt. Bitte bei der Bank noch einmal herunterladen.') }
+  const namen = Object.keys(zip.files).filter((n) => !zip.files[n].dir && !/(^|\/)(__MACOSX|\.)/.test(n))
+  if (namen.includes('[Content_Types].xml')) throw new Error('Das ist eine Excel-Datei. Bitte in Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen und die CSV nehmen.')
+  const auszuege = namen.filter((n) => /\.(xml|sta|mt940|940|csv)$/i.test(n)).sort()
+  if (!auszuege.length) throw new Error('In dem ZIP steckt kein Kontoauszug als XML, MT940 oder CSV.')
+  if (auszuege.length > 400) throw new Error('In dem ZIP sind mehr als 400 Auszüge. Bitte einen kürzeren Zeitraum herunterladen.')
+  const alle = new Map(), formate = new Set(); let groesse = 0
+  for (const n of auszuege) {
+    const inhalt = await zip.files[n].async('uint8array'); groesse += inhalt.length
+    if (groesse > 60 * 1024 * 1024) throw new Error('Der Inhalt des ZIP ist zu groß. Bitte einen kürzeren Zeitraum herunterladen.')
+    let teil
+    try { teil = await leseText(dekodiere(inhalt)) } catch (e) {
+      if (/^Keine Umsätze|nur vorgemerkte|stehen keine Umsätze/.test(e.message)) continue   // ein Tag ohne Bewegung
+      throw new Error(`${n}: ${e.message}`, { cause: e })
+    }
+    formate.add(teil.format); for (const u of teil.umsaetze) alle.set(u.import_hash, u)
+  }
+  if (!alle.size) throw new Error('In dem ZIP stehen keine gebuchten Umsätze.')
+  return { format: `${[...formate].join(' und ')} aus ZIP`, umsaetze: [...alle.values()] }
+}
+
+/** Datei → { format, umsaetze:[…mit import_hash] }. CAMT, CSV, MT940, ein ZIP davon oder ein PDF, das sich nachrechnen lässt */
+export async function leseKontoauszug(datei) {
+  const bytes = await dateiLesen(datei, 'konto'), art = sorte(bytes)
+  if (art === 'zip') return leseZip(bytes)
+  if (art === 'pdf') return { format: 'PDF', umsaetze: await mitHash(await pdfAuszug(bytes)) }
+  return leseText(dekodiere(bytes))
 }
 
 /* ---------- Zuordnungsvorschläge ---------- */

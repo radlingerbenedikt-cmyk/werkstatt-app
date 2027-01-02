@@ -16,6 +16,16 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 595 – Wächter schlägt Arbeiten vor, Kontoauszüge, Kartenterminal
+- **Plausi-Wächter zum Antippen** (`src/Waechter.jsx`, Regeln in `src/lib/waechter.js`): Passen Arbeiten oder Gebühren zu den Teilen und fehlen, stehen sie als Kacheln über den Positionen (Auftrag) und in der Rechnung. Antippen, „n übernehmen“. Nichts wird von allein eingetragen. „Passt so“ merkt sich das Gerät je Auftrag.
+- Preise kommen aus dem Artikelstamm (`vk_preis`, auch Kundenpreise) oder vom Stundensatz. Ohne Eintrag im Stamm steht eine Stunde da, die man anpasst. Arbeitswerte vom Hersteller kennt die App nicht.
+- Wird nach Stunden berechnet, schlägt er keinen Einbau vor. In der Rechnung bietet er an, was im Auftrag steht und fehlt, mit genau der fehlenden Menge.
+- **Kontoauszüge:** zusätzlich MT940, ZIP mit vielen Auszügen, mehrere Dateien auf einmal und PDF (`src/lib/auszug.js`). MT940 und PDF werden gegen alten und neuen Kontostand nachgerechnet. Passt es nicht auf den Cent, wird nichts eingelesen.
+- Umsätze mit gleichem Tag und Betrag aus einer anderen Datei werden ausgelassen und angezeigt, mit „Trotzdem einlesen“. Grund: Bankumsätze sind später nicht löschbar.
+- **Kartenterminal, Abgleich** (`src/lib/kartenauszahlung.js`): Auszahlungen bekannter Anbieter werden erkannt und mit den Kartenzahlungen der letzten 10 Tage verglichen (Gebühr bis 3,5 %). Nach Bestätigung steht beides in der Notiz, gebucht wird nichts doppelt.
+- Offen, braucht eine Entscheidung vom Chef: Betrag direkt ans Terminal schicken (hängt vom Gerät ab), Umsätze direkt von der Bank holen (Vertrag mit einem Kontoinformationsdienst), Barkasse (nur mit zertifizierter Kasse und TSE).
+- Keine Änderung an der Datenbank.
+
 ## Stand 594 – Kurze Wege (Befunde vom 01.01.)
 - **Kennzeichen wählt Kunde und Auto** (`src/KundeWahl.jsx`, `sucheKundenMitAuto`): neuer Auftrag, Rechnung, Reifenhotel, Leihwagen. Auch über die FIN. Wechselt der Kunde, bleibt kein fremdes Auto stehen.
 - **Kunden & Fahrzeuge:** ein Suchfeld für alles (`sucheKundenListe`), die Eingabetaste öffnet den einzigen Treffer.

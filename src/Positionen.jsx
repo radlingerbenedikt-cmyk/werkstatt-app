@@ -1,5 +1,7 @@
 import TeilNr from './TeilNr'
 import { preisFeld, zahlFeld, zahlLesen } from './lib/zahl'
+import Waechter from './Waechter'
+import { arbeitsVorschlaege } from './lib/waechter'
 import ZahlSofort from './ZahlSofort'
 import Icon from './Icon'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -141,6 +143,9 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
   const sortiert = [...rows].sort((a, b) => (platz ? platz.get(a.id) - platz.get(b.id) : a.pos - b.pos))
   const arten = artSummen(sortiert)
   const hinweise = pruefen && !locked ? pruefePositionen(sortiert, { ...pruefen, stundensatz: Number(firma?.stundensatz_netto) || null }) : { je: {}, allgemein: [] }
+  // Was der Wächter zum Antippen anbietet, steht nicht noch einmal als Satz darüber
+  const gedeckt = pruefen && !locked ? arbeitsVorschlaege(sortiert, { zeitMinuten: pruefen.zeitMinuten }).map((v) => v.deckt).filter(Boolean) : []
+  const allgemein = hinweise.allgemein.filter((h) => !gedeckt.some((re) => re.test(h.text)))
   const auffaellig = Object.keys(hinweise.je).length
   const { gruppen, netto, ust } = summen(sortiert, { klein, standard: firma?.standard_ust })
   const saetze = ustSaetze(firma)
@@ -169,7 +174,8 @@ export default function Positionen({ table, fk, parentId, kundeId, rows, locked,
         {arten.map((x) => <span key={x.art} className={`art-marke art-${x.art}`}>{ARTEN[x.art]} <b className="betrag">{eur(x.netto)}</b></span>)}
         {auffaellig > 0 && <span className="art-marke art-pruefen">⚠ {auffaellig} {auffaellig === 1 ? 'Position' : 'Positionen'} prüfen</span>}
       </div>}
-      {hinweise.allgemein.length > 0 && <ul className="plausi art-hinweise">{hinweise.allgemein.map((h) => <li key={h.text} className={h.stufe}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text}</li>)}</ul>}
+      {allgemein.length > 0 && <ul className="plausi art-hinweise">{allgemein.map((h) => <li key={h.text} className={h.stufe}>{h.stufe === 'warn' ? '⚠' : 'ℹ'} {h.text}</li>)}</ul>}
+      {pruefen && !locked && sortiert.length > 0 && <Waechter table={table} fk={fk} parentId={parentId} kundeId={kundeId} pos={sortiert} zeitMinuten={pruefen.zeitMinuten} onChange={onChange} />}
       <Table art={locked ? 'positionen-liste fest' : 'positionen-liste'} rows={sortiert} empty="Noch keine Positionen" zeile={(p) => ({ className: [`art-${positionsArt(p)}`, hinweise.je[p.id] && 'pruefen', !locked && (zug?.id === p.id ? 'weg' : zug?.ziel?.id === p.id && (zug.ziel.nach ? 'einf-nach' : 'einf-vor'))].filter(Boolean).join(' '),
         // Mit der Maus reicht jede freie Stelle der Zeile, mit dem Finger der Griff
         ...(locked ? {} : { 'data-ziel': p.id, onPointerDown: (e) => e.pointerType === 'mouse' && !busy && sortiert.length > 1 && ziehen(e, p.id, p.bezeichnung) }) })} cols={[

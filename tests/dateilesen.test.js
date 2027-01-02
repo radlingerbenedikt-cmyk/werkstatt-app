@@ -19,8 +19,8 @@ test('Leere, zu große und unlesbare Dateien: klare Meldung', async () => {
 test('Falsche Sorte wird am Inhalt erkannt, nicht am Namen', async () => {
   const xlsx = bytes(0x50, 0x4b, 3, 4, 0, 0), xls = bytes(0xd0, 0xcf, 0x11, 0xe0), jpg = bytes(0xff, 0xd8, 0xff, 0)
   for (const b of [xlsx, xls]) await assert.rejects(dateiLesen(datei(b), 'tabelle'), /Excel/)
-  await assert.rejects(dateiLesen(datei(xlsx), 'konto'), /entpacken/)
-  await assert.rejects(dateiLesen(datei('%PDF-1.7'), 'konto'), /CAMT/)
+  for (const gut of [xlsx, '%PDF-1.7']) assert.ok((await dateiLesen(datei(gut), 'konto')).length)   // ZIP und PDF prüft der Kontoauszug selbst
+  await assert.rejects(dateiLesen(datei(jpg), 'konto'), /CAMT/)
   await assert.rejects(dateiLesen(datei(jpg), 'erechnung'), /Bild/)
   await assert.rejects(dateiLesen(datei('hallo'), 'beleg'), /kein PDF/)
   assert.equal((await dateiLesen(datei('%PDF-1.7'), 'beleg')).length, 8)

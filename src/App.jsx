@@ -43,9 +43,9 @@ import { MeldungenWaechter, OfflineLeiste } from './Meldungen'
 import { AnmeldungBestaetigen, ZweiFaktorSperre } from './ZweiFaktor'
 import { aktivMerken, leerlaufAbgelaufen } from './lib/leerlauf'
 import { useZugang, Gesperrt, NichtFreigeschaltet } from './ZugangWache'
-import Chat from './pages/Chat'
 import { useNeues, zahlFuer, zahlSumme } from './lib/neues'
 
+const Chat = lazy(() => import('./pages/Chat'))
 const Leitstand = lazy(() => import('./pages/Leitstand'))
 const MobilePro = lazy(() => import('./pages/MobilePro'))
 const Artikel = lazy(() => import('./pages/Artikel'))

@@ -3,20 +3,23 @@ import { supabase, q, rpc, demoMode } from '../supabase'
 import { AeltereLaden, Badge, Btn, Card, Loading, Modal, Page, Stat, Table, useAction, useDialog, useLoad, useToast } from '../ui'
 import { datum, eur } from '../lib/format'
 import { leseKontoauszug, vorschlaegeAusgang, vorschlaegeEingang, sichereZuordnungen } from '../lib/bankimport'
+import { doppelteTrennen } from '../lib/auszug'
+import { kartenauszahlung, vergebene } from '../lib/kartenauszahlung'
 import { anzahl, offeneListe } from '../lib/offen'
 import { passt } from '../lib/suchtext'
 
 async function laden(max) {
-  const [umsaetze, offene, eingang, skonto] = await Promise.all([
+  const [umsaetze, offene, eingang, skonto, karten] = await Promise.all([
     q(supabase.from('bankumsatz').select('*, rechnung(rechnungsnr), wareneingang(nummer, rechnung_lieferant_nr)')
       .order('buchungsdatum', { ascending: false }).order('id', { ascending: false }).limit(max)),
     q(supabase.from('v_offene_posten').select('*')),
     q(supabase.from('v_eingangsrechnungen').select('*').eq('status', 'gebucht').eq('bezahlt', false)),
     q(supabase.from('v_skonto').select('id, zahlbetrag')).catch(() => []),
+    q(supabase.from('zahlung').select('id, betrag, datum, art, rechnung(rechnungsnr)').eq('art', 'karte').order('id', { ascending: false }).limit(1000)),
   ])
   const sk = new Map(skonto.map((x) => [x.id, x.zahlbetrag]))
   const op = offeneListe(offene)
-  return { umsaetze, offene: op.offen, op, eingang: eingang.map((e) => ({ ...e, skonto_zahlbetrag: sk.get(e.id) ?? null })) }
+  return { umsaetze, karten, offene: op.offen, op, eingang: eingang.map((e) => ({ ...e, skonto_zahlbetrag: sk.get(e.id) ?? null })) }
 }
 
 export default function Bank() {
@@ -26,13 +29,17 @@ export default function Bank() {
   const [filter, setFilter] = useState('offen')
   const [term, setTerm] = useState('')
   const [waehle, setWaehle] = useState(null)
+  const [doppelt, setDoppelt] = useState([])   // vermutlich schon aus einer anderen Datei da
   const dateiRef = useRef()
   const [max, setMax] = useState(1000)
   const state = useLoad(() => laden(max), [max])
   const d = state.data
 
+  const weg = vergebene(d?.umsaetze || [])
   const mitVorschlag = (d?.umsaetze || []).map((u) => {
     if (u.status !== 'offen') return { ...u, vorschlaege: [] }
+    const karte = kartenauszahlung(u, d.karten, weg)
+    if (karte) return { ...u, karte, vorschlaege: [] }   // Geld vom Terminal gehört nie zu einer einzelnen offenen Rechnung
     const v = u.betrag > 0 ? vorschlaegeEingang(u, d.offene) : vorschlaegeAusgang(u, d.eingang)
     return { ...u, vorschlaege: v }
   })
@@ -43,19 +50,34 @@ export default function Bank() {
   // „Sicher“ nur, wenn eindeutig: Umsatz hat genau einen sicheren Treffer UND diese Rechnung wird von keinem anderen Umsatz beansprucht
   const { sicher, mehrfach, key } = sichereZuordnungen(offen)
 
-  const importieren = (datei) => run(async () => {
-    const { format, umsaetze } = await leseKontoauszug(datei)
-    const vorhanden = new Set()
-    for (let i = 0; i < umsaetze.length; i += 100) {
-      const teil = umsaetze.slice(i, i + 100).map((u) => u.import_hash)
-      for (const r of await q(supabase.from('bankumsatz').select('import_hash').in('import_hash', teil))) vorhanden.add(r.import_hash)
+  const vorhandene = async (umsaetze) => {
+    const tage = umsaetze.map((u) => u.buchungsdatum).sort(), l = []
+    for (let ab = 0; ; ab += 1000) {
+      const teil = await q(supabase.from('bankumsatz').select('import_hash, buchungsdatum, betrag').gte('buchungsdatum', tage[0]).lte('buchungsdatum', tage.at(-1)).order('id').range(ab, ab + 999))
+      l.push(...teil); if (teil.length < 1000) return l
     }
-    const neu = umsaetze.filter((u) => !vorhanden.has(u.import_hash)).map((u) => ({ ...u, import_datei: datei.name || format }))
-    if (neu.length) await q(supabase.from('bankumsatz').insert(neu))
-    toast.ok(`${format}: ${neu.length} neue Umsätze importiert${vorhanden.size ? `, ${vorhanden.size} waren schon da` : ''}`)
-    setFilter('offen')
-    state.reload()
+  }
+  const speichern = async (umsaetze) => { for (let i = 0; i < umsaetze.length; i += 500) await q(supabase.from('bankumsatz').insert(umsaetze.slice(i, i + 500))) }
+  const importieren = (dateien) => run(async () => {
+    const meldungen = [], rest = []
+    try {
+      for (const datei of [dateien].flat()) {
+        const { format, umsaetze } = await leseKontoauszug(datei).catch((e) => { throw new Error([dateien].flat().length > 1 ? `${datei.name}: ${e.message}` : e.message, { cause: e }) })
+        const { neu, doppelt } = doppelteTrennen(umsaetze, await vorhandene(umsaetze)), mitDatei = (l) => l.map((u) => ({ ...u, import_datei: datei.name || format }))
+        if (format === 'PDF' && neu.length && !(await dialog.confirm(`${neu.length} neue Umsätze aus dem PDF, zusammen ${eur(neu.reduce((s, u) => s + u.betrag, 0))}. Alter und neuer Kontostand passen auf den Cent.\n\nNamen stehen im PDF nicht immer an derselben Stelle. Eingelesene Umsätze lassen sich später nicht löschen.`, { ok: 'Einlesen', title: 'Kontoauszug aus PDF' }))) continue
+        await speichern(mitDatei(neu)); rest.push(...mitDatei(doppelt))
+        const da = umsaetze.length - neu.length - doppelt.length
+        meldungen.push(`${format}: ${neu.length} neue Umsätze importiert${da ? `, ${da} waren schon da` : ''}`)
+      }
+    } finally {
+      if (rest.length) setDoppelt((v) => [...v, ...rest.filter((u) => !v.some((x) => x.import_hash === u.import_hash))])
+      if (meldungen.length) { toast.ok(meldungen.join(' · ')); setFilter('offen'); state.reload() }
+    }
   })
+  const doppeltEinlesen = () => run(async () => {
+    const da = new Set((await vorhandene(doppelt)).map((v) => v.import_hash))
+    await speichern(doppelt.filter((u) => !da.has(u.import_hash))); setDoppelt([]); state.reload()
+  }, 'Eingelesen')
 
   const beispiel = () => run(async () => {
     const { beispielKontoauszug } = await import('../demo/beispiel-kontoauszug.js')
@@ -85,6 +107,15 @@ export default function Bank() {
     }, `${sicher.length} Umsätze zugeordnet`)
   }
 
+  const abgleichen = async (u) => {
+    const p = u.karte.passend[0], nummern = [...new Set(p.zahlungen.map((z) => z.rechnung?.rechnungsnr).filter(Boolean))]
+    if (!(await dialog.confirm(`${eur(u.betrag)} vom Kartenterminal.\n\nDazu passen ${p.zahlungen.length === 1 ? 'eine Kartenzahlung' : `${p.zahlungen.length} Kartenzahlungen`} über ${eur(p.summe)}: ${nummern.join(', ')}.\nGebühr: ${eur(p.gebuehr)}${u.karte.passend.length > 1 ? '\n\nEs passt noch eine andere Auswahl. Bitte mit der Abrechnung vom Anbieter vergleichen.' : ''}\n\nDie Rechnungen sind schon als bezahlt gebucht. Es wird nichts doppelt gebucht.`, { ok: 'Passt', title: 'Kartenauszahlung abgleichen' }))) return false
+    run(async () => {
+      const notiz = `Kartenauszahlung für ${nummern.join(', ')}, Gebühr ${eur(p.gebuehr)} [Zahlung ${p.zahlungen.map((z) => z.id).join(', ')}]`
+      await q(supabase.from('bankumsatz').update({ status: 'ignoriert', notiz }).eq('id', u.id).eq('status', 'offen')).finally(state.reload)
+    }, 'Kartenauszahlung abgeglichen')
+  }
+
   const ignorieren = async (u) => {
     const grund = await dialog.prompt(`${eur(u.betrag)} – ${u.gegenpartei || ''}\nDieser Umsatz gehört zu keiner Rechnung (z. B. Miete, Gebühren, Privatentnahme).`, { label: 'Grund / Notiz', title: 'Umsatz ignorieren' })
     if (!grund) return false
@@ -111,8 +142,8 @@ export default function Bank() {
       actions={<>
         {demoMode && d && <Btn onClick={beispiel} disabled={busy}>Beispiel-Kontoauszug testen</Btn>}
         <Btn variant="primary" onClick={() => dateiRef.current?.click()} disabled={busy}>Kontoauszug importieren</Btn>
-        <input ref={dateiRef} type="file" hidden accept=".xml,.csv,.txt,text/csv,application/xml,text/xml"
-          onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importieren(f) }} />
+        <input ref={dateiRef} type="file" hidden multiple accept=".xml,.csv,.txt,.sta,.mt940,.940,.zip,.pdf,text/csv,application/xml,text/xml,application/zip,application/pdf"
+          onChange={(e) => { const l = [...e.target.files]; e.target.value = ''; if (l.length) importieren(l) }} />
       </>}>
       <Loading state={state} />
       {d && <>
@@ -122,6 +153,12 @@ export default function Bank() {
           <Stat label="Offene Kundenrechnungen" value={eur(d.op.summe)} sub={anzahl(d.offene.length, 'Rechnung', 'Rechnungen') + (d.op.guthaben ? `, dazu ${eur(d.op.guthaben)} Guthaben von Kunden` : '')} />
           <Stat label="Unbezahlte Lieferantenrechnungen" value={eur(d.eingang.reduce((s, e) => s + Number(e.beleg_brutto || 0), 0))} sub={anzahl(d.eingang.length, 'Rechnung', 'Rechnungen') + (d.eingang.some((e) => e.beleg_brutto == null) ? `, davon ${d.eingang.filter((e) => e.beleg_brutto == null).length} ohne Betrag` : '')} />
         </div>
+
+        {doppelt.length > 0 && <div className="hinweis bank-doppelt">
+          <b>{doppelt.length === 1 ? 'Ein Umsatz wurde' : `${doppelt.length} Umsätze wurden`} ausgelassen</b>, weil es für den Tag schon einen Umsatz mit demselben Betrag aus einer anderen Datei gibt.
+          <ul>{doppelt.slice(0, 8).map((u) => <li key={u.import_hash}>{datum(u.buchungsdatum)} · {eur(u.betrag)} · {u.gegenpartei || u.verwendungszweck || '–'}</li>)}{doppelt.length > 8 && <li>und {doppelt.length - 8} weitere</li>}</ul>
+          <div className="actions"><Btn className="small" onClick={() => setDoppelt([])} disabled={busy}>Stimmt, weglassen</Btn><Btn className="small" onClick={doppeltEinlesen} disabled={busy}>Trotzdem einlesen</Btn></div>
+        </div>}
 
         {sicher.length > 0 && (
           <div className="info" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -141,7 +178,7 @@ export default function Bank() {
         </div>
 
         <Card>
-          <Table rows={rows} empty={d.umsaetze.length ? 'Keine Umsätze in dieser Auswahl' : 'Noch kein Kontoauszug importiert. CAMT-Datei (XML) oder CSV aus dem Online-Banking exportieren und hier importieren.'} cols={[
+          <Table rows={rows} empty={d.umsaetze.length ? 'Keine Umsätze in dieser Auswahl' : 'Noch kein Kontoauszug importiert. Auszug im Online-Banking herunterladen und hier importieren.'} cols={[
             { key: 'datum', label: 'Datum', render: (u) => datum(u.buchungsdatum) },
             { key: 'wer', label: 'Gegenpartei / Verwendungszweck', render: (u) => (
               <div style={{ maxWidth: 380 }}>
@@ -156,7 +193,8 @@ export default function Bank() {
                   ? <a href={`#/rechnungen/${u.rechnung_id}`}><Badge color="gruen">✔ {u.rechnung?.rechnungsnr}</Badge></a>
                   : <a href={`#/wareneingang/${u.wareneingang_id}`}><Badge color="gruen">✔ {u.wareneingang?.rechnung_lieferant_nr || u.wareneingang?.nummer}</Badge></a>
               }
-              if (u.status === 'ignoriert') return <Badge>ignoriert</Badge>
+              if (u.status === 'ignoriert') return /^Kartenauszahlung\b/.test(u.notiz || '') ? <Badge color="gruen">✔ Kartenterminal</Badge> : <Badge>ignoriert</Badge>
+              if (u.karte) return <div><Badge color={u.karte.passend.length ? 'gruen' : 'gelb'}>Kartenterminal</Badge><div className="muted" style={{ fontSize: '.8rem' }}>{u.karte.passend.length ? `passt zu ${u.karte.passend[0].zahlungen.length} Kartenzahlung${u.karte.passend[0].zahlungen.length > 1 ? 'en' : ''}, Gebühr ${eur(u.karte.passend[0].gebuehr)}` : 'Keine passenden Kartenzahlungen. Sind alle an den Rechnungen erfasst?'}</div></div>
               const v = u.vorschlaege[0]
               if (!v) return <span className="muted">kein Vorschlag</span>
               const doppelt = mehrfach.has(key(u,v))
@@ -169,7 +207,8 @@ export default function Bank() {
                 </div>)
             } },
             { key: 'aktion', label: '', align: 'r', render: (u) => (
-              <div className="actions" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+              <div className="actions bank-knoepfe">
+                {u.status === 'offen' && u.karte?.passend.length > 0 && <Btn className="small" variant="primary" onClick={() => abgleichen(u)} disabled={busy}>Abgleichen</Btn>}
                 {u.status === 'offen' && u.vorschlaege[0] && <Btn className="small" variant="primary" onClick={() => zuordnen(u, u.vorschlaege[0])} disabled={busy}>Zuordnen</Btn>}
                 {u.status === 'offen' && <Btn className="small" onClick={() => setWaehle(u)} disabled={busy}>{u.vorschlaege[0] ? 'Andere…' : 'Rechnung wählen…'}</Btn>}
                 {u.status === 'offen' && <Btn className="small" onClick={() => ignorieren(u)} disabled={busy} title="Gehört zu keiner Rechnung">Ignorieren</Btn>}
@@ -179,7 +218,8 @@ export default function Bank() {
           <AeltereLaden anzahl={d.umsaetze.length} max={max} setMax={setMax} was="Umsätze" />
         </Card>
         <p className="muted">
-          So exportierst du den Auszug: im Online-Banking unter Umsätze → Export → <b>CAMT (XML)</b> oder <b>CSV</b>.
+          So exportierst du den Auszug: im Online-Banking unter Umsätze → Export → <b>CAMT (XML)</b>, auch als ZIP. <b>MT940</b> und <b>CSV</b> gehen auch.
+          Ein <b>PDF-Auszug</b> wird nur übernommen, wenn alter und neuer Kontostand auf den Cent passen.
           Doppelt importierte Umsätze werden automatisch erkannt. Bankdaten sind unveränderbar; Zuordnungen lassen sich per Gegenbuchung aufheben.
         </p>
       </>}

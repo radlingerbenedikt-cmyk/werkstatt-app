@@ -26,6 +26,7 @@ import { rechnungFertig } from '../ablage'
 import { archivOriginal, archivStatus, archivAblegen } from '../lib/pdf-archiv'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
+import Waechter from '../Waechter'
 import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
 import { passt } from '../lib/suchtext'
@@ -177,7 +178,7 @@ export function RechnungDetail() {
     ])
     const zeit = r.auftrag_id && r.status !== 'festgeschrieben'
       ? (await q(supabase.from('v_auftrag_zeit').select('minuten').eq('auftrag_id', r.auftrag_id)).catch(() => []))[0]?.minuten || 0 : 0
-    const auftragPos = r.auftrag_id && r.status !== 'festgeschrieben' ? await q(supabase.from('auftragsposition').select('artikel_id, bezeichnung, menge').eq('auftrag_id', r.auftrag_id)) : []
+    const auftragPos = r.auftrag_id && r.status !== 'festgeschrieben' ? await q(supabase.from('auftragsposition').select('*, artikel(artikelnr, kategorie)').eq('auftrag_id', r.auftrag_id).order('pos')) : []
     return { r, pos, zahlungen, storno, original, versand, zeit, auftragPos }
   }, [id])
 
@@ -320,6 +321,7 @@ export function RechnungDetail() {
           </ul>
         </Card>
       )}
+      {!fest && r.typ === 'rechnung' && <Waechter table="rechnungsposition" fk="rechnung_id" parentId={id} kundeId={r.kunde_id} pos={pos} zeitMinuten={Number(zeit)} auftragPos={auftragPos} onChange={state.reload} />}
       {!fest && pos.length > 0 && plausi.length === 0 && <div className="info">✔ Plausi-Wächter: keine Auffälligkeiten.</div>}
       {fest && r.typ === 'rechnung' && !storno && offen > 0 && <GiroCodeKarte daten={daten} offen={offen} />}
 

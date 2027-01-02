@@ -19,8 +19,7 @@ const EXCEL = 'Das ist eine Excel-Datei oder ein ZIP. Bitte in Excel „Speicher
 const FALSCH = {
   tabelle: { zip: EXCEL, xls: EXCEL, pdf: 'Das ist ein PDF. Hier wird eine CSV-Tabelle gebraucht.', bild: 'Das ist ein Bild. Hier wird eine CSV-Tabelle gebraucht.' },
   konto: {
-    zip: 'Das ist eine ZIP- oder Excel-Datei. Ein ZIP von der Bank bitte erst entpacken und die XML-Datei darin wählen.',
-    xls: EXCEL, pdf: 'Das ist ein PDF. Bitte im Online-Banking den Kontoauszug als CAMT (XML) oder CSV herunterladen.', bild: 'Das ist ein Bild. Gebraucht wird der Kontoauszug als CAMT (XML) oder CSV.',
+    xls: EXCEL, bild: 'Das ist ein Bild. Gebraucht wird der Kontoauszug als CAMT (XML), CSV, MT940 oder PDF aus dem Online-Banking.',
   },
   erechnung: { zip: 'Das ist eine ZIP- oder Excel-Datei. Bitte erst entpacken und die XML oder das PDF darin wählen.', xls: 'Das ist eine Excel-Datei. Gebraucht wird die E-Rechnung als XML oder PDF.', bild: 'Das ist ein Bild. Gebraucht wird die E-Rechnung als XML oder PDF.' },
   beleg: { zip: 'Das ist eine ZIP- oder Excel-Datei. Gebraucht wird ein PDF oder ein Foto.', xls: 'Das ist eine Excel-Datei. Gebraucht wird ein PDF oder ein Foto.', text: 'Die Datei ist kein PDF und kein Foto.' },
