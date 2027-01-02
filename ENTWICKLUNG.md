@@ -16,6 +16,12 @@ Ausgangsarchiv 088: 195/195 Node-Tests bestanden. Neue Migration 044, gemeinsame
 
 203 Node-Tests bestanden. Produktionsbuild blockiert: Vite fehlt, Offline-npm-ci scheitert an fehlenden Cache-Paketen. SQL-Migration und Browser nicht ausgeführt. Keine Produktionsfreigabe. Die sechs Fachbereiche verwenden bewusst dieselbe Erfassungsmaske; sie sind keine vollständigen externen Datenbanken. Historie auf 200 geladene Einträge begrenzt. Gleichnamige Titel derselben Kategorie gelten als Revisionen. Keine automatische Quellenvalidierung.
 
+## Stand 596 – Mit Karte kassieren: das eigene Handy als Terminal
+- Knopf „Mit Karte kassieren“ an jeder offenen Rechnung (`src/KarteKassieren.jsx`): Betrag groß und zum Kopieren, in der Karten-App kassieren, zurück, „Ist bezahlt“. Gebucht wird der offene Betrag als Kartenzahlung, auf Wunsch mit Belegnummer.
+- Lädt das Handy die App beim Wechseln neu, steht das Fenster an der Rechnung wieder da. Hat ein anderes Gerät inzwischen gebucht, wird nicht doppelt gebucht.
+- Warum nicht automatisch: SumUp startet „Tap to Pay“ nur aus einer eigenen Handy-App heraus (SDK). Der ältere Weg über einen Link (Payment Switch) wird nicht mehr weiterentwickelt und nennt Tap to Pay nicht. Automatisch ginge es mit dem Gerät SumUp Solo (Cloud API).
+- Keine Änderung an der Datenbank.
+
 ## Stand 595 – Wächter schlägt Arbeiten vor, Kontoauszüge, Kartenterminal
 - **Plausi-Wächter zum Antippen** (`src/Waechter.jsx`, Regeln in `src/lib/waechter.js`): Passen Arbeiten oder Gebühren zu den Teilen und fehlen, stehen sie als Kacheln über den Positionen (Auftrag) und in der Rechnung. Antippen, „n übernehmen“. Nichts wird von allein eingetragen. „Passt so“ merkt sich das Gerät je Auftrag.
 - Preise kommen aus dem Artikelstamm (`vk_preis`, auch Kundenpreise) oder vom Stundensatz. Ohne Eintrag im Stamm steht eine Stunde da, die man anpasst. Arbeitswerte vom Hersteller kennt die App nicht.

@@ -26,6 +26,7 @@ import { rechnungFertig } from '../ablage'
 import { archivOriginal, archivStatus, archivAblegen } from '../lib/pdf-archiv'
 import { xrechnungFehlend, xrechnungXml } from '../lib/xrechnung'
 import Positionen from '../Positionen'
+import KarteKassieren, { kasseOffen } from '../KarteKassieren'
 import Waechter from '../Waechter'
 import { fehltAufRechnung, pruefeRechnung } from '../lib/plausi'
 import { girocodeFuerRechnung, qrDataUrl } from '../lib/girocode'
@@ -163,6 +164,7 @@ export function RechnungDetail() {
   const [run, busy] = useAction()
   const aendern = useAendern()
   const [zahlung, setZahlung] = useState(false)
+  const [karte, setKarte] = useState(() => kasseOffen(id))
   const [vorschau, setVorschau] = useState(null)
   const [xmlText, setXmlText] = useState(null)
   const [mail, setMail] = useState(null)
@@ -284,6 +286,7 @@ export function RechnungDetail() {
           <Btn onClick={xml} disabled={busy || xmlFehlt.length > 0} title={xmlFehlt.length ? 'Fehlt: ' + xmlFehlt.join(', ') : ''}>E-Rechnung (XML)</Btn>
           {r.typ === 'rechnung' && !storno && <Btn variant="danger" onClick={stornieren} disabled={busy}>Stornieren</Btn>}
         </WeitereAktionen>}
+        {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn onClick={() => setKarte(true)}>Mit Karte kassieren</Btn>}
         {fest && r.typ === 'rechnung' && !storno && offen > 0 && <Btn variant="primary" onClick={() => setZahlung(offen)}>Zahlung erfassen</Btn>}
         {fest && r.typ === 'rechnung' && zuviel > 0 && <Btn onClick={() => setZahlung(-zuviel)}>Rückzahlung erfassen</Btn>}
         {!fest && <Btn variant="danger" onClick={loeschen} disabled={busy}>Entwurf löschen</Btn>}
@@ -391,6 +394,7 @@ export function RechnungDetail() {
       {vorschau && <PdfViewer bytes={vorschau} titel={fest ? `${titel} ${r.rechnungsnr}` : `${titel} – Entwurf (Vorschau)`}
         onClose={() => setVorschau(null)} onSave={fest ? () => pdf(false) : null} />}
       {xmlText && <XmlModal xml={xmlText} dateiname={`${dateiname}_xrechnung.xml`} onClose={() => setXmlText(null)} />}
+      {karte && fest && r.typ === 'rechnung' && !storno && offen > 0 && <KarteKassieren rechnungId={id} nummer={`${r.rechnungsnr} · ${r.kunde.anzeigename}`} offen={offen} brutto={daten.brutto} onClose={() => setKarte(false)} onSaved={state.reload} />}
       {zahlung && <ZahlungModal rechnungId={id} offen={storno ? -zuviel : offen} vorschlag={zahlung} onClose={() => setZahlung(false)} onSaved={state.reload} />}
     </Page>
   )

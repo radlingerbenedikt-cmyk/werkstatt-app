@@ -2064,3 +2064,4 @@ body.zieht .betrag-leiste { visibility: hidden; }   /* beim Ziehen nichts über 
 
 .bank-doppelt ul { margin: 6px 0 10px; padding-left: 20px; }
 .bank-knoepfe { justify-content: flex-end; } .bank-knoepfe .btn { white-space: nowrap; }
+.karte-kassieren { display: grid; gap: 10px; justify-items: center; text-align: center; } .karte-kassieren strong { font-size: 2.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; } .karte-kassieren ol { margin: 4px 0; padding-left: 22px; text-align: left; display: grid; gap: 6px; } .karte-kassieren .field { width: 100%; text-align: left; }
